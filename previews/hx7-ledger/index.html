@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f2e8"><title>HX-7 六足扫描机器人 · AI 科学家</title>
+<meta name="description" content="从脚尖到扫描头，转动、拆解 HX-7 六足机器人，观察三种步态如何轮换支撑。">
+<link rel="icon" href="./assets/mark.svg" type="image/svg+xml"><link rel="preload" href="./assets/hx7.glb.gz" fetchpriority="high" as="fetch" crossorigin>
+<style>:root{--ink:#182e2a;--muted:#6b7065;--line:#d9d6c8;--signal:#e64429;--paper:#f6f2e8;--milk:#fffdf6;--mono:"Cascadia Mono",Consolas,"Courier New",monospace;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}body{background:var(--paper);color:var(--ink);font:15px/1.45 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,a{color:inherit;cursor:pointer;font:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}button{padding:0;background:none;border:0}button:focus-visible,a:focus-visible{outline:3px solid var(--signal);outline-offset:4px}svg{display:block}button svg,a svg,.hint svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}button,a{transition:color .18s,background-color .18s,transform .18s}button:hover,a:hover{color:var(--signal)}
+.exhibit{margin:auto;width:min(100% - 72px,1480px);display:flex;flex-direction:column;min-height:100svh}
+header,footer,.brand,.ledger,.mast,.look,#paint,.hint,.tools,.narration,.text,#tour,#aux{display:flex;align-items:center}
+header,footer,.narration{justify-content:space-between}header{height:78px;position:relative}
+.brand{font-size:19px;letter-spacing:-.6px;font-weight:700;gap:10px}.brand span{font-size:13px;color:var(--muted);font-weight:500;letter-spacing:1.5px;margin-left:6px;padding-left:16px;border-left:1px solid #cecab9}
+.mast,.minor,footer,#sensors{font:600 11px var(--mono);letter-spacing:1.8px}.mast{position:absolute;left:50%;transform:translateX(-50%);gap:10px}
+.mast i{width:6px;height:6px;border-radius:50%;background:var(--signal)}.ledger{gap:9px;font-size:13px;font-weight:650;border:1px solid var(--ink);border-radius:28px;padding:8px 15px 8px 18px}.ledger svg{width:15px;height:15px}.ledger:hover{background:var(--ink);color:var(--milk)}
+main{display:flex;flex:1;flex-direction:column;background:#fffcf4;border-radius:25px;border:1.5px solid var(--ink);overflow:hidden;box-shadow:0 3px 0 var(--ink)}
+.viewport{flex:1;position:relative;min-height:460px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#fdfbf6,#f3f0e7 90%);isolation:isolate}
+.graph,#stage,#pins,#load{position:absolute;inset:0}.graph{pointer-events:none;background:radial-gradient(circle,#77766850 .9px,transparent 1px) 50% 50% / 24px 24px;mask-image:linear-gradient(90deg,#0006,#000,#0006)}
+#stage{cursor:grab;touch-action:none}#stage:active{cursor:grabbing}canvas{display:block;width:100%;height:100%;touch-action:none}
+.identity,#readout,.look,.hint,.tools{position:absolute;user-select:none}.identity,#readout,.hint,#pins{pointer-events:none}
+.identity{left:3.3%;top:7.5%}.minor{color:#686f63;font-weight:500;display:flex;align-items:center;gap:9px;font-size:10px}.minor i{width:21px;height:1px;background:#888a7d}
+h1{font:normal clamp(70px,7.15vw,115px)/1 var(--serif);letter-spacing:-.093em;margin:4px 0 8px -.045em}h1 span{color:var(--signal);font-size:.86em;margin:0 .05em 0 .04em}
+h2{font-size:clamp(15px,1.4vw,21px);font-weight:600;letter-spacing:.11em}
+#readout{right:3.2%;top:7.5%;text-align:right;font-size:12px}#readout b{display:block;font:normal 38px/1 var(--serif);font-variant-numeric:tabular-nums;letter-spacing:-1.5px}#readout small{font:500 14px var(--mono);letter-spacing:0;color:#7b8176}
+#readLabel{display:block;margin:6px 0 13px;letter-spacing:.1em;color:var(--muted)}#readout svg{width:81px;margin-left:auto}
+#sensors circle{fill:var(--signal)}#sensors .air{fill:#fffdf7;stroke:var(--ink);stroke-width:1.3}
+.look,.tools,.hint{bottom:25px;height:38px}.look{left:3.3%;font-size:12px;gap:15px}.look span{color:var(--muted);font-weight:600}#paint{gap:11px}
+#paint button{background:var(--c);width:19px;height:19px;border-radius:50%;box-shadow:0 0 0 2px #faf7ec}#paint button:hover{transform:scale(1.12)}#paint [aria-pressed=true]{outline:1px solid var(--ink);outline-offset:3px}
+.hint{justify-content:center;gap:6px;width:100%;font-size:12px;color:var(--muted)}.hint svg{width:26px;height:20px;stroke-width:1.35}.thin{display:none}
+.tools{right:3%;border:1px solid #cfcec0;border-radius:30px;overflow:hidden;background:#fffdf5d9;padding:0 4px}.tools button{height:36px;display:grid;place-items:center;width:36px}.tools button:hover{background:#eae8dd}.tools button:nth-child(3){border-left:1px solid var(--line)}
+#pins button{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;pointer-events:auto;font-weight:600;font-size:12px;color:var(--ink);white-space:nowrap;transition:opacity .2s;filter:drop-shadow(0 2px 5px #3a39251e)}
+#pins b{background:var(--milk);border:1px solid var(--ink);font:500 12px/24px var(--mono);width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+#pins button:hover b,#pins button.active b{background:var(--signal);border-color:var(--signal);color:#fff}#pins span{background:#fffdf5e6;padding:3px 6px;border-radius:6px;opacity:0}#pins button:hover span,#pins button:focus-visible span{opacity:1}
+#load{display:grid;place-items:center;background:#f8f5ed;color:#525d52;font-weight:500;font-size:14px;z-index:2}#load[hidden],#pins[hidden],#aux[hidden],#tour[hidden]{display:none}
+.lesson{position:relative;background:var(--milk);border-top:1px solid #cbc9b8;padding:24px 3.25% 25px}
+.narration{gap:22px;min-height:64px}.text{flex:1;gap:18px}.text h3{font-size:20px;font-weight:680;letter-spacing:-.3px;margin-bottom:5px}.text p{font-size:14px;color:#596258;max-width:700px}
+#number{font:italic 44px/1 var(--serif);color:var(--signal);min-width:58px;border-right:1px solid var(--line);padding-right:18px;letter-spacing:-2px}
+#tour{font-size:14px;font-weight:650;gap:8px;justify-content:center;border-radius:40px;background:var(--ink);color:white;padding:12px 20px;min-width:130px}#tour svg{fill:currentColor}#tour:hover{transform:translateY(-2px)}#tour[aria-pressed=true]{background:var(--signal)}
+#steps{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-top:22px}
+#steps button{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;isolation:isolate;padding:15px 0;background:transparent;border:1px solid #d9d7cb;border-radius:12px;overflow:hidden;font-weight:600;font-size:14px;line-height:1.2}
+#steps svg{width:22px;height:22px;stroke-width:1.45}#steps button[aria-current=true]{border-color:var(--ink);background:var(--ink);color:var(--milk)}
+#steps button[aria-current=true]:after{content:'';position:absolute;bottom:0;left:0;height:4px;width:var(--p,0%);background:var(--signal)}
+#steps button:hover:not([aria-current=true]){background:#f0ede1;border-color:var(--ink);color:var(--ink)}
+#aux{gap:6px;flex-wrap:wrap}#aux button{padding:7px 12px;font-size:13px;border:1px solid #d4d0c2;border-radius:20px}#aux button.selected{background:var(--ink);border-color:var(--ink);color:#fff}#aux input{width:130px;accent-color:var(--signal)}#aux label{display:flex;align-items:center;gap:8px;font:600 12px var(--mono)}#aux output{min-width:36px}
+footer{height:60px;color:#73776c;letter-spacing:1px;font-weight:500;line-height:1.5}footer .keys{font-size:12px;letter-spacing:0}footer a{color:var(--ink);font:600 12px "Segoe UI","Microsoft YaHei",sans-serif}footer a span{font:600 12px var(--mono);margin-left:4px}
+@media(min-width:1500px){.viewport{max-height:920px}main{flex:0 1 auto}.viewport{height:min(75vh,900px);flex:auto}}
+@media(max-height:820px) and (min-width:801px){header{height:60px}footer{height:46px}.lesson{padding:18px 3% 19px}#steps{margin-top:16px}#steps button{padding:12px 0}.viewport{min-height:390px}}
+@media(max-width:980px){.exhibit{width:calc(100% - 32px)}.mast{display:none}.text p{font-size:13px}#number{font-size:34px;padding-right:12px;min-width:auto}.text{gap:12px}.narration{gap:10px}#aux input{width:90px}.hint{font-size:11px}#steps button{gap:6px}}
+@media(max-width:800px){.exhibit{width:calc(100% - 24px)}header{height:62px}.brand{font-size:17px;gap:6px}.brand img{width:27px;height:27px}.brand span{font-size:11px;padding-left:10px;margin-left:4px}.ledger{padding:7px 11px;font-size:12px}.ledger svg{width:13px}
+main{border-radius:18px}.viewport{min-height:390px}.identity,#readout{top:22px}.identity{left:20px}.minor{letter-spacing:1px;font-size:9px}h1{font-size:62px;margin-top:4px}h2{font-size:14px}
+#readout{right:20px}#readout b{font-size:30px}#readout small{font-size:12px}#readout svg{width:60px}#readLabel{font-size:11px;margin:4px 0}
+.hint{top:auto;bottom:3px;height:24px;font-size:10px}.hint svg,.wide,.look span,.keys{display:none}.thin{display:block}.look{left:19px}.tools{right:12px;height:36px}.tools button{width:32px}.tools svg{width:16px}.look,.tools{bottom:29px}
+#paint button{width:17px;height:17px}.lesson{padding:17px 16px 16px}#number{display:none}.narration{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px 9px}.text{grid-column:span 2;align-items:flex-start;min-height:73px}.text h3{font-size:17px;margin-bottom:4px}.text p{line-height:1.55}
+#tour{grid-row:2;grid-column:1;padding:8px 10px;font-size:12px;min-width:95px;gap:4px}#tour svg{width:15px}#aux{grid-row:2;grid-column:2;justify-content:flex-end;gap:4px}#aux button{font-size:11px;padding:6px 9px}
+#steps{grid-template-columns:repeat(3,1fr);margin-top:15px;gap:7px}#steps button{padding:10px 2px;font-size:13px;border-radius:9px}#steps svg{width:18px;height:18px}footer{height:44px;font-size:9px;letter-spacing:.45px}footer a,footer a span{font-size:11px}#pins b{width:21px;height:21px;font-size:10px}#pins span{display:none}}
+@media(max-height:540px) and (orientation:landscape){.viewport{min-height:340px}.identity{top:17px}h1{font-size:45px}#readout{top:16px}#readout svg{width:48px}}
+[hidden],#pins button[hidden]{display:none!important}
+#pins button{pointer-events:none}#pins b{pointer-events:auto}#pins button span{pointer-events:none}
+#pins button b{width:21px;height:21px;line-height:20px;margin:2.5px;font-size:13px}
+#stage:active ~ .hint{opacity:0}.hint{transition:opacity .25s}
+@media(max-width:800px){#pins button b{margin:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.tools button[aria-pressed=true]{color:var(--signal);background:#efe7da;border-radius:36px}#pause{font-family:Arial;font-weight:bold;font-size:14px}#account{background:#f9f6ee;color:#182e2a;border:1px solid #182e2a;border-radius:18px;overflow:hidden;padding:0;position:fixed;margin:auto;width:min(97vw,1720px);max-width:none;max-height:none;height:96dvh}#account::backdrop{background:#0d1718bd}#account div{display:flex;align-items:center;justify-content:space-between;padding:0 14px;height:45px;font-size:13px;font-weight:bold}#book{width:100%;height:calc(100% - 45px);border:none;display:block}#back{font:inherit;border:1px solid;border-radius:20px;padding:5px 12px}#pins button:focus-visible b,#pins button:hover b{background:var(--signal);color:white}#steps button:focus-visible,button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}@media(max-width:800px){.tools button{width:30px}.look{left:12px}.tools{right:9px}#paint{gap:7px}#account{width:100vw;height:100dvh;border-radius:0;border:none}}@media(max-width:362px){.tools button{width:27px}.tools{padding-inline:2px}#paint button{width:15px;height:15px}.look{left:9px}}</style><script defer src="./assets/exhibit.js"></script>
+</head>
+<body>
+<div class="exhibit">
+<header>
+ <div class="brand"><img width="32" height="32" src="./assets/mark.svg" alt="">AI 科学家 <span>机械图鉴</span></div>
+ <div class="mast"><i></i> ROBOTICS &nbsp;/&nbsp; FIG. 07</div>
+ <a class="ledger" href="./assets/ledger.html#ledger" target="_blank" rel="noopener">账本演示 <svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+</header>
+<main>
+<section class="viewport" aria-label="三维观察台">
+  <div class="graph"></div><div id="stage" aria-label="HX-7 交互三维模型"></div>
+  <div class="identity"><div class="minor">HEXAPOD <i></i> 06 LEGS</div><h1>HX<span>-</span>7</h1><h2>六足扫描机器人</h2></div>
+  <div id="readout">
+    <b id="contact">06 <small>/ 06</small></b><span id="readLabel">足端接地</span>
+    <svg viewBox="0 0 108 96" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M54 17 73 28V68L54 79 35 68V28Z" fill="#fffdf8"/><circle cx="54" cy="46" r="6"/>
+    <path d="M36 32 23 14H12M35 48H7M36 64 23 82H12M72 32 85 14H96M73 48H101M72 64 85 82H96"/></g>
+    <g id="sensors"><circle cx="12" cy="14" r="5"/><circle cx="7" cy="48" r="5"/><circle cx="12" cy="82" r="5"/><circle cx="96" cy="14" r="5"/><circle cx="101" cy="48" r="5"/><circle cx="96" cy="82" r="5"/></g></svg>
+  </div>
+  <div id="pins" aria-label="部件热点"></div>
+  <div class="look"><span>配色</span><div id="paint"><button aria-label="朱红" title="朱红" aria-pressed="true" data-color="#e64429"></button><button aria-label="翡翠" title="翡翠" data-color="#138469"></button><button aria-label="群青" title="群青" data-color="#315dcc"></button></div></div>
+  <div class="hint"><svg viewBox="0 0 28 22"><path d="M9 6C3 7 1 10 4 13s16 4 20 0-1-6-4-7m-2-3 2 4 4-2"/><circle cx="14" cy="10" r="2"/></svg><span class="wide">拖动旋转　·　滚轮缩放　·　双击复位</span><span class="thin">单指旋转 · 双指缩放</span></div>
+  <div class="tools"><button id="spin" title="自动旋转" aria-label="自动旋转" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M18 6l3 3-4 2M20 9a10 5 0 1 0 1 5M12 3v18"/></svg></button><button id="pause" aria-label="暂停动作" title="暂停动作" aria-pressed="false">Ⅱ</button><button id="flip" title="切换底视" aria-label="切换底视"><svg viewBox="0 0 24 24"><path d="M4 12l8-5 8 5-8 5zM12 1v4m0 14v4M4 8a11 11 0 0 0 0 8m16-8a11 11 0 0 1 0 8"/></svg></button><button id="out" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button><button id="home" aria-label="复位" title="复位 R"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg></button><button id="expand" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button></div>
+  <div id="load" role="status">正在装配 HX-7…</div>
+</section>
+<section class="lesson" aria-label="交互导览">
+ <div class="narration">
+ <div class="text"><div id="number">01</div><div aria-live="polite"><h3 id="heading">六条腿怎样协调？</h3><p id="copy">点击关节，或选择下方步骤，观察脚尖与机身的相对运动。</p></div></div>
+ <div id="aux"></div>
+ <button id="tour" aria-pressed="false" title="自动导览 T"><svg viewBox="0 0 20 20"><path d="m6 4 10 6-10 6Z"/></svg><span>自动导览</span></button>
+ </div>
+ <nav id="steps" aria-label="选择观察步骤"></nav>
+</section>
+</main>
+<footer><span>HX-7 LEDGER &nbsp; / &nbsp; INTERACTIVE MODEL</span><span class="keys">← → 切换步骤　 E 拆解　 R 复位</span><a hidden download="HX-7.glb">下载模型 <span>GLB ↓</span></a></footer>
+</div>
+<dialog id="account" aria-label="示例账本"><div>HX-7 · 模拟账本 <button id="back">返回模型 ×</button></div><iframe id="book" title="24 张示例票据"></iframe></dialog></body></html>
