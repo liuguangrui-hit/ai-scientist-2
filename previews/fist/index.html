@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1e9">
+<title>握拳的瞬间 · 人手解剖 | Cantus 交互图谱</title>
+<meta name="description" content="旋转一只真实的三维解剖手，拖动滑杆，观察五指、屈肌腱和掌肌怎样协同握拳。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23212622'/%3E%3Cpath d='M11 27V16m6 13V9m6 19V12m6 11V16' stroke='%23ff723f' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/palm.mesh" as="fetch" crossorigin>
+<link rel="preload" href="assets/plate.css" as="style" onload="this.onload=null;this.rel=&quot;stylesheet&quot;">
+<style>:root{--ink:#222821;--muted:#76766e;--paper:#f3f0e8;--line:#dbd9ce;--accent:#e75228;--soft:#ffede1;--sans:Inter,"PingFang SC","Microsoft YaHei",sans-serif;--serif:"Songti SC",STZhongsong,SimSun,serif;--mono:Mono,monospace;color:var(--ink);background:var(--paper);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}body{--w:min(94vw,1540px);padding-bottom:12px}
+button,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{background:none;border:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background .16s,color .16s,box-shadow .16s,transform .16s}
+button:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:active{transform:translateY(1px)}
+button:hover{color:var(--accent)}
+button[aria-pressed=true]{color:var(--accent)}
+button svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;flex:none}
+.icons{position:absolute;width:0;height:0}
+.top,main{width:var(--w);margin:auto}
+.top,.brand,.toptools,.choose,.stagebar,.transport,.advance,.meter>div,.keyrow,footer{display:flex;align-items:center}
+.top{justify-content:space-between;height:clamp(64px,9vh,94px);position:relative}
+.brand{font:650 24px/1 Inter;letter-spacing:-1.1px;gap:7px}
+.brand svg{width:37px;height:37px}.brand span{font:600 14px/1.2 var(--sans);letter-spacing:.15em;margin-left:9px;border-left:1px solid #c7c4b7;padding-left:16px}
+.mono,.heading-mono,.smallcap,.eyebrow{font:550 11px/1.4 var(--mono);letter-spacing:.1em}
+.heading-mono{position:absolute;left:50%;transform:translateX(-50%);color:#77766c;letter-spacing:.15em}.heading-mono em{color:var(--accent);margin:0 8px}
+.toptools{gap:15px}.toptools button{font-size:13px;font-weight:550}.toptools #full{padding:8px;border:1px solid #d3cfc4;border-radius:50%;background:#faf8f2}
+article{position:relative;display:grid;grid-template-columns:clamp(235px,21vw,312px) minmax(0,1fr) clamp(224px,19.6vw,300px);grid-template-rows:minmax(589px,calc(100svh - clamp(64px,9vh,94px) - 159px)) auto;background:#fffef9;border:1.25px solid #333831;border-radius:19px;box-shadow:0 3px 0 #31372f;overflow:hidden;isolation:isolate}
+.contents,.notes{padding:clamp(22px,2.1vw,38px);display:flex;flex-direction:column;position:relative;z-index:2}
+.contents{border-right:1px solid var(--line)}
+.notes{border-left:1px solid var(--line);gap:19px}
+.title{margin:0 0 clamp(23px,5vh,58px)}
+.eyebrow{display:flex;align-items:center;gap:8px;color:#a14021;font:600 12px var(--sans);letter-spacing:.13em}
+.eyebrow i,#view i,#tour[aria-pressed=true]:before{width:7px;height:7px;background:var(--accent);border-radius:50%}
+h1{font:700 clamp(29px,2.7vw,41px)/1.35 var(--serif);letter-spacing:-.045em;margin-top:15px}
+.eng{display:inline-block;font:italic clamp(22px,2.1vw,32px)/1.1 Instrument,Georgia,serif;color:#8a7566;margin-top:4px;letter-spacing:-.015em}
+.choose{justify-content:space-between;gap:5px}.choose b{font-size:13px;letter-spacing:.065em}
+#tour{border:1px solid #dcd9cc;background:#fbf9f2;font-size:11px;font-weight:550;border-radius:22px;padding:6px 10px;gap:4px;min-height:30px}
+#tour svg{width:12px;height:12px}#tour[aria-pressed=true]{background:var(--soft);border-color:#eeb897}
+nav{margin-top:13px;display:grid;gap:clamp(4px,.85vh,11px)}
+nav button{border-radius:9px;display:flex;width:100%;justify-content:flex-start;text-align:left;border:1px solid transparent;padding:0 11px;gap:12px;font-size:14px;font-weight:530;height:clamp(41px,5.65vh,58px)}
+nav button:hover{background:#f6f4ed}nav button[aria-current=step]{background:var(--soft);color:#9e3418;border-color:#f1bc9e}
+nav button span{font:500 11px var(--mono);width:27px;height:27px;border:1px solid #d8d6ca;color:#717369;border-radius:50%;display:grid;place-items:center}
+nav button[aria-current=step] span{background:var(--accent);color:white;border-color:var(--accent)}
+nav button svg{margin-left:auto;width:14px;opacity:0}nav button[aria-current=step] svg{opacity:1}
+.edition{margin-top:auto;padding-top:12px;color:#908e82;font-size:10px}
+#stage{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 49% 44%,#fffefa 12%,#fbf9f4 70%,#f7f5ed);min-height:0}
+.grid,#hand,#leaders,#labels,#loading{position:absolute;inset:0;width:100%;height:100%}
+.grid{background:radial-gradient(circle,#9389764d .8px,transparent 1px) center center/22px 22px;mask-image:linear-gradient(to bottom,#0008,#000 20%,#000 80%,transparent)}
+#hand{display:block;cursor:grab;touch-action:none;outline-offset:-3px}
+#hand:active{cursor:grabbing}
+#leaders,#labels,.grid{pointer-events:none}
+#leaders path{stroke:#69665d;fill:none;stroke-width:.95}
+#leaders circle{stroke:#fff;stroke-width:1.5;fill:var(--accent)}
+#labels button{pointer-events:auto;font:600 12px var(--sans);border-radius:4px;color:#3c3c34;background:#fffefae8;border:1px solid #dcd7ca;padding:5px 8px;position:absolute;transform:translateY(-50%);white-space:nowrap}
+#labels button:hover{border-color:var(--accent);color:var(--accent)}
+#labels button b{font:600 10px var(--mono);color:var(--accent)}
+#loading{display:flex;justify-content:center;align-items:center;gap:10px;color:#68675f;background:#fbf9f3d9;z-index:4;pointer-events:none}
+#loading i{width:18px;height:18px;border:2px solid #e1dacc;border-top-color:var(--accent);animation:turn 1s linear infinite;border-radius:50%}
+@keyframes turn{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+#view{position:absolute;display:flex;align-items:center;gap:8px;top:21px;left:22px;color:#6b6c61;pointer-events:none;font-size:12px}
+#view b{border-left:1px solid #c9c5b8;font:600 11px var(--mono);padding-left:8px}
+.zoom{display:flex;position:absolute;top:16px;right:16px;border-radius:22px;background:#fffef9eb;align-items:center;font:500 11px var(--mono);border:1px solid var(--line)}
+.zoom button{width:34px;height:34px}.zoom svg{width:15px;height:15px}
+.stagebar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);padding:4px;gap:2px;white-space:nowrap;background:#fffefaf5;border:1px solid #cfcbbf;border-radius:35px;box-shadow:0 4px 15px #3e2f1814}
+.stagebar button{font-size:12px;font-weight:550;padding:10px 15px;border-radius:24px}.stagebar button:hover,.stagebar button[aria-pressed=true]{background:var(--soft);color:#ad3a19}
+#pick{position:absolute;bottom:86px;max-width:calc(100% - 36px);width:max-content;left:50%;transform:translateX(-50%);background:#232922f5;border:1px solid #262823;color:#fff9eb;padding:14px 46px 14px 17px;border-radius:12px;font-size:13px;box-shadow:0 4px 12px #27251816}
+#pick b{display:block;font-size:15px;margin-bottom:4px}#pick span{display:block;color:#dddacf;max-width:310px}#pick button,dialog form button{position:absolute;top:5px;right:7px;font:400 22px var(--sans);width:30px;height:30px}
+.smallcap{color:var(--accent);font-size:10px;letter-spacing:.09em}h2{font:700 clamp(20px,1.75vw,28px)/1.4 var(--serif);margin:13px 0 10px}
+#lesson p,dialog p{color:#56594f;font-size:14px;line-height:1.88;text-wrap:pretty}#lesson{min-height:171px}
+.meter,.groups{border-top:1px solid var(--line);padding-top:18px}
+.meter>div{justify-content:space-between;font-weight:550;font-size:12px}.meter>div b{font:550 20px var(--mono);letter-spacing:-1px;color:var(--accent)}
+#finger{width:100%;height:clamp(64px,9vh,96px);display:block}
+.meter .source{font-size:11px;color:var(--muted);font-weight:400}
+.groups{margin-top:auto}.groups .choose{margin-bottom:10px}#all{color:#6d7066;font-size:11px;border-bottom:1px solid #c5c2b6}
+#tissues{display:grid;gap:1px}
+#tissues button{justify-content:flex-start;font-size:13px;gap:10px;height:clamp(32px,4.1vh,42px)}
+#tissues i{width:10px;height:10px;border-radius:3px;background:var(--c);border:1px solid #433f342e}
+#tissues button span{margin-left:auto;color:#8b8c81;font:450 10px var(--mono)}
+#tissues button[aria-pressed=false]{color:#928f87;text-decoration:line-through}
+#tissues button[aria-pressed=false] i{background:#fff}#tissues button[aria-pressed=true]{color:var(--ink)}
+#tissues svg{width:17px;color:#333b32}#tissues button[aria-pressed=false] svg{opacity:.32}
+.transport{border-top:1px solid #ccc9bc;grid-column:1/-1;gap:24px;background:#fffcf6;padding:20px clamp(24px,2.15vw,38px)}
+#motion{flex:none;background:var(--ink);color:#fff;border-radius:50%;width:52px;height:52px;box-shadow:0 2px 0 #0003}
+#motion svg{width:22px;height:22px}
+#motion:hover,#nextStep:hover{background:#be421f;color:white}
+.gripread{width:91px}.gripread span{color:#63665c;font-size:12px}.gripread output{font:600 26px/1.2 var(--mono);letter-spacing:-1.3px;display:block}.gripread small{font-size:16px;margin-left:3px}
+.slider{flex:1;position:relative;min-width:0;padding:0 0 9px;margin:0 15px}
+input[type=range]{margin:0;width:100%;appearance:none;display:block;background:transparent;cursor:ew-resize;height:34px;touch-action:none}
+input::-webkit-slider-runnable-track{height:5px;border-radius:6px;background:linear-gradient(to right,var(--accent) var(--g,0%),#d9d7cb var(--g,0%))}
+input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-7.5px;border:3px solid var(--accent);border-radius:50%;background:white;box-shadow:0 1px 3px #0002}
+input::-moz-range-track{height:5px;background:#d9d7cb}input::-moz-range-progress{background:var(--accent)}input::-moz-range-thumb{border:3px solid var(--accent);background:white}
+.ticks{display:flex;justify-content:space-between;font:500 10px var(--mono);color:#827e73;position:absolute;left:0;right:0;bottom:-3px;pointer-events:none}
+.advance{gap:8px}.advance button{height:42px;border:1px solid #cac7b9;border-radius:24px;padding:0 15px;font-size:13px;font-weight:600}
+#prev{width:42px;padding:0}#prev svg{transform:rotate(180deg)}
+#nextStep{background:var(--accent);color:white;border-color:transparent;padding:0 18px;gap:11px}#nextStep svg{width:14px}
+footer{justify-content:space-between;font-size:12px;color:#78786d;padding:19px 3px 2px}footer em{margin:0 7px;color:#afa99b}
+dialog{background:#fffcf5;color:var(--ink);border:1px solid var(--ink);border-radius:17px;max-width:min(92vw,465px);padding:32px;box-shadow:0 4px var(--ink)}
+dialog::backdrop{background:#1c1f1c70;backdrop-filter:blur(5px)}
+dialog p{margin-bottom:15px}.credit{margin:20px 0 0;border-top:1px solid var(--line);padding-top:14px;font-size:12px;color:var(--muted)}
+a{color:#9b411f}.keyrow{gap:7px;font-size:12px;flex-wrap:wrap}kbd{border-radius:4px;background:#ede8db;padding:2px 7px;font:550 11px var(--mono)}
+@media(min-width:1600px){article{grid-template-rows:minmax(660px,min(78vh,960px)) auto}}
+@media(max-width:1120px){body{--w:96vw}.contents,.notes{padding:21px}article{grid-template-columns:216px minmax(0,1fr) 205px}.stagebar button{padding:9px 10px}.notes{gap:14px}.title{margin-bottom:26px}#lesson p{font-size:13px}nav button{font-size:13px;gap:8px;padding:0 8px}}
+@media(max-width:880px){
+ body{--w:min(96vw,690px)}.top{height:57px}.heading-mono,.edition,.toptools #help span{display:none}
+ article{grid-template-columns:100%;grid-template-rows:auto clamp(400px,60svh,640px) auto auto;grid-template-areas:"head" "stage" "control" "notes";border-radius:14px}
+ .contents{grid-area:head;display:grid;grid-template-columns:1fr auto;align-items:center;border:0;padding:14px 15px 0;gap:11px}.title{margin:0;display:flex;align-items:baseline;gap:12px}.eyebrow,.contents .choose b{display:none}
+ h1{font-size:24px;margin:0}.eng{font-size:19px;margin:0}.brand{font-size:20px}.brand svg{width:30px}.brand span{font-size:12px;margin-left:3px;padding-left:11px}
+ nav{margin:0 -15px;display:flex;padding:0 12px 10px;grid-column:1/-1;overflow:auto;gap:5px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+ nav button{white-space:nowrap;flex:none;width:auto;gap:6px;height:35px;font-size:12px;background:#f7f5ee;border-radius:6px}nav button svg{display:none}nav button span{font-size:10px;height:21px;width:21px}
+ #stage{grid-area:stage}
+ .transport{grid-area:control;padding:11px 14px;gap:12px;border-bottom:1px solid var(--line)}
+ #motion{width:41px;height:41px}#motion svg{width:17px}.gripread{width:56px}.gripread span{font-size:10px}.gripread output{font-size:20px}.gripread small{font-size:13px}
+ .slider{margin:0 2px}.ticks{font-size:9px}.advance{gap:5px}.advance button,#prev,#nextStep{height:33px;width:33px;padding:0}#nextStep span{display:none}
+ .notes{grid-area:notes;display:grid;grid-template-columns:minmax(0,1fr) 33%;gap:12px 16px;border-left:0;padding:18px}
+ #lesson{min-height:auto}h2{font-size:20px;margin:6px 0}#lesson p{line-height:1.68;font-size:13px}
+ .meter{padding:0;border:0}.meter>div{display:block;font-size:11px}.meter>div b{font-size:17px;display:block}.meter .source{font-size:10px}#finger{height:52px}
+ .groups{grid-column:1/-1;padding-top:10px}.groups .choose{margin-bottom:6px}#tissues{grid-template-columns:1fr 1fr;column-gap:16px}
+ #tissues button{font-size:12px}#tissues button span{font-size:9px}footer{font-size:10px;gap:9px;flex-wrap:wrap}
+ #view{top:13px;left:14px}.zoom{top:9px;right:10px}.zoom button{width:30px;height:30px}
+ #labels button{font-size:11px;padding:4px 5px;gap:4px}#labels button b{font-size:9px}
+ .stagebar{bottom:12px}#pick{bottom:67px}
+}
+@media(max-width:520px){article{grid-template-rows:auto clamp(358px,54svh,505px) auto auto}.eng{font-size:16px}.title{gap:8px}.transport{gap:7px;padding:11px 10px}.ticks span:nth-child(even){visibility:hidden}#tissues button span{display:none}#tissues svg{margin-left:auto}footer span:last-child{display:none}.stagebar button{font-size:11px}}
+@media(max-width:380px){.eng{display:none}#prev{display:none}.notes{padding:13px}}
+/* A short landscape viewport needs a separate scroll target alongside the
+   gesture canvas. Keep the chapter strip and the grip control in view. */
+@media (orientation:landscape) and (max-height:540px) and (min-width:530px){
+ body{--w:min(100% - 16px,1120px);padding-bottom:0}
+ .top{height:42px}.brand{font-size:18px}.brand svg{width:26px;height:26px}.brand span{font-size:11px}
+ .toptools #full{padding:6px}.heading-mono,.edition,.eng,.eyebrow,.contents .choose b,.toptools #help span{display:none}
+ article{height:calc(100svh - 51px);min-height:258px;border-radius:12px;grid-template-columns:minmax(0,1fr) clamp(248px,40vw,426px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"stage head" "stage notes" "stage control"}
+ #stage{grid-area:stage;border-right:1px solid var(--line)}
+ .contents{grid-area:head;display:grid;grid-template-columns:minmax(0,1fr) auto;padding:7px 10px 0;border:0;gap:6px;align-items:center;min-width:0}
+ .title,h1{margin:0}h1{font-size:20px;white-space:nowrap}
+ nav{grid-column:1/-1;display:flex;overflow:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin:0 -10px;padding:0 10px 7px;gap:5px}
+ nav button{white-space:nowrap;flex:none;width:auto;gap:5px;height:31px;font-size:11.5px;background:#f7f5ee;border-radius:6px}
+ nav button span{height:18px;width:18px;font-size:10px}nav button svg{display:none}
+ .notes{grid-area:notes;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:10px 12px;gap:10px;border:0;min-width:0;min-height:0}
+ #lesson{min-height:auto}.smallcap{font-size:9px}h2{font-size:18px;margin:4px 0}#lesson p{font-size:12px;line-height:1.58}
+ .meter{display:grid;grid-template-columns:105px minmax(0,1fr);gap:0 5px;padding-top:7px;border-top:1px solid var(--line)}
+ .meter>div{display:block;font-size:11px}.meter>div b{display:block;font-size:18px}.meter .source{font-size:10px;grid-column:1}
+ #finger{height:52px;grid-area:1/2/3/3}
+ .groups{padding-top:8px;margin:0}.groups .choose{margin-bottom:3px}#tissues{grid-template-columns:1fr 1fr;gap:0 7px}
+ #tissues button{font-size:11px;gap:5px}#tissues button span{display:none}#tissues button svg{margin-left:auto;width:15px}
+ .transport{grid-area:control;gap:6px;padding:7px 9px;border-bottom:0}
+ #motion{width:34px;height:34px}#motion svg{width:15px}.gripread{width:44px;flex:none}.gripread span{font-size:10px}.gripread output{font-size:17px}.gripread small{font-size:11px}
+ .slider{margin:0 1px}.ticks{font-size:9px;bottom:-1px}.ticks span:nth-child(even){display:none}
+ .advance{gap:4px}.advance button,#prev,#nextStep{height:31px;width:31px;padding:0}#nextStep span{display:none}
+ #view{top:11px;left:10px;font-size:10px}.zoom{top:7px;right:7px;font-size:10px}.zoom button{width:28px;height:28px}
+ #labels button{font-size:10px;padding:4px;gap:3px}#labels button b{font-size:9px}
+ .stagebar{bottom:7px;padding:3px}.stagebar button{font-size:11px;padding:7px 9px;gap:4px}.stagebar button svg{width:14px;height:14px}
+ #pick{bottom:54px;padding:10px 32px 10px 12px;font-size:11px}#pick b{font-size:13px}
+ footer{padding:10px 0 5px;gap:6px;font-size:10px;flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* The original tour opens on demand. No thumbnails or speculative fetches. */
+.toptools{gap:clamp(9px,1.15vw,17px)}
+#original{white-space:nowrap;text-decoration:none;color:#943b1f;font-size:13px;font-weight:600;display:inline-flex;align-items:center;min-height:34px}
+#original:hover{text-decoration:underline;text-underline-offset:4px}
+#palette,#help{min-height:34px;white-space:nowrap}
+#palette i{display:block;width:16px;height:16px;border:1px solid #583a3333;border-radius:50%;background:linear-gradient(125deg,#bc3b51 0 48%,#fff 48% 54%,#65bbe0 54%)}
+#palette[aria-pressed=true] i{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--accent)}
+#original:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:1110px){.heading-mono{display:none}.toptools{gap:11px}}
+@media(max-width:640px){
+ .brand span,#palette span{display:none}.toptools{gap:5px}
+ #palette,#help{width:32px;height:34px}.toptools #full{padding:6px}#original{font-size:12px;padding:0 4px}
+}
+@media(max-width:365px){
+ .brand{font-size:17px;gap:3px}.brand svg{width:25px;height:25px}
+ .toptools{gap:2px}#original{padding:0 2px;font-size:11px}#palette,#help{width:29px}.toptools #full{padding:5px}
+}
+
+</style>
+<script defer src="assets/exhibit.js"></script>
+</head>
+<body>
+<svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.8Q6 3 7.6 4L20 11Q21.7 12 20 13L7.6 20Q6 21 6 19.2Z"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+ <symbol id="spin" viewBox="0 0 24 24"><path d="M8 15c-3.5-.7-6-2-6-3.7C2 8.9 6.5 7 12 7s10 1.9 10 4.3c0 2-3.5 3.8-8.8 4.2M16 12l-3.5 3.6L16 19"/></symbol>
+ <symbol id="layers" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+ <symbol id="redo" viewBox="0 0 24 24"><path d="M4 4v6h6M4.4 9.5A8 8 0 1120 13a8 8 0 01-14 5"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+ <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 7.6v.4"/></symbol>
+ <symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+</svg>
+<header class="top"><div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="14" cy="19" r="11"/><circle cx="23" cy="19" r="11"/></g><circle cx="18.5" cy="19" r="4.2" fill="#ed5d34"/></svg>Cantus<span>交互图谱</span></div>
+<div class="heading-mono">HUMAN ANATOMY <em>/</em> PLATE 01</div>
+<div class="toptools"><a id="original" href="assets/original.html">原版演示 ↗</a><button id="palette" aria-pressed="false" title="切换自然材质与组织分色" aria-label="组织分色"><i></i><span>组织分色</span></button><button id="help" title="操作说明"><svg><use href="#info"/></svg><span>操作说明</span></button><button id="full" aria-label="全屏" title="全屏"><svg><use href="#expand"/></svg></button></div></header>
+<main>
+<article>
+<aside class="contents">
+ <div class="title"><div class="eyebrow"><i></i> 解剖学 <b>·</b> 左手</div>
+ <h1>握拳的瞬间</h1><div class="eng">Anatomy of a Fist</div></div>
+ <div class="choose"><b>观察步骤</b><button id="tour" aria-pressed="false"><svg><use href="#play"/></svg><span>自动导览</span></button></div>
+ <nav id="steps" aria-label="观察步骤"></nav>
+ <div class="edition mono">FIG. 01 &nbsp; / &nbsp; 06</div>
+</aside>
+<section id="stage" aria-label="左手三维模型">
+ <div class="grid"></div><canvas id="hand" tabindex="0" aria-label="拖动旋转，滚轮或双指缩放，点选查看结构"></canvas>
+ <div id="loading" role="status"><i></i><span>正在载入三维手部…</span></div>
+ <div id="view"><i></i><span>掌侧</span><b>3D</b></div>
+ <div class="zoom"><button id="zoomIn" aria-label="放大" title="放大"><svg><use href="#plus"/></svg></button><output id="scale">1.0×</output><button id="zoomOut" aria-label="缩小" title="缩小"><svg><use href="#minus"/></svg></button></div>
+ <svg id="leaders" aria-hidden="true"></svg><div id="labels"></div>
+ <div id="pick" hidden><b></b><span></span><button aria-label="关闭结构说明">×</button></div>
+ <div class="stagebar">
+  <button id="flip" title="切换掌面和手背 (B)"><svg><use href="#spin"/></svg><span>看手背</span></button>
+  <button id="apart" title="展开组织层 (E)" aria-pressed="false"><svg><use href="#layers"/></svg><span>分层展开</span></button>
+  <button id="reset" title="回到起点 (R)"><svg><use href="#redo"/></svg><span>复位</span></button>
+ </div>
+</section>
+<aside class="notes">
+ <section id="lesson" aria-live="polite"><div class="smallcap">01 &nbsp; / &nbsp; PALMAR VIEW</div><h2></h2><p></p></section>
+ <section class="meter"><div><span>中指弯曲角度</span><b id="angle">0°</b></div><svg id="finger" viewBox="0 0 216 78" aria-label="中指关节侧视示意图"></svg><div class="source">掌指关节 · 侧视</div></section>
+ <section class="groups"><div class="choose"><b>组织显示</b><button id="all">全部显示</button></div><div id="tissues"></div></section>
+</aside>
+<div class="transport">
+ <button id="motion" aria-label="播放握拳动作" title="播放或暂停 (Space)"><svg><use href="#play"/></svg></button>
+ <div class="gripread"><span>握拳进度</span><output id="value">0<small>%</small></output></div>
+ <div class="slider"><input type="range" min="0" max="1000" value="0" id="grip" aria-label="握拳进度"><div class="ticks"><span>张开</span><span>25</span><span>50</span><span>75</span><span>握紧</span></div></div>
+ <div class="advance"><button id="prev" aria-label="上一步"><svg><use href="#next"/></svg></button><button id="nextStep"><span>下一步</span><svg><use href="#next"/></svg></button></div>
+</div>
+</article>
+<footer><span>拖动旋转 <em>·</em> 滚轮或双指缩放 <em>·</em> 点选结构 <em>·</em> 双击回正</span><span>三维解剖示意，非临床测量</span></footer>
+</main>
+<dialog id="guide"><form method="dialog"><button aria-label="关闭">×</button></form>
+ <div class="smallcap">FIELD NOTES &nbsp; / &nbsp; 01</div><h2>探索这只手</h2>
+ <p>拖动模型可从任意角度观察，滚轮或双指捏合缩放。按住 Shift 拖动可平移。点模型或标记查看结构，双击回到掌侧。</p>
+ <p>拖动握拳进度条逐帧观察，或播放一次连续的张合。自动导览会依次展示六个步骤。操作模型即可接管视角。</p>
+ <div class="keyrow"><kbd>空格</kbd>播放动作 <kbd>← →</kbd>切换步骤 <kbd>E</kbd>分层 <kbd>R</kbd>复位</div>
+ <p class="credit">本页使用 203 个独立网格重建左手。分层展开时组织被移开以便观察，角度与形态为模型示意。<br>建模参考 <a href="https://x.com/elvar_official/status/2127473573359186220" target="_blank" rel="noopener noreferrer">Elvar</a> 与 <a href="https://github.com/Nyxera0x/anatomy" target="_blank" rel="noopener noreferrer">Nyxera Anatomy</a> · <a href="assets/licenses.txt" target="_blank">开源许可</a></p>
+</dialog></body></html>
