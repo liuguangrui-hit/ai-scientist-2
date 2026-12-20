@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101619">
+  <title>Aster · Tide dial</title>
+  <link rel="icon" href="data:,">
+  <style>:root {
+  color-scheme: dark;
+  --paper: #f8f4e7;
+  --glass: rgb(10 19 31 / 88%);
+  --teal: #e9c384;
+  --edge: clamp(16px, 3.2vw, 56px);
+  font: 500 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--paper);
+  background: #101619;
+}
+* { box-sizing: border-box }
+body, p, h1 { margin: 0 }
+canvas { display: block; width: 100%; height: 100%; position: fixed; inset: 0; touch-action: none; cursor: grab; outline-offset: -3px }
+canvas:active { cursor: grabbing }
+.clean header, .clean footer { display: none }
+header, footer {
+  position: fixed;
+  left: max(env(safe-area-inset-left), var(--edge));
+  right: max(env(safe-area-inset-right), var(--edge));
+  align-items: center;
+  pointer-events: none;
+}
+header { top: max(env(safe-area-inset-top), var(--edge)); display: flex; justify-content: space-between }
+header p { font-size: 10px; letter-spacing: .16em; color: var(--teal); text-transform: uppercase }
+h1 { margin-top: 6px; font: 400 clamp(30px, 3vw, 48px)/1 Georgia, serif; letter-spacing: -.04em }
+footer { bottom: max(env(safe-area-inset-bottom), var(--edge)); display: grid; grid-template-columns: 1fr auto 1fr }
+.strip {
+  pointer-events: auto; display: flex; gap: 4px; align-items: center;
+  border: 1px solid #dafdf027; border-radius: 17px; padding: 5px; background: var(--glass);
+}
+button {
+  font: inherit; color: inherit; background: transparent; padding: 0 16px; cursor: pointer;
+  border: none; border-radius: 12px; height: 41px; touch-action: manipulation;
+}
+button:hover { background: #ffffff16 }
+button[aria-pressed=true], #play { background: var(--teal); color: #101619 }
+#play { width: 75px }
+input { accent-color: var(--teal); width: min(20vw, 170px); cursor: pointer; margin: 0 10px }
+#clock { font-variant-numeric: tabular-nums; min-width: 4em; text-align: center }
+.hint, .scale { font-size: 12px; color: #c5cecb; text-shadow: 0 2px 4px #000 }
+.hint { justify-self: end }
+#ruler { border: solid currentColor; border-width: 0 1px 1px; height: 7px; margin-bottom: 7px }
+#error { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); padding: 20px; background: var(--glass) }
+@media (max-width: 840px), (pointer: coarse) {
+  .hint { display: none }
+  footer { display: flex; justify-content: space-between }
+}
+@media (max-width: 520px) {
+  :root { --edge: 12px }
+  h1 { font-size: 25px }
+  header p { font-size: 8px; letter-spacing: .12em }
+  button { padding: 0 10px }
+  .strip { gap: 1px; padding: 4px }
+  footer { flex-direction: column; gap: 17px }
+  .scale { text-align: center; display: grid; justify-items: center }
+}
+@media (max-height: 460px) and (min-width: 480px) {
+  :root { --edge: 10px }
+  h1 { font-size: 24px }
+  header p { font-size: 8px }
+  footer { flex-direction: row; gap: 5px }
+  button { padding: 0 10px; height: 36px }
+}
+
+
+header a{pointer-events:auto;color:inherit;text-decoration:none;font-size:12px;letter-spacing:0} @media(max-width:360px){button{padding:0 6px}}</style>
+</head>
+<body>
+  <canvas id="scene" tabindex="0" aria-label="Brass tide dial with a rotating moon. Drag to orbit, pinch or scroll to zoom. Press Space to play and Home to reset."></canvas>
+  <header>
+    <div>
+      <p><a href="../" aria-label="返回器物图鉴">← Aster · Nº 07</a></p>
+      <h1>Tide dial</h1>
+    </div>
+    <div class="strip" role="group" aria-label="Render pass">
+      <button data-pass="final" aria-pressed="true">Final</button>
+      <button data-pass="clay" aria-pressed="false">Clay</button>
+      <button data-pass="wire" aria-pressed="false">Wire</button>
+    </div>
+  </header>
+  <footer>
+    <div class="scale">
+      <div id="ruler"></div>
+      <span>50 mm at centre</span>
+    </div>
+    <div class="strip">
+      <button id="play">Play</button>
+      <input type="range" id="time" step="0.01" min="0" aria-label="Time in seconds">
+      <span id="clock">0.00 s</span>
+      <button id="reset">Reset</button>
+    </div>
+    <span class="hint">Drag to orbit · Scroll to zoom</span>
+  </footer>
+  <p id="error" role="alert" hidden>Unable to draw the scene. Check WebGL 2 and the browser console.</p>
+  <script defer src="./studio.js"></script>
+</body>
+</html>
+
