@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f4eb">
+<title>阳台晨曲 · AI 科学家三维图鉴</title>
+<meta name="description" content="一栋巴黎公寓的九个清晨片段。旋转三维模型，走近其中一座阳台，或拆开立面观察建筑细节。">
+<link rel="preload" href="./assets/mark.svg" as="image"><link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
+<link rel="preload" href="./assets/model.js" as="script">
+<style>*{box-sizing:border-box}
+:root{--paper:#f7f4eb;--ink:#1f2a25;--muted:#716f65;--hair:#dcd7c9;--card:#fffef9;--warm:#d64c20;--mark:#e55227;--font:"Microsoft YaHei",system-ui,sans-serif;--serif:"Songti SC","Noto Serif CJK SC","SimSun",serif;--pad:clamp(22px,3.6vw,74px)}
+body.night{--paper:#16212d;--ink:#f9ebdb;--muted:#bac0c6;--hair:#414951;--card:#293442;--warm:#ff9e55;--mark:#eb6429}
+html,body{margin:0;height:100%;overflow:hidden}
+body{display:grid;grid-template-rows:clamp(68px,9vh,92px) minmax(0,1fr) clamp(84px,11vh,108px);background:var(--paper);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased;transition:background .45s,color .45s;user-select:none}
+button,output{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;background:none;font-weight:550;font-size:14px;white-space:nowrap;cursor:pointer;border-radius:80px;transition:color .18s,background .18s,transform .18s,border-color .18s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{color:var(--warm);border-color:var(--hair)}
+button:active{transform:scale(.94)}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+.icons{position:fixed;pointer-events:none;width:0;height:0}
+header,footer,.brand,.tools,.caption,.paging,.light,.stats,.actions,.how,.row,.eyebrow{display:flex;align-items:center}
+header,footer{justify-content:space-between;padding:0 var(--pad);gap:12px;position:relative;z-index:3}
+header:after,footer:before{content:"";position:absolute;left:var(--pad);right:var(--pad);height:1px;background:var(--hair)}
+header:after{bottom:0}footer:before{top:0}
+.brand{gap:13px;letter-spacing:.03em}.brand b{font-size:18px}.brand i,.stats i{width:1px;height:15px;margin:0 5px;background:var(--hair)}
+.brand span{font-size:14px;letter-spacing:.1em;color:var(--muted)}
+.round{width:40px;height:40px;border-radius:50%;padding:0}
+.tools{gap:7px}.tools>.round:hover,.zoom .round:hover{background:var(--card)}
+.light{border:1px solid var(--hair);border-radius:40px;padding:3px;margin-right:10px;gap:1px}
+.light button{font-size:13px;gap:7px;height:32px;padding:0 14px;color:var(--muted)}
+.light button[aria-pressed=true]{color:var(--ink);background:var(--card);box-shadow:0 1px 4px #34240017}
+.light button[aria-pressed=true] svg{color:var(--warm)}
+.light svg{width:16px;height:16px}
+main{display:grid;grid-template-columns:clamp(296px,26vw,440px) 1fr;min-height:0;position:relative}
+aside{align-self:center;position:relative;z-index:2;padding-left:var(--pad);pointer-events:none}
+aside>*{pointer-events:auto}
+.eyebrow{gap:12px;color:var(--muted);font:600 11px/1.1 "Courier New",monospace;letter-spacing:.18em}
+.eyebrow i{width:24px;height:1px;background:var(--hair)}.eyebrow em{width:7px;height:7px;border-radius:50%;background:var(--mark)}
+h1{font:700 clamp(44px,4.47vw,84px)/1.18 var(--serif);letter-spacing:.026em;margin:20px 0 2px -0.045em;white-space:nowrap}
+.ital{color:var(--warm);font:italic clamp(25px,2.25vw,42px)/1.14 Georgia,'Times New Roman',serif;letter-spacing:-.035em}
+#story{max-width:295px;width:96%;margin:clamp(24px,5.2vh,64px) 0 clamp(14px,2.1vh,28px)}
+.caption{gap:11px}
+.caption small{font:600 14px/1.3 'Courier New',monospace;letter-spacing:.04em;color:var(--warm)}
+h2{font-size:18px;margin:0;font-weight:650;letter-spacing:.03em}
+p{margin:12px 0 0;font-size:14px;line-height:1.9;color:var(--muted)}
+#copy{min-height:5.7em;max-width:19em}
+#map{display:grid;grid-template-columns:repeat(3,1fr);width:clamp(208px,16.3vw,280px);gap:6px}
+#map button{gap:9px;border-radius:7px;background:color-mix(in srgb,var(--card) 54%,transparent);height:clamp(37px,5.2vh,50px);border-color:var(--hair);font:500 14px/1 'Courier New',monospace}
+#map i{background:var(--swatch);border-radius:50%;width:8px;height:8px;box-shadow:inset 0 0 0 1px #0001}
+#map button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+#map button.hover,#map button:hover{border-color:var(--warm);box-shadow:0 0 0 1px var(--warm)}
+.paging{margin-top:12px;justify-content:space-between;width:clamp(208px,16.3vw,280px)}
+.paging .round{border-color:var(--hair);width:35px;height:35px}
+.paging #all{font-size:13px;min-height:35px;padding:0 12px}
+.paging #all[aria-pressed=true]{color:var(--warm)}
+#stage{position:relative;min-width:0;min-height:0;margin:0 calc(var(--pad) + 20px) 0 0;isolation:isolate}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;outline:0}
+canvas:active{cursor:grabbing}
+#ground{position:absolute;top:86%;left:9%;width:83%;height:12%;border-radius:50%;background:radial-gradient(ellipse,#46301d3b,transparent 68%);filter:blur(8px);transform:rotate(-4deg);z-index:-1;pointer-events:none;transition:opacity .3s}
+.night #ground{background:radial-gradient(ellipse,#0009,transparent 69%)}
+#tip{position:absolute;left:0;top:0;padding:8px 14px;background:var(--ink);color:var(--paper);font-size:13px;border-radius:7px;pointer-events:none}
+#load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;max-width:90%;font-size:14px;color:var(--muted)}
+#load span{display:block;width:22px;height:22px;border:2px solid var(--hair);border-top-color:var(--warm);border-radius:50%;margin:0 auto 16px;animation:spin .8s infinite linear}
+@keyframes spin{to{transform:rotate(360deg)}}
+#load button{margin:12px auto;background:var(--mark);padding:7px 15px;color:white}
+.zoom{display:grid;place-items:center;gap:7px;position:absolute;top:50%;right:-20px;transform:translate(50%,-50%)}
+.zoom .round{border-color:var(--hair);background:var(--paper)}
+output{color:var(--muted);font:12px/1.7 'Courier New',monospace}
+.actions{gap:10px}
+.actions button{border-color:var(--hair);padding:0 21px;min-height:45px;position:relative}
+.actions .main{border-color:var(--mark);background:var(--mark);color:white}
+.actions .main:hover{background:#b83a11}
+#explode[aria-pressed=true]{border-color:var(--warm);color:var(--warm)}
+.how,.stats{gap:10px;color:var(--muted);font-size:13px}.how b{display:none}.how svg{width:22px;height:22px}
+.stats strong{letter-spacing:.03em;color:var(--ink);font:600 16px/1 'Courier New',monospace}
+dialog{background:var(--card);color:var(--ink);width:min(420px,90vw);border:1px solid var(--hair);border-radius:18px;padding:23px 26px;box-shadow:0 20px 70px #0002}dialog::backdrop{background:#15171366;backdrop-filter:blur(4px)}
+.row{justify-content:space-between;font-size:20px}
+dl{display:grid;grid-template-columns:1fr auto;font-size:13px;line-height:2.3;margin:15px 0}
+dd{margin:0;text-align:right;font-weight:bold}
+.credit{font-size:12px;color:var(--muted);padding-top:14px;border-top:1px solid var(--hair)}
+a{color:var(--warm)}
+@media(max-height:720px) and (min-width:801px){body{grid-template-rows:57px 1fr 69px}h1{font-size:43px;margin-top:12px}.ital{font-size:23px}#story{margin:18px 0 10px}#copy{font-size:13px;line-height:1.65;min-height:5em;margin-top:8px}#map button{height:34px}.paging{margin-top:9px}.actions button{min-height:40px}}
+@media(max-width:1060px){.stats{display:none}#stage{margin-right:60px}}
+@media(max-width:800px) and (orientation:portrait){
+ :root{--pad:19px}body{grid-template-rows:60px minmax(0,1fr) calc(76px + env(safe-area-inset-bottom))}main{display:flex;flex-direction:column;position:relative;padding-top:77px}
+ .brand{gap:9px}.brand b{font-size:16px}.brand img{width:29px;height:29px}.brand i,.brand span,.how,.eyebrow{display:none}
+ .tools{gap:0}.tools .round{width:35px}.light{margin-right:4px}.light button{height:27px;padding:0 9px;font-size:12px;gap:4px}
+ aside{display:contents}h1,.ital{position:absolute;z-index:1;top:20px;left:var(--pad);font-size:32px;margin:0}
+ .ital{top:29px;left:auto;right:var(--pad);font-size:22px}
+ #stage{order:-1;margin:0 3px;flex:1;min-height:0} #ground{top:min(85%,calc(50% + 30vw))}
+ .zoom{right:10px;top:auto;bottom:0;transform:none;display:flex;gap:3px}
+ .zoom .round{width:33px;height:33px;background:var(--card)}
+ #scale{display:none}
+ #story{margin:12px var(--pad) 8px;width:calc(100% - 2 * var(--pad));max-width:none}
+ #copy{margin-top:7px;max-width:unset;min-height:3.5em;line-height:1.7;font-size:13px}
+ h2{font-size:17px}.paging{margin:0;position:absolute;right:var(--pad);bottom:calc(3.5 * 13px + 71px);width:127px}
+ .paging .round{width:30px;height:30px}
+ #map{margin:0 var(--pad) 15px;display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:auto}
+ #map button{flex-direction:column-reverse;order:var(--order);gap:5px;padding:4px 0;height:42px;font-size:12px}
+ #map i{width:6px;height:6px}
+ footer{justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+ .actions{width:100%;justify-content:space-between;gap:6px}.actions button{font-size:13px;padding:0 12px;flex:1;gap:5px}
+ .actions #reset{flex:.66}
+}
+@media(max-width:800px) and (orientation:portrait) and (max-height:700px){main{padding-top:48px}h1{font-size:25px;top:9px}.ital{top:14px;font-size:18px}body{grid-template-rows:50px 1fr 60px}.actions button{min-height:39px}}
+@media(max-height:545px) and (orientation:landscape),(max-width:800px) and (orientation:landscape){
+ :root{--pad:15px}body{grid-template-rows:45px minmax(0,1fr) 53px}.brand img{width:24px;height:24px}.brand b{font-size:15px}
+ .brand span,.eyebrow,.ital,.how,.stats,#copy{display:none}.light button{height:26px}.tools .round{height:34px}
+ main{grid-template-columns:184px 1fr}aside{padding-left:18px}h1{font-size:29px;margin:0}h2{font-size:14px}
+ #story{margin:12px 0;width:auto}#map,.paging{width:154px}#map button{height:29px;font-size:11px;gap:4px}.paging{margin-top:5px}.paging .round{width:30px;height:30px}.actions button{padding:0 14px;min-height:36px;font-size:13px}footer{justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.angles{position:absolute;top:12px;right:0;display:flex;gap:6px}
+.angles button,#studio{background:var(--card);font-size:13px;min-height:36px;border:1px solid var(--hair);padding:0 12px;gap:5px}
+.angles button[aria-pressed=true],#studio:hover,.angles button:hover{border-color:var(--warm);color:var(--warm)}
+#studio{margin-right:10px}
+#studioDialog{position:fixed;margin:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;background:#151617;color:white;padding:0}
+#studioDialog[open]{display:grid;grid-template-rows:44px minmax(0,1fr)}
+#studioDialog>div{display:flex;justify-content:space-between;align-items:center;font:13px system-ui;padding:0 14px}
+#studioDialog iframe{width:100%;height:100%;border:0;display:block}
+#exitStudio{color:#ffe8c3;min-height:36px}
+@media(max-width:850px){#studio span{display:none}#studio{width:34px;height:34px;min-height:0;padding:0;margin-right:6px}.angles{top:0;right:8px}.angles button{font-size:12px;min-height:32px;padding:0 8px}}
+@media(max-width:800px) and (orientation:portrait){.angles{top:auto;bottom:0;left:12px;right:auto}.angles button{background:var(--card)}}
+@media(min-width:801px){.angles{flex-direction:column;top:calc(50% + 82px);right:-20px;transform:translateX(50%);gap:8px}.angles button{width:40px;height:40px;padding:0}.angles span{display:none}}
+@media(max-height:545px) and (orientation:landscape){.angles{right:-42px;top:auto;bottom:4px;transform:none}.angles span{display:none}.angles button{height:30px;width:30px;min-height:30px;padding:0}}
+@media(max-width:369px){.tools{gap:0}.tools .round{width:29px}.brand{gap:5px}.brand b{font-size:14px}#studio{margin-right:1px}.light button{padding:0 6px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><img alt="" width="32" height="32" src="./assets/mark.svg"><b>AI 科学家</b><i></i><span>三维图鉴</span></div>
+ <div class="tools"><button id="studio" aria-label="完整工作台" title="原版工作台，含色块、线框、街景和运镜"><svg viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7L12 2Zm0 20V12l10-5M2 7l10 5"/></svg><span>完整工作台</span></button>
+  <div class="light" aria-label="光线"><button id="sun" aria-pressed="true" title="晨光"><svg><use href="#i-sun"/></svg>晨光</button><button id="moon" aria-pressed="false" title="暮色"><svg><use href="#i-moon"/></svg>暮色</button></div>
+  <button class="round" id="help" title="操作说明" aria-label="操作说明"><svg><use href="#i-help"/></svg></button>
+  <button class="round" id="full" title="全屏" aria-label="切换全屏"><svg><use href="#i-fit"/></svg></button>
+ </div>
+</header>
+<main>
+ <aside>
+  <div class="eyebrow"><em></em> PARIS <i></i> 3D STUDY</div>
+  <h1>阳台晨曲</h1>
+  <div class="ital">Les Balcons</div>
+  <section aria-live="polite" id="story">
+   <div class="caption"><small id="number">00</small><h2 id="subject">九座阳台</h2></div>
+   <p id="copy">晨光落在巴黎的石灰岩立面上。点选一扇窗，看看十一位邻居怎样开始新的一天。</p>
+  </section>
+  <nav aria-label="选择阳台" id="map"></nav>
+  <div class="paging">
+   <button id="prev" class="round" title="上一座阳台" aria-label="上一座阳台"><svg><use href="#i-left"/></svg></button>
+   <button id="all" title="返回整栋" aria-pressed="true">整栋</button>
+   <button id="next" class="round" title="下一座阳台" aria-label="下一座阳台"><svg><use href="#i-right"/></svg></button>
+  </div>
+ </aside>
+ <div id="stage">
+  <div id="ground"></div>
+  <canvas aria-label="巴黎阳台立面三维模型，可拖动旋转、缩放或点选阳台" tabindex="0"></canvas>
+  <span id="tip" hidden></span>
+  <div id="load" role="status"><span></span>正在搭建三维模型</div>
+  <div class="angles"><button id="angle" title="切换正面、侧面、俯视或透视" aria-label="切换视角"><svg viewBox="0 0 24 24"><path d="m12 4 10 5-10 5L2 9zM2 9v6l10 5 10-5V9M12 14v6"/></svg><span>透视</span></button><button id="spin" aria-pressed="false" title="自动旋转或暂停" aria-label="自动旋转"><svg viewBox="0 0 24 24"><path d="M17 6c3 1 5 3 5 6 0 4-5 7-10 7s-10-3-10-7c0-3 3-6 9-7L8 2m3 3L8 9M12 10v5"/></svg><span>自转</span></button></div><div class="zoom">
+    <button id="plus" class="round" aria-label="放大" title="放大"><svg><use href="#i-plus"/></svg></button>
+    <output id="scale">100%</output>
+    <button id="minus" class="round" aria-label="缩小" title="缩小"><svg><use href="#i-minus"/></svg></button>
+  </div>
+ </div>
+</main>
+<footer>
+ <div class="actions">
+  <button id="tour" class="main" aria-pressed="false"><svg><use href="#i-play"/></svg><span>自动导览</span></button>
+  <button id="explode" aria-pressed="false" title="拆分或组合九座阳台"><svg><use href="#i-layers"/></svg><span>拆分立面</span></button>
+  <button id="reset" title="重置视角和光线"><svg><use href="#i-reset"/></svg>重置</button>
+ </div>
+ <div class="how"><svg><use href="#i-move"/></svg><span>拖动旋转　·　滚轮缩放　·　双击复位</span><b>单指旋转　·　双指缩放</b></div>
+ <div class="stats"><strong>09</strong> 阳台<i></i><strong>11</strong> 人物</div>
+</footer>
+<dialog><div class="row"><strong>如何探索</strong><button id="close" class="round" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<p>点一下模型中的阳台或阳台编号，就能单独查看这个场景。按「整栋」返回。切换透视按钮可查看正面、侧面和俯视。完整工作台包含原版色块、线框和运镜。自动导览中，拖动或缩放即可接手。</p>
+<dl><dt>旋转与平移</dt><dd>左键拖动 / 右键拖动</dd><dt>缩放</dt><dd>滚轮 / 双指 / ＋ －</dd><dt>上一座与下一座</dt><dd>←　→</dd><dt>查看单个阳台</dt><dd>1 – 9</dd><dt>自动导览</dt><dd>T</dd><dt>拆分与合拢</dt><dd>E</dd><dt>复位</dt><dd>R / 双击</dd></dl>
+<div class="credit">基于 <a href="https://x.com/Kiber_Alla/status/2122751862533153271" target="_blank" rel="noopener noreferrer">Kiber Alla 的阳台场景</a> 重新建模</div>
+</dialog>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.55 2.55 0 1 1 4.2 2c-1 .8-1.7 1-1.7 2.4M12 16.8v.1"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+ <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 14A9.1 9.1 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></symbol>
+ <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H4l6-6m-6 6 6 6"/></symbol>
+ <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16l-6-6m6 6-6 6"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+ <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+ <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+ <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.5 4v6h6M4 10a8 8 0 1 1 .4 5"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M6 4q0-2.5 2-1.2l13 8q1.8 1.2 0 2.4l-13 8Q6 22.5 6 20z"/></symbol>
+ <symbol id="i-stop" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+ <symbol id="i-move" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4.5"/><ellipse cx="12" cy="12" ry="10" rx="4.5"/></symbol>
+</svg>
+<script defer src="./assets/model.js"></script>
+<dialog id="studioDialog"><div><button id="exitStudio">← 返回展页</button><span>模型工作台</span></div></dialog></body></html>
