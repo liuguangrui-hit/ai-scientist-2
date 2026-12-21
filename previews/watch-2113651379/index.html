@@ -5,32 +5,189 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Apple Watch 拆解图鉴 · AI 科学家</title>
 <meta name="description" content="亲手拆开 45 毫米 Apple Watch，旋转九个三维组件，观察心率传感器、心电图与触觉马达。">
-<meta name="theme-color" content="#f6f3e9">
+<meta name="theme-color" content="#0e1014">
+<link rel="preload" href="./assets/watch.js?v=39637c8cea12" as="script" fetchpriority="high">
 <link rel="icon" href="./assets/pulse.svg">
 <link rel="stylesheet" href="./assets/watch.css?v=4e6e261417f1">
+<style>
+.mast #lang{min-width:42px;font:650 13px/1.5 var(--mono);padding-inline:10px;margin-right:-14px}
+.camera-tools{display:flex;align-items:center;gap:10px;padding:9px clamp(14px,1.85vw,34px);background:var(--white);border-top:1px solid var(--line);font-size:13px;font-weight:600}
+.camera-title{font-weight:500;color:var(--muted);margin-right:4px}
+.camera-tools button{gap:5px;padding:0 13px;height:32px;white-space:nowrap;border-radius:7px}
+.camera-tools button:hover{background:#e8f0e5}
+.camera-tools svg{width:17px;height:17px}
+.angles{display:flex;gap:2px;padding:2px;border-radius:10px;background:#f1f2eb}
+.angles button{min-width:55px}
+.angles button[aria-pressed=true],#orbit[aria-pressed=true]{color:var(--white);background:var(--green)}
+#orbit{margin-left:auto;min-width:80px}
+#pinsToggle[aria-pressed=true]{background:var(--mint);color:#163f32}
+#view .camera-tools{position:absolute;z-index:6;top:18px;left:50%;transform:translateX(-50%);padding:4px;gap:4px;border:1px solid #25423940;border-radius:12px;background:#fffef6ee}
+#view .camera-title{display:none}
+#readouts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:0;padding:0;border-top:1px solid var(--line);background:#faf9f2}
+#readouts div{padding:11px clamp(10px,1.6vw,26px);display:flex;flex-direction:column;gap:2px;border-inline-start:1px solid var(--line)}
+#readouts div:first-child{border:0}
+#readouts dt{font-size:12px;color:var(--muted)}
+#readouts dd{font-size:14px;margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+#readouts .hot{background:#e7f2e5;color:var(--green)}
+#readouts .hot dt{color:#45725d}
+html[lang=en] .step{gap:9px;padding-inline:9px;font-size:clamp(12px,1vw,15px)}
+html[lang=en] #tour{padding:0 10px}
+html[lang=en] .readings{width:34%}
+html[lang=en] .readings strong{font-size:clamp(16px,1.35vw,23px)}
+html[lang=en] .keys{grid-template-columns:auto 1fr}
+@media(max-width:1060px){
+  html[lang=en] .step .arrow{display:none}
+  html[lang=en] .look>span{display:none}
+}
+@media(max-width:900px){
+  .mast #lang{margin-left:auto;margin-right:-12px}
+  .mast #help{margin-left:0}
+  .camera-tools{padding:7px 13px;gap:6px}
+  #readouts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #readouts div:nth-child(4){border-inline-start:0}
+  #readouts div:nth-child(n+4){border-top:1px solid var(--line)}
+  html[lang=en] .step{padding:4px 1px;gap:5px}
+  html[lang=en] .title .eyebrow{font-size:10px}
+}
+@media(max-width:710px){
+  #view .camera-tools{top:65px;left:10px;transform:none;gap:3px}
+  #view .camera-tools button{min-width:0;padding:0 9px}
+  #view .camera-tools svg{display:none}
+}
+@media(max-width:580px){
+  .mast #lang{min-width:36px;padding-inline:6px;margin-right:-3px;font-size:12px}
+  .camera-tools{padding:6px 10px;gap:5px;font-size:12px}
+  .camera-title{display:none}
+  .camera-tools button,#view .camera-tools button{min-width:0;padding:0 8px;height:34px;gap:4px}
+  .angles button{min-width:43px}
+  #orbit{min-width:57px}
+  .camera-tools svg{width:15px;height:15px}
+  #view .camera-tools{top:46px;font-size:11px;padding:2px}
+  #readouts div{padding:8px 10px}
+  #readouts dt{font-size:11px}
+  #readouts dd{font-size:12px}
+  html[lang=en] .brand span,html[lang=en] .brand i,html[lang=en] .eyebrow span{display:none}
+  html[lang=en] .readings{width:100%}
+  html[lang=en] .step{font-size:10px}
+  html[lang=en] .readings>div{gap:4px;flex-direction:column}
+  html[lang=en] #hint{letter-spacing:0}
+  html[lang=en] #hint svg{display:none}
+  html[lang=en] #orbit,html[lang=en] .angles button{min-width:0}
+}
+@media(max-width:375px){
+  .camera-tools svg{display:none}
+  .camera-tools button,#view .camera-tools button{min-width:0;padding-inline:6px}
+  #orbit{min-width:0}
+  .angles{gap:0}
+  #readouts div{padding:8px 6px}
+  html[lang=en] .step{font-size:9px}
+  html[lang=en] .brand strong{font-size:14px}
+}
+#view{background:radial-gradient(ellipse at 55% 48%,#485059 0,#222831 56%,#16191e 98%)}
+
+#annotations{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#annotations .watch-pin:active{transform:translate(-50%,-50%)}
+#annotations .watch-pin:after{pointer-events:none}
+#annotations[hidden],.watch-pin[hidden]{display:none!important}
+#annotations>svg{position:absolute;inset:0;width:100%;height:100%;stroke:#26463895;stroke-width:1;fill:none}
+#annotations path.lit{stroke:#08895c;stroke-width:2}
+.watch-pin{pointer-events:auto;position:absolute;width:30px;height:30px;border:1px solid #2d5d4a;background:#fffef4f0;color:#174c39;box-shadow:0 1px 4px #164a3828;border-radius:50%;padding:0;transform:translate(-50%,-50%);font:650 11px/1 var(--mono);touch-action:manipulation}
+.watch-pin.lit,.watch-pin:hover{background:#124938;color:#fff;z-index:2}
+.watch-pin.lit:after,.watch-pin:focus-visible:after{position:absolute;content:attr(data-label);left:112%;background:#124938;color:#fff;padding:8px 10px;border-radius:7px;white-space:nowrap;font:500 12px/1.25 Inter,system-ui,sans-serif}
+.watch-pin.lit[data-side="1"]:after,.watch-pin[data-side="1"]:focus-visible:after{left:auto;right:112%}
+#view .overlay,#view #chooser,#view #hint{z-index:2}
+#view #load{z-index:3}
+@media(max-width:580px){.watch-pin{width:27px;height:27px;font-size:10px}}
+
+:root{color-scheme:dark;--paper:#0c0e12;--white:#17191e;--ink:#f5f6f9;--muted:#a0a7b3;--line:#ffffff1b;--green:#ff854e;--accent:#ff7036;--mint:#ff662418}
+main{border:1px solid #ffffff22;box-shadow:0 18px 70px #0003}
+.mast{gap:20px}.mast #lang{margin-right:-10px}.mast .plain,#source{background:#15171c;border:1px solid var(--line)}
+#source{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:20px;margin-right:-10px;font:580 13px/1.4 Inter,sans-serif;white-space:nowrap}
+#source svg{width:14px;height:14px}.mast .plain:hover,#source:hover,.zoom button:hover,.camera-tools button:hover,.step:hover{color:white;background:#ffffff12;text-decoration:none}
+.brand span,.title p,.eyebrow span,footer,.readings strong span{color:var(--muted)}
+aside{background:linear-gradient(156deg,#1c1e24,#13161a)}
+.eyebrow,#unpack svg,#wire:hover,#wire[aria-pressed=true],#unpack:hover,#pct,.step[aria-pressed=true] svg,.step[aria-pressed=true] .index{color:var(--green)}
+h1{font:680 clamp(29px,min(2.86vw,4.5svh),46px)/1.16 Inter,sans-serif;letter-spacing:-.052em;margin:13px 0 8px}
+h1 em{font:inherit;color:inherit;letter-spacing:inherit}
+.title p{font-size:clamp(12px,.95vw,15px)}
+.step,#copy{color:#bec3cd}.step .index{color:#989fac}.step[aria-pressed=true]{color:#fff3e9;border-color:#ff79494f;background:linear-gradient(106deg,#ff662424,#ff71240f)}
+.tourbox{background:var(--accent)}#tour{color:#1d0d06;font-weight:720}#tour small{border-color:#301b0940;color:#441908}#playicon svg{fill:currentColor}#tour:hover{background:#ff8e5e}#rail i{background:#fff}
+#views{display:flex;align-items:center;position:absolute;z-index:6;top:15px;left:50%;transform:translateX(-50%);padding:3px;gap:2px;border-radius:24px}
+#views,#mode,#hint,.zoom,#chooser,#view .camera-tools{background:#14161bcc;border:1px solid #ffffff26;box-shadow:0 2px 8px #0002;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#views button{height:32px;border-radius:22px;padding:0 17px;white-space:nowrap;color:#c3c6ce;font-size:13px;font-weight:590}
+#views button:hover{background:#ffffff18}#views button[aria-pressed=true]{background:#f3f3f4;color:#17191e}
+#view:is(:fullscreen,.expanded) #views{left:18px;transform:none}
+#mode{display:none}.overlay{justify-content:flex-end}#hint{color:#e1e3e9;font-weight:490}
+#pick option,dialog,.keys kbd{background:#1a1d22}#load{background:#181b21;color:var(--muted)}
+.angles{background:#ffffff0b}.angles button[aria-pressed=true],#orbit[aria-pressed=true],#pinsToggle[aria-pressed=true]{background:var(--mint);color:var(--green)}
+#palette button{border-color:#ffffff40}#palette button:hover{box-shadow:0 0 0 3px #ffffff44}
+#split::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--accent) var(--value),#ffffff25 var(--value))}
+#split::-webkit-slider-thumb{background:#fff;box-shadow:0 0 0 2px #f76e32}
+#shelf{display:grid;grid-template-columns:auto repeat(9,minmax(0,1fr));align-items:center;gap:6px;padding:15px clamp(14px,1.85vw,34px);border-top:1px solid var(--line);background:#14161a}
+#shelfTitle{margin-right:12px;font-size:13px;color:var(--muted)}
+#shelf button{padding:0 4px;gap:7px;min-height:41px;font-size:clamp(11px,.91vw,14px);white-space:nowrap;border-radius:8px;border:1px solid var(--line);font-weight:550;color:#d6dae3}
+#shelf small{font:500 11px var(--mono);color:#939ba7}
+#shelf button:is(:hover,[aria-pressed=true]){border-color:#ff784877;background:var(--mint);color:#fff}
+#shelf button:is(:hover,[aria-pressed=true]) small{color:var(--green)}
+#number{font:460 38px/1 Inter,sans-serif;color:var(--green)}#readouts{background:#15171c}#readouts .hot{background:#ff712409}
+#readouts .hot dt{color:#d7b29e}dialog{border-color:#ffffff30}dialog::backdrop{background:#0a0b10bb}
+#annotations>svg{stroke:#ffffff91}#annotations path.lit{stroke:var(--green)}
+#annotations .watch-pin{background:#191c22e8;color:white;border-color:#ffffff77;box-shadow:0 3px 9px #0003}
+#annotations .watch-pin.lit,#annotations .watch-pin:hover{background:var(--accent);border-color:#ffd7bc}
+#annotations .watch-pin:after{background:#212329;color:white}
+#annotations circle{fill:var(--accent);stroke:#fff;stroke-width:1.5px}
+#annotations.preview .watch-pin{padding:0 11px;width:auto;height:31px;white-space:nowrap;font:600 12px/1.2 Inter,sans-serif;border-radius:24px;border-color:#ffffff38}
+#annotations.preview .watch-pin:after{display:none}
+@media(max-width:1200px){#shelfTitle{display:none}#shelf{grid-template-columns:repeat(9,minmax(0,1fr));padding-inline:12px}#shelf small{display:none}}
+@media(max-width:900px){h1{font-size:clamp(23px,5vw,36px);margin:5px 0 0}#source{margin-left:auto}.mast #lang{margin-left:0}#shelf{grid-template-columns:repeat(3,minmax(0,1fr));padding:10px;gap:5px}#shelf button{font-size:12px;min-height:35px}#shelf small{display:block}#view:is(:fullscreen,.expanded) #views{top:auto;bottom:65px;left:50%;transform:translateX(-50%)}}
+@media(max-width:580px){.mast{gap:8px}.brand span,.brand i{display:none}.mast #lang,#source{margin-right:0}#source{padding:7px 9px;font-size:12px}#views{top:10px}#views button{padding:0 12px;font-size:12px;height:29px}#view{height:clamp(323px,88vw,420px)}#shelf button{gap:4px;font-size:11.5px}#shelf small{font-size:10px}}
+@media(max-width:380px){#shelf small{display:none}#views{left:13px;transform:none}#views button{padding-inline:10px}#source{padding:8px}#source span{font-size:0}#source{gap:0}}
+
+ @media(min-width:901px){#view:is(:fullscreen,.expanded) #views{top:auto;bottom:16px;left:50%;transform:translateX(-50%)}}
+ @media(max-width:580px){#annotations.preview .watch-pin{font-size:11px;padding:0 9px;height:28px}#annotations circle{r:2.75px}}
+ @media(max-width:710px){#view:is(:fullscreen,.expanded) .camera-tools{top:10px;left:10px}#view:is(:fullscreen,.expanded) #views{bottom:54px}}
+ html[lang=en] #shelf button{white-space:normal;line-height:1.2;font-size:12px}
+ html[lang=en] #shelf small{display:none}
+ @media(max-width:580px){html[lang=en] #shelf button{font-size:11px}html[lang=en] #views button{padding-inline:9px}}
+ @media(max-width:350px){.mast #help{font-size:0;gap:0}}
+ 
+</style>
 </head>
 <body>
 <div class="sheet">
 <header class="mast"><div class="brand"><img src="./assets/pulse.svg" alt="" width="30" height="30"><strong>AI 科学家</strong><i></i><span>互动图鉴</span></div>
-<div class="edition"><span>FIG. 23</span><i></i><span>WEARABLES</span></div>
+<div class="edition"><span>FIG. 101</span><i></i><span>WEARABLES</span></div>
+<a id="source" aria-label="X 原帖" href="https://x.com/elvar_official/status/2113651379369554189" rel="noopener noreferrer" target="_blank"><svg viewBox="0 0 24 24"><path d="M3 3h5l13 18h-5zM3 21l7.5-8.5M14 10l6-7"/></svg><span>原帖 ↗</span></a>
+<button id="lang" class="plain" aria-label="Switch to English" title="Switch to English" lang="en">EN</button>
 <button class="plain" id="help" aria-label="查看操作说明"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.6 2.6 0 0 1 5.2 0c0 2.3-2.6 2.2-2.6 4M12 16v.2"/></svg>操作说明</button>
 </header>
 <main>
 <div class="exhibit">
 <aside>
-<div class="title"><div class="eyebrow"><b></b>腕上实验室 <span> / 45 MM</span></div>
-<h1>Apple <em>Watch</em></h1><p>手表怎样用绿光读出心跳？</p></div>
+<div class="title"><div class="eyebrow"><b></b>智能手表 <span> / 45 MM</span></div>
+<h1>Apple <em>Watch</em></h1><p>拆开表镜，探索腕上的微型机械。</p></div>
 <div id="chapters" role="group" aria-label="七步探索"></div>
 <div class="tourbox"><button id="tour"><span id="playicon"></span><span id="playlabel">自动导览</span><small id="runtime">00:37</small></button><div id="rail"><i></i></div></div>
 </aside>
 <div class="workspace">
 <div id="view">
 <canvas aria-label="可旋转缩放的 Apple Watch 三维模型" tabindex="0"></canvas>
+<div id="views" role="group" aria-label="拆解视图"><button id="whole">整表</button><button id="peek">内部结构</button><button id="layers">完全拆解</button></div>
 <div class="overlay"><div id="mode"><b></b><span id="scene">整表</span></div>
 <div class="zoom"><button id="plus" aria-label="放大" title="放大"></button><button id="minus" aria-label="缩小" title="缩小"></button><button id="home" title="复位视角 · R" aria-label="复位视角"></button><button id="full" title="全屏观察" aria-label="全屏观察"></button></div></div>
 <div id="hint"><span id="hand"></span><span id="hintText">拖动旋转 · 滚轮缩放</span></div>
 <div id="chooser"><select id="pick" aria-label="选择要观察的组件"><option value="-1">查看全部组件</option></select></div>
 <div id="load" role="status"><span class="pulse"></span><span id="message">正在装配三维模型</span></div>
+</div>
+<div class="camera-tools" id="cameraTools" role="group" aria-label="镜头与标注">
+<span class="camera-title">视角</span>
+<div class="angles" role="group" aria-label="固定视角">
+<button id="front" aria-pressed="false">正面</button>
+<button id="side" aria-pressed="false">侧面</button>
+<button id="back" aria-pressed="false">背面</button>
+</div>
+<button id="orbit" aria-pressed="false" title="自动环绕"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M6 7C3 8 1 10 1 12c0 7 22 7 22 0 0-2-2-4-5-5M5 3l1 4-4 1"/></svg><span>环绕</span></button>
+<button id="pinsToggle" aria-pressed="true" title="显示或隐藏零件热点"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="8"/></svg><span>热点</span></button>
 </div>
 <div class="labtools">
 <div class="look"><span>表带</span><div id="palette" role="group" aria-label="表带颜色"></div></div>
@@ -38,18 +195,21 @@
 <button id="wire" class="plain" aria-pressed="false"><span id="wireicon"></span>线框</button>
 </div></div>
 </div>
+<nav id="shelf" aria-label="逐件观察"><span id="shelfTitle">零件</span></nav>
 <div class="notes">
-<div class="chapter"><span id="number">01</span><div><h2 id="topic">点亮表盘</h2><p id="copy"></p></div></div>
+<div class="chapter"><span id="number">01</span><div><h2 id="topic">内部结构</h2><p id="copy"></p></div></div>
 <div class="readings"><div><small id="l1"></small><strong id="v1"></strong></div><div><small id="l2"></small><strong id="v2"></strong></div></div>
 </div>
+<dl id="readouts" aria-label="手表参数与模拟读数"></dl>
 </main>
-<footer><span>按结构示意重建 · 心率与波形均为模拟数据</span><span>参考 <a href="https://visual-learning.app/apple-watch" rel="noopener noreferrer" target="_blank">Elvar ↗</a><i></i><a href="https://support.apple.com/zh-cn/111848" rel="noopener noreferrer" target="_blank">Apple 技术规格 ↗</a></span></footer>
+<footer><span>按结构示意重建 · 心率与波形均为模拟数据</span><span>参考 <a href="https://visual-learning.app/apple-watch" rel="noopener noreferrer" target="_blank">Elvar ↗</a><i></i><a id="classic" href="./assets/original.html" target="_blank" rel="noopener noreferrer">原版演示 ↗</a><i></i><a href="https://support.apple.com/zh-cn/111848" rel="noopener noreferrer" target="_blank">Apple 技术规格 ↗</a></span></footer>
 </div>
 <dialog id="guide"><div class="dialogtop"><h2>探索这枚手表</h2><button id="close" class="plain" aria-label="关闭"></button></div>
 <p>拖动模型可以旋转。用滚轮或双指缩放，右键拖动可平移。双击模型区域可复位视角。</p>
 <p>点击表冠放大表盘。拖动拆解滑杆观察各层，或用画面右下角的菜单单独查看一件零件。</p>
+<p>选择正面、侧面或背面观察当前组件。环绕可随时暂停，拖动或切换章节也会停止。点击热点可查看对应组件。</p>
 <div class="keys"><kbd>1 – 7</kbd> 切换章节<kbd>E</kbd> 拆解与复装<kbd>R</kbd> 复位视角<kbd>T</kbd> 导览与暂停</div>
 <p class="fine">自动导览约 37 秒。单独选择「心电图」可看完整的 30 秒模拟。模型以 45 毫米表款为参考，内部间距按公开演示估算。</p>
 </dialog>
-<script defer src="./assets/watch.js?v=f0e840e4f36d"></script>
+<script defer src="./assets/watch.js?v=39637c8cea12"></script>
 </body></html>
