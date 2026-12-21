@@ -12,20 +12,18 @@ const colors=[['钴蓝','#224fc5'],['淡紫','#886cce'],['午夜蓝','#1c2c3f'],
 let current=-1,palette=-1,manual=false,playing=false,timeout;
 const emit=(action,value)=>window.dispatchEvent(new CustomEvent('control',{detail:{action,value}}));
 const mode=v=>{manual=v;window.marlinGrab=v;for(const [id,k] of [['orbit',!v],['pull',v]]){$(id).classList.toggle('active',k);$(id).setAttribute('aria-pressed',k)}
- $('help').textContent=v?(small()?'拉住鱼身再松开 · 双指缩放':'拉动鱼身 · 按住滚轮扭转 · 拖动空白处旋转'):(small()?'拖动旋转 · 双指缩放 · 双击复位':'拖动旋转 · 滚轮缩放 · 双击复位')};
+ $('help').textContent=v?(small()?'拉住鱼身再松开 · 双指缩放':'拉动鱼身 · 滚动滚轮扭转 · 拖动空白处旋转'):(small()?'拖动旋转 · 双指缩放 · 双击复位':'拖动旋转 · 滚轮缩放 · 双击复位')};
 function select(i){
  current=i;$('name').textContent=views[i][1];$('desc').textContent=views[i][2];
  [...$('numbers').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
 }
 function step(i){
  clearTimeout(timeout);
- const repeated=current===i;select(i);if(i===0){emit('home');mode(false);return}
+ select(i);if(i===0){emit('home');mode(false);return}
  emit('view',i);
  if(i===3){emit('bait');timeout=setTimeout(()=>emit('slash'),590)}
  else if(i===1)emit('swish');
- else if(i===2&&repeated)emit('fold');
- else if(i===4&&repeated)emit('glow');
- else if(i===5&&repeated)emit('mesh');
+
 }
 views.forEach(([label],i)=>{let b=document.createElement('button');b.innerHTML='<span>0'+(i+1)+'</span>'+label;b.onclick=()=>step(i);$('numbers').append(b)});
 colors.forEach(([label,col],i)=>{let b=document.createElement('button');b.title=label;b.setAttribute('aria-label',label);b.style.setProperty('--color',col);b.onclick=()=>emit('palette',i);$('swatches').append(b)});
@@ -39,14 +37,41 @@ $('stage').addEventListener('pointerdown',()=>clearTimeout(timeout));
 $('demo').addEventListener('click',()=>{clearTimeout(timeout);select(0);mode(false)});
 $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('fs').hidden=true}};
 if(!document.fullscreenEnabled)$('fs').style.display='none';
-window.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;
+window.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return;
  if(e.key==='ArrowRight')$('next').click();else if(e.key==='ArrowLeft')$('back').click();
  else if(e.key.toLowerCase()==='r')$('reset').click();else if(e.key==='+'||e.key==='=')$('in').click();else if(e.key==='-')$('out').click();
  else if(/^[1-6]$/.test(e.key))step(+e.key-1);else if(e.key===' '&&!e.target.matches('button,a')){e.preventDefault();$('demo').click()}});
 window.addEventListener('resize',()=>mode(manual));
 window.addEventListener('error',()=>{$('status').hidden=false;$('status').textContent='浏览器未能启动三维视图。请启用 WebGL2 或下载 GLB。'});
+const knobs=['firm','damping','clarity'];
+const togglePanel=flag=>{$('panel').hidden=!flag;$('tune').setAttribute('aria-expanded',flag)};
+$('tune').onclick=()=>togglePanel($('panel').hidden);
+$('closePanel').onclick=()=>togglePanel(false);
+window.addEventListener('keydown',e=>{if(e.key==='Escape')togglePanel(false)});
+for(const id of ['reset','demo','back','next','numbers','anchors'])$(id).addEventListener('click',()=>togglePanel(false));
+for(const k of knobs)$(k).oninput=()=>emit(k,+$(k).value/100);
+for(const k of ['pause','spin','split','slow','grid','labels','topview'])$(k).onclick=()=>{
+ if(k==='split'){clearTimeout(timeout);select(0);mode(false)}
+ emit(k)
+};
+let split=false;
 window.ui={
  update(o){
+  for(const k of ['spin','split','slow','grid','labels','topview'])if($(k).getAttribute('aria-pressed')!==String(o[k]))$(k).setAttribute('aria-pressed',o[k]);
+  if($('pause').getAttribute('aria-pressed')!==String(o.paused)){
+   $('pause').setAttribute('aria-pressed',o.paused);
+   $('pause').querySelector('span').textContent=o.paused?'继续':'暂停';
+   $('pause').title=o.paused?'继续模拟与演示':'暂停模拟与演示';
+   $('pause').querySelector('path').setAttribute('d',o.paused?'M7 4l12 8-12 8z':'M8 5v14m8-14v14');
+  }
+  if(o.split!==split){
+   split=o.split;$('split').querySelector('span').textContent=split?'复原':'分解';
+   if(split){$('name').textContent='分解视图';$('desc').textContent='外层、珠白色内芯与鳍分开展示。拖动旋转，从侧面看清两排发光斑。'}
+   else select(current)
+  }
+  for(const k of knobs){let v=Math.round(o[k]*100);if(+$(k).value!==v)$(k).value=v;
+   if($(k).nextElementSibling.value!==v+'%')$(k).nextElementSibling.value=v+'%'}
+
   for(let key of ['length','sail','volume'])$(key).textContent=o[key].toFixed(1);
   if(palette!==o.palette){
    palette=o.palette;$('tone').textContent=colors[palette][0];document.documentElement.style.setProperty('--accent',colors[palette][1]);
