@@ -3889,6 +3889,23 @@ float windowLight(vec3 p){
    c=c*vec3(.4,1.13,1.04)*(.74+.40*lum)+vec3(.003,.054,.040);
    c+=vec3(.26,.82,.61)*ca*lum*stripes*(.71+.29*sin(a.x+t));
    c+=vec3(.07,.19,.14)*lum*max(normal.y,0.)*(.56+.43*sin(b.x+b.y-t));
+if(under<.5&&eye.y>-.12&&dir.y<-.001){
+     vec3 hit=eye+dir*((-.145-eye.y)/dir.y);
+     vec4 mp=reflectCamera*vec4(hit,1.);
+     vec2 refUV=.5+.5*mp.xy/mp.w;
+     float a1=sin(3.4*hit.x+hit.z*2.13+time*.92)+sin(7.*hit.z-1.67*time+sin(3.*hit.x));
+     float a2=sin(5.1*hit.z+time+.62*cos(4.*hit.x))+sin(2.3*hit.x-4.1*hit.z-time*.86);
+     vec2 bend=vec2(a1*.0016,a2*.0038);
+     vec3 imageRGB=min(texture2D(mirrorMap,clamp(refUV+bend,.005,.995),.75).rgb,vec3(1.76,1.91,1.95));
+     float k=pow(clamp(1.+dir.y,0.,1.),3.);
+     float shade=.57+.43*smoothstep(.24,.76,screen(pos));
+     c*=vec3(.48,.67,.56)*shade;
+     c=mix(c,vec3(.004,.168,.112),.15);
+     c=mix(c,imageRGB*vec3(.72,.88,.80),.22+.46*k);
+     c+=vec3(.003,.026,.018)+vec3(.026,.036,.031)*pow(max(0.,a1*.5),6.);
+    }
+
+
   }
   if(under<.5 && abs(pos.z)>14.5 && abs(pos.z)<15.31 && abs(pos.x)<7.82 && pos.y>1.36 && pos.y<10.7 && abs(normal.z)>.91){
    vec2 uv=pos.xy*vec2(1.53,1.27);
@@ -3991,6 +4008,21 @@ float windowLight(vec3 p){
    
    }
    c+=vec3(1.,.87,.66)*(D/28.)*(integral*.013+glow+streak*.125);
+// Integrate a narrow light shaft where the view ray crosses its centre plane.
+   if(under<.5&&eye.y<10.8&&abs(eye.z)<15.45&&eye.x> -8.12){
+    float da=dir.z+.24*dir.x;
+    float tSun=-(eye.z+.24*eye.x+.70)/(abs(da)>.0001?da:.0001);
+    vec3 sunP=eye+tSun*dir;
+    if(tSun>.03&&tSun<len+.71&&sunP.y>-.26&&sunP.x>.12&&sunP.x<8.){
+     float band=sunP.y+(8.-sunP.x)*1.16;
+     float haze=.96*exp(-pow(abs(band-7.92)*1.41,2.))+.61*exp(-pow(abs(band-6.32)*2.2,2.))+.32*exp(-pow(abs(band-5.7)*4.2,2.))+.11*exp(-pow(abs(band-7.1)*.49,2.));
+     float dust=.76+.135*sin(band*8.7)+.074*cos(18.41*band)+.035*sin(35.*band+time*.12);
+     float cover=smoothstep(-.25,.67,sunP.y)*(1.-smoothstep(7.2,8.,sunP.x))*smoothstep(.04,.29,abs(da));
+     c=mix(c,vec3(1.57,1.32,.91),clamp(haze*dust*cover*.56,0.,.75));
+    }
+   }
+
+
    if(under>.5)c=mix(c*vec3(.47,1.08,.98)+vec3(.004,.037,.039),vec3(.004,.239,.205),1.-exp(-len*.159));
    else c=mix(c,vec3(.37,.34,.26),1.-exp(-min(40.,len)*.00092));
   }
