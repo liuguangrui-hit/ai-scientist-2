@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-edition="20261223.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7,7 +7,7 @@
 <meta name="description" content="旋转高冠变色龙的三维模型，观察双眼、舌垫、鳞片、对握足与卷尾。">
 <title>高冠变色龙 · 自然图鉴 | AI 科学家</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23134b37'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23bfeb66'/%3E%3Ccircle cx='16' cy='16' r='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./assets/field.css">
+<link rel="stylesheet" href="./assets/field.css?v=10e04b2664f7">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -24,7 +24,7 @@
 <div id="exhibit">
 <header>
  <div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20q15-26 30 0-15 26-30 0Z"/><ellipse cx="20" cy="20" rx="8" ry="18" transform="rotate(40 20 20)"/><circle cx="20" cy="20" r="4" fill="currentColor"/></svg>AI 科学家<span class="slash">/</span><span class="collection">自然图鉴</span></div>
- <div class="actions"><button id="help"><b>?</b> <span>操作指南</span></button><button id="fullscreen" title="全屏" aria-label="切换全屏"><svg><use href="#full"/></svg></button></div>
+ <div class="actions"><div id="palette" role="group" aria-label="模型配色"></div><button id="help" aria-label="操作指南"><b>?</b> <span>操作指南</span></button><button id="fullscreen" title="全屏" aria-label="切换全屏"><svg><use href="#full"/></svg></button></div>
 </header>
 <main>
  <div class="title"><div class="code"><span></span> FIG. 01 &nbsp;/&nbsp; REPTILIA</div>
@@ -32,14 +32,34 @@
  <div id="stage">
   <canvas id="animal" tabindex="0" aria-label="可旋转和缩放的变色龙模型，拖动旋转，滚轮缩放"></canvas>
   <div id="marks"></div>
+  <div id="readout" hidden>
+    <div class="phase"><i></i><b id="phase"></b><span id="clip"></span></div>
+    <div class="stats"><span>左眼 <output id="eyeL"></output></span><span>右眼 <output id="eyeR"></output></span><span>舌长 <output id="ratio"></output></span></div>
+  </div>
   <div id="loading" role="status"><span class="loader"></span>正在构建三维模型</div>
   <div id="bar"><button id="pins" title="部位标注" aria-label="部位标注" aria-pressed="true"><svg><use href="#focus"/></svg></button><button id="mesh" title="网格线" aria-label="网格线" aria-pressed="false"><svg><use href="#cube"/></svg></button><em></em><button id="home" title="复位视角" aria-label="复位视角"><svg><use href="#reset"/></svg></button></div>
+  <div id="tools" role="group" aria-label="模型操作">
+   <button id="explode" aria-pressed="false" aria-keyshortcuts="E"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 9-4 9 4-9 4zM3 12l9 4 9-4M3 18l9 4 9-4"/></svg><span>分解</span></button>
+   <button id="spin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16c-3-1-5-2.4-5-4.2C2 9.2 6.4 7 12 7s10 2.2 10 4.8-4.2 4.9-9.8 4.9M15.5 13.4l-3.3 3.3 3.3 3.3M12 3v8"/></svg><span>自转</span></button>
+  </div>
   <div id="zoom"><button id="plus" aria-label="放大">+</button><output id="magnify">1.0×</output><button id="minus" aria-label="缩小">−</button></div>
   <div id="hint"><svg><use href="#move"/></svg><span>拖动旋转　滚轮缩放</span></div>
  </div>
  <aside>
   <div class="head"><div class="index"><span id="step"></span> / 06</div><button id="tour" aria-pressed="false"><svg><use href="#play"/></svg><span>自动导览</span></button></div>
+  <div id="modes" aria-label="捕食演示">
+   <button id="hunt" aria-pressed="false">捕食回放</button><button id="slow" aria-pressed="false">慢动作</button><button id="spring" aria-pressed="false">弹性储能</button>
+  </div>
   <div id="chapter" aria-live="polite"><div id="latin"></div><h2></h2><p id="desc"></p></div>
+  <div id="energy" hidden>
+    <svg viewBox="0 0 240 38" aria-hidden="true"><path stroke="#a8b8ac" stroke-width="6" d="M10 19H123"/><path id="sleeve" d="M24 9 Q70 3 119 11L119 27Q70 35 24 29Z" stroke="#b25a51" fill="#f4a89a"/><path id="elastic" stroke="#14523c" stroke-width="1.7" fill="none"/><ellipse id="pad" cx="122" cy="19" rx="10" ry="8" fill="#c26162" stroke="#994749"/></svg>
+    <div><span>舌骨</span><span>弹性鞘</span><span>舌垫</span></div>
+  </div>
+  <div id="transport" hidden>
+   <div class="timeRow"><span id="watch"></span><output id="time"></output></div>
+   <input id="timeline" type="range" min="0" step="0.001" max="8" value="0" aria-label="演示进度">
+   <div id="transportBtns"><button id="playPause"><svg><use href="#pause"/></svg><span>暂停</span></button><button id="replay">从头播放</button><button id="half">半伸定格</button></div>
+  </div>
   <div id="controls"></div>
   <div class="arrows"><button id="prev" aria-label="上一步"><svg><use href="#chev"/></svg></button><button id="next"><span>下一步</span><svg><use href="#chev"/></svg></button></div>
  </aside>
@@ -47,7 +67,11 @@
 <nav aria-label="观察步骤" id="steps"></nav>
 </div>
 <dialog id="guide"><form method="dialog"><button aria-label="关闭"><svg><use href="#x"/></svg></button></form><div class="code">FIELD NOTES</div><h2>操作指南</h2>
-<dl><dt>转动视角</dt><dd>拖动鼠标或单指滑动，右键拖动或双指移动可平移。</dd><dt>放大细节</dt><dd>用滚轮或双指缩放，双击模型可恢复当前视角。</dd><dt>选择部位</dt><dd>点模型旁的标注，或按数字键 1–6。左右方向键切换步骤，空格开关导览。</dd><dt>观察姿态</dt><dd>移动滑杆调整眼睛或舌头。模型的角度与比例仅供演示。</dd></dl></dialog>
+<dl><dt>转动视角</dt><dd>拖动鼠标或单指滑动，右键拖动或双指移动可平移。点「自转」可从各个方向观察模型。</dd>
+<dt>放大细节</dt><dd>用滚轮或双指缩放。双击模型或按 R 复位。</dd>
+<dt>选择部位</dt><dd>点模型旁的标注，或按数字键 1–6。左右方向键切换步骤，Enter 进入下一步。</dd>
+<dt>观察姿态</dt><dd>按 E 分解或组装模型，点顶部色块切换配色。移动滑杆调整眼睛或舌头。模型的角度与比例仅供演示。</dd>
+<dt>自动导览</dt><dd>按 T 开始或暂停导览。点慢动作，再点半伸定格，可停在弹射中点并继续播放。</dd></dl></dialog>
 <noscript>请启用 JavaScript 后查看三维模型。</noscript>
-<script defer src="./assets/field.js"></script>
+<script defer src="./assets/field.js?v=16f9601c2e8e"></script>
 </body></html>
