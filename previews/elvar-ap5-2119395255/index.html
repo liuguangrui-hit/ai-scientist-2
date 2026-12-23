@@ -1,32 +1,39 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-version="ap5-r2-1223" data-phase="loading">
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>Anthora AP-5 · 授粉蜻蜓 | AI 科学家</title>
  <meta name="description" content="旋转、放大和拆解一只仿生授粉无人机。探索双目光圈、四片膜翼、六条轮足、齿轮箱与透明尾舱。">
  <meta name="theme-color" content="#f4f1e9"><link rel="icon" href="./assets/mark.svg">
  <!-- local font via CSS -->
- <link rel="stylesheet" href="./assets/style.css?v=ef1ee14d47">
-</head>
+ <link rel="stylesheet" href="./assets/style.css?v=07a33c7074">
+<link rel="preload" as="script" href="./assets/model.js?v=2be8a97da6" fetchpriority="high">
+<style>#instrument{white-space:nowrap;font-size:13px;font-weight:600;text-decoration:none;padding:7px 9px;border-radius:20px}#instrument:hover{background:var(--tint)}@media(max-width:540px){header .brand span,header .brand i{display:none}#instrument{font-size:12px;padding-inline:5px}header .tools #help{width:32px;font-size:0;padding:0;gap:0}}</style></head>
 <body>
 <main>
  <header>
  <div class="brand"><img width="32" height="32" src="./assets/mark.svg" alt="">AI 科学家 <i></i><span>机械图鉴</span></div>
- <div class="tools"><button id="help"><i data-ico="help"></i>操作指南</button><button id="full" class="circle" title="全屏" aria-label="全屏"><i data-ico="full"></i></button></div>
+ <div class="tools"><a id="instrument" href="./assets/instrument.html?v=ce639c6283" target="_blank" rel="noopener">原版仪表 ↗</a><button id="help" aria-label="操作指南" title="操作指南"><i data-ico="help"></i>操作指南</button><button id="full" class="circle" title="全屏" aria-label="全屏"><i data-ico="full"></i></button></div>
  </header>
  <div class="book">
  <aside>
-  <div class="title"><div class="code">FIG. 05　/　POLLINATOR</div><h1>Anthora <em>AP-5</em></h1><p>仿生授粉蜻蜓</p></div>
+  <div class="title"><div class="code">FIG. 05　/　POLLINATOR　·　R2</div><h1>Anthora <em>AP-5</em></h1><p>仿生授粉蜻蜓</p></div>
   <div id="modes"><button id="free" aria-pressed="true"><i data-ico="hand"></i>手动</button><button id="tour" aria-pressed="false"><i data-ico="play"></i>导览</button></div>
   <nav aria-label="拆解步骤" id="steps"></nav>
-  <button id="reset"><i data-ico="reset"></i>重新开始</button>
+  <button id="reset" title="&#37325;&#26032;&#24320;&#22987;" aria-label="&#37325;&#26032;&#24320;&#22987;"><i data-ico="reset"></i>重新开始</button>
  </aside>
  <article>
   <div id="stage">
    <canvas id="scene" tabindex="0" aria-label="Anthora AP-5 三维模型。拖拽旋转，滚轮或双指缩放。"></canvas>
-   <div id="wait"><img src="./assets/cover.png" alt="AP-5 展翅效果预览"><span>准备三维模型…</span></div>
-   <div class="stageTop"><span class="state"><b></b><span id="live">实时 3D</span></span>
-    <div class="tools"><button id="xray" aria-pressed="false" title="外壳透视"><i data-ico="box"></i><span>透视</span></button><button id="home" title="恢复视角" aria-label="恢复视角"><i data-ico="center"></i></button></div>
+   <div id="boot" role="status"><b></b><span>正在加载三维模型…</span><button id="retry" hidden>重试加载</button></div>
+   <div class="stageTop"><span class="state"><b></b><span id="live">初始化</span></span>
+    <div class="tools">
+     <select id="angle" title="切换视角" aria-label="切换视角"><option value="default">默认视角</option><option value="front">正面</option><option value="side">侧面</option><option value="top">俯视</option><option value="free" hidden disabled>自由视角</option></select>
+     <button id="highlight" hidden aria-pressed="false" title="高亮所选机构">高亮</button>
+     <button id="solo" hidden aria-pressed="false" title="单独查看所选机构">单独查看</button>
+     <button id="xray" aria-pressed="false" aria-label="外壳透视" title="外壳透视"><i data-ico="box"></i><span>透视</span></button>
+     <button id="home" title="恢复视角" aria-label="恢复视角"><i data-ico="center"></i></button>
+    </div>
    </div>
    <div id="pins"></div>
    <div class="stageBottom">
@@ -46,15 +53,46 @@
  </div>
  <footer>
   <div class="stats" id="stats"></div>
+  <section id="meters" aria-label="实时演示仪表">
+    <div class="meter beat"><span>振翅频率</span><strong id="rate">—</strong><svg viewBox="0 0 132 18" preserveAspectRatio="none" aria-label="前翼和后翼波形"><path id="traceRear"/><path id="trace"/></svg></div>
+    <div class="meter"><span>推力</span><strong id="thrust">—</strong><i><b id="liftBar"></b></i></div>
+    <div class="meter"><span>执行器负载</span><strong id="load">—</strong><div id="loads"><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
+    <div class="meter"><span>电量</span><strong id="charge">—</strong><i><b id="batteryBar"></b></i></div>
+  </section>
   <div id="colors" aria-label="模型配色">配色<button aria-pressed="true" data-color="#18b46b" title="苔绿" aria-label="苔绿"></button><button data-color="#ef622b" title="橘橙" aria-label="橘橙"></button><button data-color="#3a76d6" title="钴蓝" aria-label="钴蓝"></button></div>
  </footer>
 </main>
 <dialog id="guide">
  <div class="line"><span class="code">AP-5　/　操作指南</span><button id="close" class="circle" aria-label="关闭"><i data-ico="close"></i></button></div>
  <h2>从整机到单个机构</h2>
+ <p>用视角菜单切换正面、侧面和俯视。选中机构后，可切换高亮或单独查看，再次点按即可关闭。</p>
  <p>点选编号或模型上的标记，拖动进度条检查任意开度。选择「导览」可观看 24 秒的实时演示。拖动模型即可接手视角。</p>
  <dl><dt>旋转与缩放</dt><dd>拖动、滚轮或双指捏合</dd><dt>移动观察中心</dt><dd>右键拖动或双指平移</dd><dt>恢复视角</dt><dd>双击模型或按 R</dd><dt>切换机构</dt><dd>数字 0 至 6 或 ← →</dd><dt>播放与暂停</dt><dd>空格</dd><dt>拆解整机 / 透视</dt><dd>E / X</dd></dl>
  <p class="small">这是一件按影像重建的交互模型。动作和参数用于展示机械结构。参考 <a target="_blank" rel="noopener noreferrer" href="https://x.com/elvar_official/status/2119395255032095194">Elvar 作品</a>，基于 <a target="_blank" rel="noopener noreferrer" href="https://github.com/Nyxera0x/cutaway">Cutaway</a> 与 Three.js 制作。<a href="./assets/licenses.txt" target="_blank" rel="noopener">开源许可</a></p>
 </dialog>
-<script defer src="./assets/model.js?v=84301d13af"></script>
+<script>
+(()=>{
+ const root=document.documentElement, boot=document.getElementById('boot'),tour=document.getElementById('tour'),retry=document.getElementById('retry');
+ const key='ap5-r2-retry-'+location.pathname;
+ const pending=on=>{root.dataset.pending=on?'tour':'';tour.setAttribute('aria-pressed',String(on));document.getElementById('free').setAttribute('aria-pressed',String(!on));if(root.dataset.phase!=='error')boot.querySelector('span').textContent=on?'模型就绪后从头播放…':'正在加载三维模型…'};
+ window.ap5Fail=()=>{
+   root.dataset.phase='error';
+   if(!boot.isConnected)document.getElementById('stage').append(boot);
+   boot.querySelector('span').textContent='三维画面未能载入，请检查网络或 WebGL 2 支持。';
+   retry.hidden=false;document.getElementById('live').textContent='加载失败';
+ };
+ retry.onclick=()=>{try{sessionStorage.setItem(key,root.dataset.pending||'')}catch{}location.reload()};
+ try{if(sessionStorage.getItem(key)==='tour')pending(true);sessionStorage.removeItem(key)}catch{}
+ document.addEventListener('click',e=>{
+  if(root.dataset.phase==='ready')return;
+  const btn=e.target.closest('button');
+  if(btn===tour||btn?.id==='free'||btn?.id==='reset'){
+   pending(btn===tour);e.stopImmediatePropagation();
+  }
+ },true);
+ document.addEventListener('keydown',e=>{if(root.dataset.phase!=='ready'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['Space','KeyT'].includes(e.code)&&!e.target.closest('button,input,select')){e.preventDefault();pending(true);e.stopImmediatePropagation()}},true);
+ setTimeout(()=>{if(root.dataset.phase==='loading')window.ap5Fail()},45000);
+})();
+</script>
+<script defer src="./assets/model.js?v=2be8a97da6" onerror="window.ap5Fail()"></script>
 </body></html>
