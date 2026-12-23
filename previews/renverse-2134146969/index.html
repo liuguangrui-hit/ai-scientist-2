@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-revision="RX23.3">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Renverse 悬浮车站 · AI 科学家三维图鉴</title>
 <meta name="description" content="旋转一段剖开的地下车站，查看 2051 号列车、转向架、受电弓、消防柜与积水中的站台。">
 <meta name="theme-color" content="#f5f1e7"><link rel="icon" href="./assets/rail.svg">
-<link rel="stylesheet" href="./assets/page.css">
+<link rel="preload" as="fetch" crossorigin href="./assets/track-02.bin"><link rel="modulepreload" href="./assets/station-rx.js?v=4829825154"><link rel="stylesheet" href="./assets/station-rx.css?v=d47b32bd8b">
 </head>
 <body>
 <div class="frame">
 <header>
  <div class="identity"><img src="./assets/rail.svg" alt="" width="32" height="32"><b>AI 科学家</b><span class="slash">/</span>三维图鉴</div>
  <div class="topright"><span class="serial">FIG. 02 &nbsp; / &nbsp; RAIL TRANSIT</span><button data-action="help" class="help icon" title="操作指南" aria-label="操作指南">?</button>
- <button class="inside" data-action="inside" id="inside"><svg viewBox="0 0 24 24"><path d="M4 20V11a8 8 0 0 1 16 0v9M6 20l4-9m8 9-4-9M7 17h10M9 14h6"/></svg><span>进入站台</span><i>↗</i></button></div>
+ <button id="cab" class="cab" data-action="cab" aria-pressed="false" title="切换车头近景 C">车头特写</button><button class="inside" data-action="inside" id="inside"><svg viewBox="0 0 24 24"><path d="M4 20V11a8 8 0 0 1 16 0v9M6 20l4-9m8 9-4-9M7 17h10M9 14h6"/></svg><span>进入站台</span><i>↗</i></button></div>
 </header>
 <main>
  <nav>
@@ -25,13 +25,13 @@
   <div id="scene" tabindex="0" aria-label="拖动旋转，滚轮缩放，双击恢复视角">
    <canvas id="model"></canvas><div id="pins"></div>
    <div class="cross tl"></div><div class="cross tr"></div><div class="cross bl"></div><div class="cross br"></div>
-   <div class="viewhead"><span class="live"></span><strong id="viewname">车站剖面</strong><span id="count">01 / 07</span></div>
-   <div class="viewbuttons"><button data-action="wire" title="切换线框 W" aria-label="切换线框" id="wire"><svg viewBox="0 0 24 24"><path d="M3.5 7 12 2l8.5 5v10L12 22l-8.5-5ZM4 7l8 5 8-5M12 12v10M4 17l8-5 8 5M12 2v10"/></svg></button><button data-action="full" title="全屏" aria-label="切换全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
+   <div class="viewhead"><span class="live"></span><strong id="viewname">站台夜景</strong><span id="count">07 / 07</span></div>
+   <div id="meter" aria-live="off"></div><div class="viewbuttons"><button data-action="orbit" id="orbit" title="环绕观察" aria-label="环绕观察" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><path d="M4 9C1 11 1 16 9 17C19 19 25 12 19 9M4 5v5h5M4 10C7 5 15 4 19 9"/></svg></button><button data-action="layers" id="layers" aria-label="列车分解与复原" title="列车分解与复原 E" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button><button data-action="wire" title="切换线框 W" aria-label="切换线框" id="wire"><svg viewBox="0 0 24 24"><path d="M3.5 7 12 2l8.5 5v10L12 22l-8.5-5ZM4 7l8 5 8-5M12 12v10M4 17l8-5 8 5M12 2v10"/></svg></button><button data-action="full" title="全屏" aria-label="切换全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
    <div class="zoom"><button data-action="in" title="放大" aria-label="放大">＋</button><button data-action="out" title="缩小" aria-label="缩小">−</button><button data-action="home" title="恢复视角" aria-label="恢复视角">⟲</button></div>
-   <div class="orbithelp"><svg viewBox="0 0 28 18"><path d="M6 5a12 5 0 1 0 15 0M8 2 4 5l5 1M14 2v11"/><circle cx="14" cy="6.5" r="4.2"/></svg>拖动旋转 <em>·</em> 滚轮或双指缩放</div>
-   <div id="loading"><span>LINE 02</span><b>正在装配车站</b><progress max="100" value="0"></progress><small>0%</small></div>
+   <div class="schemes" aria-label="列车涂装"><button data-paint="0" aria-label="松石绿" title="松石绿" aria-pressed="true"></button><button data-paint="1" aria-label="信号橙" title="信号橙" aria-pressed="false"></button><button data-paint="2" aria-label="海湾蓝" title="海湾蓝" aria-pressed="false"></button><button data-paint="3" aria-label="蔷薇红" title="蔷薇红" aria-pressed="false"></button><button data-paint="4" aria-label="石墨黑" title="石墨黑" aria-pressed="false"></button></div><div class="orbithelp"><svg viewBox="0 0 28 18"><path d="M6 5a12 5 0 1 0 15 0M8 2 4 5l5 1M14 2v11"/><circle cx="14" cy="6.5" r="4.2"/></svg>拖动旋转 <em>·</em> 滚轮或双指缩放</div>
+   <div id="loading"><span>LINE 02</span><b>正在点亮站台</b><progress max="100" value="0"></progress><small>0%</small></div>
   </div>
-  <div class="strip"><button data-action="prev" aria-label="上一机位">←</button><div id="stats"></div><button data-action="next" aria-label="下一机位">→</button></div>
+  <div id="detail" role="status"></div><div class="strip"><button data-action="prev" aria-label="上一机位">←</button><div id="stats"></div><button data-action="next" aria-label="下一机位">→</button></div>
   <div class="timer"><i></i></div>
  </section>
  <section class="desc">
@@ -39,12 +39,12 @@
   <div id="action"></div>
  </section>
 </main>
-<footer><span>← → 切换机位　·　空格 自动导览　·　R 复位</span><span>RENVERSE &nbsp; / &nbsp; <b>LINE 02</b></span></footer>
+<footer><span>← → 切换机位　·　E 拆解　·　空格 自动导览　·　R 复位</span><span>RENVERSE &nbsp; / &nbsp; <b>RX23.3</b></span></footer>
 </div>
 <dialog id="guide"><form method="dialog"><button class="close icon" aria-label="关闭">×</button></form><div class="kicker"><b>02</b> FIELD GUIDE</div><h2>探索车站</h2>
 <p>在模型上拖动可以环绕观察。用滚轮或双指缩放，右键或双指拖动平移。双击回到当前机位。</p>
-<p>点编号或标注切换视角。自动导览会依次展示七个机位，触碰模型即可接管。站台模式中可以调整水位。</p>
-<dl><dt>←　→</dt><dd>上一站 / 下一站</dd><dt>1 – 7</dt><dd>选择机位</dd><dt>空格</dt><dd>自动导览 / 暂停</dd><dt>W</dt><dd>线框</dd><dt>R</dt><dd>恢复视角</dd></dl>
-<p class="credit">三维场景根据 <a href="https://x.com/Che0dan/status/2134146969132281920" target="_blank" rel="noopener noreferrer">Che0dan 的演示 ↗</a> 独立重建。尺寸按模型标示。</p></dialog>
-<script type="module" src="./assets/renverse.js"></script>
+<p>点编号或标注切换视角。悬停标注可高亮部件，点击列车或消防柜也能直接进入。色点可更换车身涂装。自动导览会依次展示七个机位，触碰模型即可接管。站台模式中可以调整水位。</p>
+<dl><dt>←　→</dt><dd>上一站 / 下一站</dd><dt>1 – 7</dt><dd>选择机位</dd><dt>空格</dt><dd>自动导览 / 暂停</dd><dt>E</dt><dd>列车分解与复原</dd><dt>T</dt><dd>导览或暂停</dd><dt>W</dt><dd>线框</dd><dt>R</dt><dd>恢复视角</dd></dl>
+<p><a href="./assets/walk.html">打开完整漫游 ↗</a>　探索 11 个机位、手电筒和站内环境声。</p><p class="credit">三维场景根据 <a href="https://x.com/Che0dan/status/2134146969132281920" target="_blank" rel="noopener noreferrer">Che0dan 的演示 ↗</a> 独立重建。尺寸按模型标示。</p></dialog>
+<script type="module" src="./assets/station-rx.js?v=4829825154"></script>
 </body></html>
