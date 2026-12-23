@@ -7,7 +7,8 @@
 <title>握拳的瞬间 · 人手解剖 | Cantus 交互图谱</title>
 <meta name="description" content="旋转一只真实的三维解剖手，拖动滑杆，观察五指、屈肌腱和掌肌怎样协同握拳。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23212622'/%3E%3Cpath d='M11 27V16m6 13V9m6 19V12m6 11V16' stroke='%23ff723f' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="preload" href="assets/palm.mesh" as="fetch" crossorigin>
+<meta name="version" content="20261223.1">
+<link rel="preload" href="assets/palm.mesh?v=20261223.1" as="fetch" crossorigin>
 <link rel="preload" href="assets/plate.css" as="style" onload="this.onload=null;this.rel=&quot;stylesheet&quot;">
 <style>:root{--ink:#222821;--muted:#76766e;--paper:#f3f0e8;--line:#dbd9ce;--accent:#e75228;--soft:#ffede1;--sans:Inter,"PingFang SC","Microsoft YaHei",sans-serif;--serif:"Songti SC",STZhongsong,SimSun,serif;--mono:Mono,monospace;color:var(--ink);background:var(--paper);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
@@ -177,8 +178,71 @@ a{color:#9b411f}.keyrow{gap:7px;font-size:12px;flex-wrap:wrap}kbd{border-radius:
  .toptools{gap:2px}#original{padding:0 2px;font-size:11px}#palette,#help{width:29px}.toptools #full{padding:5px}
 }
 
+/* The divider follows the same normalised X coordinate as the 3D shader. */
+#mapDivider{position:absolute;inset:0 auto 0 50%;width:34px;height:100%;transform:translateX(-50%);touch-action:none;cursor:ew-resize;user-select:none}
+#mapDivider::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 1px);width:2px;background:white;box-shadow:0 0 0 .75px #24292366}
+#mapDivider svg{position:relative;width:34px;height:34px;padding:6px;border:2px solid var(--accent);border-radius:50%;background:#fffef9;box-shadow:0 2px 6px #24292238;stroke:var(--ink);stroke-width:2.1}
+#mapDivider:focus-visible{outline:0}#mapDivider:focus-visible svg{outline:3px solid var(--ink);outline-offset:2px}
+#measurements{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 5px;padding-top:11px;border-top:1px solid var(--line)}
+#measurements small{display:block;color:#65665f;font-size:11px}
+#measurements output{display:block;white-space:nowrap;font:600 clamp(13px,1.12vw,16px)/1.5 var(--mono);letter-spacing:-.05em}
+#measurements .gain{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px}
+#measurements .gain output{font-size:14px;color:var(--accent)}
+#bendBars{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#bendBars .finger-bar{display:grid;justify-items:stretch;text-align:center;gap:2px;font-size:10px;color:#585c53}
+#bendBars .finger-bar output{font-size:10px;line-height:1.1;color:var(--ink)}
+#bendBars .finger-bar span{display:flex;align-items:end;justify-content:center;height:30px;background:#eeebe1;border-radius:2px;overflow:hidden}
+#bendBars .finger-bar i{width:100%;background:var(--accent)}
+#composition{min-width:0;padding-top:10px;border-top:1px solid var(--line)}
+#composition strong{font-size:12px;font-weight:600}
+#composition .tip{color:#75736b;font-size:10px;line-height:1.55;margin-top:4px}
+#fractionTrack{display:flex;border-radius:3px;overflow:hidden;height:6px;margin:7px 0;background:#eeeae0}
+#fractionTrack i{flex-basis:0%}
+#composition .values{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}
+#composition [data-kind]{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:11px}
+#composition [data-kind] i{display:inline-block;width:7px;height:7px;border:1px solid #2c201219;border-radius:1px}
+#composition output{font:550 11px var(--mono);margin-left:auto}
+#composition i{background:var(--key)}
+#composition{--muscle:#b2293c;--bone:#ffeac2;--tendon:#66ccfa;--fat:#ffb638;--membrane:#90549d}
+@media(min-width:881px){
+ .notes{min-height:0;overflow-y:auto;scrollbar-width:thin;gap:clamp(10px,1.4vh,17px);padding-block:clamp(15px,2.4vh,28px)}
+ #lesson{min-height:auto}#lesson h2{margin:7px 0}#lesson p{font-size:13px;line-height:1.7}
+ .meter,.groups{padding-top:10px}.groups .choose{margin-bottom:5px}
+ #finger{height:clamp(46px,6.7vh,70px)}.meter>div b{font-size:18px}
+ .notes:has(#bendBars:not([hidden])) #finger{height:42px}
+ .notes:has(#bendBars:not([hidden])) .source{display:none}
+}
+@media(min-width:881px) and (max-height:800px){
+ article{grid-template-rows:minmax(535px,calc(100svh - clamp(64px,9vh,94px) - 94px)) auto}
+ .transport{padding-block:12px}.notes{padding-block:14px;gap:9px}
+ #lesson h2{font-size:20px;margin:5px 0}#lesson p{font-size:12.5px;line-height:1.58}
+ .groups .choose{margin-bottom:2px}#tissues button{height:29px}
+ #measurements{gap:5px;padding-top:7px}.meter,.groups,#composition{padding-top:7px}
+}
+@media(max-width:880px){
+ .notes{grid-template-columns:minmax(0,1fr) minmax(96px,33%);gap:12px 15px;padding-top:13px}
+ #measurements{grid-column:1;grid-row:1;align-self:start;padding:0;border:0}
+ #measurements output{font-size:14px}.meter{grid-column:2;grid-row:1}
+ #lesson{grid-column:1/-1;grid-row:2;padding-top:10px;border-top:1px solid var(--line)}
+ #composition{grid-column:1/-1;grid-row:1;padding:0;border:0}
+ .notes:has(#composition:not([hidden])) #measurements{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:5px}
+ .notes:has(#composition:not([hidden])) #measurements .gain{display:block}
+ .notes:has(#composition:not([hidden])) #lesson{grid-row:3}
+ .notes:has(#composition:not([hidden])) #bendBars{display:none}
+ #composition .values{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:380px){
+ #measurements output{font-size:12px}#measurements small{font-size:10px}
+ #composition .values{grid-template-columns:repeat(2,1fr)}
+}
+@media (orientation:landscape) and (max-height:540px) and (min-width:530px){
+ .notes{display:flex;min-height:0;gap:9px}
+ .notes>section{flex:none}#measurements{order:-1;border:0;padding:0}#composition{order:-2;border:0;padding:0}
+ #lesson{padding:0;border:none}#measurements output{font-size:13px}
+ #composition .values{grid-template-columns:1fr 1fr}
+}
 </style>
-<script defer src="assets/exhibit.js"></script>
+<script defer src="assets/exhibit.js?v=20261223.1"></script>
 </head>
 <body>
 <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -195,7 +259,7 @@ a{color:#9b411f}.keyrow{gap:7px;font-size:12px;flex-wrap:wrap}kbd{border-radius:
 </svg>
 <header class="top"><div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="14" cy="19" r="11"/><circle cx="23" cy="19" r="11"/></g><circle cx="18.5" cy="19" r="4.2" fill="#ed5d34"/></svg>Cantus<span>交互图谱</span></div>
 <div class="heading-mono">HUMAN ANATOMY <em>/</em> PLATE 01</div>
-<div class="toptools"><a id="original" href="assets/original.html">原版演示 ↗</a><button id="palette" aria-pressed="false" title="切换自然材质与组织分色" aria-label="组织分色"><i></i><span>组织分色</span></button><button id="help" title="操作说明"><svg><use href="#info"/></svg><span>操作说明</span></button><button id="full" aria-label="全屏" title="全屏"><svg><use href="#expand"/></svg></button></div></header>
+<div class="toptools"><a id="original" href="assets/original.html?v=20261223.1">原版演示 ↗</a><button id="palette" aria-pressed="false" title="切换自然材质与组织分色" aria-label="组织分色"><i></i><span>组织分色</span></button><button id="help" title="操作说明"><svg><use href="#info"/></svg><span>操作说明</span></button><button id="full" aria-label="全屏" title="全屏"><svg><use href="#expand"/></svg></button></div></header>
 <main>
 <article>
 <aside class="contents">
@@ -208,6 +272,7 @@ a{color:#9b411f}.keyrow{gap:7px;font-size:12px;flex-wrap:wrap}kbd{border-radius:
 <section id="stage" aria-label="左手三维模型">
  <div class="grid"></div><canvas id="hand" tabindex="0" aria-label="拖动旋转，滚轮或双指缩放，点选查看结构"></canvas>
  <div id="loading" role="status"><i></i><span>正在载入三维手部…</span></div>
+ <button id="mapDivider" type="button" role="slider" aria-label="左右拖动对照原色与组织分色" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="左侧原色 · 右侧分色" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M7 6l-5 5 5 5m8-10 5 5-5 5"/></svg></button>
  <div id="view"><i></i><span>掌侧</span><b>3D</b></div>
  <div class="zoom"><button id="zoomIn" aria-label="放大" title="放大"><svg><use href="#plus"/></svg></button><output id="scale">1.0×</output><button id="zoomOut" aria-label="缩小" title="缩小"><svg><use href="#minus"/></svg></button></div>
  <svg id="leaders" aria-hidden="true"></svg><div id="labels"></div>
@@ -220,7 +285,30 @@ a{color:#9b411f}.keyrow{gap:7px;font-size:12px;flex-wrap:wrap}kbd{border-radius:
 </section>
 <aside class="notes">
  <section id="lesson" aria-live="polite"><div class="smallcap">01 &nbsp; / &nbsp; PALMAR VIEW</div><h2></h2><p></p></section>
+ <section id="measurements" aria-label="相对张开时的变化">
+  <div><small>中指下降</small><output id="middleDrop" for="grip">0 mm</output></div>
+  <div><small>小指下降</small><output id="littleDrop" for="grip">0 mm</output></div>
+  <div class="gain"><small>掌肌可见面积增幅</small><output id="palmGain" for="grip">0%</output></div>
+  <div id="bendBars" aria-label="四指掌指关节弯曲角度" hidden>
+   <div class="finger-bar"><output>0°</output><span><i></i></span>食指</div>
+   <div class="finger-bar"><output>0°</output><span><i></i></span>中指</div>
+   <div class="finger-bar"><output>0°</output><span><i></i></span>无名指</div>
+   <div class="finger-bar"><output>0°</output><span><i></i></span>小指</div>
+  </div>
+ </section>
  <section class="meter"><div><span>中指弯曲角度</span><b id="angle">0°</b></div><svg id="finger" viewBox="0 0 216 78" aria-label="中指关节侧视示意图"></svg><div class="source">掌指关节 · 侧视</div></section>
+ <section id="composition" hidden>
+  <strong>可见组织面积占比</strong>
+  <div id="fractionTrack" aria-hidden="true"><i style="--key:var(--muscle)"></i><i style="--key:var(--bone)"></i><i style="--key:var(--tendon)"></i><i style="--key:var(--fat)"></i><i style="--key:var(--membrane)"></i></div>
+  <div class="values">
+   <div data-kind="muscle"><i style="--key:var(--muscle)"></i>肌肉<output>—</output></div>
+   <div data-kind="bone"><i style="--key:var(--bone)"></i>骨骼<output>—</output></div>
+   <div data-kind="tendon"><i style="--key:var(--tendon)"></i>肌腱<output>—</output></div>
+   <div data-kind="fat"><i style="--key:var(--fat)"></i>脂肪<output>—</output></div>
+   <div data-kind="skin"><i style="--key:var(--membrane)"></i>组织膜<output>—</output></div>
+  </div>
+  <p class="tip">拖动分界线，对照左侧原色与右侧分色。</p>
+ </section>
  <section class="groups"><div class="choose"><b>组织显示</b><button id="all">全部显示</button></div><div id="tissues"></div></section>
 </aside>
 <div class="transport">
@@ -237,5 +325,5 @@ a{color:#9b411f}.keyrow{gap:7px;font-size:12px;flex-wrap:wrap}kbd{border-radius:
  <p>拖动模型可从任意角度观察，滚轮或双指捏合缩放。按住 Shift 拖动可平移。点模型或标记查看结构，双击回到掌侧。</p>
  <p>拖动握拳进度条逐帧观察，或播放一次连续的张合。自动导览会依次展示六个步骤。操作模型即可接管视角。</p>
  <div class="keyrow"><kbd>空格</kbd>播放动作 <kbd>← →</kbd>切换步骤 <kbd>E</kbd>分层 <kbd>R</kbd>复位</div>
- <p class="credit">本页使用 203 个独立网格重建左手。分层展开时组织被移开以便观察，角度与形态为模型示意。<br>建模参考 <a href="https://x.com/elvar_official/status/2127473573359186220" target="_blank" rel="noopener noreferrer">Elvar</a> 与 <a href="https://github.com/Nyxera0x/anatomy" target="_blank" rel="noopener noreferrer">Nyxera Anatomy</a> · <a href="assets/licenses.txt" target="_blank">开源许可</a></p>
+ <p class="credit">本页使用两百多个独立网格重建左手。手指下降距离和掌肌增幅按原片标尺随握拳进度换算，角度来自模型关节。组织分色显示当前视角下各类组织的投影面积占比。<br>建模参考 <a href="https://x.com/elvar_official/status/2127473573359186220" target="_blank" rel="noopener noreferrer">Elvar</a> 与 <a href="https://github.com/Nyxera0x/anatomy" target="_blank" rel="noopener noreferrer">Nyxera Anatomy</a> · <a href="assets/licenses.txt" target="_blank">开源许可</a></p>
 </dialog></body></html>
