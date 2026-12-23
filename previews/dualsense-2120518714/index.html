@@ -6,10 +6,11 @@
 <title>DualSense · 交互拆解 | AI Scientist</title>
 <meta name="description" content="近看 DualSense 无线控制器的六个机械与电子组件。拖动、缩放、自由拆解三维模型。">
 <meta name="theme-color" content="#f8f7f1">
+<meta name="revision" content="DS-05.3">
 <meta name="exhibit" content="dualsense-2120518714">
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./assets/page.css">
-<script defer src="./assets/exhibit.js"></script>
+<link rel="stylesheet" href="./assets/page.css?v=ds053">
+<script defer src="./assets/exhibit.js?v=ds053"></script>
 <style>.a11y{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 #tip{position:fixed;z-index:9;max-width:calc(100vw - 16px);padding:7px 12px;background:#242820;color:#fffdf5;border-radius:6px;box-shadow:0 2px 7px #20241f22;font:500 13px/1.5 Arial,"Microsoft YaHei",sans-serif;pointer-events:none}</style>
 </head>
@@ -32,6 +33,7 @@
   <div class="identity"><img src="./assets/mark.svg" width="32" height="32" alt="">AI Scientist</div>
   <span class="divider"></span><span class="collection" data-t="series">交互图鉴</span>
   <div class="space"></div>
+  <button id="power" role="switch" aria-checked="false" aria-label="通电" title="接通电源"><svg viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></svg><span data-t="power">通电</span><i></i></button>
   <button id="lang" lang="en" title="切换到英文" aria-label="切换到英文">EN</button>
   <span class="divider"></span>
   <button class="icon" id="focus" data-tip="focus" title="进入专注模式（F）" aria-label="进入专注模式（F）"><span class="a11y" aria-hidden="true">进入专注模式（F）</span><svg><use href="#i-full"/></svg></button>
@@ -43,6 +45,18 @@
       <div class="figure mono"><i></i>FIG. 05 <span>/</span> <span data-t="type">无线控制器</span></div>
       <h1>DualSense<span>.</span></h1>
     </div>
+    <section class="meter" aria-label="DualSense">
+      <div class="mode"><i></i><strong id="mode">待机</strong><small>DS-05.3</small></div>
+      <section><div class="metric" data-t="input">摇杆输入</div><b id="stickNum">0%</b>
+        <svg class="wave" viewBox="0 0 142 40" preserveAspectRatio="none" aria-hidden="true"><path class="axis" d="M0 5H136M0 20H136M0 35H136M136 2V39"/><path id="trace"/><circle id="tipdot" cx="136" cy="35" r="2.6"/></svg>
+      </section>
+      <section><div class="metric" data-t="force">扳机力</div><b id="forceNum">0%</b>
+        <div id="resistance"><i></i></div>
+      </section>
+      <section><div class="metric" data-t="load">触觉负载</div>
+        <div id="loads"><div>H1<i></i><span>0%</span></div><div>H2<i></i><span>0%</span></div><div>H3<i></i><span>0%</span></div><div>H4<i></i><span>0%</span></div></div>
+      </section>
+    </section>
     <div id="stage">
       <canvas id="shadow" aria-hidden="true"></canvas>
       <canvas id="model" tabindex="0" aria-label="DualSense 3D"></canvas>
@@ -51,6 +65,15 @@
       <div id="loading" class="mono" role="status"><span>正在组装 3D 模型…</span></div>
     </div>
     <div class="tools">
+      <select id="perspective" data-tip="perspective" aria-label="选择视角">
+        <option value="home" data-t="home">默认视角</option>
+        <option value="face" data-t="face">正面</option>
+        <option value="rear" data-t="rear">背面</option>
+        <option value="top" data-t="top">顶部</option>
+        <option value="side" data-t="side">侧面</option>
+        <option value="custom" data-t="custom" disabled>自由视角</option>
+      </select>
+      <button id="spin" class="icon" data-tip="spin" aria-label="自动旋转" aria-pressed="false"><svg aria-hidden="true"><use href="#i-orbit"/></svg></button>
       <button id="pins" class="icon" data-tip="pins" aria-pressed="true" title="隐藏组件编号（H）" aria-label="隐藏组件编号（H）"><span class="a11y" aria-hidden="true">隐藏组件编号（H）</span><svg><use href="#i-pin"/></svg></button>
       <button id="reset" class="icon" data-tip="reset" title="合拢手柄并复位视角（R）" aria-label="合拢手柄并复位视角（R）"><span class="a11y" aria-hidden="true">合拢手柄并复位视角（R）</span><svg><use href="#i-reset"/></svg></button>
     </div>
@@ -74,6 +97,11 @@
       <button id="tour" title="开始自动导览" aria-label="开始自动导览"><svg><use href="#i-play"/></svg><span data-t="tour">自动导览</span></button>
     </div>
     <div id="list"></div>
+    <div class="sequence">
+      <button id="previous"><svg aria-hidden="true"><use href="#i-next"/></svg><span data-t="previous">上一项</span></button>
+      <output class="mono" id="readout" aria-live="polite">概览</output>
+      <button id="nextStep"><span data-t="nextStep">下一项</span><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+    </div>
     <div class="explosion">
       <div class="label"><svg><use href="#i-layers"/></svg><label for="spread" data-t="split">整机拆解</label><output for="spread" id="pct" class="mono">0%</output></div>
       <input aria-label="整机拆解进度" title="拖动以拆解或合拢手柄" type="range" min="0" max="100" value="0" id="spread">
@@ -101,6 +129,7 @@
      if(k==='focus'&&document.body.classList.contains('focus'))k='exit'
      if(k==='pins'&&el.getAttribute('aria-pressed')==='false')k='show'
      if(k==='tour'&&el.getAttribute('aria-pressed')==='true')k='stop'
+     if(k==='tour'&&el.querySelector('span')?.dataset.t==='resume'){label(el,en?'Resume tour':'继续自动导览');continue}
      if(words[k])label(el,words[k][en])
    }
    for(const [i,b] of Array.from(document.querySelectorAll('.part')).entries()){
