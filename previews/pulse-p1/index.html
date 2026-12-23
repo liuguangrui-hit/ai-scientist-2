@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f5ef">
-<title>PULSE P1 · 开发板拆解 | AI Scientist</title>
+<title>PULSE P1 · R2 · 开发板拆解 | AI Scientist</title>
 <meta name="description" content="旋转 PULSE P1，逐层拆开 39 组零件，从 Pico 走到传感器接口、灯阵、按钮和蜂鸣器。">
 <link rel="icon" href="assets/pulse.svg">
-<link rel="stylesheet" href="assets/style.css?v=3aff4239d873">
+<link rel="stylesheet" href="assets/style.css?v=a6a211a768d8">
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -28,13 +28,31 @@
 <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
 </defs></svg>
 <main id="app">
-<header><div class="brand"><img alt="" src="assets/pulse.svg" width="35" height="35"><span>AI Scientist</span><i></i><small>三维图鉴</small></div>
-<div class="utilities"><button id="guide" aria-label="操作说明"><svg><use href="#i-info"/></svg><span>操作说明</span></button><button id="full" aria-label="进入全屏" title="全屏"><svg><use href="#i-expand"/></svg></button></div></header>
+<header><div class="brand"><img alt="" src="assets/pulse.svg" width="35" height="35"><span>AI Scientist</span><i></i><small>三维图鉴</small><b class="edition">R2</b></div>
+<div class="utilities"><div class="episodes">
+<button id="scan" aria-pressed="false" title="从头播放 39 组扫描装配"><svg viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M2 12h20"/><path d="M7 8h10M7 16h10" opacity=".52"/></svg>扫描组装</button>
+<button id="signal" aria-pressed="false" title="烧录与引脚回读动画"><svg viewBox="0 0 24 24"><path d="M2 13h4l3-9 5 16 3-10 2 3h3"/></svg>烧录回读</button>
+</div><button id="guide" aria-label="操作说明"><svg><use href="#i-info"/></svg><span>操作说明</span></button><button id="full" aria-label="进入全屏" title="全屏"><svg><use href="#i-expand"/></svg></button></div></header>
 <section id="stage" aria-label="PULSE P1 三维模型">
 <div class="title"><div class="eyebrow"><b></b> FIG. 01 <i></i> 电子工程</div>
 <h1>PULSE <em>P1</em></h1><div class="subtitle">微控制器开发板</div></div>
 <div class="modes" aria-label="装配状态"><button data-mode="0" aria-pressed="true"><svg><use href="#i-grid"/></svg>整机</button><button data-mode="1"><svg><use href="#i-layers"/></svg>爆炸图</button><button data-mode="2"><svg><use href="#i-board"/></svg>裸板</button></div>
 <div id="space"><canvas id="gl" tabindex="0" aria-label="拖动旋转，滚轮或双指缩放。双击恢复默认视角。"></canvas></div>
+<canvas id="fx" aria-hidden="true" hidden></canvas>
+<div id="instrument" hidden>
+ <div class="meterTop"><b></b><strong id="phase">扫描组装</strong><span id="state">播放中</span></div>
+ <div id="units"><div><small id="unitName">已组装</small><span id="installed">0 / 39</span></div><div id="readout"><small>引脚回读</small><span id="pins">0 / 26</span></div></div>
+ <div id="ticks"></div><div id="partName"></div>
+ <canvas width="400" height="98" id="scope" aria-label="模拟引脚波形"></canvas>
+</div>
+<div id="player" hidden>
+<button id="pause" aria-label="暂停"><svg><use href="#i-pause"/></svg><span>暂停</span></button>
+<button id="replay" title="从头重播" aria-label="从头重播"><svg><use href="#i-reset"/></svg></button>
+<input type="range" id="seek" aria-label="演示时间" min="0" max="2350" step="1" value="0">
+<output id="time" for="seek"></output>
+<button id="rate" title="切换播放速度" aria-label="切换播放速度">1×</button>
+<button id="exitDemo" aria-label="退出演示" title="退出演示"><svg><use href="#i-close"/></svg></button>
+</div>
 <svg id="lines" aria-hidden="true"></svg><div id="labels"></div>
 <div id="load" aria-live="polite"><div class="loader"></div><span>正在载入模型</span></div>
 <div class="tools">
@@ -52,7 +70,7 @@
 <article aria-live="polite"><div class="readout"><div class="stepCount" id="number">01 / 06</div><div><h2 id="topic">整板结构</h2><p id="copy">绿色的 Pico 负责运算，紫色底板把它的引脚连接到按键、指示灯和外部接口。</p></div></div><div class="pager"><button id="prev" aria-label="上一步"><svg><use href="#i-arrow"/></svg></button><button id="next" aria-label="下一步"><svg><use href="#i-arrow"/></svg></button></div></article>
 </main>
 <dialog id="help"><div><button aria-label="关闭" id="dismiss"><svg><use href="#i-close"/></svg></button><div class="eyebrow"><b></b> PULSE P1</div><h2>操作说明</h2><p>拖动旋转，滚轮或双指捏合缩放。点选零件查看名称，双击画布复位。切换到爆炸图，或拖动拆解滑条，观察零件下方的焊盘。</p>
-<dl><dt>←　→</dt><dd>切换步骤</dd><dt>T</dt><dd>播放或暂停导览</dd><dt>E</dt><dd>切换爆炸图</dd><dt>R</dt><dd>重置视角</dd></dl>
+<p>顶部可单独重播扫描组装或烧录回读。自动导览包含全部演示。拖动时间条逐帧查看，用倍速键放慢，空格暂停或继续。烧录量、灯列和波形均为模拟。</p><dl><dt>←　→</dt><dd>切换步骤</dd><dt>T</dt><dd>播放或暂停导览</dd><dt>E</dt><dd>切换爆炸图</dd><dt>R</dt><dd>重置视角</dd></dl>
 <p class="note">模型根据<a href="https://x.com/0xCodio/status/2116205608588456371" target="_blank" rel="noopener noreferrer">演示画面</a>重建。底板约 99 × 69.5 mm，包含 39 组可动零件。背面走线为推定，灯光为模拟效果。</p></div></dialog>
-<script defer src="assets/app.js?v=43a15f373b87"></script>
+<script defer src="assets/app.js?v=43530d0160ba"></script>
 </body></html>
