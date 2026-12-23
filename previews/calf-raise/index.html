@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-edition="calf-raise-r2.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,8 +8,8 @@
 <meta name="description" content="旋转小腿三维剖面，跟随一次提踵观察腓肠肌、跟腱与踝关节的联动。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23ff602e'/%3E%3Cpath d='M8 29 19 8l13 21-13-6Z' fill='white'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/lite.glb" as="fetch" crossorigin>
-<link rel="stylesheet" href="assets/atlas.css">
-<script type="module" src="assets/atlas.js"></script>
+<link rel="stylesheet" href="assets/atlas.css?v=calf-r21">
+<script type="module" src="assets/atlas.js?v=calf-r21"></script>
 </head>
 <body>
 <header>
@@ -28,8 +28,29 @@
   <button id="again"><i data-icon="reset"></i>重新开始</button>
  </aside>
  <section id="stage" aria-label="提踵三维模型">
+  <canvas id="ground" aria-hidden="true"></canvas>
   <canvas id="view" aria-label="三维小腿矢状剖面，拖动旋转，滚轮缩放"></canvas>
+  <canvas id="flow" aria-hidden="true"></canvas>
   <div id="marks"></div>
+  <div id="split" tabindex="0" role="slider" aria-label="原色与组织分界，拖动或按左右方向键" aria-valuemin="0" aria-valuemax="100" hidden><span>原色</span><span>组织</span><i>◀&nbsp;▶</i></div>
+  <section id="legend" aria-label="视野内的组织比例" hidden>
+   <div class="kicker">组织分区 <em></em> 视野占比</div>
+   <div id="mix"></div>
+   <div class="keys"></div>
+  </section>
+  <section id="lever" aria-label="踝关节杠杆">
+   <div class="kicker">踝关节 <em></em> 杠杆</div>
+   <svg id="beam" viewBox="0 0 160 28" aria-label="左侧跟腱，三角为踝支点，右侧前脚掌">
+    <path d="M5 14H155" stroke="currentColor" stroke-width="2.5"/>
+    <path d="M5 14V2m-4 5 4-5 4 5" fill="none" stroke="var(--aqua)" stroke-width="2"/>
+    <path d="M155 2V14m-4-5 4 5 4-5" fill="none" stroke="var(--orange)" stroke-width="2"/>
+    <path id="fulcrum" fill="var(--orange)" d="M0 15l7 10H-7Z"/>
+   </svg>
+   <div class="fields">
+    <div>跟腱力臂<strong id="armA"></strong></div><div>前掌力臂<strong id="armB"></strong></div>
+    <div>肌腱缩短<strong id="shorten"></strong></div><div>跟腱拉力<strong id="tension"></strong></div>
+   </div>
+  </section>
   <div id="loader"><span id="message">正在载入三维剖面</span><b id="progress"></b><button id="retry" hidden>重新载入</button></div>
   <div class="readout">
    <div class="kicker">ANKLE <em></em> 踝角变化</div><strong id="angle">+0.0°</strong>
@@ -51,8 +72,10 @@
   <output for="level"><span id="height">0</span> mm</output>
  </div>
 </footer>
-<dialog><button id="close" class="icon" aria-label="关闭"><i data-icon="close"></i></button><div class="kicker">FIG. 01 &nbsp; / &nbsp; MOTION ATLAS</div>
+<dialog><button id="close" class="icon" aria-label="关闭"><i data-icon="close"></i></button><div class="kicker">FIG. 01 &nbsp; / &nbsp; MOTION ATLAS &nbsp; · &nbsp; R2.1</div>
 <h2>观察一次提踵</h2>
+<p>金色光点沿小腿肌肉和跟腱传向跟骨，青色点勾出踝关节面。选择「组织」，左右拖动分界线对比原色与分区。图例统计整个视野内模型的投影面积，按剖面颜色和网格类别估算。</p>
+<p>三角形标记踝支点。两侧力臂、肌肉与肌腱单元的缩短量取自原始示例的动作曲线。拉力以体重为单位，按前掌力臂与跟腱力臂之比估算，表示单脚承重的简化示意。</p>
 <p>拖动模型可环绕查看，滚轮或双指缩放，右键拖动平移。点标注可聚焦对应结构。按空格播放或暂停，数字 1 至 5 选章节，R 复位视角，H 切换标注。</p>
 <p>本模型由 46 个独立网格组成。剖面纹理和踝角曲线取自公开示例。足跟高度驱动形态键，外侧及深层结构根据单侧图像补建。分解视图用于辨认组织，位置经过移动。仅供可视化学习。</p>
 <p><a href="https://visual-learning.app/calf" target="_blank" rel="noreferrer">原始演示 ↗</a> &nbsp; <a href="https://github.com/Nyxera0x/anatomy/tree/main/models/calf-raise" target="_blank" rel="noreferrer">参考素材 ↗</a> &nbsp; <a href="assets/credits.txt" target="_blank" rel="noopener">许可与署名 ↗</a></p>
