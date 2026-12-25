@@ -6,11 +6,11 @@
 <title>DualSense · 交互拆解 | AI Scientist</title>
 <meta name="description" content="近看 DualSense 无线控制器的六个机械与电子组件。拖动、缩放、自由拆解三维模型。">
 <meta name="theme-color" content="#f8f7f1">
-<meta name="revision" content="DS-05.3">
+<meta name="revision" content="DS-05.4">
 <meta name="exhibit" content="dualsense-2120518714">
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./assets/page.css?v=ds053">
-<script defer src="./assets/exhibit.js?v=ds053"></script>
+<link rel="stylesheet" href="./assets/page.css?v=ds054">
+<script defer src="./assets/exhibit.js?v=ds054"></script>
 <style>.a11y{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 #tip{position:fixed;z-index:9;max-width:calc(100vw - 16px);padding:7px 12px;background:#242820;color:#fffdf5;border-radius:6px;box-shadow:0 2px 7px #20241f22;font:500 13px/1.5 Arial,"Microsoft YaHei",sans-serif;pointer-events:none}</style>
 </head>
@@ -46,7 +46,7 @@
       <h1>DualSense<span>.</span></h1>
     </div>
     <section class="meter" aria-label="DualSense">
-      <div class="mode"><i></i><strong id="mode">待机</strong><small>DS-05.3</small></div>
+      <div class="mode"><i></i><strong id="mode">待机</strong><small>DS-05.4</small></div>
       <section><div class="metric" data-t="input">摇杆输入</div><b id="stickNum">0%</b>
         <svg class="wave" viewBox="0 0 142 40" preserveAspectRatio="none" aria-hidden="true"><path class="axis" d="M0 5H136M0 20H136M0 35H136M136 2V39"/><path id="trace"/><circle id="tipdot" cx="136" cy="35" r="2.6"/></svg>
       </section>
@@ -115,7 +115,7 @@
 (()=>{
  const words={"lang":["切换到英文","Switch to Chinese"],"focus":["进入专注模式（F）","Enter focus view (F)"],"exit":["退出专注模式（F）","Exit focus view (F)"],"pins":["隐藏组件编号（H）","Hide component tags (H)"],"show":["显示组件编号（H）","Show component tags (H)"],"reset":["合拢手柄并复位视角（R）","Reassemble and reset view (R)"],"minus":["缩小模型","Zoom out"],"plus":["放大模型","Zoom in"],"scale":["恢复默认缩放比例","Reset zoom"],"tour":["开始自动导览","Start tour"],"stop":["暂停自动导览","Pause tour"],"white":["切换为珍珠白外壳","Pearl shell"],"black":["切换为石墨黑外壳","Graphite shell"],"orange":["切换为日落橙外壳","Tangerine shell"],"closeAll":["合拢全部组件","Reassemble all parts"],"openAll":["展开全部组件","Separate all parts"],"spread":["拖动以拆解或合拢手柄","Drag to separate or reassemble"]},tip=document.getElementById('tip')
  const get=id=>document.getElementById(id)
- let shown,hold,expiry,held
+ let shown,hold,expiry,held,downEl=null,downAt=0,downX=0,downY=0,shownAt=0
  function label(el,text){
    if(el.title!==text)el.title=text
    if(el.getAttribute('aria-label')!==text)el.setAttribute('aria-label',text)
@@ -167,15 +167,32 @@
  })
  document.addEventListener('focusout',hide)
  document.addEventListener('pointerdown',e=>{
-   hide();held=null
+   hide();held=null;downEl=null;shownAt=0
    const el=control(e)
-   if(el&&el.tagName==='BUTTON'&&e.pointerType==='touch')hold=setTimeout(()=>{held=el;reveal(el)},340)
+   if(el&&el.tagName==='BUTTON'&&e.pointerType==='touch'){
+     downEl=el;downAt=e.timeStamp;downX=e.clientX;downY=e.clientY
+     hold=setTimeout(()=>{if(downEl===el){reveal(el);shownAt=performance.now()}},650)
+   }
  },true)
+ document.addEventListener('pointermove',e=>{
+   if(downEl&&e.pointerType==='touch'&&Math.hypot(e.clientX-downX,e.clientY-downY)>8){
+     clearTimeout(hold);downEl=null;shownAt=0
+   }
+ },{passive:true,capture:true})
+ window.addEventListener('pointerup',e=>{
+   clearTimeout(hold)
+   if(downEl&&shownAt&&(e.timeStamp-downAt)>=650&&(performance.now()-shownAt)>=60){
+     held=downEl
+   }else{
+     held=null;hide()
+   }
+   downEl=null;shownAt=0
+ },{passive:true,capture:true})
  document.addEventListener('click',e=>{
    if(held&&e.detail&&control(e)===held){e.preventDefault();e.stopImmediatePropagation()}
    held=null
  },true)
- for(const event of ['pointerup','pointercancel','scroll','resize','keydown'])window.addEventListener(event,hide,{passive:true,capture:true})
+ for(const event of ['pointercancel','scroll','resize','keydown'])window.addEventListener(event,()=>{downEl=null;shownAt=0;held=null;hide()},{passive:true,capture:true})
 })()
 
 </script>
