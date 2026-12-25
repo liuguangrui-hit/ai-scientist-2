@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-edition="2026.12.23-b">
+<html lang="zh-CN" data-edition="2026.12.26-r28">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7,12 +7,14 @@
 <title>阳台晨曲 · AI 科学家三维图鉴</title>
 <meta name="description" content="一栋巴黎公寓的九个清晨片段。旋转三维模型，走近其中一座阳台，或拆开立面观察建筑细节。">
 <link rel="preload" href="./assets/mark.svg" as="image"><link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
-<link rel="preload" href="./assets/model.js?v=1223b" as="script">
+<link rel="preload" href="./assets/model.js?v=28a" as="script">
+<link rel="preload" href="./assets/stage-fast.pkz?v=28a" as="fetch" crossorigin>
 <style>*{box-sizing:border-box}
 :root{--paper:#f7f4eb;--ink:#1f2a25;--muted:#716f65;--hair:#dcd7c9;--card:#fffef9;--warm:#d64c20;--mark:#e55227;--font:"Microsoft YaHei",system-ui,sans-serif;--serif:"Songti SC","Noto Serif CJK SC","SimSun",serif;--pad:clamp(22px,3.6vw,74px)}
 body.night{--paper:#16212d;--ink:#f9ebdb;--muted:#bac0c6;--hair:#414951;--card:#293442;--warm:#ff9e55;--mark:#eb6429}
-html,body{margin:0;height:100%;overflow:hidden}
-body{display:grid;grid-template-rows:clamp(68px,9vh,92px) minmax(0,1fr) clamp(84px,11vh,108px);background:var(--paper);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased;transition:background .45s,color .45s;user-select:none}
+html,body{margin:0;width:100%;max-width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(60px,8.5vh,88px) minmax(0,1fr) clamp(76px,10.5vh,102px);background:var(--paper);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased;transition:background .45s,color .45s;user-select:none}
+header,main,footer{width:100%;max-width:100%;min-width:0}
 button,output{font:inherit;color:inherit}
 button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;background:none;font-weight:550;font-size:14px;white-space:nowrap;cursor:pointer;border-radius:80px;transition:color .18s,background .18s,transform .18s,border-color .18s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:hover{color:var(--warm);border-color:var(--hair)}
@@ -20,16 +22,16 @@ button:active{transform:scale(.94)}
 button:focus-visible,canvas:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
 .icons{position:fixed;pointer-events:none;width:0;height:0}
-header,footer,.brand,.tools,.caption,.paging,.light,.stats,.actions,.how,.row,.eyebrow{display:flex;align-items:center}
-header,footer{justify-content:space-between;padding:0 var(--pad);gap:12px;position:relative;z-index:3}
+header,footer,.brand,.tools,.caption,.paging,.light,.stats,.actions,.how,.row,.eyebrow,#story-head{display:flex;align-items:center}
+header,footer{justify-content:space-between;padding:0 var(--pad);gap:10px;position:relative;z-index:3}
 header:after,footer:before{content:"";position:absolute;left:var(--pad);right:var(--pad);height:1px;background:var(--hair)}
 header:after{bottom:0}footer:before{top:0}
-.brand{gap:13px;letter-spacing:.03em}.brand b{font-size:18px}.brand i,.stats i{width:1px;height:15px;margin:0 5px;background:var(--hair)}
-.brand span{font-size:14px;letter-spacing:.1em;color:var(--muted)}
-.round{width:40px;height:40px;border-radius:50%;padding:0}
-.tools{gap:7px}.tools>.round:hover,.zoom .round:hover{background:var(--card)}
-.light{border:1px solid var(--hair);border-radius:40px;padding:3px;margin-right:10px;gap:1px}
-.light button{font-size:13px;gap:7px;height:32px;padding:0 14px;color:var(--muted)}
+.brand{gap:12px;letter-spacing:.03em;flex-shrink:0;white-space:nowrap}.brand b{font-size:18px;white-space:nowrap}.brand i,.stats i{width:1px;height:15px;margin:0 5px;background:var(--hair)}
+.brand span{font-size:14px;letter-spacing:.1em;color:var(--muted);white-space:nowrap}
+.round{width:40px;height:40px;border-radius:50%;padding:0;flex-shrink:0}
+.tools{gap:7px;flex-shrink:0}.tools>.round:hover,.zoom .round:hover{background:var(--card)}
+.light{border:1px solid var(--hair);border-radius:40px;padding:3px;margin-right:8px;gap:1px;flex-shrink:0}
+.light button{font-size:13px;gap:6px;height:32px;padding:0 13px;color:var(--muted)}
 .light button[aria-pressed=true]{color:var(--ink);background:var(--card);box-shadow:0 1px 4px #34240017}
 .light button[aria-pressed=true] svg{color:var(--warm)}
 .light svg{width:16px;height:16px}
@@ -38,16 +40,17 @@ aside{align-self:center;position:relative;z-index:2;padding-left:var(--pad);poin
 aside>*{pointer-events:auto}
 .eyebrow{gap:12px;color:var(--muted);font:600 11px/1.1 "Courier New",monospace;letter-spacing:.18em}
 .eyebrow i{width:24px;height:1px;background:var(--hair)}.eyebrow em{width:7px;height:7px;border-radius:50%;background:var(--mark)}
-h1{font:700 clamp(44px,4.47vw,84px)/1.18 var(--serif);letter-spacing:.026em;margin:20px 0 2px -0.045em;white-space:nowrap}
+h1{font:700 clamp(44px,4.47vw,84px)/1.18 var(--serif);letter-spacing:.026em;margin:18px 0 2px -0.045em;white-space:nowrap}
 .ital{color:var(--warm);font:italic clamp(25px,2.25vw,42px)/1.14 Georgia,'Times New Roman',serif;letter-spacing:-.035em}
-#story{max-width:295px;width:96%;margin:clamp(24px,5.2vh,64px) 0 clamp(14px,2.1vh,28px)}
-.caption{gap:11px}
-.caption small{font:600 14px/1.3 'Courier New',monospace;letter-spacing:.04em;color:var(--warm)}
-h2{font-size:18px;margin:0;font-weight:650;letter-spacing:.03em}
-p{margin:12px 0 0;font-size:14px;line-height:1.9;color:var(--muted)}
-#copy{min-height:5.7em;max-width:19em}
+#story{max-width:295px;width:96%;margin:clamp(20px,4.6vh,56px) 0 clamp(12px,2vh,26px)}
+#story-head{justify-content:space-between;gap:10px}
+.caption{gap:10px;min-width:0}
+.caption small{font:600 14px/1.3 'Courier New',monospace;letter-spacing:.04em;color:var(--warm);flex-shrink:0}
+h2{font-size:18px;margin:0;font-weight:650;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+p{margin:10px 0 0;font-size:14px;line-height:1.85;color:var(--muted)}
+#copy{min-height:5.4em;max-width:19em}
 #map{display:grid;grid-template-columns:repeat(3,1fr);width:clamp(208px,16.3vw,280px);gap:6px}
-#map button{gap:9px;border-radius:7px;background:color-mix(in srgb,var(--card) 54%,transparent);height:clamp(37px,5.2vh,50px);border-color:var(--hair);font:500 14px/1 'Courier New',monospace}
+#map button{gap:9px;border-radius:7px;background:color-mix(in srgb,var(--card) 54%,transparent);height:clamp(36px,5vh,48px);border-color:var(--hair);font:500 14px/1 'Courier New',monospace}
 #map i{background:var(--swatch);border-radius:50%;width:8px;height:8px;box-shadow:inset 0 0 0 1px #0001}
 #map button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 #map button.hover,#map button:hover{border-color:var(--warm);box-shadow:0 0 0 1px var(--warm)}
@@ -55,6 +58,8 @@ p{margin:12px 0 0;font-size:14px;line-height:1.9;color:var(--muted)}
 .paging .round{border-color:var(--hair);width:35px;height:35px}
 .paging #all{font-size:13px;min-height:35px;padding:0 12px}
 .paging #all[aria-pressed=true]{color:var(--warm)}
+/* Desktop places paging below map; portrait moves it inline in #story-head via CSS */
+#story-head .paging{display:none}
 #stage{position:relative;min-width:0;min-height:0;margin:0 calc(var(--pad) + 20px) 0 0;isolation:isolate}
 canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;outline:0}
 canvas:active{cursor:grabbing}
@@ -62,89 +67,147 @@ canvas:active{cursor:grabbing}
 .night #ground{background:radial-gradient(ellipse,#0009,transparent 69%)}
 #tip{position:absolute;left:0;top:0;padding:8px 14px;background:var(--ink);color:var(--paper);font-size:13px;border-radius:7px;pointer-events:none}
 #load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;max-width:90%;font-size:14px;color:var(--muted)}
-#load span{display:block;width:22px;height:22px;border:2px solid var(--hair);border-top-color:var(--warm);border-radius:50%;margin:0 auto 16px;animation:spin .8s infinite linear}
+#load span{display:block;width:22px;height:22px;border:2px solid var(--hair);border-top-color:var(--warm);border-radius:50%;margin:0 auto 14px;animation:spin .8s infinite linear}
 @keyframes spin{to{transform:rotate(360deg)}}
 #load button{margin:12px auto;background:var(--mark);padding:7px 15px;color:white}
 .zoom{display:grid;place-items:center;gap:7px;position:absolute;top:50%;right:-20px;transform:translate(50%,-50%)}
 .zoom .round{border-color:var(--hair);background:var(--paper)}
 output{color:var(--muted);font:12px/1.7 'Courier New',monospace}
 .actions{gap:10px}
-.actions button{border-color:var(--hair);padding:0 21px;min-height:45px;position:relative}
+.actions button{border-color:var(--hair);padding:0 17px;min-height:44px;position:relative}
 .actions .main{border-color:var(--mark);background:var(--mark);color:white}
 .actions .main:hover{background:#b83a11}
+#film svg{fill:currentColor;stroke:none;width:16px;height:16px}
+.actions #tour svg{display:none}
 #explode[aria-pressed=true]{border-color:var(--warm);color:var(--warm)}
 .how,.stats{gap:10px;color:var(--muted);font-size:13px}.how b{display:none}.how svg{width:22px;height:22px}
 .stats strong{letter-spacing:.03em;color:var(--ink);font:600 16px/1 'Courier New',monospace}
+.ver-pill{font:600 11px/1 'Courier New',monospace;color:var(--muted);border:1px solid var(--hair);border-radius:99px;padding:3px 7px;margin-left:2px}
 dialog{background:var(--card);color:var(--ink);width:min(420px,90vw);border:1px solid var(--hair);border-radius:18px;padding:23px 26px;box-shadow:0 20px 70px #0002}dialog::backdrop{background:#15171366;backdrop-filter:blur(4px)}
 .row{justify-content:space-between;font-size:20px}
 dl{display:grid;grid-template-columns:1fr auto;font-size:13px;line-height:2.3;margin:15px 0}
 dd{margin:0;text-align:right;font-weight:bold}
 .credit{font-size:12px;color:var(--muted);padding-top:14px;border-top:1px solid var(--hair)}
 a{color:var(--warm)}
-@media(max-height:720px) and (min-width:801px){body{grid-template-rows:57px 1fr 69px}h1{font-size:43px;margin-top:12px}.ital{font-size:23px}#story{margin:18px 0 10px}#copy{font-size:13px;line-height:1.65;min-height:5em;margin-top:8px}#map button{height:34px}.paging{margin-top:9px}.actions button{min-height:40px}}
-@media(max-width:1060px){.stats{display:none}#stage{margin-right:60px}}
-@media(max-width:800px) and (orientation:portrait){
- :root{--pad:19px}body{grid-template-rows:60px minmax(0,1fr) calc(76px + env(safe-area-inset-bottom))}main{display:flex;flex-direction:column;position:relative;padding-top:77px}
- .brand{gap:9px}.brand b{font-size:16px}.brand img{width:29px;height:29px}.brand i,.brand span,.how,.eyebrow{display:none}
- .tools{gap:0}.tools .round{width:35px}.light{margin-right:4px}.light button{height:27px;padding:0 9px;font-size:12px;gap:4px}
- aside{display:contents}h1,.ital{position:absolute;z-index:1;top:20px;left:var(--pad);font-size:32px;margin:0}
- .ital{top:29px;left:auto;right:var(--pad);font-size:22px}
- #stage{order:-1;margin:0 3px;flex:1;min-height:0} #ground{top:min(85%,calc(50% + 30vw))}
- .zoom{right:10px;top:auto;bottom:0;transform:none;display:flex;gap:3px}
- .zoom .round{width:33px;height:33px;background:var(--card)}
- #scale{display:none}
- #story{margin:12px var(--pad) 8px;width:calc(100% - 2 * var(--pad));max-width:none}
- #copy{margin-top:7px;max-width:unset;min-height:3.5em;line-height:1.7;font-size:13px}
- h2{font-size:17px}.paging{margin:0;position:absolute;right:var(--pad);bottom:calc(3.5 * 13px + 71px);width:127px}
- .paging .round{width:30px;height:30px}
- #map{margin:0 var(--pad) 15px;display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:auto}
- #map button{flex-direction:column-reverse;order:var(--order);gap:5px;padding:4px 0;height:42px;font-size:12px}
- #map i{width:6px;height:6px}
- footer{justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
- .actions{width:100%;justify-content:space-between;gap:6px}.actions button{font-size:13px;padding:0 12px;flex:1;gap:5px}
- .actions #reset{flex:.66}
-}
-@media(max-width:800px) and (orientation:portrait) and (max-height:700px){main{padding-top:48px}h1{font-size:25px;top:9px}.ital{top:14px;font-size:18px}body{grid-template-rows:50px 1fr 60px}.actions button{min-height:39px}}
-@media(max-height:545px) and (orientation:landscape),(max-width:800px) and (orientation:landscape){
- :root{--pad:15px}body{grid-template-rows:45px minmax(0,1fr) 53px}.brand img{width:24px;height:24px}.brand b{font-size:15px}
- .brand span,.eyebrow,.ital,.how,.stats,#copy{display:none}.light button{height:26px}.tools .round{height:34px}
- main{grid-template-columns:184px 1fr}aside{padding-left:18px}h1{font-size:29px;margin:0}h2{font-size:14px}
- #story{margin:12px 0;width:auto}#map,.paging{width:154px}#map button{height:29px;font-size:11px;gap:4px}.paging{margin-top:5px}.paging .round{width:30px;height:30px}.actions button{padding:0 14px;min-height:36px;font-size:13px}footer{justify-content:center}
-}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-
 .angles{position:absolute;top:12px;right:0;display:flex;gap:6px}
 .angles button,#studio{background:var(--card);font-size:13px;min-height:36px;border:1px solid var(--hair);padding:0 12px;gap:5px}
 .angles button[aria-pressed=true],#studio:hover,.angles button:hover{border-color:var(--warm);color:var(--warm)}
-#studio{margin-right:10px}
+#studio{margin-right:8px}
 #studioDialog{position:fixed;margin:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;background:#151617;color:white;padding:0}
 #studioDialog[open]{display:grid;grid-template-rows:44px minmax(0,1fr)}
 #studioDialog>div{display:flex;justify-content:space-between;align-items:center;font:13px system-ui;padding:0 14px}
-#studioDialog iframe{width:100%;height:100%;border:0;display:block}
+#studioDialog iframe{width:100%;height:100%;min-height:0;border:0;display:block}
 #exitStudio{color:#ffe8c3;min-height:36px}
-@media(max-width:850px){#studio span{display:none}#studio{width:34px;height:34px;min-height:0;padding:0;margin-right:6px}.angles{top:0;right:8px}.angles button{font-size:12px;min-height:32px;padding:0 8px}}
-@media(max-width:800px) and (orientation:portrait){.angles{top:auto;bottom:0;left:12px;right:auto}.angles button{background:var(--card)}}
-@media(min-width:801px){.angles{flex-direction:column;top:calc(50% + 82px);right:-20px;transform:translateX(50%);gap:8px}.angles button{width:40px;height:40px;padding:0}.angles span{display:none}}
-@media(max-height:545px) and (orientation:landscape){.angles{right:-42px;top:auto;bottom:4px;transform:none}.angles span{display:none}.angles button{height:30px;width:30px;min-height:30px;padding:0}}
-@media(max-width:369px){.tools{gap:0}.tools .round{width:29px}.brand{gap:5px}.brand b{font-size:14px}#studio{margin-right:1px}.light button{padding:0 6px}}
-
 #pending{color:#e6c288;font-size:12px}
 #studioDialog:not([data-loading=true]) #pending{visibility:hidden}
-#studioDialog iframe{min-height:0}
-#film svg{fill:currentColor;stroke:none;width:16px;height:16px}
-.actions #tour svg{display:none}
-.actions button{padding-inline:17px}
-@media(max-width:1190px){.stats{display:none}}
-@media(max-width:930px){.how{display:none}}
-@media(max-width:800px){
- .actions{gap:5px}
- .actions button{padding:0 8px;min-height:40px;gap:4px}
- .actions #film{flex:1.22}
- .actions #explode svg{display:none}
- #film svg,#reset svg{width:14px;height:14px}
+
+@media(min-width:801px){
+ .angles{flex-direction:column;top:calc(50% + 82px);right:-20px;transform:translateX(50%);gap:8px}
+ .angles button{width:40px;height:40px;padding:0}.angles span{display:none}
 }
-@media(max-width:419px){.actions button{font-size:12px;padding:0 4px}}
-@media(max-width:363px){#reset svg{display:none}:root{--pad:12px}}
+@media(max-height:720px) and (min-width:801px){
+ body{grid-template-rows:56px 1fr 68px}
+ h1{font-size:43px;margin-top:10px}.ital{font-size:23px}
+ #story{margin:16px 0 10px}#copy{font-size:13px;line-height:1.65;min-height:4.8em;margin-top:8px}
+ #map button{height:34px}.paging{margin-top:8px}.actions button{min-height:40px}
+}
+@media(max-width:1190px){.stats{display:none}}
+@media(max-width:1060px){#stage{margin-right:58px}}
+@media(max-width:930px){.how{display:none}}
+@media(max-width:850px){
+ #studio span{display:none}#studio{width:34px;height:34px;min-height:0;padding:0;margin-right:4px}
+ .angles{top:0;right:8px}.angles button{font-size:12px;min-height:32px;padding:0 8px}
+}
+
+/* Mobile Portrait (390x844, 375x667, and 320px even at 135-140% large system font!) */
+@media(max-width:800px) and (orientation:portrait){
+ :root{--pad:14px}
+ body{grid-template-columns:minmax(0,1fr);grid-template-rows:52px minmax(0,1fr) calc(64px + env(safe-area-inset-bottom))}
+ header{gap:5px;padding:0 var(--pad);overflow:hidden}
+ .brand{gap:6px;min-width:0;flex-shrink:1;overflow:hidden}.brand img{width:24px;height:24px;flex-shrink:0}.brand b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis}
+ .brand i,.brand span,.how,.eyebrow{display:none}
+ .tools{gap:3px;min-width:0;flex-shrink:0}.tools .round{width:30px;height:30px}.tools svg{width:16px;height:16px}
+ #studio{width:30px;height:30px;margin-right:2px}
+ .light{margin-right:2px;padding:2px}.light button{height:26px;padding:0 7px;font-size:12px;gap:3px}.light svg{width:13px;height:13px}
+ main{display:flex;flex-direction:column;position:relative;padding-top:0;min-height:0;min-width:0;width:100%;overflow:hidden}
+ aside{display:contents}
+ .title-bar{order:-2;display:flex;justify-content:space-between;align-items:baseline;width:100%;max-width:100%;min-width:0;padding:8px var(--pad) 2px;gap:6px;flex-shrink:0;overflow:hidden}
+ h1{position:static;font-size:clamp(20px,6.8vw,27px);line-height:1.15;margin:0;min-width:0;flex-shrink:1}
+ .ital{position:static;font-size:clamp(14px,4.8vw,19px);line-height:1.15;white-space:nowrap;min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis}
+ #stage{order:-1;margin:0 2px;flex:1;min-height:0;min-width:0;width:calc(100% - 4px)}
+ #ground{top:min(85%,calc(50% + 28vw))}
+ .angles{top:auto;bottom:2px;left:10px;right:auto}.angles button{background:var(--card);min-height:30px;padding:0 8px;font-size:12px}
+ .zoom{right:10px;top:auto;bottom:2px;transform:none;display:flex;gap:4px}
+ .zoom .round{width:30px;height:30px;background:var(--card)}
+ #scale{display:none}
+ /* Clean non-overlapping story header: caption left + paging right, #copy strictly below! */
+ #story{margin:6px var(--pad) 5px;width:calc(100% - 2 * var(--pad));max-width:100%;min-width:0;flex-shrink:0;overflow:hidden}
+ #story-head{width:100%;min-width:0;gap:6px}
+ #story-head .caption{min-width:0;flex:1 1 auto;overflow:hidden}
+ #story-head .paging{display:flex;margin:0;width:auto;gap:3px;flex-shrink:0}
+ #story-head .paging .round{width:26px;height:26px}
+ #story-head .paging #all-m{min-height:26px;padding:0 7px;font-size:11.5px}
+ aside > .paging{display:none}
+ h2{font-size:15px}
+ #copy{margin-top:4px;max-width:unset;min-height:2.7em;line-height:1.5;font-size:12px}
+ #map{margin:0 var(--pad) 8px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;width:calc(100% - 2 * var(--pad));min-width:0;flex-shrink:0}
+ #map button{flex-direction:column-reverse;order:var(--order);gap:3px;padding:2px 0;height:36px;font-size:11px;min-width:0;width:100%;overflow:hidden}
+ #map i{width:6px;height:6px;flex-shrink:0}
+ footer{justify-content:center;padding:0 var(--pad) env(safe-area-inset-bottom);overflow:hidden}
+ .actions{width:100%;max-width:100%;min-width:0;justify-content:space-between;gap:4px}
+ .actions button{font-size:12px;padding:0 5px;min-height:38px;flex:1 1 0;min-width:0;gap:3px;overflow:hidden;text-overflow:ellipsis}
+ .actions #film{flex:1.32 1 0}.actions #reset{flex:.66 1 0}.actions #explode svg{display:none}
+ #film svg,#reset svg{width:13px;height:13px;flex-shrink:0}
+}
+/* Narrow 320px..375px phones (strictly <=320px even with 135-140% large Android system font!) */
+@media(max-width:375px) and (orientation:portrait){
+ :root{--pad:8px}
+ header{gap:3px;padding:0 8px}
+ .brand{gap:4px}.brand img{width:20px;height:20px}.brand b{font-size:12.5px}
+ .tools{gap:2px}.tools .round,#studio{width:26px;height:26px;margin-right:0}.tools svg{width:14px;height:14px}
+ .light{margin-right:0;padding:2px;gap:1px}.light button{height:24px;padding:0 5px;font-size:10.5px;gap:1px}.light svg{display:none}
+ .title-bar{padding:4px var(--pad) 0}h1{font-size:20px}.ital{font-size:14px}
+ .angles{left:6px}.angles button{min-height:26px;padding:0 6px;font-size:11px;gap:3px}.angles svg{width:14px;height:14px}
+ .zoom{right:6px;gap:3px}.zoom .round{width:26px;height:26px}.zoom svg{width:14px;height:14px}
+ #story-head .paging{gap:2px}#story-head .paging .round{width:24px;height:24px}#story-head .paging #all-m{min-height:24px;padding:0 5px;font-size:10.5px}
+ h2{font-size:13.5px}#copy{font-size:11px;line-height:1.42;min-height:2.5em}
+ #map{gap:2px}#map button{height:32px;font-size:10px;gap:2px}
+ .actions{gap:3px}.actions button{font-size:10.5px;padding:0 3px;min-height:34px;gap:2px}
+ .actions #film{flex:1.36 1 0}.actions #reset{flex:.64 1 0}
+ #film svg{width:11px;height:11px}#reset svg{display:none}
+}
+@media(max-width:800px) and (orientation:portrait) and (max-height:660px){
+ body{grid-template-rows:48px minmax(0,1fr) 58px}
+ .title-bar{padding:4px var(--pad) 0}h1{font-size:22px}.ital{font-size:15px}
+ #story{margin:5px var(--pad) 4px}#map{margin:0 var(--pad) 6px}#map button{height:32px}
+ .actions button{min-height:36px}
+}
+
+/* Mobile Landscape (e.g. 844x390): compact single-screen fit with ZERO vertical clipping! */
+@media(max-height:460px) and (orientation:landscape){
+ :root{--pad:14px}
+ body{grid-template-rows:42px minmax(0,1fr) 48px}
+ header{gap:8px}.brand{gap:8px}.brand img{width:22px;height:22px}.brand b{font-size:14.5px}
+ .brand i,.brand span,.eyebrow,.ital,.how,.stats,#copy{display:none}
+ .light{margin-right:4px;padding:2px}.light button{height:24px;padding:0 9px;font-size:12px}.tools .round,#studio{width:30px;height:30px;min-height:0;padding:0}
+ main{grid-template-columns:178px 1fr;min-height:0}
+ aside{padding-left:var(--pad);align-self:center}
+ .title-bar{display:block;padding:0}
+ h1{font-size:24px;line-height:1.15;margin:0}
+ #story{margin:6px 0 6px;width:auto}
+ #story-head .paging{display:none}
+ aside > .paging{display:flex;width:152px;margin-top:5px}
+ h2{font-size:13.5px}
+ #map{width:152px;gap:4px}#map button{height:26px;font-size:11px;gap:4px;padding:0 4px}
+ .paging .round{width:26px;height:26px}.paging #all{min-height:26px;font-size:12px;padding:0 8px}
+ #stage{margin:0 44px 0 0}
+ .zoom{right:-22px;gap:4px}.zoom .round{width:28px;height:28px}#scale{font-size:10px}
+ .angles{flex-direction:column;right:-22px;top:auto;bottom:4px;transform:translateX(50%);gap:4px}
+ .angles span{display:none}.angles button{height:28px;width:28px;min-height:28px;padding:0}
+ footer{justify-content:center}
+ .actions{gap:6px}.actions button{padding:0 12px;min-height:34px;font-size:12.5px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -159,10 +222,16 @@ a{color:var(--warm)}
 <main>
  <aside>
   <div class="eyebrow"><em></em> PARIS <i></i> 3D STUDY</div>
-  <h1>阳台晨曲</h1>
-  <div class="ital">Les Balcons</div>
+  <div class="title-bar"><h1>阳台晨曲</h1><div class="ital">Les Balcons</div></div>
   <section aria-live="polite" id="story">
-   <div class="caption"><small id="number">00</small><h2 id="subject">九座阳台</h2></div>
+   <div id="story-head">
+    <div class="caption"><small id="number">00</small><h2 id="subject">九座阳台</h2></div>
+    <div class="paging" aria-label="切换阳台">
+     <button class="round" data-step="-1" title="上一座阳台" aria-label="上一座阳台"><svg><use href="#i-left"/></svg></button>
+     <button id="all-m" data-all="1" title="返回整栋" aria-pressed="true">整栋</button>
+     <button class="round" data-step="1" title="下一座阳台" aria-label="下一座阳台"><svg><use href="#i-right"/></svg></button>
+    </div>
+   </div>
    <p id="copy">晨光落在巴黎的石灰岩立面上。点选一扇窗，看看十一位邻居怎样开始新的一天。</p>
   </section>
   <nav aria-label="选择阳台" id="map"></nav>
@@ -176,7 +245,7 @@ a{color:var(--warm)}
   <div id="ground"></div>
   <canvas aria-label="巴黎阳台立面三维模型，可拖动旋转、缩放或点选阳台" tabindex="0"></canvas>
   <span id="tip" hidden></span>
-  <div id="load" role="status"><span></span>正在搭建三维模型</div>
+  <div id="load" role="status"><span></span>正在加载三维模型</div>
   <div class="angles"><button id="angle" title="切换正面、侧面、俯视或透视" aria-label="切换视角"><svg viewBox="0 0 24 24"><path d="m12 4 10 5-10 5L2 9zM2 9v6l10 5 10-5V9M12 14v6"/></svg><span>透视</span></button><button id="spin" aria-pressed="false" title="自动旋转或暂停" aria-label="自动旋转"><svg viewBox="0 0 24 24"><path d="M17 6c3 1 5 3 5 6 0 4-5 7-10 7s-10-3-10-7c0-3 3-6 9-7L8 2m3 3L8 9M12 10v5"/></svg><span>自转</span></button></div><div class="zoom">
     <button id="plus" class="round" aria-label="放大" title="放大"><svg><use href="#i-plus"/></svg></button>
     <output id="scale">100%</output>
@@ -192,12 +261,12 @@ a{color:var(--warm)}
   <button id="reset" title="重置视角和光线"><svg><use href="#i-reset"/></svg>重置</button>
  </div>
  <div class="how"><svg><use href="#i-move"/></svg><span>拖动旋转　·　滚轮缩放　·　双击复位</span><b>单指旋转　·　双指缩放</b></div>
- <div class="stats"><strong>09</strong> 阳台<i></i><strong>11</strong> 人物</div>
+ <div class="stats"><strong>09</strong> 阳台<i></i><strong>11</strong> 人物<span class="ver-pill" title="版本 2026.12.26-r28">r28</span></div>
 </footer>
 <dialog><div class="row"><strong>如何探索</strong><button id="close" class="round" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
 <p>点一下模型中的阳台或阳台编号，就能单独查看这个场景。按「整栋」返回。切换透视按钮可查看正面、侧面和俯视。点击「28 秒运镜」从街头穿过九座阳台，停在咖啡杯旁。工作台支持逐帧查看、色块和线框。自动导览中，拖动或缩放即可接手。</p>
 <dl><dt>旋转与平移</dt><dd>左键拖动 / 右键拖动</dd><dt>缩放</dt><dd>滚轮 / 双指 / ＋ －</dd><dt>上一座与下一座</dt><dd>←　→</dd><dt>查看单个阳台</dt><dd>1 – 9</dd><dt>连续运镜</dt><dd>F</dd><dt>逐户导览</dt><dd>T</dd><dt>拆分与合拢</dt><dd>E</dd><dt>复位</dt><dd>R / 双击</dd></dl>
-<div class="credit">基于 <a href="https://x.com/Kiber_Alla/status/2122751862533153271" target="_blank" rel="noopener noreferrer">Kiber Alla 的阳台场景</a> 重新建模</div>
+<div class="credit">基于 <a href="https://x.com/Kiber_Alla/status/2122751862533153271" target="_blank" rel="noopener noreferrer">Kiber Alla 的阳台场景</a> 重新建模 · 版本 2026.12.26-r28</div>
 </dialog>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
@@ -215,5 +284,5 @@ a{color:var(--warm)}
  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
  <symbol id="i-move" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4.5"/><ellipse cx="12" cy="12" ry="10" rx="4.5"/></symbol>
 </svg>
-<script defer src="./assets/model.js?v=1223b"></script>
-<dialog id="studioDialog"><div><button id="exitStudio">← 返回展页</button><span id="pending" role="status">正在布置街景…</span><span>模型工作台</span></div></dialog></body></html>
+<script defer src="./assets/model.js?v=28a"></script>
+<dialog id="studioDialog"><div><button id="exitStudio">← 返回展页</button><span id="pending" role="status">正在布置街景…</span><span>模型工作台 · r28</span></div></dialog></body></html>
