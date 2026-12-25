@@ -1,1 +1,1 @@
-requestAnimationFrame(()=>requestAnimationFrame(()=>import('./engine.js?v=r23.2').catch(()=>{document.getElementById('load').innerHTML='三维引擎未载入 · <a href="./">重试</a>'})))
+import('./engine.js?v=r27.1').catch(()=>{const l=document.getElementById('load');if(l)l.innerHTML='三维引擎未载入 · <a href="./">重试</a>'});

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-version="r23.2">
+<html lang="zh-CN" data-version="r27.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,10 +8,9 @@
 <meta name="description" content="旋转、放大并拆解 KERN F-3 机械猫。从双目镜头到足爪关节，九个场景探索一台仿生机器。">
 <meta property="og:image" content="./assets/cover.webp">
 <link rel="icon" href="./assets/mark.svg">
-<link rel="stylesheet" href="./assets/gallery.css?v=r23.2">
-<link rel="preload" as="fetch" crossorigin href="./assets/core.glb.gz" fetchpriority="high">
-<link rel="preload" href="./assets/cover.webp" as="image">
-<link rel="preload" href="./assets/engine.js?v=r23.2" as="script" crossorigin>
+<link rel="stylesheet" href="./assets/gallery.css?v=r27.1">
+<link rel="preload" as="fetch" crossorigin href="./assets/core.f3b.gz" fetchpriority="high">
+<link rel="preload" href="./assets/engine.js?v=r27.1" as="script" crossorigin>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true"><defs>
@@ -29,20 +28,43 @@
 <aside>
 <div class="name"><div class="kicker"><i></i> FIG. 03 <span>／</span> ROBOTICS</div><h1>KERN <em>F-3</em></h1><div class="subtitle">仿生机械猫</div></div>
 <div class="modes" aria-label="浏览模式"><button id="manual" aria-pressed="true">手动探索</button><button id="play" aria-pressed="false"><svg viewBox="0 0 16 16"><path id="mark" d="M4 1L15 8L4 15Z"/></svg><span id="playtext">自动导览</span></button></div>
-<nav id="chapters" aria-label="探索环节"></nav>
+<nav id="chapters" aria-label="探索环节"><button aria-pressed="true"><span>01</span>整机巡览</button><button aria-pressed="false"><span>02</span>双目镜头</button><button aria-pressed="false"><span>03</span>耳内齿轮</button><button aria-pressed="false"><span>04</span>足爪缓冲</button><button aria-pressed="false"><span>05</span>脊背线束</button><button aria-pressed="false"><span>06</span>电池仓</button><button aria-pressed="false"><span>07</span>拆解</button><button aria-pressed="false"><span>08</span>行走</button><button aria-pressed="false"><span>09</span>空中翻身</button></nav>
 </aside>
 <section id="stage" data-edition="kern-f3" aria-label="机械猫三维展台">
-<img id="poster" src="./assets/cover.webp" alt="机械猫实体渲染预览">
+<picture id="poster-wrap"><source media="(max-width:760px)" srcset="./assets/cover-m.webp?v=r27.1"><img id="poster" src="./assets/cover.webp?v=r27.1" alt="机械猫实体渲染预览"></picture>
 <canvas id="canvas" tabindex="0" aria-label="交互模型。拖动旋转，滚轮缩放，点按部件查看。"></canvas>
-<div id="anchors" aria-label="部件热点"></div><div id="quality" role="status">精细模型加载中</div><div id="stride" hidden></div><div id="callout" hidden><i id="leader"></i><span id="tagname"></span></div><div id="tools"><button id="walk" aria-pressed="false">行走</button><button id="pins" aria-pressed="true" title="显示部件热点">标记</button>
+<div id="anchors" aria-label="部件热点" hidden></div>
+<div id="quality" role="status" hidden>精细强化中</div>
+<div id="stride" hidden></div>
+<div id="callout" hidden><i id="leader"></i><span id="tagname"></span></div>
+<div id="tools"><button id="walk" aria-pressed="false">行走</button><button id="pins" aria-pressed="true" title="显示部件热点">标记</button>
 <select id="angle" title="选择观察方向" aria-label="观察方向"><option value="hero">透视</option><option value="side">左侧</option><option value="front">正面</option><option value="rear">背面</option><option value="top">俯视</option></select>
 <button id="mesh" aria-pressed="false" title="切换网格"><svg><use href="#wire-icon"/></svg>线框</button>
 </div>
 <div id="palette" aria-label="外壳配色"><button data-tone="ivory" style="--tone:#f1e6d2" aria-label="象牙白" title="象牙白" aria-pressed="true"></button><button data-tone="sage" style="--tone:#67968c" aria-label="青瓷绿" title="青瓷绿"></button><button data-tone="orange" style="--tone:#eb783b" aria-label="琥珀橙" title="琥珀橙"></button><button data-tone="night" style="--tone:#43475e" aria-label="夜蓝" title="夜蓝"></button></div>
 <div id="zoom"><button id="zin" aria-label="放大">+</button><button id="zout" aria-label="缩小">−</button></div>
 <div id="load" role="status">正在装配模型…</div>
-<div id="hint"><svg><use href="#drag-icon"/></svg>拖动旋转 · 滚轮或双指缩放 · 点选部件</div>
-<div id="station" aria-live="polite"><b id="detail">整机</b><span id="description"></span></div>
+<div id="stage-dock">
+  <div id="hint"><svg><use href="#drag-icon"/></svg><span>拖动旋转 · 滚轮或双指缩放 · 点选部件</span></div>
+  <div id="station" aria-live="polite" hidden><b id="detail">整机</b><span id="description"></span></div>
+  <div id="telemetry" aria-label="实时仿真遥测">
+    <div class="tel-item tel-stride">
+      <div class="tel-row"><em>步频</em><b><span id="tel-hz">0.0</span><small>Hz</small></b></div>
+      <svg class="tel-svg" viewBox="0 0 80 20" preserveAspectRatio="none"><path id="tel-wave" d="M0 10 L80 10"/></svg>
+    </div>
+    <div class="tel-item">
+      <div class="tel-row"><em><span class="tel-pre">足端</span>受力</em><b id="tel-force">41 N</b></div>
+      <div class="tel-track"><i id="tel-force-bar" style="width:25.6%"></i></div>
+    </div>
+    <div class="tel-item tel-load">
+      <div class="tel-row"><em><span class="tel-pre">关节</span>负载</em><div class="tel-bars"><i id="tel-j0"></i><i id="tel-j1"></i><i id="tel-j2"></i><i id="tel-j3"></i><i id="tel-j4"></i><i id="tel-j5"></i></div></div>
+    </div>
+    <div class="tel-item">
+      <div class="tel-row"><em>电量</em><b id="tel-bat">91%</b></div>
+      <div class="tel-track"><i id="tel-bat-bar" style="width:91%"></i></div>
+    </div>
+  </div>
+</div>
 </section>
 </main>
 <section class="timeline" aria-label="导览进度">
@@ -53,8 +75,8 @@
 </section>
 <footer>
 <div><span>关节</span><b>14</b></div><div><span>趾垫</span><b>16</b></div><div><span>耳内齿轮</span><b>4</b></div><div><span>电芯</span><b>3</b></div>
-<div class="credit">KERN F-3 <i>·</i> Interactive study <i>／</i> 03</div>
+<div class="credit">KERN F-3 <i>·</i> Interactive study <i>／</i> <span id="ver-badge">r27.1</span></div>
 </footer>
 <noscript>请启用 JavaScript 以查看三维模型。</noscript>
-<script type="module" src="./assets/entry.js?v=r23.2"></script>
+<script type="module" src="./assets/entry.js?v=r27.1"></script>
 </body></html>
