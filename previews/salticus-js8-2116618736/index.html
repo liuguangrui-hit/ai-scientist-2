@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-release="JS8-R2.1">
+<html lang="zh-CN" data-release="JS8-R2.2">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7,7 +7,7 @@
 <title>Salticus JS-8 · 机械跳蛛 | AI Scientist</title>
 <meta name="description" content="转动机械跳蛛，拆开十叶光圈、透明胫节和齿轮舱，观察八条腿如何完成一次跳跃。">
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-<link rel="preload" as="script" href="./assets/salticus.js?v=js8-r21">
+<link rel="preload" as="script" href="./assets/salticus.js?v=js8-r22">
 <style id="first-layout">:root{--ink:#202222;--dim:#726f66;--accent:#f25221;--paper:#f5f3ec;--border:#dbd9cf;--panel:#fffdf8;--mono:JB,Consolas,monospace;--font:Inter,"PingFang SC","Microsoft YaHei",Arial,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}button,a{font:inherit;color:inherit;border:0;text-decoration:none;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button{padding:0;display:inline-flex;justify-content:center;align-items:center;gap:7px;font-weight:600;white-space:nowrap}button:hover,a:hover{color:var(--accent)}button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 65%,transparent);outline-offset:3px}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.65;flex:none;pointer-events:none}header,main{width:min(1450px,92vw);margin:auto}header,.word,.links,.links a,.tools,.paints,.gestures,footer,.step-label{display:flex;align-items:center}
 header,footer,.step-label{justify-content:space-between}header{height:76px}.word{gap:11px;font-size:20px;letter-spacing:-.65px}.word b{font-weight:780}.word span{font:600 14px/1.3 var(--font);letter-spacing:2px;border-left:1px solid #c7c4ba;padding-left:18px;margin-left:6px;color:#65635e}.links{gap:25px;font-weight:550;font-size:13px}.links a{gap:3px}.links svg,footer svg{width:17px;height:17px}.links a svg,footer svg{transform:rotate(-45deg)}
@@ -50,13 +50,14 @@ dialog{margin:auto;width:min(440px,90vw);padding:32px 34px 24px;background:var(-
 @media(max-width:740px){.inspection{grid-template-columns:auto 1fr;gap:6px 0;padding:10px 0}.inspection button{min-height:38px;padding:0 9px;font-size:12px}.inspection .views{gap:1px}.inspection #restart{grid-column:2;grid-row:1;padding:0 4px;gap:5px}.inspection output{grid-column:1/-1;grid-row:2;font-size:11px;min-height:17px}.paints{gap:11px}#pickName{bottom:86px;max-width:48%;font-size:11px}}
 @media(max-width:375px){.paints{gap:9px}.paints button{width:18px;height:18px}.paints button::before{inset:-7px -4px}.inspection button{padding:0 7px}}/* A separate viewport keeps the control strip out of the camera frustum. */
 #stage{height:clamp(480px,min(68svh,55vw),840px)}
-#field{position:absolute;inset:0 0 62px}
+#field{position:absolute;inset:0 0 62px;touch-action:none}
 #labels{z-index:1}
 #instructions:not(.classic-open){max-height:90svh;overflow:auto}
 #live .instrument{font-variant-numeric:tabular-nums}
 #identity .kicker{white-space:nowrap}
 #live:has(#tracks:empty){visibility:hidden}
 #stage:has(#quick) #loading{pointer-events:none}
+#stage.warming #model,#stage.warming #labels{visibility:hidden}
 #identity,.zoom,.tools{z-index:2}
 .paints,.scale,.gestures{bottom:19px}
 #live{pointer-events:none;font:600 10px/1.25 var(--mono);font-variant-numeric:tabular-nums;color:#514e46}
@@ -81,7 +82,7 @@ dialog{margin:auto;width:min(440px,90vw);padding:32px 34px 24px;background:var(-
 .dial>b{color:var(--ink);font:600 16px/1 var(--mono);letter-spacing:-.8px}
 .dial small{font-size:9px}
 #airValue{font-size:23px}
-.heightLine{margin-top:6px}.heightLine i{background:var(--accent)}
+.heightLine{margin-top:6px}.heightLine i{background:var(--accent);transform:scaleX(0)}
 #irisGuide{width:15px;height:15px;border-radius:50%;display:grid;place-items:center;background:#242424;box-shadow:0 0 0 1px var(--border)}
 #irisGuide:after{content:'';width:10px;height:10px;background:var(--panel);border-radius:50%;transform:scale(var(--p,1))}
 #motionCard,#opticsCard{transition:opacity .16s}
@@ -96,37 +97,58 @@ dialog{margin:auto;width:min(440px,90vw);padding:32px 34px 24px;background:var(-
  #stage #live{display:none}
 }
 @media(max-width:740px){
- #field{inset:64px 0 84px}
- #stage{height:clamp(388px,53svh,545px)}
- .paints{bottom:45px}.gestures{bottom:10px}
+ header{height:56px}
+ #field{inset:62px 0 82px}
+ #stage{height:clamp(370px,50svh,520px)}
+ .paints{bottom:44px}.gestures{bottom:10px}
  #identity .kicker{font-size:8px;letter-spacing:.2px}
- #mobileLive #live{gap:6px;margin-top:9px;grid-template-columns:1.31fr 1fr}
- #mobileLive .instrument{padding:10px}
+ #steps{margin-top:9px}
+ #steps button{height:40px}
+ .inspection{padding:6px 0;gap:3px 0}
+ .inspection button{min-height:36px}
+ .inspection output{min-height:15px}
+ #mobileLive #live{gap:6px;margin-top:8px;grid-template-columns:1.31fr 1fr}
+ #mobileLive .instrument{padding:9px 10px}
  .servo{gap:4px;font-size:9px;line-height:12px;grid-template-columns:13px 1.35fr 1fr 24px}
  .servo canvas,.servo>div{height:4px}.instrumentTitle b{font-size:11px}.channel{margin:6px 0 3px;font-size:9px}.status{font-size:9px;padding-top:5px;margin-top:5px}
- .dial{gap:3px}.dial>span{font-size:10px}.dial>b{font-size:14px}#airValue{font-size:21px}
+ .dial{gap:3px;padding:9px 0 0}.dial>span{font-size:10px}.dial>b{font-size:14px}#airValue{font-size:21px}
  .instrumentTitle span{font-size:9px}#irisGuide{width:13px;height:13px}
  #stage:fullscreen #field,#stage.immersive #field{inset:65px 0 84px}
  #stage .tools #tags{display:inline-flex}
 }
 @media(max-width:395px){#stage .tools #tour{padding:0 7px;font-size:10px}.tools{gap:4px}.tools button{width:31px;height:31px}#identity h1{font-size:23px}}
 @media(max-width:355px){#stage .tools #tour svg,#irisGuide{display:none}#identity h1{font-size:20px}#mobileLive .instrument{padding:7px}.tools button{height:28px;width:28px}.instrumentTitle b{font-size:10px}}
-@media(max-height:540px) and (min-width:600px){#stage{height:max(355px,90svh)}}
+@media(max-height:540px) and (min-width:600px){
+ header{height:44px}
+ #stage{height:calc(100svh - 52px);min-height:280px;--edge:14px;border-radius:14px}
+ #field{inset:0 0 46px}
+ #identity h1{font-size:24px;margin-top:4px}
+ #identity .kicker{font-size:9px}
+ .tools button{width:34px;height:34px}
+ .tools #tour{font-size:11px;min-width:86px;padding:0 10px 0 8px}
+ .paints,.gestures{bottom:10px}
+ .zoom{right:14px}
+ .zoom button{width:32px;height:32px}
+ .label small,.scale{display:none}
+}
 </style>
-<link rel="stylesheet" href="./assets/folio.css?v=js8-r21" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="./assets/folio.css?v=js8-r22" media="print" onload="this.media='all'">
 <style id="classicStyle">
 #classic{font:inherit;color:var(--accent);font-weight:650}
 #classic:hover{text-decoration:underline;text-underline-offset:4px}
 html:has(#instructions.classic-open[open]){overflow:hidden}
 #instructions.classic-open[open]{display:grid;grid-template-rows:auto minmax(0,1fr);inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;max-width:none;padding:0;margin:0;overflow:hidden;border:0;border-radius:0;background:#faf8f2}
 #instructions.classic-open>:not(.classic-toolbar,.classic-screen){display:none!important}
-.classic-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(6px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--border);background:var(--panel);font-size:13px}
-.classic-toolbar button{min-height:38px;padding:0 14px;border:1px solid var(--border);border-radius:24px}
+.classic-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:max(6px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--border);background:var(--panel);font-size:13px}
+.classic-toolbar strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.classic-toolbar button{min-height:36px;padding:0 13px;border:1px solid var(--border);border-radius:24px}
 #classicBack{background:var(--ink);color:white;border-color:transparent}
 #classicBack:hover{background:var(--accent)}
-.classic-screen{position:relative;overflow:hidden;container-type:size}
+.classic-screen{position:relative;overflow:hidden;container-type:size;background:#faf8f2}
 .classic-screen iframe{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;background:#faf8f2}
 #classicRotate{display:none}
+#classicHint{display:none;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;padding:5px 12px;border-radius:18px;background:#202222d8;color:#fff;font-size:11px;font-weight:500;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+#classicHint.hide{opacity:0}
 @media(max-width:490px){
  header .links{gap:11px;font-size:12px}
  header .word{gap:5px;font-size:15px}
@@ -142,6 +164,7 @@ html:has(#instructions.classic-open[open]){overflow:hidden}
 @supports(width:100cqh){
  @media(orientation:portrait){
    #classicRotate{display:inline-flex}
+   #classicHint{display:block}
    .classic-screen.rotated iframe{inset:50% auto auto 50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(90deg)}
  }
 }
@@ -176,7 +199,7 @@ html:has(#instructions.classic-open[open]){overflow:hidden}
   </div>
   <span id="pickName" role="status"></span>
   <div id="loading"><span></span>正在装配三维模型</div>
-  <div id="identity"><div class="kicker"><i></i> FIG. 08 &nbsp; / &nbsp; 机械跳蛛 &nbsp; · &nbsp; R2.1</div><h1>Salticus <em>JS-8</em></h1></div>
+  <div id="identity"><div class="kicker"><i></i> FIG. 08 &nbsp; / &nbsp; 机械跳蛛 &nbsp; · &nbsp; R2.2</div><h1>Salticus <em>JS-8</em></h1></div>
   <div class="tools">
    <button id="tour" type="button" aria-pressed="false" title="自动巡览 (T)"><svg><use href="#start"/></svg><span>自动巡览</span></button>
    <button id="tags" class="square" aria-label="标注" aria-pressed="true" title="显示或隐藏标注 (L)"><svg><use href="#tag"/></svg></button>
@@ -209,7 +232,7 @@ html:has(#instructions.classic-open[open]){overflow:hidden}
   </div>
   <div id="tourTrack"><div></div></div>
  </section>
- <nav id="steps" aria-label="探索组件及动作"></nav><div id="mobileLive"></div>
+ <nav id="steps" aria-label="探索组件及动作"></nav>
  <div class="inspection">
   <div class="views" role="group" aria-label="标准视角">
    <button type="button" data-view="front" aria-pressed="false">正面</button>
@@ -219,6 +242,7 @@ html:has(#instructions.classic-open[open]){overflow:hidden}
   <output id="telemetry" aria-live="off"></output>
   <button type="button" id="restart"><svg aria-hidden="true"><use href="#reset"/></svg>从头演示</button>
  </div>
+ <div id="mobileLive"></div>
  <section id="notes">
   <div class="copy"><div class="step-label"><span id="chapter">01 / 07</span><span id="en">OVERVIEW</span></div>
   <h2 id="title">机械跳蛛如何迈步？</h2><p id="text"></p></div><div class="readings" id="readings"></div>
@@ -257,29 +281,46 @@ html:has(#instructions.classic-open[open]){overflow:hidden}
       if(c.a>1.5){gl_FragColor=vec4(c.rgb+.095*rim+.095*spec+glare,1.);return;}
       vec3 lit=c.rgb*diff+vec3(spec*(.09+.18*c.a)+rim*.08+glare*.12*c.a);
       gl_FragColor=vec4(lit,1.);
-    }`),o.linkProgram(J),!o.getProgramParameter(J,o.LINK_STATUS)){E.remove();return}o.useProgram(J);let Yt=o.createBuffer(),Wt=o.createBuffer(),zt=et>65535;if(zt&&!o.drawBuffers&&!o.getExtension("OES_element_index_uint")){E.remove();return}o.bindBuffer(o.ARRAY_BUFFER,Yt),o.bufferData(o.ARRAY_BUFFER,new Float32Array(At),o.STATIC_DRAW),o.bindBuffer(o.ELEMENT_ARRAY_BUFFER,Wt);let Gt=zt?Uint32Array:Uint16Array,Vt=zt?o.UNSIGNED_INT:o.UNSIGNED_SHORT,Qt=pt.length,ce=nt.length;o.bufferData(o.ELEMENT_ARRAY_BUFFER,new Gt(pt.concat(nt)),o.STATIC_DRAW),At.length=nt.length=pt.length=0;for(let[t,e,n]of[["pos",3,0],["norm",3,12],["mat",4,24]]){let r=o.getAttribLocation(J,t);o.enableVertexAttribArray(r),o.vertexAttribPointer(r,e,o.FLOAT,!1,40,n)}let st=t=>o.getUniformLocation(J,t),se=st("R"),ie=st("U"),fe=st("F"),ae=st("T"),le=st("Q");o.enable(o.DEPTH_TEST),o.blendFuncSeparate(o.SRC_ALPHA,o.ONE_MINUS_SRC_ALPHA,o.ONE,o.ONE_MINUS_SRC_ALPHA);let Et=-26,it=17,K=1380,Xt=0,kt=80,Jt=5,ft=!1,at=0,lt=!1,Nt=!0,Z=new Map,Kt=new AbortController,ut=(t,e)=>E.addEventListener(t,e,{signal:Kt.signal,passive:!1}),xt=(t,e,n)=>tt(e,Dt(n,t));E.style.touchAction="none";function Zt(){if(at=0,lt)return;let t=Et*jt,e=it*jt,n=[S(t)*y(e),S(e),y(t)*y(e)],r=[y(t),0,-S(t)],f=z(n,r);if(o.uniform3fv(se,r),o.uniform3fv(ie,f),o.uniform3fv(fe,n),o.uniform3f(ae,Xt,kt,Jt),o.uniform2f(le,K,E.width/E.height),o.viewport(0,0,E.width,E.height),o.depthMask(!0),o.disable(o.BLEND),o.clear(o.COLOR_BUFFER_BIT|o.DEPTH_BUFFER_BIT),o.drawElements(o.TRIANGLES,Qt,Vt,0),o.depthMask(!1),o.enable(o.BLEND),o.drawElements(o.TRIANGLES,ce,Vt,Qt*Gt.BYTES_PER_ELEMENT),Nt&&!o.isContextLost()&&o.getError()===o.NO_ERROR){Nt=!1,performance.mark("js8-quick");let a=document.getElementById("loading");a&&(a.style.display="none")}}function Pt(){!at&&!lt&&(at=requestAnimationFrame(Zt))}function $t(){let t=tt(1,X.clientWidth),e=X.clientHeight;K=tt(1380,(t>=965?1060:823)*e*2.352315/t),kt=80}function te(){let t=X.clientWidth,e=X.clientHeight;if(!t||!e||lt)return;let n=Dt(1.35,devicePixelRatio,yt(17e5/(t*e))),r=Math.round(t*n),f=Math.round(e*n);!Nt&&E.width===r&&E.height===f||(E.width=r,E.height=f,ft||$t(),Zt())}ut("pointerdown",t=>{t.button===0&&(Z.set(t.pointerId,[t.clientX,t.clientY]),E.setPointerCapture(t.pointerId))});let ee=()=>{let[t,e]=Z.values();return tt(2,wt(t[0]-e[0],t[1]-e[1]))};ut("pointermove",t=>{let e=Z.get(t.pointerId);if(!e)return;let n=t.clientX-e[0],r=t.clientY-e[1];if(!n&&!r)return;let f=Z.size>1?ee():0;if(e[0]=t.clientX,e[1]=t.clientY,f)K=xt(K*f/ee(),155,6100);else{let a=202/tt(1,X.clientHeight);Et-=n*a,it=xt(it+r*a,-87,87)}ft=!0,Pt()});for(let t of["pointerup","pointercancel","lostpointercapture"])ut(t,e=>Z.delete(e.pointerId));ut("wheel",t=>{t.preventDefault(),K=xt(K*Math.exp(xt(t.deltaY*(t.deltaMode===1?.026:.0013),-.5,.5)),155,6100),ft=!0,Pt()}),ut("dblclick",()=>{Et=-26,it=17,ft=!1,$t(),Pt()});let oe=new ResizeObserver(te);oe.observe(X);function ue(){lt||(lt=!0,oe.disconnect(),Kt.abort(),cancelAnimationFrame(at),Z.clear(),o.deleteBuffer(Yt),o.deleteBuffer(Wt),o.deleteProgram(J),o.getExtension("WEBGL_lose_context")?.loseContext(),E.remove())}te(),window.quickJS8={dispose:ue,get interacting(){return Z.size>0||at!==0},get touched(){return ft},get shot(){return[Et,it,K,Xt,kt,Jt]}}})();})();
+    }`),o.linkProgram(J),!o.getProgramParameter(J,o.LINK_STATUS)){E.remove();return}o.useProgram(J);let Yt=o.createBuffer(),Wt=o.createBuffer(),zt=et>65535;if(zt&&!o.drawBuffers&&!o.getExtension("OES_element_index_uint")){E.remove();return}o.bindBuffer(o.ARRAY_BUFFER,Yt),o.bufferData(o.ARRAY_BUFFER,new Float32Array(At),o.STATIC_DRAW),o.bindBuffer(o.ELEMENT_ARRAY_BUFFER,Wt);let Gt=zt?Uint32Array:Uint16Array,Vt=zt?o.UNSIGNED_INT:o.UNSIGNED_SHORT,Qt=pt.length,ce=nt.length;o.bufferData(o.ELEMENT_ARRAY_BUFFER,new Gt(pt.concat(nt)),o.STATIC_DRAW),At.length=nt.length=pt.length=0;for(let[t,e,n]of[["pos",3,0],["norm",3,12],["mat",4,24]]){let r=o.getAttribLocation(J,t);o.enableVertexAttribArray(r),o.vertexAttribPointer(r,e,o.FLOAT,!1,40,n)}let st=t=>o.getUniformLocation(J,t),se=st("R"),ie=st("U"),fe=st("F"),ae=st("T"),le=st("Q");o.enable(o.DEPTH_TEST),o.blendFuncSeparate(o.SRC_ALPHA,o.ONE_MINUS_SRC_ALPHA,o.ONE,o.ONE_MINUS_SRC_ALPHA);let Et=-26,it=17,K=1380,Xt=0,kt=80,Jt=5,ft=!1,at=0,lt=!1,Nt=!0,Z=new Map,Kt=new AbortController,ut=(t,e)=>E.addEventListener(t,e,{signal:Kt.signal,passive:!1}),xt=(t,e,n)=>tt(e,Dt(n,t));E.style.touchAction="none";function Zt(){if(at=0,lt)return;let t=Et*jt,e=it*jt,n=[S(t)*y(e),S(e),y(t)*y(e)],r=[y(t),0,-S(t)],f=z(n,r);if(o.uniform3fv(se,r),o.uniform3fv(ie,f),o.uniform3fv(fe,n),o.uniform3f(ae,Xt,kt,Jt),o.uniform2f(le,K,E.width/E.height),o.viewport(0,0,E.width,E.height),o.depthMask(!0),o.disable(o.BLEND),o.clear(o.COLOR_BUFFER_BIT|o.DEPTH_BUFFER_BIT),o.drawElements(o.TRIANGLES,Qt,Vt,0),o.depthMask(!1),o.enable(o.BLEND),o.drawElements(o.TRIANGLES,ce,Vt,Qt*Gt.BYTES_PER_ELEMENT),Nt&&!o.isContextLost()&&o.getError()===o.NO_ERROR){Nt=!1,performance.mark("js8-quick");let a=document.getElementById("loading");a&&(a.style.display="none")}}function Pt(){!at&&!lt&&(at=requestAnimationFrame(Zt))}function $t(){let t=tt(1,X.clientWidth),e=X.clientHeight;K=tt(1380,(t>=965?1060:823)*e*2.352315/t),kt=80}function te(){let t=X.clientWidth,e=X.clientHeight;if(!t||!e||lt)return;let n=Dt(1.35,devicePixelRatio,yt(17e5/(t*e))),r=Math.round(t*n),f=Math.round(e*n);!Nt&&E.width===r&&E.height===f||(E.width=r,E.height=f,ft||$t(),Zt())}ut("pointerdown",t=>{t.button===0&&(Z.set(t.pointerId,[t.clientX,t.clientY]),E.setPointerCapture(t.pointerId))});let ee=()=>{let[t,e]=Z.values();return tt(2,wt(t[0]-e[0],t[1]-e[1]))};ut("pointermove",t=>{let e=Z.get(t.pointerId);if(!e)return;let n=t.clientX-e[0],r=t.clientY-e[1];if(!n&&!r)return;let f=Z.size>1?ee():0;if(e[0]=t.clientX,e[1]=t.clientY,f)K=xt(K*f/ee(),540,6100);else{let a=202/tt(1,X.clientHeight);Et-=n*a,it=xt(it+r*a,-87,87)}ft=!0,Pt()});for(let t of["pointerup","pointercancel","lostpointercapture"])ut(t,e=>Z.delete(e.pointerId));ut("wheel",t=>{t.preventDefault(),K=xt(K*Math.exp(xt(t.deltaY*(t.deltaMode===1?.026:.0013),-.5,.5)),540,6100),ft=!0,Pt()}),ut("dblclick",()=>{Et=-26,it=17,ft=!1,$t(),Pt()});let oe=new ResizeObserver(te);oe.observe(X);function ue(){lt||(lt=!0,oe.disconnect(),Kt.abort(),cancelAnimationFrame(at),Z.clear(),o.deleteBuffer(Yt),o.deleteBuffer(Wt),o.deleteProgram(J),o.getExtension("WEBGL_lose_context")?.loseContext(),E.remove())}te(),window.quickJS8={dispose:ue,get interacting(){return Z.size>0||at!==0},get touched(){return ft},get shot(){return[Et,it,K,Xt,kt,Jt]}}})();})();
 
 }catch(e){document.getElementById("quick")?.remove();console.warn("Preview unavailable",e)}</script>
-<script defer src="./assets/salticus.js?v=js8-r21"></script>
+<script defer src="./assets/salticus.js?v=js8-r22"></script>
 <script id="classicControl">(function originalDemo(){
   const launch=document.getElementById('classic'),modal=document.getElementById('instructions');
   launch.addEventListener('click',()=>{
     if(modal.open)return;
     const previousLabel=modal.getAttribute('aria-label');
     const bar=document.createElement('div'),screen=document.createElement('div');
+    const portraitMQ=matchMedia('(orientation:portrait)');
+    const autoLandscape=portraitMQ.matches&&Math.min(innerWidth,innerHeight)<740;
     bar.className='classic-toolbar';screen.className='classic-screen';
-    bar.innerHTML='<button type="button" id="classicBack" autofocus>← 返回图鉴</button><strong>JS-8 · 原版演示</strong><button id="classicRotate" type="button" aria-pressed="false">横屏查看</button>';
-    const back=bar.querySelector('#classicBack'),rotate=bar.querySelector('#classicRotate');
+    bar.innerHTML='<button type="button" id="classicBack" autofocus>← 返回图鉴</button><strong id="classicTitle">JS-8 · 原版演示</strong><button id="classicRotate" type="button" aria-pressed="false">横屏查看</button>';
+    const back=bar.querySelector('#classicBack'),rotate=bar.querySelector('#classicRotate'),title=bar.querySelector('#classicTitle');
+    const hint=document.createElement('div');hint.id='classicHint';hint.textContent='已自动横屏全屏 · 横握手机体验更佳';
     const frame=document.createElement('iframe');
     frame.id='classicFrame';frame.title='Salticus JS-8 三维交互终端';
     frame.referrerPolicy='no-referrer';
+    let hintTimer=0;
+    function setRotated(on){
+      screen.classList.toggle('rotated',on);
+      rotate.setAttribute('aria-pressed',String(on));
+      rotate.textContent=on?'恢复竖屏':'横屏查看';
+      title.textContent=on&&portraitMQ.matches?'JS-8 原版 · 横屏全屏':'JS-8 · 原版演示';
+    }
+    if(autoLandscape)setRotated(true);
+    const onOrient=()=>{
+      if(!portraitMQ.matches)title.textContent='JS-8 · 原版演示';
+      else title.textContent=screen.classList.contains('rotated')?'JS-8 原版 · 横屏全屏':'JS-8 · 原版演示';
+    };
+    portraitMQ.addEventListener('change',onOrient);
     rotate.onclick=()=>{
-      const on=screen.classList.toggle('rotated');
-      rotate.setAttribute('aria-pressed',String(on));rotate.textContent=on?'恢复竖屏':'横屏查看';
+      const next=!screen.classList.contains('rotated');
+      setRotated(next);
+      hint.classList.add('hide');
     };
     back.onclick=()=>modal.close();
     frame.addEventListener('load',()=>{
-      // Escape must also work when focus is inside the child browsing context.
+      if(autoLandscape)hintTimer=setTimeout(()=>hint.classList.add('hide'),3600);
       try{
         frame.contentWindow.addEventListener('keydown',e=>{
           if(e.key==='Escape'&&modal.open){e.preventDefault();e.stopImmediatePropagation();modal.close()}
@@ -287,19 +328,20 @@ html:has(#instructions.classic-open[open]){overflow:hidden}
       }catch{/* The return button remains outside an isolated frame. */}
     });
     modal.addEventListener('close',()=>{
+      clearTimeout(hintTimer);
+      portraitMQ.removeEventListener('change',onOrient);
       try{
         const renderer=frame.contentWindow?.JS8?.stage?.renderer;
         renderer?.dispose();renderer?.forceContextLoss();
       }catch{/* Removing the frame also discards isolated browsing contexts. */}
-      frame.remove();screen.remove();bar.remove();
+      frame.remove();hint.remove();screen.remove();bar.remove();
       modal.classList.remove('classic-open');
       if(previousLabel===null)modal.removeAttribute('aria-label');else modal.setAttribute('aria-label',previousLabel);
       launch.focus({preventScroll:true});
     },{once:true});
     modal.classList.add('classic-open');modal.setAttribute('aria-label','原版演示');
     modal.append(bar,screen);modal.showModal();back.focus({preventScroll:true});
-    // Deliberately create the browsing context only after an explicit click.
-    frame.src='./assets/console.html';screen.append(frame);
+    frame.src='./assets/console.html?v=js8-r22';screen.append(frame,hint);
   });
 })();</script>
 </body></html>
