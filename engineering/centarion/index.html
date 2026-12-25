@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="cantus-workbench" content="Centarion-CX9-WebGL2-Offline" />
+  <title>CENTARION CX-9 · 重型履足隧道掘进机 Cantus Engineering 数字孪生工作台</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+  <script>
+    // Capture early errors cleanly before ES modules load
+    window.__cantusErrors = [];
+    window.ready = false;
+    window.addEventListener('error', (e) => {
+      window.__cantusErrors.push({
+        type: 'error',
+        message: e.message || String(e),
+        filename: e.filename || '',
+        lineno: e.lineno || 0,
+      });
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      window.__cantusErrors.push({
+        type: 'unhandledrejection',
+        message: e.reason ? (e.reason.message || String(e.reason)) : 'Unknown rejection',
+      });
+    });
+    (function () {
+      const origErr = console.error.bind(console);
+      console.error = function (...args) {
+        window.__cantusErrors.push({
+          type: 'console.error',
+          message: args.map((a) => (a instanceof Error ? a.message : String(a))).join(' '),
+        });
+        origErr(...args);
+      };
+    })();
+  </script>
+</head>
+<body data-mode="orbit" data-drawer="open">
+  <!-- Full-Viewport Immediately Interactive WebGL2 Canvas -->
+  <canvas id="viewport-canvas" aria-label="Centarion CX-9 3D 交互工程画布"></canvas>
+
+  <!-- Slim Top Engineering Toolbar -->
+  <header id="topbar">
+    <div class="brand-cluster">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-title">CENTARION CX-9</span>
+      <span class="brand-sub">重型履足隧道掘进机</span>
+      <span class="pill-badge" id="badge-action">全扭矩掘进</span>
+    </div>
+
+    <div class="toolbar-group" role="toolbar" aria-label="交互模式与视图开关">
+      <button class="tb-btn active" data-mode-btn="orbit" title="自由旋转观察并点击检查零件（仅边缘高亮）">轨道视角</button>
+      <button class="tb-btn" data-mode-btn="drag_whole" title="按住整机拖拽 6-DoF 空间平移；拖拽空白处仍旋转相机">整体拖拽</button>
+      <button class="tb-btn" data-mode-btn="drag_part_ik" title="直接拖拽 12 支步足实时 3-DOF IK、推进刀盘或开合舱盖">IK步足/刀盘</button>
+      <button class="tb-btn" data-mode-btn="explode" title="多级工程爆炸拆解整机">爆炸拆解</button>
+
+      <span class="tb-divider" aria-hidden="true"></span>
+
+      <button class="tb-btn cyan" id="btn-xray" title="机身装甲透明透视，完整展示 7 节点连续发光脊柱与排渣螺旋 (X)">透视脊柱</button>
+      <button class="tb-btn cyan" id="btn-skeleton" title="三维工程骨架 Avatar + 液压合力矢量 + 接地支撑多边形">骨架 Avatar</button>
+      <button class="tb-btn" id="btn-foot-mode" title="切换默认钨钢尖足抓地爪或重型履带足">尖足 ✓ / 履带</button>
+      <button class="tb-btn cyan" id="btn-fea" title="叠加 CalculiX FEA 刀盘主轴与前步足大臂冲击应力云图">FEA应力</button>
+      <button class="tb-btn cyan" id="btn-dem" title="叠加 DEM 岩土颗粒接触力与流速矢量场">DEM颗粒</button>
+
+      <span class="tb-divider" aria-hidden="true"></span>
+
+      <button class="tb-btn" id="btn-drawer-toggle" title="折叠或展开右侧工程遥测与地下剖面面板">遥测面板</button>
+    </div>
+  </header>
+
+  <!-- Collapsible Right Telemetry, Cross-Section Profile & Mechanical Controls -->
+  <aside id="telemetry-panel" aria-label="工程遥测与地下剖面监控">
+    <!-- Card 1: Grounded Status & Live Animated Subterranean Cross-Section Profile -->
+    <section class="hud-card">
+      <div class="hud-title-row">
+        <span class="hud-title">沙地接触与地下掘进剖面</span>
+        <span class="svg-badge" id="svg-state-badge">LIVE</span>
+      </div>
+      <div class="kpi-grid-2">
+        <div class="kpi-cell">
+          <span class="kpi-label">着地锚固步足</span>
+          <span class="kpi-val" id="val-grounded">12 / 12</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">入地深度 / 埋深率</span>
+          <span class="kpi-val"><span id="val-burial-depth">0.00 m</span> · <span id="val-burial-pct">0%</span></span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">地面行进速度</span>
+          <span class="kpi-val" id="val-speed">0.00 m/s</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">防滑安全系数</span>
+          <span class="kpi-val" id="val-sf">SF 1.84</span>
+        </div>
+      </div>
+
+      <!-- Live Animated Underground Cross-Section SVG (freezes when paused) -->
+      <div class="svg-profile-box">
+        <svg id="cross-section-svg" viewBox="0 0 260 104" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="实时地下沙层掘进剖面图">
+          <!-- Sky above horizon Y=44 -->
+          <rect x="0" y="0" width="260" height="44" fill="#1e293b" />
+          <!-- Upper loose desert sand stratum -->
+          <rect x="0" y="44" width="260" height="22" fill="#7c5d36" fill-opacity="0.72" />
+          <!-- Middle compacted sandstone stratum -->
+          <rect x="0" y="66" width="260" height="20" fill="#543e25" fill-opacity="0.82" />
+          <!-- Deep bedrock stratum -->
+          <rect x="0" y="86" width="260" height="18" fill="#2c241b" />
+
+          <!-- Moving sand surface tick marks (synced to walking scroll) -->
+          <g id="svg-ground-scroll" stroke="#e4c28d" stroke-opacity="0.48" stroke-width="1">
+            <line x1="0" y1="44" x2="0" y2="48" /><line x1="26" y1="44" x2="26" y2="48" />
+            <line x1="52" y1="44" x2="52" y2="48" /><line x1="78" y1="44" x2="78" y2="48" />
+            <line x1="104" y1="44" x2="104" y2="48" /><line x1="130" y1="44" x2="130" y2="48" />
+            <line x1="156" y1="44" x2="156" y2="48" /><line x1="182" y1="44" x2="182" y2="48" />
+            <line x1="208" y1="44" x2="208" y2="48" /><line x1="234" y1="44" x2="234" y2="48" />
+            <line x1="260" y1="44" x2="260" y2="48" />
+          </g>
+
+          <!-- Sand Horizon Line Y = 0m -->
+          <line x1="0" y1="44" x2="260" y2="44" stroke="#f0cfa0" stroke-width="1.5" />
+          <text x="5" y="41" fill="#f0cfa0" font-size="8" font-family="monospace">Y = 0.0m 沙面</text>
+          <text x="5" y="99" fill="#9c8a72" font-size="7.5" font-family="monospace">-4.5m 基岩层</text>
+
+          <!-- Dynamic articulated machine spine silhouette -->
+          <polyline id="svg-machine-path" points="60,25 180,25" fill="none" stroke="#f28c28" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- Cutterhead glowing face indicator -->
+          <circle id="svg-cutter-dot" cx="195" cy="25" r="5" fill="#e85a1c" stroke="#fff4e0" stroke-width="1.4" />
+
+          <!-- Dynamic burial depth dimension -->
+          <line id="svg-depth-line" x1="195" y1="44" x2="195" y2="44" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="3,2" style="opacity:0" />
+          <text id="svg-depth-text" x="200" y="56" fill="#22d3ee" font-size="8.5" font-family="monospace" style="opacity:0">-0.00m</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Card 2: Operating Actions, Sliders & Camera Presets -->
+    <section class="hud-card">
+      <div class="hud-title-row">
+        <span class="hud-title">工况演示与机构控制</span>
+        <div>
+          <button class="mini-btn" id="btn-pause">⏸ 暂停</button>
+          <button class="mini-btn" id="btn-reset">复位</button>
+        </div>
+      </div>
+
+      <div class="mini-btn-grid">
+        <button class="mini-btn active" data-action-btn="excavate">锚固掘进</button>
+        <button class="mini-btn" data-action-btn="walk">沙地步态</button>
+        <button class="mini-btn" data-action-btn="dive">沙地钻地</button>
+      </div>
+
+      <div class="mini-btn-grid cols-2">
+        <button class="mini-btn" id="btn-dorsal">开合背甲检修盖</button>
+        <button class="mini-btn" id="btn-helmet">展开三段式头盔</button>
+      </div>
+
+      <div class="slider-row">
+        <span>爆炸拆解</span>
+        <input id="slider-explode" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解比例" />
+        <span class="slider-val" id="val-explode">0%</span>
+      </div>
+      <div class="slider-row">
+        <span>刀盘推进</span>
+        <input id="slider-feed" type="range" min="0" max="0.85" step="0.01" value="0.16" aria-label="刀盘轴向推进量" />
+        <span class="slider-val" id="val-feed">0.16 m</span>
+      </div>
+
+      <div class="mini-btn-grid cols-4" style="margin-top:6px;">
+        <button class="mini-btn" data-cam-btn="hero">全景</button>
+        <button class="mini-btn" data-cam-btn="cutter">刀盘</button>
+        <button class="mini-btn" data-cam-btn="side">侧视</button>
+        <button class="mini-btn" data-cam-btn="top">俯视</button>
+      </div>
+    </section>
+
+    <!-- Card 3: Cutterhead & Spoil Auger Telemetry -->
+    <section class="hud-card">
+      <div class="hud-title-row">
+        <span class="hud-title">刀盘推进与螺旋排渣遥测</span>
+      </div>
+      <div class="kpi-grid-2">
+        <div class="kpi-cell">
+          <span class="kpi-label">刀盘轴向推力</span>
+          <span class="kpi-val" id="val-thrust">135 kN</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">切削扭矩</span>
+          <span class="kpi-val" id="val-torque">72 kN·m</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">刀盘转速</span>
+          <span class="kpi-val" id="val-rpm">12.0 rpm</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">排渣流量 (1.25:1)</span>
+          <span class="kpi-val" id="val-spoil" style="font-size:10.5px;">28.0 m³/h</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card 4: 12-Leg Ground Anchor Reaction Forces (MuJoCo) -->
+    <section class="hud-card">
+      <div class="hud-title-row">
+        <span class="hud-title">12 支步足锚固反力 (kN)</span>
+        <span class="pill-status ok" id="badge-slip">稳定锚固</span>
+      </div>
+      <div id="leg-bars-grid"></div>
+    </section>
+
+    <!-- Card 5: Multiphysics Overlay Legend (Shown when FEA or DEM active) -->
+    <section class="hud-card" id="overlay-legend" hidden>
+      <div class="hud-title-row">
+        <span class="hud-title">多物理场云图色标</span>
+        <span style="font-size:9.5px;color:#93c5fd;" id="legend-source">Track 3</span>
+      </div>
+      <div class="colorbar-grad"></div>
+      <div id="legend-fea-row" class="legend-meta">
+        <span>FEA von Mises</span>
+        <span id="legend-fea-max">368.4 MPa · SF 1.54</span>
+      </div>
+      <div id="legend-dem-row" class="legend-meta" style="margin-top:3px;">
+        <span>DEM 颗粒接触力</span>
+        <span id="legend-dem-max">3450 N · 320 颗粒</span>
+      </div>
+    </section>
+  </aside>
+
+  <!-- Floating Zero-Tint Part Inspector Badge -->
+  <section id="part-inspector" hidden aria-live="polite">
+    <div class="insp-head">
+      <div>
+        <div class="insp-title" id="part-name-zh">—</div>
+        <div class="insp-sub" id="part-name-en">—</div>
+      </div>
+      <button id="btn-close-inspector" aria-label="关闭零件检查卡片">×</button>
+    </div>
+    <div class="insp-line" id="part-material"></div>
+    <div class="insp-line" id="part-specs"></div>
+    <span class="insp-tag">边缘线框高亮 · 原材质底色零篡改</span>
+  </section>
+
+  <!-- Compact Natural Language Control Bar -->
+  <footer id="nl-bar" aria-label="自然语言实时工程控制栏">
+    <div class="nl-chips">
+      <button class="nl-chip" data-nl-chip="展开全部步足抓地锚固并启动刀盘全扭矩掘进">锚固全扭矩掘进</button>
+      <button class="nl-chip" data-nl-chip="演示沙地交替步态向前行进">沙地交替步态</button>
+      <button class="nl-chip" data-nl-chip="演示头部下潜钻入地下">头部下潜钻地</button>
+      <button class="nl-chip" data-nl-chip="切到机身透视展示贯通动力脊柱与排渣螺旋">透视动力脊柱</button>
+      <button class="nl-chip" data-nl-chip="叠加刀盘冲击应力与岩土颗粒受力云图">应力+颗粒云图</button>
+      <button class="nl-chip" data-nl-chip="爆炸拆解整机">爆炸拆解</button>
+      <button class="nl-chip" data-nl-chip="把左前步足再抬高20厘米">左前足+20cm</button>
+      <button class="nl-chip" data-nl-chip="刀盘再向前推进0.4米">刀盘+0.4m</button>
+      <button class="nl-chip" data-nl-chip="复位整机">复位</button>
+    </div>
+    <div class="nl-input-row">
+      <input id="nl-input" type="text" autocomplete="off" placeholder="自然语言实时控制，例如：把左前步足再抬高20厘米 / 刀盘再向前推进0.4米 / 演示头部下潜钻入地下" />
+      <button id="nl-run-btn" type="button">执行</button>
+    </div>
+    <div id="nl-feedback">就绪 · 可直接左键旋转观察、切换 IK 模式拖拽 12 支步足与刀盘，或输入自然语言指令</div>
+  </footer>
+
+  <script type="module" src="./js/app.js"></script>
+<div id="ce-dl-wrap" style="position:fixed;right:14px;bottom:14px;z-index:9999;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif">
+  <button id="ce-dl-fab" type="button" onclick="var p=document.getElementById('ce-dl-pop');p.hidden=!p.hidden" style="height:34px;padding:0 12px;border-radius:99px;border:1px solid rgba(9,104,88,.65);background:rgba(12,24,21,.86);color:#e8f6f1;font-size:12px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.28)">工程包下载 · 平台</button>
+  <div id="ce-dl-pop" hidden style="position:absolute;right:0;bottom:42px;width:270px;padding:12px;border-radius:12px;background:rgba(13,24,21,.95);border:1px solid rgba(255,255,255,.14);color:#eef6f3;box-shadow:0 12px 30px rgba(0,0,0,.45);backdrop-filter:blur(10px)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;font-weight:700"><span>Centarion CX-9 工程交付包</span><button type="button" onclick="document.getElementById('ce-dl-pop').hidden=true" style="background:none;border:0;color:#9fb6ae;cursor:pointer;font-size:15px;line-height:1">&times;</button></div>
+    <div style="display:flex;flex-direction:column;gap:6px"><a href="./downloads/centarion_cad_step.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>STEP AP242 工业实体</span><span style="opacity:.75;font-size:11px">4 STEP</span></a><a href="./downloads/centarion_drawings_gb.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>GB 二维工程图</span><span style="opacity:.75;font-size:11px">DXF + PDF</span></a><a href="./downloads/centarion_3dprint_3mf_stl.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>1:20 水密 3D 打印包</span><span style="opacity:.75;font-size:11px">3MF + 10 STL</span></a><a href="./downloads/centarion_urdf_bom.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>URDF + 多级 BOM</span><span style="opacity:.75;font-size:11px">78 Link</span></a></div>
+    <div style="display:flex;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:11.5px">
+      <a href="../" style="color:#69d8c1;text-decoration:none;font-weight:600">&larr; 工程仿真平台</a>
+      <a href="https://liuguangrui.top/ai-scientist-2/previews/centarion/" style="color:#b7c9c2;text-decoration:none;margin-left:auto">原版 3D</a>
+      <a href="https://x.com/elvar_official/status/2120225498701627835" target="_blank" rel="noopener noreferrer" style="color:#b7c9c2;text-decoration:none">X 原帖</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>
