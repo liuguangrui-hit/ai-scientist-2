@@ -6,10 +6,12 @@
 <title>Anax AX-4 · 机械蜻蜓 | AI Scientist 三维图鉴</title>
 <meta name="description" content="在浏览器中转动机械蜻蜓 Anax AX-4，逐层观察复眼和四翼，拆分 1,638 个零件并重新组装。">
 <link rel="icon" href="assets/mark.svg">
-<link rel="stylesheet" href="assets/ax4-r23.css?v=2">
-<script defer src="assets/ax4-r23.js?v=2"></script>
+<link rel="stylesheet" href="assets/ax4-r26.css?v=2">
+<link rel="modulepreload" href="assets/ax4-r26-core.js">
+<link rel="preload" href="assets/ax4-r26-lite.bin" as="fetch" crossorigin fetchpriority="high">
+<script type="module" src="assets/ax4-r26-boot.js?v=2"></script>
 </head>
-<body data-version="AX4-20261223-r2">
+<body data-version="AX4-20261226-r2">
 <header><div class="brand"><img src="assets/mark.svg" width="34" height="34" alt="">AI Scientist <span>三维图鉴</span></div>
 <nav>
 <button id="tags" aria-pressed="true" title="显示或隐藏标注 (A)"><i data-icon="pin"></i><span>标注</span></button>
@@ -28,9 +30,9 @@
 <div class="chapter"><strong>结构导览</strong><button id="tour" aria-pressed="false"><i data-icon="play"></i><span>自动导览</span></button></div>
 <div id="steps"></div></section>
 </aside>
-<section id="stage" aria-label="机械蜻蜓 3D 交互区">
+<section id="stage" data-mode="0" aria-label="机械蜻蜓 3D 交互区">
 <div class="plate">FIG. <span id="fig">01</span> <em></em> <span id="en">OVERVIEW</span></div>
-<div id="fallback"><img src="assets/poster.webp" alt="机械蜻蜓预览"><span id="status" role="status">正在构建三维模型…</span></div>
+<div id="fallback"><span id="status" role="status">正在构建三维模型…</span></div>
 <canvas id="scene" aria-label="Anax AX-4 三维模型，拖动或按方向键旋转，滚轮或加减键缩放" tabindex="0"></canvas>
 <div id="pins"></div>
 <div id="count"><strong>1,638</strong><span>个零件</span></div>
@@ -38,7 +40,13 @@
 <button id="normal" aria-pressed="false">正常振翅 <b>1×</b></button><button id="slow" aria-pressed="false">慢放 <b>0.1×</b></button><button id="fly" aria-pressed="false">飞离 <b>FLY ↗</b></button>
 </div>
 <section id="ledger" aria-label="各层就位进度" hidden><div id="assemblyRows"></div><div id="currentLayer"></div></section>
-<div id="gauges" aria-label="模拟读数"><div>翼频<strong id="hz">0 Hz</strong></div><div>光学<strong id="optics">90%</strong></div><div>反应堆<strong id="rpm">1400 rpm</strong></div><div>电量<strong id="battery">97%</strong></div></div>
+<div id="gauges" aria-label="模拟读数">
+<div class="g-wave"><span class="g-label">翼频</span><div class="g-val"><strong id="hz">0 Hz</strong><svg id="waveSvg" viewBox="0 0 54 16" aria-hidden="true"><path id="waveFill" fill="currentColor" opacity=".16"/><path id="wavePath" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+<div class="g-ant"><span class="g-label">触角 <b id="antState">IDLE</b></span><svg id="antSvg" viewBox="0 0 46 16" aria-hidden="true"><rect x="0" y="12" width="4" height="4" rx="1.2"/><rect x="6" y="10" width="4" height="6" rx="1.2"/><rect x="12" y="12" width="4" height="4" rx="1.2"/><rect x="18" y="8" width="4" height="8" rx="1.2"/><rect x="24" y="11" width="4" height="5" rx="1.2"/><rect x="30" y="7" width="4" height="9" rx="1.2"/><rect x="36" y="10" width="4" height="6" rx="1.2"/><rect x="42" y="12" width="4" height="4" rx="1.2"/></svg></div>
+<div><span class="g-label">光学</span><strong id="optics">90%</strong></div>
+<div><span class="g-label">反应堆</span><strong id="rpm">1400 rpm</strong></div>
+<div><span class="g-label">电量</span><strong id="battery">97%</strong></div>
+</div>
 <div id="timeBar" hidden><button id="pauseMotion" aria-label="暂停动作" title="暂停动作"><i data-icon="pause"></i></button><input type="range" id="timeline" min="0" max="2450" step="1" value="0" aria-label="动作进度"><output id="seconds" for="timeline">0.00 s</output></div>
 
 <div class="hint"><i data-icon="rotate"></i><span>拖动旋转</span><b></b><i data-icon="mouse"></i><span>滚轮缩放</span><b></b>双击复位</div>
@@ -66,7 +74,7 @@
 <p>拖动旋转，滚轮或双指捏合缩放。按住 Shift 拖动可平移。轻点任意零件查看所属组件，点标注进入对应章节。</p>
 <dl><dt>1 – 6</dt><dd>选择章节</dd><dt>E</dt><dd>拆解或合拢整机</dd><dt>T</dt><dd>开始或暂停导览</dd><dt>A / L</dt><dd>标注 / 图层</dd><dt>R</dt><dd>重置视角</dd><dt>F</dt><dd>全屏</dd></dl>
 <p>基于 Kaiven 的 <a href="https://github.com/Kaivenofficial/snapfit" target="_blank" rel="noopener noreferrer">SNAPFIT</a> 机械蜻蜓模型与运动逻辑制作。三维场景由浏览器实时绘制。零件数按模型的装配清单统计，同一组件可包含多个零件。</p>
-<p>点正常振翅或慢放切换观察速度。点飞离播放转身离场，结束后自动回到整机。拖动时间轴可逐帧查看装配和飞离。所有读数均为模型动画的模拟值。</p><small>AX4-20261223-r2　<br>许可　<a href="assets/snapfit.txt">SNAPFIT</a>　<a href="assets/three.txt">Three.js</a>　<a href="assets/font.txt">Space Grotesk</a></small>
+<p>点正常振翅或慢放切换观察速度。点飞离播放转身离场，结束后自动回到整机；自动导览在装配通电后自动衔接一次转身飞离并复位。拖动时间轴可逐帧查看装配和飞离。所有读数与波形均为模型动画的模拟值。</p><small>AX4-20261226-r2　<br>许可　<a href="assets/snapfit.txt">SNAPFIT</a>　<a href="assets/three.txt">Three.js</a>　<a href="assets/font.txt">Space Grotesk</a></small>
 </dialog>
 <noscript>请启用 JavaScript 来操作此三维模型。</noscript>
 </body>
