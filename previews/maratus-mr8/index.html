@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Maratus MR-8 · 机械孔雀蛛 · AI Scientist 互动图鉴</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="./assets/shells.bin" as="fetch" crossorigin><style>@font-face{font-display:swap;font-family:Display;src:url(./assets/display.woff2);font-weight:500 800}@font-face{font-display:swap;font-family:Space;src:url(./assets/space.woff2);font-weight:300 700}
+  <link rel="preload" href="./assets/shells-fast.bin" as="fetch" crossorigin><style>@font-face{font-display:swap;font-family:Display;src:url(./assets/display.woff2);font-weight:500 800}@font-face{font-display:swap;font-family:Space;src:url(./assets/space.woff2);font-weight:300 700}
 :root{--ink:#1d211f;--paper:#f7f6ef;--orange:#f65b2c;--line:#2629252b;--pad:4.3vw;--head:clamp(60px,8.7dvh,88px);--x:55%;font-family:Space,"Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
 *{box-sizing:border-box}body,html{margin:0;overflow:hidden;user-select:none}button,input,output{font:inherit;color:inherit}button{border:none;padding:0;background:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}button svg,#hint svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.symbols,[hidden]{display:none!important}
 header,.brand,.bar,.sub,.figure,.notehead,.control,#hint{display:flex;align-items:center}
@@ -68,13 +68,14 @@ button{transition:color .2s,background .2s,border-color .2s}button:focus-visible
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){#studio{font-size:11px;margin-right:6px}#colors{gap:5px;margin-top:9px}.paint{width:16px;height:16px;box-shadow:inset 0 0 0 2px var(--paper)}}
 @media(max-width:430px){#tour b{display:none}#tour{width:32px;padding:0}#studio{margin-right:5px}.brand{font-size:12px}.brand img{width:20px;margin-right:4px}}
 @media(max-height:610px){#colors{margin-top:4px}.paint{width:14px;height:14px}.tools{gap:0}.tools button{height:30px}.note p{display:none!important}.intro h1{font-size:34px}.intro{top:8px}.note{bottom:12px}}
-
-/* R2.1. Separate the reading zones from the WebGL canvas. */
+/* R3.1. Pre-baked legs/hero windows, early async shaders, chunked uploads, zero poster jump, 320px title clearance, smooth idle FPS. */
 #studio{margin-right:6px}#panel{gap:5px;width:auto;padding:0 10px;font-size:13px}#panel[aria-pressed=true]{color:#a13a17;background:#f7e6d9;border-radius:24px}#edition{font:600 10px Space,sans-serif;letter-spacing:.035em;padding-left:10px;border-left:1px solid #aaa}
 #view{mix-blend-mode:multiply}
+/* Match tightly cropped 512x555 portrait.webp to live Frame-1 spider on Desktop (zero size jump!) */
+#poster{left:56.8%;top:45.2%;height:72%;width:auto;max-width:58%;object-fit:contain;transform:translate(-50%,-50%)}
 @media(min-width:1025px){.readout{box-shadow:0 0 0 8px var(--paper)}}
 .intro,#steps,.note,.readout,#hint{background-color:var(--paper);box-shadow:0 0 0 9px var(--paper);border-radius:3px}
-.intro{box-shadow:0 0 0 11px var(--paper)}
+.intro{box-shadow:0 0 0 11px var(--paper);z-index:2}.readout{z-index:2}
 #steps{top:51.6%;box-shadow:0 0 0 13px var(--paper)}
 #steps button{height:min(5.9dvh,60px)}
 #steps button.active:before{left:-10px}
@@ -83,28 +84,74 @@ button{transition:color .2s,background .2s,border-color .2s}button:focus-visible
 .readout{font-variant-numeric:tabular-nums;box-shadow:0 0 0 12px var(--paper)}
 #hint{box-shadow:0 0 0 4px var(--paper)}
 #tags[aria-pressed=true]{background:none;color:inherit}#tags[aria-pressed=false]{opacity:.52}
-#colors{margin-top:12px}#view{transition:filter .18s}
+#colors{margin-top:12px;min-height:20px}#view{transition:filter .18s}
 #filmBar{position:absolute;left:var(--x);bottom:calc(2.8dvh + 30px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:clamp(360px,39vw,610px);border-radius:50px;background:#1d2424;color:white;padding:11px 19px;font-size:13px;box-shadow:0 6px 26px #0002}
 #phase{min-width:4em;letter-spacing:.04em}#time{width:0;flex:1;height:26px;accent-color:#44dbea;cursor:ew-resize}
 #clock{font:600 12px Space,monospace;white-space:nowrap;font-variant-numeric:tabular-nums}
 .filming .control{display:none}
-#gauges{position:absolute;right:var(--pad);top:20%;width:clamp(182px,15.4vw,254px);border:1px solid #2222;border-radius:16px;background:#fffef9;box-shadow:0 10px 28px #252b3314;padding:15px 16px 14px;font-size:clamp(11px,.91vw,14px);color:#404946;font-variant-numeric:tabular-nums}
-.dTitle,.sensor,.row{display:flex;align-items:center;justify-content:space-between;gap:3px}
-.dTitle{margin-bottom:7px;color:var(--ink);font-weight:700;font-size:1.14em}.dTitle small{font:600 10px Space;color:#69827d}.ledger{border-top:1px solid #272b2a21;margin-top:9px;padding-top:10px}
-.sensor,.row{height:clamp(19px,3.1dvh,31px)}.row{position:relative;border-bottom:2px solid #edece6}.row i{position:absolute;bottom:-2px;height:2px;width:100%;background:#1597a6;transform-origin:left}
+#gauges{position:absolute;right:var(--pad);top:16%;width:clamp(196px,16vw,260px);max-height:76dvh;overflow-y:auto;border:1px solid #2222;border-radius:16px;background:#fffef9;box-shadow:0 10px 28px #252b3314;padding:13px 15px 13px;font-size:clamp(11px,.88vw,13.5px);color:#404946;font-variant-numeric:tabular-nums;z-index:5}
+.dHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dTitle,.sensor,.row,.eyeHead{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.dTitle{color:var(--ink);font-weight:700;font-size:1.1em;margin-bottom:4px}.dHead .dTitle{margin-bottom:0}.dTitle small{font:600 10px Space;color:#69827d;margin-left:6px}
+#closeGauges{display:none;width:28px;height:28px;border-radius:50%;font-size:18px;color:#555;background:#f0efe8}
+.eyeBox{padding:6px 0 8px;border-bottom:1px solid #272b2a1c;margin-bottom:6px}
+.eyeHead{font-size:.88em;color:#5b6764;margin-bottom:4px}.eyeHead b{font:600 .92em Space,'Microsoft YaHei',sans-serif;color:#128696;letter-spacing:.04em}
+#eyeGrid{display:block;width:100%;height:auto;max-height:60px}
+.ledger{border-top:1px solid #272b2a21;margin-top:8px;padding-top:8px}
+.sensor,.row{height:clamp(18px,2.8dvh,27px)}.row{position:relative;border-bottom:2px solid #edece6}.row i{position:absolute;bottom:-2px;height:2px;width:100%;background:#1597a6;transform-origin:left}
 .sensor b,.row b{font:600 1em Space,'Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums;color:#202d30}#loads{display:flex;align-items:end;gap:3px;height:15px}#loads i{width:5px;background:#168c9d;height:100%;transform-origin:bottom;border-radius:1px}
-.meters .tools{right:12px}.meters #gauges{right:75px}.tools{z-index:3}.pin{transition:none}
+.meters .tools{right:12px}.meters #gauges{right:72px}.tools{z-index:3}.pin{transition:none}
 @media(min-width:761px) and (max-height:790px){.intro,.readout{top:4dvh}h1{font-size:min(4.6vw,7.2dvh);margin:1.1dvh 0}.sub strong{font-size:17px}.intro{box-shadow:0 0 0 7px var(--paper)}#colors{margin-top:8px}.note{bottom:3dvh}#steps{top:52%}}
 @media(max-width:760px),(max-width:1024px) and (orientation:portrait){
- #panel{padding:0;width:31px}#panel b{display:none}#studio{font-size:11px;margin-right:3px}#colors{margin-top:9px}#edition{font-size:8px;padding-left:6px}
+ #panel{padding:0;width:31px}#panel b{display:none}#studio{font-size:11px;margin-right:3px}
+ /* Lock title & readout sizes on 320px-430px portrait phones so Maratus + R3.1 NEVER collide with 4,002/4,002 before OR after fonts load! */
+ .intro{max-width:calc(100vw - 134px);box-shadow:0 0 0 6px var(--paper)}
+ .intro h1{font-size:clamp(19px,6.1vw,30px)!important;line-height:1.06;height:1.08em;margin:6px 0 5px -.04em;white-space:nowrap}
+ .figure{font-size:clamp(8px,2.3vw,9.5px);gap:5px;letter-spacing:.06em;white-space:nowrap}.figure i{width:12px}
+ #edition{font-size:8px;padding-left:5px}
+ .sub{gap:8px}.sub strong{font-size:clamp(12px,3.6vw,14px);letter-spacing:.05em}.sub span{font-size:clamp(11px,3.2vw,12px);padding-left:8px}
+ #colors{margin-top:6px;min-height:16px}
+ .readout{box-shadow:0 0 0 5px var(--paper)}.readout b{font-size:clamp(17px,5vw,25px)}.readout small{font-size:clamp(10px,3vw,12px);margin-left:3px}.readout span{font-size:clamp(9px,2.7vw,10px);margin-top:4px}
+ /* Match cropped portrait.webp to live 3D camera (width-locked by 0.97/aspect -> constant % of vw!) */
+ #poster{left:50%;top:43.2%;width:74vw;height:auto;max-width:none;max-height:68%;object-fit:contain;transform:translate(-50%,-50%)}
  #steps{top:auto;border-radius:0;box-shadow:0 0 0 8px var(--paper)}#steps button{height:44px}
- .note{bottom:auto;width:auto;box-shadow:0 0 0 8px var(--paper)}#detail{margin-top:3px;line-height:1.5}.readout{box-shadow:0 0 0 6px var(--paper)}
+ .note{bottom:auto;width:auto;box-shadow:0 0 0 8px var(--paper)}#detail{margin-top:3px;line-height:1.5}
  #filmBar{width:91vw;bottom:calc(var(--foot) + 24px);font-size:12px;gap:9px;padding:10px 14px}#clock{font-size:11px}
- .meters .tools{right:9px}.meters #gauges{top:16%;right:53px;width:165px;padding:12px 13px;z-index:5}.row,.sensor{height:clamp(17px,2.5dvh,24px)}
+ /* Mobile portrait: bottom half-height drawer keeps upper ~57% clear for the spider! */
+ .meters .tools{right:10px;top:36%}
+ .meters #gauges,#gauges{left:0;right:0;top:auto;bottom:0;width:100%;max-height:43dvh;border-radius:18px 18px 0 0;border-left:none;border-right:none;border-bottom:none;padding:10px 16px max(12px,env(safe-area-inset-bottom));box-shadow:0 -8px 28px #18212420;z-index:9;font-size:12px}
+ #gauges:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:#d0d3cc;margin:0 auto 8px}
+ #closeGauges{display:inline-flex}
+ .eyeBox{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 7px;margin-bottom:6px}
+ .eyeHead{flex-direction:column;align-items:flex-start;margin-bottom:0;white-space:nowrap}
+ #eyeGrid{width:144px;max-height:48px;flex-shrink:0}
+ .sensorsGrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}
+ #bill{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}
+ .row,.sensor{height:24px}
+ .ledger{margin-top:6px;padding-top:6px}
 }
-@media(max-width:380px){.brand{font-size:0}#studio{font-size:12px}}
-@media(max-height:760px) and (max-width:760px){#filmBar{bottom:var(--foot)}}
-@media(max-height:610px){#gauges{max-height:66dvh;overflow-y:auto}.intro h1{font-size:25px}#steps button{height:5.4dvh}.note{font-size:11px}#steps{top:56%}}
+@media(max-width:380px){
+ .brand{font-size:0}#studio{font-size:12px}
+ .intro{left:12px;max-width:calc(100vw - 122px)}.readout{right:12px}
+ .figure{font-size:7.5px;gap:4px;letter-spacing:.03em}.figure em{width:6px;height:6px}.figure i{width:8px}
+ #steps{left:12px;right:12px}#steps button{height:38px;padding-bottom:4px}#steps button b{font-size:10px}#steps button span{font-size:9px}
+}
+@media(max-height:760px) and (max-width:760px){
+ #filmBar{bottom:var(--foot)}
+ #poster{top:43.2%;width:74vw}
+}
+@media(max-height:610px) and (orientation:landscape){
+ :root{--head:48px}
+ .intro{top:8px;max-width:none;box-shadow:0 0 0 6px var(--paper)}.intro h1{font-size:26px!important;height:auto;margin:4px 0}.sub strong{font-size:14px}.sub span{font-size:11px}
+ .readout{top:8px;box-shadow:0 0 0 6px var(--paper)}.readout b{font-size:22px}.readout small{font-size:12px}.readout span{font-size:10px;margin-top:4px}
+ #poster{left:56.6%;top:46%;height:76%;width:auto;max-width:54%}
+ #steps{top:55%;box-shadow:0 0 0 8px var(--paper)}#steps button{height:30px}#steps button b{font-size:13px}
+ .note{bottom:8px;box-shadow:0 0 0 6px var(--paper)}.notehead{gap:8px}#index,#caption{font-size:13px}
+ .control{bottom:26px;padding:4px 14px 4px 5px;width:clamp(300px,38vw,440px)}#explode{height:32px;font-size:12px;padding:0 12px}#hint{bottom:5px;font-size:10px}
+ #gauges{top:64px;bottom:8px;max-height:none;width:198px;padding:9px 11px;font-size:11px}.row,.sensor{height:19px}
+ .meters #gauges{right:58px}.meters .control{left:43%}.meters #hint{left:43%}
+ .pin{min-height:24px;padding:3px 9px;font-size:11px}
+}
 .fit main{height:100dvh}
 .fit header{position:fixed;z-index:8;right:14px;top:max(12px,env(safe-area-inset-top));height:auto;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:24px}
 .fit .brand,.fit .bar>:not(#full):not(#tour),.fit main>:not(#stage):not(#filmBar),.fit #labels,.fit #wires{display:none!important}
@@ -113,11 +160,10 @@ button{transition:color .2s,background .2s,border-color .2s}button:focus-visible
 .fit #filmBar{bottom:max(16px,env(safe-area-inset-bottom))}
 .fit #tour{margin-right:0}
 
-
 </style>
-  <script type="module" src="./assets/maratus.js?v=mr8-r22"></script>
+  <script type="module" src="./assets/maratus.js?v=mr8-r32"></script>
 </head>
-<body data-release="MR8-R2.2">
+<body data-release="MR8-R3.2">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false">
     <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.7 19 12 7 19.3Z" fill="currentColor"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
@@ -141,21 +187,21 @@ button{transition:color .2s,background .2s,border-color .2s}button:focus-visible
   </header>
   <main>
     <section id="stage" aria-label="机械孔雀蛛三维模型">
-      <img id="poster" src="./assets/portrait.webp" alt="Maratus MR-8 机械孔雀蛛" draggable="false" fetchpriority="low">
+      <img id="poster" src="./assets/portrait.webp" alt="Maratus MR-8 机械孔雀蛛" draggable="false" fetchpriority="high">
       <canvas id="view" tabindex="0" aria-label="拖动旋转机械孔雀蛛，滚轮或双指缩放，点击查看部件"></canvas>
       <svg id="wires" aria-hidden="true"></svg>
       <div id="labels"></div>
       <div id="load" role="status"><span></span>正在装配模型</div>
     </section>
     <div class="intro">
-      <div class="figure"><em></em>FIG. 08<i></i>ROBOTICS<span id="edition">R2.2</span></div>
+      <div class="figure"><em></em>FIG. 08<i></i>ROBOTICS<span id="edition">R3.2</span></div>
       <h1>Maratus</h1>
-      <div class="sub"><strong>机械孔雀蛛</strong><span>MR-8</span></div><div id="colors" role="group" aria-label="选择涂装"></div>
+      <div class="sub"><strong>机械孔雀蛛</strong><span>MR-8</span></div><div id="colors" role="group" aria-label="选择涂装"><button type="button" class="paint" title="冰蓝" aria-label="冰蓝" style="background:#05b5cc" aria-pressed="true"></button><button type="button" class="paint" title="朱橙" aria-label="朱橙" style="background:#fc6829" aria-pressed="false"></button><button type="button" class="paint" title="青绿" aria-label="青绿" style="background:#34bc75" aria-pressed="false"></button><button type="button" class="paint" title="钴蓝" aria-label="钴蓝" style="background:#516dec" aria-pressed="false"></button><button type="button" class="paint" title="玫红" aria-label="玫红" style="background:#e33d8f" aria-pressed="false"></button></div>
     </div>
-    <nav id="steps" aria-label="选择观察部位"></nav>
+    <nav id="steps" aria-label="选择观察部位"><button type="button" class="active" aria-current="step"><span>01</span><b>整机概览</b><svg><use href="#forward"/></svg></button><button type="button"><span>02</span><b>复眼系统</b><svg><use href="#forward"/></svg></button><button type="button"><span>03</span><b>步足连杆</b><svg><use href="#forward"/></svg></button><button type="button"><span>04</span><b>动力核心</b><svg><use href="#forward"/></svg></button><button type="button"><span>05</span><b>展示尾扇</b><svg><use href="#forward"/></svg></button></nav>
     <section class="note" aria-live="polite">
-      <div class="notehead"><span id="index"></span><strong id="caption"></strong></div>
-      <p id="detail"></p>
+      <div class="notehead"><span id="index">01 / 05</span><strong id="caption">整机概览</strong></div>
+      <p id="detail">八条步足支撑机身。尾扇展开时，七枚眼斑沿弧线排列。</p>
     </section>
     <div class="tools">
       <button id="turn" type="button" aria-pressed="false" aria-label="自动旋转" title="自动旋转"><svg aria-hidden="true"><use href="#orbit"/></svg></button><button id="tags" type="button" title="显示或隐藏标注" aria-label="显示或隐藏标注"><svg aria-hidden="true"><use href="#tag"/></svg></button>
@@ -166,11 +212,14 @@ button{transition:color .2s,background .2s,border-color .2s}button:focus-visible
     <div class="readout"><b id="count">4,002</b><small>/ 4,002</small><span>已装配零件</span></div>
 
     <aside id="gauges" aria-label="模型仪表与装配清单" hidden>
-      <div class="dTitle">动态仪表 <small>MR-8</small></div>
-      <div class="sensor"><span>尾扇张角</span><b id="spread"></b></div>
-      <div class="sensor"><span>核心转速</span><b id="rpm"></b></div>
-      <div class="sensor"><span>动力输出</span><b id="power"></b></div>
-      <div class="sensor"><span>步足负载</span><span id="loads"></span></div>
+      <div class="dHead"><div class="dTitle">动态仪表 <small>MR-8</small></div><button type="button" id="closeGauges" title="关闭仪表" aria-label="关闭仪表">×</button></div>
+      <div class="eyeBox"><div class="eyeHead"><span>六眼追踪</span><b id="eyeStatus">扫描中</b></div><svg id="eyeGrid" viewBox="0 0 180 60" aria-label="六枚复眼实时追踪状态"></svg></div>
+      <div class="sensorsGrid">
+        <div class="sensor"><span>尾扇张角</span><b id="spread"></b></div>
+        <div class="sensor"><span>核心转速</span><b id="rpm"></b></div>
+        <div class="sensor"><span>动力输出</span><b id="power"></b></div>
+        <div class="sensor"><span>步足负载</span><span id="loads"></span></div>
+      </div>
       <div class="dTitle ledger">装配清单</div><div id="bill"></div>
     </aside>
     <div id="filmBar" hidden><strong id="phase"></strong><input type="range" min="0" step=".01" max="24.5" id="time" aria-label="导览进度"><output id="clock"></output></div>
@@ -183,7 +232,7 @@ button{transition:color .2s,background .2s,border-color .2s}button:focus-visible
   </main>
   <dialog id="help" aria-labelledby="helpTitle">
     <button type="button" id="close" title="关闭帮助" aria-label="关闭帮助">×</button>
-    <h2 id="helpTitle">探索机械孔雀蛛 · R2.2</h2><p>点击自动导览，连续观看 24.5 秒装配与展示舞。拖动时间轴可以逐段观察。仪表显示动画中的步足负载、尾扇张角与分层清单。</p>
+    <h2 id="helpTitle">探索机械孔雀蛛 · R3.2</h2><p>点击自动导览，连续观看 24.5 秒装配与展示舞。拖动时间轴可以逐段观察。仪表显示六眼追踪状态、步足负载、尾扇张角与分层清单。</p>
     <p>拖动模型旋转视角，用滚轮或双指缩放。点击部件观察细节，拖动拆解滑块查看内部结构。</p>
     <p>数字 1–5 或左右方向键切换观察部位，E 拆解或复原，T 切换导览。点左上方色块切换涂装，按空格键播放或暂停导览。双击模型或按 R 键复位视角。</p>
     <p>模型包含 681 个装配组，共计 4,002 件物料。部分零件随同一组件移动，计数按物料清单统计。</p>
