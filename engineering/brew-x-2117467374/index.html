@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-model="loading" data-ready="false">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BREW-X · 热流机电三维工程与多物理场交互平台</title>
+  <meta name="description" content="BREW-X 58mm 意式浓缩咖啡机公开静态交互式三维工程平台：活模型自由拖拽与剖切、通用骨架 Avatar 与自然语言操控、多物理场仿真工作台、3D 装配动画与 CNC/3D打印轨迹制造中心。" />
+  <link rel="stylesheet" href="./assets/style.css?v=1.1.0" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./assets/vendor/three.module.js?v=1.1.0"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Full-Bleed 3D WebGL2 Viewport -->
+  <div id="stage">
+    <canvas id="viewport" aria-label="BREW-X 三维交互工程视口"></canvas>
+
+    <div id="loader" role="status" aria-live="polite">
+      <div class="loader-spinner"></div>
+      <span id="load-text">正在加载 BREW-X 全细节 3D 模型…</span>
+    </div>
+
+    <div id="part-callout" hidden>
+      <div class="callout-title" id="callout-name">—</div>
+      <div class="callout-meta" id="callout-meta">—</div>
+    </div>
+
+    <div id="drag-hud" hidden>
+      <span id="drag-hud-label">—</span>
+      <strong id="drag-hud-value">—</strong>
+    </div>
+
+    <div id="sim-alert-banner" hidden role="alert">
+      <span class="alert-dot" aria-hidden="true"></span>
+      <span id="sim-alert-text">安全告警</span>
+    </div>
+
+    <div id="mfg-hud" hidden>
+      <div class="mfg-hud-top">
+        <strong id="mfg-hud-title">CNC 刀路预览</strong>
+        <span class="g17-badge" id="mfg-g17-badge">✓ G17 安全通过</span>
+      </div>
+      <div class="mfg-hud-grid" id="mfg-hud-metrics"></div>
+      <div class="mfg-hud-legend">
+        <span><i class="dot dot-rapid"></i>G0 快移</span>
+        <span><i class="dot dot-cut"></i>G1 粗切/外墙</span>
+        <span><i class="dot dot-fin"></i>G2/G3 精铣/填充</span>
+      </div>
+    </div>
+
+    <div id="field-legend" hidden>
+      <div class="legend-header">
+        <span id="legend-title">PID 3D 热力场</span>
+        <span id="legend-unit">°C</span>
+      </div>
+      <div class="legend-bar" id="legend-bar"></div>
+      <div class="legend-ticks">
+        <span id="legend-min">24</span>
+        <span id="legend-mid">78</span>
+        <span id="legend-max">130</span>
+      </div>
+      <div class="legend-note" id="legend-note">外壳峰值 48.6 °C &lt; 60 °C 安全限</div>
+    </div>
+  </div>
+
+  <!-- Restrained Top Header -->
+  <header id="topbar">
+    <div class="tb-left">
+      <a class="back-link" href="../" title="返回工程平台总览">← 工程平台</a>
+      <span class="brand-sep" aria-hidden="true"></span>
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">BREW-X</span>
+      <span class="track-pill">E4 热流机电</span>
+    </div>
+
+    <nav class="module-tabs" role="tablist" aria-label="四大工程模块">
+      <button class="mod-tab active" data-module="A" role="tab" aria-selected="true" type="button">
+        <span class="mod-code">A</span><span class="mod-sep"> · </span><span class="mod-lbl">操控与剖切</span>
+      </button>
+      <button class="mod-tab" data-module="B" role="tab" aria-selected="false" type="button">
+        <span class="mod-code">B</span><span class="mod-sep"> · </span><span class="mod-lbl">骨架与对话</span>
+      </button>
+      <button class="mod-tab" data-module="C" role="tab" aria-selected="false" type="button">
+        <span class="mod-code">C</span><span class="mod-sep"> · </span><span class="mod-lbl">多物理场仿真</span>
+      </button>
+      <button class="mod-tab" data-module="D" role="tab" aria-selected="false" type="button">
+        <span class="mod-code">D</span><span class="mod-sep"> · </span><span class="mod-lbl">制造与装配</span>
+      </button>
+    </nav>
+
+    <div class="tb-right">
+      <a class="ref-link" href="https://x.com/junwatu/status/2117467374698053918" target="_blank" rel="noopener" title="查看参考设计原帖">原帖 ↗</a>
+      <button class="action-btn" id="btn-reset" type="button" title="复位全部关节、剖切、视图与仿真参数">复位</button>
+      <button class="action-btn desktop-only" id="btn-drawer-toggle" type="button" title="收起或展开右侧工程控制台">收起</button>
+    </div>
+  </header>
+
+  <!-- Right 340px Engineering Console Drawer (Collapsible Bottom Sheet on Mobile) -->
+  <aside id="drawer" class="drawer" aria-label="BREW-X 工程控制台">
+    <div id="sheet-handle" class="sheet-handle">
+      <div class="handle-left">
+        <span class="handle-grip" aria-hidden="true"></span>
+        <span class="handle-mod" id="mobile-mod-label">A · 操控与剖切</span>
+        <span class="handle-live" id="mobile-live-summary">93.0°C · 0.0 bar</span>
+      </div>
+      <button id="sheet-toggle-btn" class="handle-btn" type="button" aria-expanded="false">展开 ▲</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- ==================== MODULE A: 操控与剖切 ==================== -->
+      <section class="mod-pane active" data-pane="A">
+        <div class="section-hdr">
+          <span class="section-label">三维活模型交互模式</span>
+          <span class="mini-hint" id="mode-hint-badge">自由旋转与点选</span>
+        </div>
+        <div class="seg-grid four-col">
+          <button class="seg-btn active" data-mode="orbit" type="button">轨道视角</button>
+          <button class="seg-btn" data-mode="drag_whole" type="button">整机 6-DoF</button>
+          <button class="seg-btn" data-mode="drag_part" type="button">零件拖拽</button>
+          <button class="seg-btn" data-mode="explode" type="button">两段爆炸</button>
+        </div>
+
+        <div class="section-hdr">
+          <span class="section-label">3D 实时剖切面 &amp; 外壳透视</span>
+          <strong class="mono-val" id="val-clip-pos">关闭</strong>
+        </div>
+        <div class="card-block">
+          <div class="seg-grid four-col">
+            <button class="clip-btn active" data-clip="off" type="button">关闭</button>
+            <button class="clip-btn" data-clip="x" type="button">X 剖切</button>
+            <button class="clip-btn" data-clip="y" type="button">Y 剖切</button>
+            <button class="clip-btn" data-clip="z" type="button">Z 剖切</button>
+          </div>
+          <div class="slider-row compact-top">
+            <label for="sl-clip-pos"><span>剖切面位置 (-180 ~ +180 mm)</span><strong id="val-clip-mm">0 mm</strong></label>
+            <input id="sl-clip-pos" type="range" min="-180" max="180" step="2" value="0" />
+          </div>
+          <div class="chip-grid two-col compact-top">
+            <button class="mini-toggle" data-overlay="xray" type="button">外壳透视 X-Ray</button>
+            <button class="mini-toggle" data-overlay="skeleton" type="button">内部热液流线</button>
+          </div>
+        </div>
+
+        <div class="section-hdr">
+          <span class="section-label">核心运动副与两段式拆解</span>
+          <span class="mini-hint">BVH 0 穿模</span>
+        </div>
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="sl-explode"><span>两段式爆炸拆解</span><strong id="val-explode">0%</strong></label>
+            <input id="sl-explode" type="range" min="0" max="1" step="0.01" value="0" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-pf-insert"><span>58mm 手柄插入行程</span><strong id="val-pf-insert">100%</strong></label>
+            <input id="sl-pf-insert" type="range" min="0" max="1" step="0.01" value="1" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-pf-lock"><span>卡口旋紧 (75.6°)</span><strong id="val-pf-lock">100% · 12.5 N·m</strong></label>
+            <input id="sl-pf-lock" type="range" min="0" max="1" step="0.01" value="1" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-brew-lever"><span>CNC 冲煮拨杆</span><strong id="val-brew-lever">待机 · 0 bar</strong></label>
+            <input id="sl-brew-lever" type="range" min="0" max="1" step="0.01" value="0" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-steam-open"><span>蒸汽旋钮与针阀耦合</span><strong id="val-steam-open">0%</strong></label>
+            <input id="sl-steam-open" type="range" min="0" max="1" step="0.01" value="0" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-wand-pitch"><span>蒸汽杆俯仰角</span><strong id="val-wand-pitch">0.0°</strong></label>
+            <input id="sl-wand-pitch" type="range" min="-0.12" max="0.42" step="0.01" value="0" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-wand-yaw"><span>蒸汽杆外摆角</span><strong id="val-wand-yaw">0.0°</strong></label>
+            <input id="sl-wand-yaw" type="range" min="-0.08" max="0.58" step="0.01" value="0" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-drip-slide"><span>接水盘滑出 (杯随动)</span><strong id="val-drip-slide">0 mm</strong></label>
+            <input id="sl-drip-slide" type="range" min="0" max="0.14" step="0.002" value="0" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-res-pull"><span>后置水箱提取 (顶盖联动)</span><strong id="val-res-pull">0 mm</strong></label>
+            <input id="sl-res-pull" type="range" min="0" max="0.16" step="0.002" value="0" />
+          </div>
+        </div>
+
+        <div class="section-hdr"><span class="section-label">整机 6-DoF 台面位姿</span></div>
+        <div class="slider-group compact">
+          <div class="slider-row">
+            <label for="sl-body-y"><span>台面抬升 (Y)</span><strong id="val-body-y">0 mm</strong></label>
+            <input id="sl-body-y" type="range" min="0" max="0.18" step="0.002" value="0" />
+          </div>
+          <div class="slider-row">
+            <label for="sl-body-yaw"><span>整机偏航角 (Yaw)</span><strong id="val-body-yaw">0°</strong></label>
+            <input id="sl-body-yaw" type="range" min="-180" max="180" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="section-hdr"><span class="section-label">工程快捷视角</span></div>
+        <div class="chip-grid three-col">
+          <button class="view-chip" data-view="hero" type="button">整机主视</button>
+          <button class="view-chip" data-view="portafilter" type="button">58mm 冲煮头</button>
+          <button class="view-chip" data-view="steam" type="button">蒸汽阀组</button>
+          <button class="view-chip" data-view="internals" type="button">内部水路</button>
+          <button class="view-chip" data-view="boiler_fea" type="button">压力锅炉</button>
+          <button class="view-chip" data-view="explode" type="button">爆炸全览</button>
+        </div>
+
+        <div class="section-hdr"><span class="section-label">零件外框点选详情 (零染色 VQA-02)</span></div>
+        <div class="spec-card" id="part-spec-card">
+          <div class="spec-title" id="spec-name">点击三维模型任意部件查看参数</div>
+          <div class="spec-sub" id="spec-module">EdgesGeometry 无损线框高亮 · 不修改原始 PBR 材质</div>
+          <dl class="spec-dl">
+            <div><dt>材料</dt><dd id="spec-mat">AISI 304SS / CW510L</dd></div>
+            <div><dt>温区</dt><dd id="spec-temp">93.0 °C 稳态</dd></div>
+            <div><dt>耐压评级</dt><dd id="spec-press">9 bar 工况 / 15 bar 验证</dd></div>
+            <div><dt>导热系数</dt><dd id="spec-k">16.2 W/m·K</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- ==================== MODULE B: 骨架与对话 ==================== -->
+      <section class="mod-pane" data-pane="B">
+        <div class="section-hdr">
+          <span class="section-label">通用骨架 Avatar 与流线层</span>
+          <span class="badge ok" id="sync-source-badge">同步: init</span>
+        </div>
+        <div class="stack-toggles">
+          <button class="feature-toggle" data-overlay="avatar" type="button">
+            <span class="ft-main">通用骨架 Avatar + 碰撞代理胶囊体</span>
+            <span class="ft-sub">12 关节骨骼链 · 旋转/平移副轴环 · 实时随动胶囊代理</span>
+          </button>
+          <button class="feature-toggle" data-overlay="skeleton" type="button">
+            <span class="ft-main">高压热液与蒸汽流线骨架</span>
+            <span class="ft-sub">4 路色标流体回路 · 冷水吸程 / 9 bar 高压 / OPV / 干蒸汽</span>
+          </button>
+          <button class="feature-toggle" data-overlay="xray" type="button">
+            <span class="ft-main">外壳半透明透视 (X-Ray)</span>
+            <span class="ft-sub">无损降低不锈钢外罩透明度以便透视骨架与管路</span>
+          </button>
+        </div>
+
+        <div class="kpi-grid compact-top">
+          <div class="kpi-card">
+            <span class="kpi-label">自由度拓扑</span>
+            <strong class="kpi-val accent-cyan">6-DoF + 8 关节</strong>
+            <span class="kpi-sub">URDF / Rig 1:1 映射</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">BVH 碰撞审计</span>
+            <strong class="kpi-val accent-green" id="b-clash-val">0 穿模</strong>
+            <span class="kpi-sub" id="b-clear-val">最小间隙 11.0 mm</span>
+          </div>
+        </div>
+
+        <div class="section-hdr">
+          <span class="section-label">6 个一键自然语言场景预设</span>
+        </div>
+        <div class="preset-grid">
+          <button class="nl-preset-btn" data-nl="旋紧冲煮手柄执行 5 秒低压预浸泡加 25 秒 9 bar 标准萃取" type="button">
+            <strong>9 bar 预浸泡萃取</strong>
+            <span>5s 低压预浸泡 + 25s 9 bar 标准萃取</span>
+          </button>
+          <button class="nl-preset-btn" data-nl="打开蒸汽阀全功率打发奶泡并展示锅炉压降" type="button">
+            <strong>全功率打发奶泡</strong>
+            <span>开阀 100% · 蒸汽喷雾 + 锅炉压降曲线</span>
+          </button>
+          <button class="nl-preset-btn" data-nl="拆开外壳切到内部热水管路与 PID 热力场视图" type="button">
+            <strong>PID 3D 热力场</strong>
+            <span>外壳透视 + 内部热液流线 + 612 点热场</span>
+          </button>
+          <button class="nl-preset-btn" data-nl="展示 15 bar 超压工况锅炉壁面安全系数云图" type="button">
+            <strong>15 bar FEA 安全系数</strong>
+            <span>CalculiX 614 节点应力与安全系数云图</span>
+          </button>
+          <button class="nl-preset-btn" data-nl="爆炸拆解 85%" type="button">
+            <strong>两段式爆炸拆解</strong>
+            <span>BVH 零碰撞两段展开至 85%</span>
+          </button>
+          <button class="nl-preset-btn" data-nl="开启 X 轴中截面剖切查看锅炉与冲煮头内部" type="button">
+            <strong>打开 X 轴剖切面</strong>
+            <span>中截面剖切直视锅炉与冲煮头内腔</span>
+          </button>
+        </div>
+
+        <div class="section-hdr">
+          <span class="section-label">支持自由相对/参数指令（底部栏通用）</span>
+        </div>
+        <div class="hint-pills">
+          <button class="mini-nl" data-nl="把蒸汽阀关小一半" type="button">把蒸汽阀关小一半</button>
+          <button class="mini-nl" data-nl="把萃取压力调到 12 bar" type="button">萃取压力 12 bar</button>
+          <button class="mini-nl" data-nl="把萃取压力调到 18 bar" type="button">18 bar 超压告警</button>
+          <button class="mini-nl" data-nl="播放装配动画" type="button">播放装配动画</button>
+          <button class="mini-nl" data-nl="切到 CNC 刀路" type="button">切到 CNC 刀路</button>
+          <button class="mini-nl" data-nl="显示通用骨架" type="button">显示通用骨架</button>
+        </div>
+
+        <details id="signal-details" class="signal-box">
+          <summary>标准 ControlSignal JSON 检查器 <span class="mono-val" id="signal-cmd-id">待机</span></summary>
+          <pre id="nl-signal-json">{ "status": "ready", "hint": "输入自然语言或点击预设生成 ControlSignal" }</pre>
+        </details>
+      </section>
+
+      <!-- ==================== MODULE C: 多物理场仿真 ==================== -->
+      <section class="mod-pane" data-pane="C">
+        <div class="section-hdr">
+          <span class="section-label">真实求解器工况参数扫频</span>
+          <span class="badge" id="sim-bundle-badge">加载中…</span>
+        </div>
+
+        <div class="card-block sim-sliders">
+          <div class="slider-row">
+            <label for="sl-sim-pressure">
+              <span>萃取 / 超压载荷</span>
+              <strong id="val-sim-pressure">9.0 bar</strong>
+            </label>
+            <input id="sl-sim-pressure" type="range" min="6.0" max="22.5" step="0.5" value="9.0" />
+            <div class="slider-subrow">
+              <span class="range-marks">6.0 · 9.0 萃取 · 15.0 验证 · 22.5 bar</span>
+              <span class="alert-pill" id="pill-overload" hidden>⚠ 过载 SF&lt;2.5</span>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <label for="sl-sim-power">
+              <span>锅炉加热功率</span>
+              <strong id="val-sim-power">1450 W</strong>
+            </label>
+            <input id="sl-sim-power" type="range" min="1000" max="1700" step="25" value="1450" />
+            <div class="slider-subrow">
+              <span class="range-marks">1000 W · 1450 W 标称 · 1700 W</span>
+              <span class="alert-pill" id="pill-thermal-oob" hidden>⚠ 温控超差 &gt;0.5°C</span>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <label for="sl-sim-valve">
+              <span>蒸汽阀开度 (联动 3D 旋钮与喷雾)</span>
+              <strong id="val-sim-valve">0%</strong>
+            </label>
+            <input id="sl-sim-valve" type="range" min="0" max="100" step="1" value="0" />
+          </div>
+        </div>
+
+        <!-- Playback & Time Scrubber -->
+        <div class="card-block compact-top">
+          <div class="playback-bar">
+            <button class="pb-btn primary" id="btn-sim-play" type="button">▶ 播放</button>
+            <button class="pb-btn" id="btn-sim-pause" type="button">⏸ 暂停</button>
+            <button class="pb-btn" id="btn-sim-reset" type="button">↺ 重置</button>
+            <span class="mono-val pb-time" id="val-sim-time">0.0 / 30.0 s</span>
+          </div>
+          <input id="sl-sim-time" type="range" min="0" max="30" step="0.2" value="0" />
+        </div>
+
+        <!-- 3D Field Overlays -->
+        <div class="section-hdr"><span class="section-label">3D 物理场云图一键切换</span></div>
+        <div class="chip-grid three-col">
+          <button class="mini-toggle" data-overlay="thermal" type="button">PID 温度云图</button>
+          <button class="mini-toggle" data-overlay="fea" type="button">15 bar FEA 云图</button>
+          <button class="mini-toggle" data-overlay="skeleton" type="button">热液流线骨架</button>
+        </div>
+
+        <!-- Live Multiphysics KPIs -->
+        <div class="kpi-grid compact-top">
+          <div class="kpi-card">
+            <span class="kpi-label">载荷 / 实测压力</span>
+            <strong class="kpi-val accent-amber" id="kpi-pressure">9.0 bar</strong>
+            <span class="kpi-sub" id="kpi-phase">OPV 9.0 bar 稳压</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">3 连杯 PID 稳定性</span>
+            <strong class="kpi-val accent-cyan" id="kpi-temp">93.0 ± 0.36 °C</strong>
+            <span class="kpi-sub" id="kpi-preheat">预热 187.5 s</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Darcy 流量 / 产出</span>
+            <strong class="kpi-val accent-green" id="kpi-flow">1.70 mL/s</strong>
+            <span class="kpi-sub" id="kpi-yield">30s 产出 40.2 mL</span>
+          </div>
+          <div class="kpi-card" id="kpi-sf-card">
+            <span class="kpi-label">CalculiX 最小 SF</span>
+            <strong class="kpi-val accent-green" id="kpi-sf">4.70 (PASS)</strong>
+            <span class="kpi-sub" id="kpi-vm">卡耳 44.6 · 锅炉 20.5 MPa</span>
+          </div>
+        </div>
+
+        <!-- 3 Crisp Telemetry Canvases -->
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <span>压力 (bar) &amp; 萃取流量 (mL/s)</span>
+            <span id="ch-pf-live">9.0 bar · 1.70 mL/s</span>
+          </div>
+          <canvas id="chart-pressure" width="308" height="78"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <span>3 连杯 PID (°C) &amp; 外壳接触峰值</span>
+            <span id="ch-th-live">93.0 °C · 壳 48.6 °C</span>
+          </div>
+          <canvas id="chart-thermal" width="308" height="78"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hdr">
+            <span>蒸汽吹扫压降 (bar_g) / 干度 &amp; 安全系数</span>
+            <span id="ch-st-live">1.50 → 0.96 bar · 96.9%</span>
+          </div>
+          <canvas id="chart-steam" width="308" height="78"></canvas>
+        </div>
+
+        <button class="audit-open-btn" id="btn-open-audit" type="button">
+          查看 G19 锁死参数 &amp; G13 主张审计 (Iter 1→3 零降载)
+        </button>
+
+        <div class="status-strip compact-top">
+          <span>BVH: <strong class="ok" id="kpi-clash">0 穿模</strong></span>
+          <span>网格: <strong id="kpi-mesh">5,320 C3D8I</strong></span>
+          <span>FPS: <strong id="kpi-fps">60</strong></span>
+        </div>
+      </section>
+
+      <!-- ==================== MODULE D: 制造与装配 ==================== -->
+      <section class="mod-pane" data-pane="D">
+        <div class="section-hdr">
+          <span class="section-label">3D 分步装配动画 (SOP Step 1–10)</span>
+          <strong class="mono-val" id="val-assy-step">整机态</strong>
+        </div>
+        <div class="card-block">
+          <div class="playback-bar">
+            <button class="pb-btn primary" id="btn-assy-play" type="button">▶ 播放装配</button>
+            <button class="pb-btn" id="btn-assy-prev" type="button">◀ 上步</button>
+            <button class="pb-btn" id="btn-assy-next" type="button">下步 ▶</button>
+            <button class="pb-btn" id="btn-assy-exit" type="button">合拢</button>
+          </div>
+          <input id="sl-assy-step" type="range" min="0" max="10" step="1" value="0" />
+          <div class="assy-card" id="assy-step-info">
+            <div class="assy-title" id="assy-title">点击「播放装配」或拖动滑块查看 10 步装配工艺</div>
+            <div class="assy-meta" id="assy-meta">每步沿无干涉爆炸轴线飞入就位，并显示紧固件规格与扭矩</div>
+          </div>
+        </div>
+
+        <div class="section-hdr">
+          <span class="section-label">交互式 3D 制造轨迹预览 (CNC &amp; 3DP 切片)</span>
+          <span class="badge ok" id="mfg-bundle-badge">DFM PASS</span>
+        </div>
+        <div class="card-block">
+          <div class="mfg-mode-grid">
+            <button class="mfg-btn active" data-mfg="off" type="button">关闭轨迹 (整机)</button>
+            <button class="mfg-btn" data-mfg="cnc_grouphead" type="button">CNC 冲煮头刀路 (CW510L)</button>
+            <button class="mfg-btn" data-mfg="cnc_boiler" type="button">CNC 锅炉法兰刀路 (304SS)</button>
+            <button class="mfg-btn" data-mfg="fdm_grip" type="button">FDM 切片 · 手柄握把</button>
+            <button class="mfg-btn" data-mfg="fdm_funnel" type="button">FDM 切片 · 58mm 接粉环</button>
+          </div>
+          <div id="mfg-player-box" class="mfg-player" hidden>
+            <div class="playback-bar compact-top">
+              <button class="pb-btn primary" id="btn-mfg-play" type="button">⏸ 暂停轨迹</button>
+              <button class="pb-btn" id="btn-mfg-reset" type="button">↺ 从头</button>
+              <span class="mono-val pb-time" id="val-mfg-prog">100%</span>
+            </div>
+            <input id="sl-mfg-prog" type="range" min="0" max="100" step="1" value="100" />
+            <div class="mfg-detail-note" id="mfg-detail-note">—</div>
+          </div>
+        </div>
+
+        <div class="section-hdr">
+          <span class="section-label">可筛选多级 BOM 清单</span>
+          <span class="mono-val" id="bom-summary-stat">41 项 · 15.91 kg · $677.18</span>
+        </div>
+        <div class="card-block">
+          <input id="bom-search" class="bom-search" type="search" placeholder="搜索零件号、名称或材料（如 CW510L / 304SS / M5）…" />
+          <div class="bom-cats" id="bom-cats">
+            <button class="cat-pill active" data-cat="all" type="button">全部</button>
+            <button class="cat-pill" data-cat="sheet_metal" type="button">钣金结构</button>
+            <button class="cat-pill" data-cat="brew_thermal" type="button">冲煮热力</button>
+            <button class="cat-pill" data-cat="electromech_fluid" type="button">机电水路</button>
+            <button class="cat-pill" data-cat="print_3d" type="button">3D打印</button>
+            <button class="cat-pill" data-cat="fasteners" type="button">标准紧固</button>
+          </div>
+          <div class="bom-list" id="bom-list" role="list"></div>
+        </div>
+
+        <div class="section-hdr">
+          <span class="section-label">真实工程制造包一键下载</span>
+        </div>
+        <div class="download-list" id="download-list"></div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Persistent Bottom Natural Language Command Bar -->
+  <section id="nl-dock" aria-label="自然语言工程操控台">
+    <div class="nl-chips desktop-only">
+      <button class="nl-chip" data-nl="旋紧冲煮手柄执行 5 秒低压预浸泡加 25 秒 9 bar 标准萃取" type="button">9 bar 萃取</button>
+      <button class="nl-chip" data-nl="打开蒸汽阀全功率打发奶泡并展示锅炉压降" type="button">打发奶泡</button>
+      <button class="nl-chip" data-nl="拆开外壳切到内部热水管路与 PID 热力场视图" type="button">PID 热力场</button>
+      <button class="nl-chip" data-nl="展示 15 bar 超压工况锅炉壁面安全系数云图" type="button">15 bar FEA</button>
+      <button class="nl-chip" data-nl="爆炸拆解 85%" type="button">爆炸 85%</button>
+      <button class="nl-chip" data-nl="开启 X 轴中截面剖切查看锅炉与冲煮头内部" type="button">X 轴剖切</button>
+    </div>
+    <form id="nl-form" autocomplete="off">
+      <span class="nl-prefix" aria-hidden="true">NL</span>
+      <input id="nl-input" type="text" placeholder="自然语言指令：如「把蒸汽阀关小一半」「把萃取压力调到 12 bar」「播放装配动画」「切到 CNC 刀路」…" />
+      <button id="nl-run" type="submit">执行</button>
+    </form>
+    <div id="nl-status" role="status" aria-live="polite">就绪 · 支持三维自由拖拽、剖切面、多物理场扫频与自然语言双向同步</div>
+  </section>
+
+  <!-- G19 Locked Params & G13 Claim Audit Modal -->
+  <div id="audit-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <h2 id="audit-modal-title">G19 锁死工程参数 &amp; G13 物理主张审计</h2>
+        <button id="btn-close-audit" class="action-btn" type="button">关闭 ✕</button>
+      </div>
+      <div class="modal-body" id="audit-modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./assets/app.js?v=1.1.0"></script>
+</body>
+</html>

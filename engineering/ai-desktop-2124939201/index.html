@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AI-Desktop-2124939201 · Cantus Engineering E4 工程工作台</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./assets/app/styles.css?v=1.1.0" />
+</head>
+<body>
+  <canvas id="stage" aria-label="液冷 AI 主机三维工程数字孪生交互舞台"></canvas>
+
+  <!-- Restrained Top Navigation Bar -->
+  <header class="topbar">
+    <div class="tb-group tb-brand">
+      <a class="back-link" href="../">← 工程总览</a>
+      <i class="brand-mark" aria-hidden="true"></i>
+      <span class="brand-title">AI-Desktop-2124939201</span>
+      <span class="brand-tag">E4</span>
+    </div>
+
+    <nav class="tb-group mod-switcher" role="tablist" aria-label="工程模块切换">
+      <button class="mod-pill active" data-mod="model" type="button">A 活模型拆装</button>
+      <button class="mod-pill" data-mod="avatar" type="button">B 骨架与智控</button>
+      <button class="mod-pill" data-mod="sim" type="button">C 多物理仿真</button>
+      <button class="mod-pill" data-mod="mfg" type="button">D 制造与装配</button>
+    </nav>
+
+    <div class="tb-group tb-actions">
+      <button class="tb-btn" id="btn-reset" type="button">复位</button>
+      <a class="tb-btn" href="https://x.com/elvar_official/status/2124939201485455733" target="_blank" rel="noopener">原帖 ↗</a>
+      <button class="tb-btn accent" id="btn-open-audit" type="button">G19 审计</button>
+    </div>
+  </header>
+
+  <button class="rail-restore-btn" id="btn-rail-restore" type="button">展开遥测面板 ▸</button>
+
+  <!-- Left Compact Telemetry & Overlay Rail (Desktop) -->
+  <aside class="rail-left" id="rail-left">
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">实时多物理遥测</span>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <span class="status-pill" id="badge-status">SAFE · 全项达标</span>
+          <button class="icon-btn" id="btn-rail-collapse" type="button" title="收起左栏">◂</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi safe" id="kpi-tj">
+          <div class="kpi-lbl">GPU 结温 Tj</div>
+          <div class="kpi-val" id="val-tj">58.9°C</div>
+          <div class="kpi-sub" id="sub-tj">上限 82°C · 余 33.1°C</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">冷液进 / 出</div>
+          <div class="kpi-val" id="val-coolant">45.2 / 48.2°C</div>
+          <div class="kpi-sub" id="sub-coolant">ΔT 3.0°C · 3.86 L/min</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-lbl">风阻 ΔP / 风量</div>
+          <div class="kpi-val" id="val-air">42.8 Pa</div>
+          <div class="kpi-sub" id="sub-air">148.7 CFM · 旁通 5.3%</div>
+        </div>
+        <div class="kpi safe" id="kpi-fea">
+          <div class="kpi-lbl">GPU 下垂 / 3G SF</div>
+          <div class="kpi-val" id="val-fea">0.014 mm</div>
+          <div class="kpi-sub" id="sub-fea">3G SF 73.8 · f1 195 Hz</div>
+        </div>
+      </div>
+
+      <div class="chart-box" style="margin-top:8px;">
+        <div class="ctrl-hd" style="margin-bottom:2px;">
+          <span>风扇 P-Q 曲线与风阻工作点</span>
+          <span class="val" id="pq-label">2200 RPM</span>
+        </div>
+        <svg id="pq-svg" viewBox="0 0 252 90" aria-label="风扇 P-Q 曲线"></svg>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">三维物理与骨架图层</span>
+        <span class="status-pill cyan">实时叠加</span>
+      </div>
+      <div class="seg-grid-2">
+        <button class="seg-btn" id="ov-topo" type="button">热流拓扑</button>
+        <button class="seg-btn" id="ov-thermal" type="button">3D 温度云图</button>
+        <button class="seg-btn" id="ov-stream" type="button">RK4 管路流线</button>
+        <button class="seg-btn" id="ov-fea" type="button">3D 结构 FEA</button>
+        <button class="seg-btn" id="ov-skel" type="button">运动骨架线架</button>
+        <button class="seg-btn" id="ov-bvh" type="button">BVH 碰撞盒</button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- Right Module Inspector (Desktop) / Collapsible Bottom Drawer (Mobile) -->
+  <aside class="inspector-panel" id="inspector-panel">
+    <div class="mob-drawer-bar">
+      <div class="mob-kpi-strip">
+        <span id="mob-tj">Tj 58.9°C · 下垂 0.014mm</span>
+        <span class="status-pill" id="mob-status">SAFE</span>
+      </div>
+      <button class="mob-toggle-btn" id="mob-drawer-toggle" type="button">收起</button>
+    </div>
+
+    <div class="inspector-scroll">
+      <!-- ==================== MODULE A: 活模型拆装 ==================== -->
+      <div class="mod-pane active" data-mod-pane="model">
+        <div class="section-box">
+          <div class="card-hd">
+            <span class="card-title">A · 交互操控模式</span>
+            <span class="status-pill">66.5% 高透光蜂窝</span>
+          </div>
+          <div class="seg-grid-2">
+            <button class="seg-btn mode-btn active" data-mode="orbit" type="button">轨道视角</button>
+            <button class="seg-btn mode-btn" data-mode="drag_whole" type="button">整机 6-DoF</button>
+            <button class="seg-btn mode-btn" data-mode="drag_part" type="button">零件自由拆装</button>
+            <button class="seg-btn mode-btn" data-mode="explode_cutaway" type="button">爆炸与剖面</button>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="card-hd">
+            <span class="card-title">爆炸展开与截面剖切</span>
+            <span class="status-pill cyan">实时剖面</span>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-hd"><span>多级爆炸系数</span><span class="val" id="lbl-explode">0%</span></div>
+            <input type="range" id="sl-explode" min="0" max="100" step="1" value="0" />
+          </div>
+          <div class="ctrl-row" style="display:flex;gap:6px;align-items:center;">
+            <button class="seg-btn" id="btn-cutaway" type="button" style="flex:1">开启剖面透视</button>
+            <select class="sel-input" id="sel-cut-axis" style="width:92px;">
+              <option value="z">Z 剖面</option>
+              <option value="x">X 剖面</option>
+              <option value="y">Y 剖面</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-hd"><span>剖切面坐标</span><span class="val" id="lbl-cut">55 mm</span></div>
+            <input type="range" id="sl-cut" min="-180" max="180" step="1" value="55" />
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="card-hd">
+            <span class="card-title">导轨零件（点选或直拖）</span>
+            <span class="status-pill">BVH 零干涉</span>
+          </div>
+          <div class="chip-wrap" id="part-list"></div>
+          <div class="ctrl-row" id="selected-rail-wrap" style="margin-top:8px;display:none;">
+            <div class="ctrl-hd"><span id="selected-rail-name">导轨行程</span><span class="val" id="selected-rail-val">0%</span></div>
+            <input type="range" id="sl-selected-rail" min="0" max="100" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="card-hd">
+            <span class="card-title">选中零件工程档案</span>
+            <span class="status-pill" id="spec-order">整机</span>
+          </div>
+          <div class="spec-grid" id="spec-grid">
+            <span class="sk">点击任意部件</span><span class="sv">仅绿边描边高亮</span>
+            <span class="sk">整机尺寸</span><span class="sv">470 × 157.5 × 206 mm</span>
+            <span class="sk">设计 TDP</span><span class="sv">1000 W (峰值 1200 W)</span>
+            <span class="sk">紫铜冷头 k</span><span class="sv">391 W/(m·K) (C11000)</span>
+            <span class="sk">打印强化件</span><span class="sv">4× ASA / PETG-CF</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE B: 骨架与智控 ==================== -->
+      <div class="mod-pane" data-mod-pane="avatar">
+        <div class="section-box">
+          <div class="card-hd">
+            <span class="card-title">B · 通用运动学骨架 Avatar</span>
+            <span class="status-pill cyan" id="lbl-skel-meta">14 关节 · 4 执行器</span>
+          </div>
+          <div class="seg-grid-3">
+            <button class="seg-btn" id="btn-skel-toggle" type="button">骨架线架</button>
+            <button class="seg-btn" id="btn-bvh-toggle" type="button">BVH 代理盒</button>
+            <button class="seg-btn" id="btn-topo-b" type="button">热流拓扑</button>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="card-hd">
+            <span class="card-title">纯前端自然语言指令台</span>
+            <span class="status-pill">双向同步</span>
+          </div>
+          <div class="nl-presets">
+            <button class="nl-chip" type="button" data-nl="拆开左侧蜂窝板并拉出 GPU 模组">1. 拆开左侧蜂窝板并拉出 GPU 模组</button>
+            <button class="nl-chip" type="button" data-nl="切换到满载 1000W 拷机热力场视图">2. 切换到满载 1000W 拷机热力场视图</button>
+            <button class="nl-chip" type="button" data-nl="模拟 N-1 单扇故障冗余工况">3. 模拟 N-1 单扇故障冗余工况</button>
+            <button class="nl-chip" type="button" data-nl="把进风风扇拉满看结温变化">4. 把进风风扇拉满看结温变化</button>
+            <button class="nl-chip" type="button" data-nl="开启骨架线架与防下垂 FEA 应力云图">5. 开启骨架线架与防下垂 FEA 应力云图</button>
+            <button class="nl-chip" type="button" data-nl="播放 19 步整机分步装配动画">6. 播放 19 步整机分步装配动画</button>
+          </div>
+
+          <form class="nl-form" id="nl-form" style="margin-top:8px;">
+            <input id="nl-input" type="text" placeholder="输入中文指令，如：爆炸 60% / 拆掉托架看下垂…" autocomplete="off" />
+            <button type="submit">执行</button>
+          </form>
+
+          <details class="json-details" style="margin-top:7px;">
+            <summary>ControlSignal JSON · <span id="sync-rev">rev #1</span> ▾</summary>
+            <pre id="nl-json-pre">{"status":"ready","api":"window.CANTUS_ENG"}</pre>
+          </details>
+
+          <div class="nl-log" id="nl-log" style="margin-top:7px;">
+            <div class="nl-entry">
+              <div class="q">▸ 语义编译器已就绪</div>
+              <div class="a">支持人工直拖导轨与自然语言接续控制，自动执行 BVH 零碰撞前序让位。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE C: 多物理仿真 ==================== -->
+      <div class="mod-pane" data-mod-pane="sim">
+        <div class="section-box">
+          <div class="card-hd">
+            <span class="card-title">C · 多物理场交互仿真工作台</span>
+            <span class="status-pill" id="sim-status-pill">SAFE</span>
+          </div>
+          <div class="overload-banner" id="sim-overload-banner"></div>
+          <div class="kpi-grid" id="sim-kpi-grid" style="margin-top:6px;"></div>
+
+          <div class="ctrl-row" style="margin-top:8px;">
+            <div class="ctrl-hd"><span>热功耗 TDP</span><span class="val" id="lbl-load">1000 W</span></div>
+            <input type="range" id="sl-load" min="600" max="1200" step="50" value="1000" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-hd"><span>双风扇转速</span><span class="val" id="lbl-fan">2200 RPM</span></div>
+            <input type="range" id="sl-fan" min="800" max="3000" step="50" value="2200" />
+          </div>
+          <label class="toggle-row">
+            <span>N-1 单扇故障冗余模式（左扇 0 RPM）</span>
+            <input type="checkbox" id="chk-n1" />
+          </label>
+          <div class="ctrl-row" style="margin-top:7px;">
+            <div class="ctrl-hd"><span>水泵流量 (24V D5)</span><span class="val" id="lbl-pump">3.86 L/min</span></div>
+            <input type="range" id="sl-pump" min="2.5" max="5.2" step="0.05" value="3.86" />
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="card-hd">
+            <span class="card-title">瞬态热响应曲线 (0 → 180 s)</span>
+            <span class="val" id="lbl-trans-t" style="font-size:11px;font-weight:700;color:var(--accent-dark);">180 / 180 s</span>
+          </div>
+          <div class="chart-box">
+            <svg id="trans-svg" viewBox="0 0 280 114" aria-label="瞬态热响应曲线"></svg>
+          </div>
+          <div class="ctrl-row" style="margin-top:6px;">
+            <input type="range" id="sl-trans-t" min="0" max="180" step="1" value="180" />
+          </div>
+          <div class="play-row">
+            <button class="action-btn" id="btn-trans-play" type="button">播放升温</button>
+            <button class="action-btn sec" id="btn-trans-reset" type="button">重置 0s</button>
+          </div>
+        </div>
+
+        <div class="section-box">
+          <div class="card-hd">
+            <span class="card-title">GPU 悬臂载荷与 SRI Q8 FEA</span>
+            <span class="status-pill cyan">结构耦合</span>
+          </div>
+          <div class="seg-grid-2">
+            <div>
+              <div class="ctrl-hd"><span>悬臂质量</span></div>
+              <select class="sel-input" id="sel-fea-mass">
+                <option value="1.5">1.5 kg (轻卡)</option>
+                <option value="2.85" selected>2.85 kg (锁定基线)</option>
+                <option value="4">4.0 kg (超重冷头)</option>
+              </select>
+            </div>
+            <div>
+              <div class="ctrl-hd"><span>冲击过载</span></div>
+              <select class="sel-input" id="sel-fea-shock">
+                <option value="1">1G 静态重力</option>
+                <option value="2">2G 搬运冲击</option>
+                <option value="3" selected>3G 跌落冲击</option>
+              </select>
+            </div>
+          </div>
+          <label class="toggle-row">
+            <span>PETG-CF 防下垂托架（取消可看 1.94mm 告警）</span>
+            <input type="checkbox" id="chk-fea-braced" checked />
+          </label>
+        </div>
+
+        <div class="section-box">
+          <div class="card-hd">
+            <span class="card-title">3D 物理场视图与审计</span>
+          </div>
+          <div class="seg-grid-2">
+            <button class="seg-btn" id="c-ov-topo" type="button">热流拓扑</button>
+            <button class="seg-btn" id="c-ov-thermal" type="button">3D 温度云图</button>
+            <button class="seg-btn" id="c-ov-stream" type="button">RK4 管路流线</button>
+            <button class="seg-btn" id="c-ov-fea" type="button">3D 结构 FEA</button>
+          </div>
+          <button class="action-btn sec" id="btn-sim-audit" type="button" style="width:100%;margin-top:7px;">
+            查看 G19 基线参数 · G13 核查 · BVH 审计
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE D: 制造与装配 ==================== -->
+      <div class="mod-pane" data-mod-pane="mfg">
+        <div class="seg-grid-4">
+          <button class="seg-btn active" data-mfg-tab="assembly" type="button">分步装配</button>
+          <button class="seg-btn" data-mfg-tab="print" type="button">3D切片</button>
+          <button class="seg-btn" data-mfg-tab="cnc" type="button">CNC刀路</button>
+          <button class="seg-btn" data-mfg-tab="bom" type="button">BOM下载</button>
+        </div>
+
+        <!-- D1: 19-Step Assembly Animation -->
+        <div class="mfg-subpane active" data-mfg-pane="assembly">
+          <div class="section-box">
+            <div class="card-hd">
+              <span class="card-title">19 步整机分步装配动画</span>
+              <span class="status-pill" id="lbl-asm-step">第 19 / 19 步</span>
+            </div>
+            <div class="ctrl-row">
+              <input type="range" id="sl-asm-step" min="1" max="19" step="1" value="19" />
+            </div>
+            <div class="play-row">
+              <button class="action-btn sec" id="btn-asm-prev" type="button">上一步</button>
+              <button class="action-btn" id="btn-asm-play" type="button">播放装配</button>
+              <button class="action-btn sec" id="btn-asm-next" type="button">下一步</button>
+            </div>
+            <button class="action-btn sec" id="btn-asm-all" type="button" style="width:100%;margin-top:6px;">全部装回（退出分步）</button>
+          </div>
+
+          <div class="section-box">
+            <div class="card-hd">
+              <span class="card-title">当前步骤工艺卡</span>
+              <span class="status-pill cyan">扭矩与检验</span>
+            </div>
+            <div class="spec-grid">
+              <span class="sk">装配件</span><span class="sv" id="asm-step-title">CNC 顶盖总成</span>
+              <span class="sk">材料</span><span class="sv" id="asm-step-mat">Al-6061-T6</span>
+              <span class="sk">紧固扭矩</span><span class="sv" id="asm-step-torque">20x M4x10 (1.6 N·m)</span>
+              <span class="sk">质检要点</span><span class="sv" id="asm-step-qa">导轨贴合无干涉</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- D2: 3D Print Slicer Preview -->
+        <div class="mfg-subpane" data-mfg-pane="print">
+          <div class="section-box">
+            <div class="card-hd">
+              <span class="card-title">3D 打印切片层纹预览</span>
+              <span class="status-pill" id="badge-print-wt">100% Watertight</span>
+            </div>
+            <select class="sel-input" id="sel-print-part" style="margin-bottom:7px;"></select>
+            <div class="preview-canvas-wrap">
+              <canvas id="slicer-canvas" aria-label="3D 打印切片层纹交互画布"></canvas>
+              <span class="canvas-tag">256×256mm 盘面 · 可拖动旋转</span>
+            </div>
+            <div class="ctrl-row" style="margin-top:7px;">
+              <div class="ctrl-hd"><span>切片层进度</span><span class="val" id="lbl-print-layer">L1 / 120</span></div>
+              <input type="range" id="sl-print-layer" min="1" max="120" step="1" value="40" />
+            </div>
+            <div class="play-row">
+              <button class="action-btn" id="btn-print-play" type="button">逐层播放</button>
+            </div>
+          </div>
+          <div class="section-box">
+            <div class="spec-grid" id="print-meta-grid"></div>
+            <div class="chip-wrap" id="print-dl-links" style="margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <!-- D3: 3-Axis CNC CAM Toolpath Simulation -->
+        <div class="mfg-subpane" data-mfg-pane="cnc">
+          <div class="section-box">
+            <div class="card-hd">
+              <span class="card-title">3 轴 CNC CAM 刀路轨迹模拟</span>
+              <span class="status-pill cyan">G0 琥珀 / G1 青色</span>
+            </div>
+            <select class="sel-input" id="sel-cnc-part" style="margin-bottom:7px;"></select>
+            <div class="preview-canvas-wrap">
+              <canvas id="cnc-canvas" aria-label="3轴 CNC 刀路模拟交互画布"></canvas>
+              <span class="canvas-tag">3-Axis ISO G-Code · 可拖动旋转</span>
+            </div>
+            <div class="ctrl-row" style="margin-top:7px;">
+              <div class="ctrl-hd"><span>走刀进度</span><span class="val" id="lbl-cnc-prog">55%</span></div>
+              <input type="range" id="sl-cnc-prog" min="0" max="100" step="1" value="55" />
+            </div>
+            <div class="play-row">
+              <button class="action-btn" id="btn-cnc-play" type="button">模拟走刀</button>
+              <a class="action-btn sec" id="cnc-dl-link" href="./downloads/cold_plate_c11000_cu_3axis.nc" download style="text-align:center;text-decoration:none;">下载 .nc</a>
+            </div>
+          </div>
+          <div class="section-box">
+            <div class="spec-grid" id="cnc-op-readout"></div>
+          </div>
+          <div class="safety-banner" id="cnc-safety-notice">
+            兼容 Universal G-Code Sender / LinuxCNC · 未获人工工艺复核与对刀校验严禁直接上真机
+          </div>
+        </div>
+
+        <!-- D4: Multi-Level BOM & Engineering Downloads -->
+        <div class="mfg-subpane" data-mfg-pane="bom">
+          <div class="section-box">
+            <div class="card-hd">
+              <span class="card-title">多级 BOM 实时检索</span>
+              <span class="status-pill" id="lbl-bom-count">27 / 27 项</span>
+            </div>
+            <input class="bom-search" id="bom-search" type="search" placeholder="搜索编号、零件名、材料或工艺…" />
+            <div class="bom-list" id="bom-list" style="margin-top:7px;"></div>
+          </div>
+          <div class="section-box">
+            <div class="card-hd">
+              <span class="card-title">工程源文件直下 (./downloads/)</span>
+            </div>
+            <div class="dl-list" id="dl-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Center Bottom Legends & Mode Hint -->
+  <div class="bottom-hud">
+    <div class="legend-pill" id="thermal-legend">
+      <span>25°C</span>
+      <span class="legend-bar"></span>
+      <span>82°C</span>
+    </div>
+    <div class="legend-pill" id="fea-legend">
+      <span>0 MPa</span>
+      <span class="legend-bar fea"></span>
+      <span id="fea-legend-max">3.25 MPa (SAFE)</span>
+    </div>
+    <div class="hint-pill" id="hint-pill">轨道视角：左键旋转 · 滚轮缩放 · 点击部件仅绿边高亮</div>
+  </div>
+
+  <!-- G19 Baseline & G13/BVH Audit Modal -->
+  <div class="modal-backdrop" id="audit-modal" role="dialog" aria-modal="true" aria-label="G19 工程审计核查">
+    <div class="modal-card">
+      <div class="modal-hd">
+        <h2>G19 基线锁定参数 · G13 防作弊主张核查 · BVH 零碰撞审计</h2>
+        <button class="icon-btn" id="btn-close-audit" type="button">关闭 ✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="seg-btn audit-tab-btn active" data-audit-tab="g19" type="button">G19 锁定参数与主张核查</button>
+        <button class="seg-btn audit-tab-btn" data-audit-tab="iter" type="button">四轮迭代与网格独立性</button>
+        <button class="seg-btn audit-tab-btn" data-audit-tab="bvh" type="button">BVH 零碰撞审计 (14 场景)</button>
+      </div>
+      <div class="modal-body" id="audit-modal-body"></div>
+    </div>
+  </div>
+
+  <script type="importmap">{"imports":{"three":"./assets/vendor/three.module.js?v=1.1.0"}}</script>
+  <script type="module" src="./assets/app/main.js?v=1.1.0"></script>
+</body>
+</html>

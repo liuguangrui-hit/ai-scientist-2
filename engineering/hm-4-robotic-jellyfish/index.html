@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>HM-4 仿生机械水母 · 交互式工程与仿真平台</title>
+  <link rel="stylesheet" href="./assets/app.css?v=1.1.0">
+</head>
+<body>
+  <canvas id="stage-canvas" aria-label="HM-4 仿生机械水母 3D 交互式工程数字孪生画布"></canvas>
+
+  <!-- Projected 3D HUD Badges -->
+  <div class="hud-layer" aria-hidden="true">
+    <div id="tag-cob" class="hud-tag cob">CoB -26.4mm</div>
+    <div id="tag-cog" class="hud-tag cog">CoG -54.0mm · BG 27.6mm</div>
+    <div id="tag-selected" class="hud-tag sel"></div>
+  </div>
+
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Top Responsive Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-group topbar-brand-group">
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <span class="brand-title">HM-4 仿生机械水母</span>
+        <span class="brand-pill">E1 · 数字孪生</span>
+      </div>
+      <div class="topbar-mobile-right mobile-only">
+        <a class="top-link" href="../">总览</a>
+        <a class="top-link" href="https://x.com/elvar_official/status/2115454070861214021" target="_blank" rel="noopener noreferrer">原帖</a>
+        <button type="button" class="tb-btn accent-solid" data-action="toggle_drawer">面板</button>
+      </div>
+    </div>
+
+    <nav class="topbar-group topbar-tabs" aria-label="主工作区切换">
+      <button type="button" class="tab-btn active" data-tab="control">操控</button>
+      <button type="button" class="tab-btn" data-tab="sim">仿真</button>
+      <button type="button" class="tab-btn" data-tab="mfg">制造</button>
+    </nav>
+
+    <div class="topbar-group topbar-links desktop-only">
+      <span id="top-status-pill" class="status-pill">Ø242mm · 0.8Hz · 0.24m/s</span>
+      <a class="top-link" href="../">← 工程总览</a>
+      <a class="top-link" href="https://x.com/elvar_official/status/2115454070861214021" target="_blank" rel="noopener noreferrer">原帖</a>
+    </div>
+  </header>
+
+  <!-- Stress / CFD Colorbar Legend -->
+  <div id="overlay-legend" class="overlay-legend" hidden>
+    <div id="legend-title" class="legend-head">CalculiX 应力 / NS-CFD 流场</div>
+    <div class="legend-bar"></div>
+    <div class="legend-scale">
+      <span>0.0</span>
+      <span id="legend-max">2.34 MPa</span>
+    </div>
+  </div>
+
+  <!-- Right Docked Workspace Sidebar (Desktop fixed, Mobile collapsible bottom sheet) -->
+  <aside id="workspace-drawer" class="workspace-drawer" aria-label="工程控制与仿真面板">
+    <div class="drawer-head mobile-only-flex">
+      <h2>工程工作台面板</h2>
+      <button type="button" class="drawer-close" data-action="toggle_drawer">收起 ✕</button>
+    </div>
+
+    <!-- ==================== TAB 1: 操控 (Module A + B) ==================== -->
+    <div class="panel-pane" data-pane="control">
+      <div class="panel-section">
+        <div class="section-label">三维交互模式</div>
+        <div class="btn-grid-2">
+          <button type="button" class="ctl-btn active" data-mode="orbit">轨道视角</button>
+          <button type="button" class="ctl-btn" data-mode="drag_whole">整机 6-DoF</button>
+          <button type="button" class="ctl-btn" data-mode="drag_part_ik">伞骨/滑块 IK</button>
+          <button type="button" class="ctl-btn" data-mode="explode">爆炸拆解</button>
+        </div>
+        <div class="btn-grid-3" style="margin-top:6px;">
+          <button type="button" class="ctl-btn accent" data-action="open_dome">开顶盖</button>
+          <button type="button" class="ctl-btn" data-action="formation">编队 6机</button>
+          <button type="button" class="ctl-btn" data-action="skeleton">骨架 43骨</button>
+          <button type="button" class="ctl-btn active" data-action="ink">线框</button>
+          <button type="button" class="ctl-btn" data-action="pause">暂停</button>
+          <button type="button" class="ctl-btn" data-action="reset">复位</button>
+        </div>
+      </div>
+
+      <!-- Draggable Section Cutaway Plane Card -->
+      <div class="panel-section card-box">
+        <div class="row-between">
+          <span class="section-label">交互剖切面 (Section Cutaway)</span>
+          <button type="button" class="mini-toggle" data-action="cutaway_toggle">开启剖切</button>
+        </div>
+        <div class="seg-row" style="margin-top:6px;">
+          <button type="button" class="seg-btn active" data-cut-axis="x">X 纵剖</button>
+          <button type="button" class="seg-btn" data-cut-axis="y">Y 横剖</button>
+        </div>
+        <div class="slider-row" style="margin-top:6px;">
+          <label><span>剖切位置</span><strong id="cutaway-offset-val">+0 mm</strong></label>
+          <input id="cutaway-offset" type="range" min="-140" max="140" step="2" value="0">
+        </div>
+      </div>
+
+      <!-- Live Compact Telemetry Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">水深</div><div class="kpi-val" id="ctl-depth">2.5 m</div></div>
+        <div class="kpi-card"><div class="kpi-label">净推进速</div><div class="kpi-val cyan" id="ctl-speed">0.238 m/s</div></div>
+        <div class="kpi-card"><div class="kpi-label">伞盖直径</div><div class="kpi-val" id="ctl-diam">242.0 mm</div></div>
+        <div class="kpi-card"><div class="kpi-label">BG 扶正臂</div><div class="kpi-val emerald" id="ctl-bg">27.62 mm</div></div>
+      </div>
+
+      <!-- Core Parts Focus & Inspector -->
+      <div class="panel-section">
+        <div class="section-label">关键部件定位 (21 零件 SSOT)</div>
+        <div class="part-focus-grid">
+          <button type="button" class="pf-btn" data-focus-part="transparent_top_dome">透明顶盖</button>
+          <button type="button" class="pf-btn" data-focus-part="oring_top_dome">AS568 O圈</button>
+          <button type="button" class="pf-btn" data-focus-part="pcb_l2_inference">L2/L1 主板</button>
+          <button type="button" class="pf-btn" data-focus-part="battery_pack_6cell">6芯电池组</button>
+          <button type="button" class="pf-btn" data-focus-part="central_linear_actuator">直线推杆</button>
+          <button type="button" class="pf-btn" data-focus-part="swashplate_slider_ring">差动斜盘</button>
+          <button type="button" class="pf-btn" data-focus-part="compliant_umbrella_rib">TPU 伞骨</button>
+          <button type="button" class="pf-btn" data-focus-part="ballast_ring_316ss">316L 配重</button>
+        </div>
+      </div>
+      <div id="part-inspector" class="part-inspector"></div>
+    </div>
+
+    <!-- ==================== TAB 2: 仿真 (Module C) ==================== -->
+    <div class="panel-pane" data-pane="sim" hidden>
+      <div id="solver-badge" class="solver-badge preview">PHYSICS PREVIEW</div>
+      <div id="overload-alarm-banner" class="overload-banner" hidden>
+        ⚠ 过载告警 (OVERLOAD &gt; 10 m) · 已超出 IP68 试验耐压上限！
+      </div>
+
+      <div class="panel-section card-box">
+        <div class="slider-row">
+          <label><span>拍水频率</span><strong id="sim-freq-val">0.8 Hz</strong></label>
+          <input id="sim-freq-slider" type="range" min="0.5" max="1.0" step="0.1" value="0.8">
+        </div>
+        <div class="slider-row">
+          <label>
+            <span>下潜深度 <span id="sim-depth-zone" class="zone-pill nominal">额定工作 0–5m</span></span>
+            <strong id="sim-depth-val">2.5 m · 25.1 kPa</strong>
+          </label>
+          <input id="sim-depth-slider" type="range" min="0.0" max="12.0" step="0.5" value="2.5">
+        </div>
+        <div class="slider-row">
+          <label><span>差动斜盘倾角 (右 - / 左 +)</span><strong id="sim-steer-val">+0.0°</strong></label>
+          <input id="sim-steer-slider" type="range" min="-10.0" max="10.0" step="2.5" value="0.0">
+        </div>
+        <div class="seg-row" style="margin-top:4px;">
+          <button type="button" class="seg-btn active" data-medium="seawater">海水 1025 kg/m³</button>
+          <button type="button" class="seg-btn" data-medium="freshwater">淡水 1000 kg/m³</button>
+        </div>
+        <div class="btn-grid-3" style="margin-top:6px;">
+          <button type="button" class="ctl-btn" data-action="pause">播放/暂停</button>
+          <button type="button" class="ctl-btn" data-action="reset">重置</button>
+          <button type="button" class="ctl-btn accent-solid" data-action="righting_30">30° 扶正测试</button>
+        </div>
+      </div>
+
+      <!-- 3D Physical Field Overlays -->
+      <div class="panel-section">
+        <div class="section-label">三维物理场叠加</div>
+        <div class="btn-grid-3">
+          <button type="button" class="ctl-btn accent" data-action="flow">CFD 涡环流场</button>
+          <button type="button" class="ctl-btn accent" data-action="stress">CalculiX 应力</button>
+          <button type="button" class="ctl-btn active" data-action="buoyancy">CoB / CoG</button>
+        </div>
+      </div>
+
+      <!-- Real-Time Structural & Hydro KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">净游速 / 峰值推力</div><div class="kpi-val cyan"><span id="kpi-speed">0.238 m/s</span></div></div>
+        <div class="kpi-card"><div class="kpi-label">偏航角速 / 转弯半径</div><div class="kpi-val wine"><span id="kpi-yaw">+0.0 °/s</span> <small id="kpi-turn-r">直航</small></div></div>
+        <div class="kpi-card"><div class="kpi-label">伞骨疲劳 SF</div><div class="kpi-val emerald" id="kpi-rib-sf">3.21×</div></div>
+        <div class="kpi-card"><div class="kpi-label">顶盖屈曲 BLF</div><div class="kpi-val emerald" id="kpi-dome-blf">159.4×</div></div>
+        <div class="kpi-card"><div class="kpi-label">主筒安全系数</div><div class="kpi-val emerald" id="kpi-hull-sf">59.9×</div></div>
+        <div class="kpi-card"><div class="kpi-label">O圈径向变形</div><div class="kpi-val" id="kpi-oring-def">0.0032 mm</div></div>
+        <div class="kpi-card"><div class="kpi-label">BG 扶正臂 / 配平误差</div><div class="kpi-val emerald"><span id="kpi-bg">27.62 mm</span> · <span id="kpi-trim">-0.01%</span></div></div>
+        <div class="kpi-card"><div class="kpi-label">推力/推杆 · 倾角</div><div class="kpi-val"><span id="kpi-thrust">8.0N / 31.3N</span> · <span id="kpi-tilt">0.0°</span></div></div>
+      </div>
+
+      <!-- Interactive 2D Charts -->
+      <div class="chart-card">
+        <canvas id="chart-hydro" class="eng-chart" aria-label="瞬时推力与净游速周期曲线"></canvas>
+      </div>
+      <div class="chart-card">
+        <canvas id="chart-righting" class="eng-chart" aria-label="30度倾角扶正衰减曲线"></canvas>
+      </div>
+
+      <button type="button" class="audit-trigger-btn" data-action="open_audit">
+        G19 基线参数与主张核查 →
+      </button>
+    </div>
+
+    <!-- ==================== TAB 3: 制造 (Module D) ==================== -->
+    <div class="panel-pane" data-pane="mfg" hidden>
+      <div class="seg-row mfg-subtabs">
+        <button type="button" class="seg-btn active" data-mfg-sub="assembly">装配</button>
+        <button type="button" class="seg-btn" data-mfg-sub="cam">切片 / CNC</button>
+        <button type="button" class="seg-btn" data-mfg-sub="bom">BOM / 下载</button>
+      </div>
+
+      <!-- Sub-view 1: 8-Step Waterproof Assembly Animation -->
+      <div class="mfg-subpane" data-mfg-pane="assembly">
+        <div class="card-box">
+          <div class="btn-grid-3">
+            <button type="button" class="ctl-btn" id="mfg-asm-prev">← 上一步</button>
+            <button type="button" class="ctl-btn accent-solid" id="mfg-asm-play">播放</button>
+            <button type="button" class="ctl-btn" id="mfg-asm-next">下一步 →</button>
+          </div>
+          <div class="slider-row" style="margin-top:6px;">
+            <label><span>防水装配阶段 (1 – 8)</span></label>
+            <input id="mfg-asm-slider" type="range" min="1" max="8" step="1" value="1">
+          </div>
+        </div>
+        <div id="mfg-asm-card" class="asm-card"></div>
+      </div>
+
+      <!-- Sub-view 2: 3D Print Slicer Layers & 3-Axis CNC Toolpaths -->
+      <div class="mfg-subpane" data-mfg-pane="cam" hidden>
+        <div class="seg-row">
+          <button type="button" class="seg-btn active" data-cam-mode="print">3D 打印切片</button>
+          <button type="button" class="seg-btn" data-cam-mode="cnc">3 轴 CNC 刀路</button>
+        </div>
+
+        <div id="cam-print-controls" class="card-box">
+          <label class="field-label" for="mfg-plate-select">选择打印盘 (250×210 mm 热床)</label>
+          <select id="mfg-plate-select" class="eng-select"></select>
+          <div class="slider-row" style="margin-top:6px;">
+            <label><span>Z 层进度</span><strong id="mfg-layer-val">Layer 1 / 120</strong></label>
+            <input id="mfg-layer-slider" type="range" min="0" max="100" step="1" value="65">
+          </div>
+          <button type="button" class="ctl-btn accent-solid full-w" id="mfg-print-play" style="margin-top:6px;">播放层进</button>
+          <div id="mfg-print-meta" class="kpi-grid" style="margin-top:8px;"></div>
+        </div>
+
+        <div id="cam-cnc-controls" class="card-box" hidden>
+          <div id="mfg-cnc-warning" class="cnc-warning"></div>
+          <label class="field-label" for="mfg-cnc-select" style="margin-top:6px;">选择 3 轴 CNC 工件</label>
+          <select id="mfg-cnc-select" class="eng-select"></select>
+          <div class="slider-row" style="margin-top:6px;">
+            <label><span>刀路模拟进度</span><strong id="mfg-cnc-val">45%</strong></label>
+            <input id="mfg-cnc-slider" type="range" min="0" max="100" step="1" value="45">
+          </div>
+          <div class="cnc-legend">
+            <span><i class="swatch cut"></i>G1 切削轨迹</span>
+            <span><i class="swatch rapid"></i>G0 快速定位</span>
+          </div>
+          <button type="button" class="ctl-btn accent-solid full-w" id="mfg-cnc-play" style="margin-top:6px;">暂停仿真</button>
+          <div id="mfg-cnc-meta" class="kpi-grid" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <!-- Sub-view 3: Multi-Level BOM, DFM 8/8 PASS & Real Downloads -->
+      <div class="mfg-subpane" data-mfg-pane="bom" hidden>
+        <div id="mfg-dfm-strip" class="dfm-strip"></div>
+
+        <div class="section-label">工程文件包一键下载</div>
+        <div id="mfg-downloads-list" class="dl-list"></div>
+
+        <div class="section-label" style="margin-top:4px;">多级物料清单 (BOM)</div>
+        <div class="bom-controls">
+          <input id="bom-search" class="bom-input" type="search" placeholder="搜索部件/材料/工艺…">
+          <select id="bom-filter" class="eng-select bom-select"></select>
+        </div>
+        <div class="bom-table-wrap">
+          <table class="bom-table">
+            <thead>
+              <tr><th>编号</th><th>部件 / 材料</th><th>工艺</th><th class="num">数</th><th class="num">质量</th></tr>
+            </thead>
+            <tbody id="bom-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile NL Presets Popover -->
+  <div id="nl-presets-popover" class="nl-presets-popover"></div>
+
+  <!-- Inspectable ControlSignal JSON Popover -->
+  <div id="nl-json-popover" class="nl-json-popover" hidden>
+    <div class="row-between">
+      <strong>最新 ControlSignal JSON</strong>
+      <button type="button" class="mini-close" data-action="toggle_json">✕</button>
+    </div>
+    <pre id="nl-json-code">{ "status": "ready" }</pre>
+  </div>
+
+  <!-- Bottom Persistent NL Console Dock (Visible in 操控 Tab) -->
+  <footer id="bottom-dock" class="bottom-dock">
+    <div id="context-bar" class="context-bar" hidden></div>
+
+    <div class="nl-shell">
+      <div id="nl-chips-desktop" class="nl-chips-row"></div>
+
+      <div class="mobile-dock-rows">
+        <div class="mob-grid-4">
+          <button type="button" class="mob-btn active" data-mode="orbit">轨道</button>
+          <button type="button" class="mob-btn" data-mode="drag_whole">整机6D</button>
+          <button type="button" class="mob-btn" data-mode="drag_part_ik">伞骨IK</button>
+          <button type="button" class="mob-btn" data-mode="explode">爆炸</button>
+        </div>
+        <div class="mob-grid-5">
+          <button type="button" class="mob-btn accent" data-action="cutaway_toggle">剖切</button>
+          <button type="button" class="mob-btn accent" data-action="open_dome">顶盖</button>
+          <button type="button" class="mob-btn" data-action="formation">编队</button>
+          <button type="button" class="mob-btn" data-action="skeleton">骨架</button>
+          <button type="button" class="mob-btn accent" data-action="flow">流场</button>
+        </div>
+      </div>
+
+      <form id="nl-form" class="nl-form">
+        <button type="button" class="nl-aux-btn mobile-only" data-action="toggle_presets">指令</button>
+        <input id="nl-input" class="nl-input" type="text" placeholder="自然语言指令：如「开启X轴剖切查看内部推杆与电池」或「下潜到 11 米测试过载」" autocomplete="off">
+        <button type="button" class="nl-aux-btn desktop-only" data-action="toggle_json" title="查看编译后的 ControlSignal JSON">JSON</button>
+        <button type="submit" class="nl-submit">执行</button>
+      </form>
+    </div>
+  </footer>
+
+  <!-- G19 Locked Parameters & Anti-Cheat Claim Audit Modal -->
+  <div id="audit-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="audit-modal-title">G19 基线参数锁定 · 物理迭代与主张审计</h2>
+        <button type="button" class="drawer-close show-always" data-action="close_audit">关闭 ✕</button>
+      </div>
+      <div id="audit-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="./assets/app.js?v=1.1.0"></script>
+</body>
+</html>

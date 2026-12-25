@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MK.07 仿生膝关节 · Cantus Engineering 多物理场数字孪生平台</title>
+  <link rel="stylesheet" href="./styles.css?v=20261225" />
+  <script>
+    window.__cantusErrors = [];
+    window.ready = false;
+    window.addEventListener('error', e => window.__cantusErrors.push(e.message || String(e)));
+    window.addEventListener('unhandledrejection', e => window.__cantusErrors.push(String(e.reason || e)));
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./assets/vendor/three.module.js?v=20261225",
+        "three/addons/": "./assets/vendor/"
+      }
+    }
+  </script>
+</head>
+<body class="theme-dark">
+  <!-- Clean, Restrained Top Platform Header -->
+  <header id="topbar">
+    <div class="brand">
+      <a class="nav-back" href="../" title="返回 Cantus Engineering 总览">← 工程平台</a>
+      <span class="badge-mk">MK.07</span>
+      <span class="brand-title">仿生膝关节</span>
+      <span class="badge-track">E5</span>
+    </div>
+
+    <div class="compliance-pill" title="研究与教学数字孪生，非临床植入审批医疗器械">
+      <span class="dot-amber"></span>
+      <span>科研教学与外骨骼原型参考 · 非临床植入医疗器械</span>
+    </div>
+
+    <div class="top-actions">
+      <div class="ws-tabs" role="tablist">
+        <button class="ws-tab active" data-tab="interact">活模型</button>
+        <button class="ws-tab" data-tab="sim">多物理场</button>
+        <button class="ws-tab" data-tab="mfg">制造装配</button>
+      </div>
+      <div class="view-pills">
+        <button class="vp active" data-view="iso">斜视</button>
+        <button class="vp" data-view="side">侧视</button>
+        <button class="vp" data-view="front">正视</button>
+        <button class="vp" data-view="rear">后视</button>
+      </div>
+      <button id="btn-theme" class="icon-btn" title="切换展台明暗">展台</button>
+      <a class="ref-link" href="https://x.com/0x_rody/status/2133558764892545521" target="_blank" rel="noopener">原帖 ↗</a>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="workspace">
+    <!-- Full-Bleed WebGL2 3D Viewport -->
+    <section id="stage">
+      <canvas id="webgl-canvas"></canvas>
+
+      <div id="loading-overlay">
+        <div class="loader-card">
+          <div class="spinner"></div>
+          <div id="load-status">加载 MK.07 多中心仿生膝关节数字孪生...</div>
+          <div class="load-bar"><div id="load-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- 3D Clamped Leader Callouts -->
+      <svg id="callouts-svg" aria-hidden="true"></svg>
+      <div id="callouts-tags"></div>
+
+      <!-- Live Overload Alarm Banner (Module C) -->
+      <div id="overload-banner" hidden>
+        <span class="ov-icon">⚠</span>
+        <span id="overload-text">过载告警：当前参数超出安全裕度</span>
+      </div>
+
+      <!-- Selection Pill (Outline-Only Selection VQA-02) -->
+      <div id="selection-pill" hidden>
+        <span class="sel-dot"></span>
+        <span id="sel-name">--</span>
+        <span id="sel-meta" class="mono">--</span>
+        <button id="btn-sel-clear">✕</button>
+      </div>
+
+      <!-- CalculiX 3D FEA Stress Legend -->
+      <div id="stress-legend" hidden>
+        <div class="sl-head">
+          <span>CalculiX Ti-6Al-4V Von Mises</span>
+          <span id="sl-peak" class="mono">219.6 MPa · SF 4.01</span>
+        </div>
+        <div class="sl-bar"></div>
+        <div class="sl-ticks mono"><span>0</span><span>100</span><span>200</span><span>300</span><span>400 MPa</span></div>
+      </div>
+
+      <!-- Toolpath HUD Legend (Module D) -->
+      <div id="toolpath-hud" hidden>
+        <span id="tp-title">CNC 三轴刀路 (Ti-6Al-4V)</span>
+        <span id="tp-meta" class="mono">S=5800 RPM · F=190 mm/min · 需人工工艺复核</span>
+      </div>
+    </section>
+
+    <!-- Left Engineering Dock (Context switches cleanly with Workspace Tab!) -->
+    <aside id="left-dock" class="dock">
+      <!-- TAB 1: MODULE A (Live Model Free Drag + Clip Plane + Layers) -->
+      <div class="tab-pane active" data-pane="interact">
+        <div class="dock-sec">
+          <div class="sec-head"><span>交互模式 MODULE A</span><span id="mode-badge" class="mono tag-cyan">IK</span></div>
+          <div class="mode-grid">
+            <button class="mode-btn active" data-mode="drag_part_ik"><b>小腿直拖 IK</b><small>0–135°·空白转视角</small></button>
+            <button class="mode-btn" data-mode="orbit"><b>轨道视角</b><small>360° 环绕缩放</small></button>
+            <button class="mode-btn" data-mode="drag_whole"><b>整机 6-DoF</b><small>左拖平移·Shift转</small></button>
+            <button class="mode-btn" data-mode="explode"><b>爆炸拆解</b><small>逐层矢量展开</small></button>
+          </div>
+          <div class="btn-row">
+            <button id="btn-reset-pose" class="mini-btn">复位姿态</button>
+            <button id="btn-reset-whole" class="mini-btn">归位 6-DoF</button>
+          </div>
+        </div>
+
+        <div class="dock-sec">
+          <div class="sec-head"><span>实时剖切面 CLIP PLANE</span><span id="clip-val" class="mono">关</span></div>
+          <div class="pill-row">
+            <button class="clip-btn active" data-clip="none">关</button>
+            <button class="clip-btn" data-clip="x">X 矢状</button>
+            <button class="clip-btn" data-clip="y">Y 横断</button>
+            <button class="clip-btn" data-clip="z">Z 冠状</button>
+          </div>
+          <input id="clip-slider" type="range" min="-100" max="100" step="1" value="0" disabled />
+        </div>
+
+        <div class="dock-sec">
+          <div class="sec-head"><span>解剖与机械分层</span><button id="btn-layers-all" class="link-btn">全开</button></div>
+          <div class="toggle-grid">
+            <button class="tog-btn on" data-layer="bone">骨骼 Bone</button>
+            <button class="tog-btn on" data-layer="muscle">肌肉 Muscle</button>
+            <button class="tog-btn on" data-layer="ligament">韧带肌腱</button>
+            <button class="tog-btn on" data-layer="frame">四连杆骨架</button>
+            <button class="tog-btn on" data-layer="patella">髌骨护盖</button>
+            <button class="tog-btn on" data-layer="damper">液压阻尼</button>
+            <button class="tog-btn on" data-layer="fasteners">紧固件</button>
+          </div>
+        </div>
+
+        <div class="dock-sec">
+          <div class="sec-head"><span>双骨架与材质近景</span></div>
+          <div class="toggle-grid">
+            <button class="ov-btn" data-overlay="avatar">Avatar 线架</button>
+            <button class="ov-btn" data-overlay="callouts">3D 位移标</button>
+            <button class="ov-btn on" data-overlay="ligaments">交叉韧带</button>
+            <button class="ov-btn" data-overlay="capsules">碰撞胶囊</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="mini-btn vp-direct" data-view="closeup_muscle">肌纤维近景</button>
+            <button class="mini-btn vp-direct" data-view="closeup_patella">护盖近景</button>
+            <button class="mini-btn vp-direct" data-view="closeup_calf">后小腿</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: MODULE C (Interactive Multi-Physics Simulation Workbench) -->
+      <div class="tab-pane" data-pane="sim">
+        <div class="dock-sec">
+          <div class="sec-head"><span>工况选择 MODULE C</span><button id="btn-sim-play" class="link-btn">播放</button></div>
+          <div class="sc-stack">
+            <button class="sc-btn" data-scenario="level_walking"><span>平地步态 Walking</span><small class="mono">0–62° · 锁紧</small></button>
+            <button class="sc-btn active" data-scenario="stair_ascent"><span>上楼梯 Stair 3×BW</span><small class="mono">2207 N · 高矩</small></button>
+            <button class="sc-btn" data-scenario="deep_squat"><span>深蹲起立 Squat</span><small class="mono">0–135° · 极限</small></button>
+          </div>
+        </div>
+
+        <div class="dock-sec">
+          <div class="sec-head"><span>真实参数扫描滑块 (120 组求解)</span><button id="btn-sim-reset-params" class="link-btn">基准</button></div>
+          <label class="param-row">
+            <span>人体体重 Mass</span><strong id="val-mass" class="mono">75 kg</strong>
+            <input id="sl-mass" type="range" min="55" max="105" step="1" value="75" />
+          </label>
+          <label class="param-row">
+            <span>步速/载荷强度 Speed</span><strong id="val-speed" class="mono">1.00× (1.35 m/s)</strong>
+            <input id="sl-speed" type="range" min="0.75" max="1.50" step="0.05" value="1.00" />
+          </label>
+          <label class="param-row">
+            <span>MR 支撑阻尼 c_stance</span><strong id="val-damper" class="mono">95 Nms/rad</strong>
+            <input id="sl-damper" type="range" min="18" max="125" step="1" value="95" />
+          </label>
+        </div>
+
+        <div class="dock-sec">
+          <div class="sec-head"><span>三维场叠加与实时曲线</span></div>
+          <div class="toggle-grid">
+            <button class="ov-btn" data-overlay="stress">3D FEA 应力云</button>
+            <button class="ov-btn" data-overlay="muscle_activation">肌肉发力热图</button>
+            <button class="ov-btn" data-overlay="avatar">瞬心 J-ICR</button>
+            <button class="ov-btn" data-overlay="callouts">位移引线标</button>
+          </div>
+          <canvas id="bio-chart" class="bio-chart"></canvas>
+          <button id="btn-open-audit" class="audit-trigger">查看 G19 参数锁与防作弊主张审计 ↗</button>
+        </div>
+      </div>
+
+      <!-- TAB 3: MODULE D (Interactive Manufacturing & Assembly Center) -->
+      <div class="tab-pane" data-pane="mfg">
+        <div class="dock-sec">
+          <div class="sec-head"><span>10 步三维装配动画 MODULE D</span><button id="btn-asm-play" class="link-btn">播放</button></div>
+          <div class="asm-head">
+            <span id="asm-step-label" class="mono">步骤 10/10</span>
+            <span id="asm-torque" class="mono tag-cyan">--</span>
+          </div>
+          <div id="asm-step-title" class="asm-title">完整总装就绪</div>
+          <input id="asm-slider" type="range" min="0" max="10" step="1" value="10" />
+        </div>
+
+        <div class="dock-sec">
+          <div class="sec-head"><span>切片层纹与 CNC 三轴刀路</span><span id="tp-pct" class="mono">0%</span></div>
+          <div class="pill-row">
+            <button class="tp-btn active" data-tp="none">关闭</button>
+            <button class="tp-btn" data-tp="fdm">3D 打印切片</button>
+            <button class="tp-btn" data-tp="cnc">CNC 刀路</button>
+          </div>
+          <input id="tp-slider" type="range" min="5" max="100" step="1" value="72" disabled />
+          <div id="dfm-summary" class="dfm-chips"></div>
+        </div>
+
+        <div class="dock-sec">
+          <div class="sec-head"><span>可筛选多级 BOM</span></div>
+          <div class="pill-row">
+            <button class="bom-flt active" data-flt="ALL">全部</button>
+            <button class="bom-flt" data-flt="CNC">CNC</button>
+            <button class="bom-flt" data-flt="PRINT">打印</button>
+            <button class="bom-flt" data-flt="OTS">轴承传感</button>
+          </div>
+          <div id="bom-list" class="bom-list"></div>
+        </div>
+
+        <div class="dock-sec">
+          <div class="sec-head"><span>一键下载工程制造包</span></div>
+          <div id="downloads-list" class="dl-stack"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Dock: Module B Natural Language Console + Real-Time Telemetry (always synced!) -->
+    <aside id="right-dock" class="dock">
+      <div class="dock-sec">
+        <div class="sec-head"><span>自然语言操控 MODULE B</span><span class="mono tag-ok">LIVE SYNC</span></div>
+        <form id="nl-form" class="nl-form">
+          <input id="nl-input" type="text" placeholder="如：屈膝 90 度坐姿并标出髌骨位移 / 再多屈 20 度" autocomplete="off" />
+          <button type="submit">执行</button>
+        </form>
+        <div class="nl-chips">
+          <button class="nl-chip" data-nl="屈膝 90 度坐姿并标出髌骨与液压活塞位移">90°坐姿+标</button>
+          <button class="nl-chip" data-nl="演示平地行走完整步态周期含站立相阻尼锁紧">平地步态</button>
+          <button class="nl-chip" data-nl="演示上楼梯高力矩发力并叠加肌肉发力与四连杆应力云图">上楼+应力云</button>
+          <button class="nl-chip" data-nl="隐藏人体肌肉层单独检查仿生四连杆机构">藏肌肉查四连杆</button>
+          <button class="nl-chip" data-nl="再多屈 20 度">+20° 续接</button>
+          <button class="nl-chip" data-nl="查看 Ti-6Al-4V CNC 三轴刀路">CNC 刀路</button>
+        </div>
+        <div id="nl-feedback" class="nl-feedback">就绪：直接拖拽小腿 0–135° 屈伸，并支持增量自然语言指令无缝续接。</div>
+        <pre id="nl-json" class="nl-json">{"schema":"cantus.control_signal.v1","status":"ready"}</pre>
+      </div>
+
+      <div class="dock-sec telem-sec">
+        <div class="sec-head"><span>实时工程遥测</span><span id="sim-badge" class="mono tag-ok">SIM SYNCED</span></div>
+        <div class="phase-bar">
+          <span id="t-phase" class="mono">MANUAL IK</span>
+          <strong id="t-angle" class="mono">25.0°</strong>
+        </div>
+        <div class="t-grid">
+          <div class="t-cell"><small>瞬心 ICR (Δz, Δy)</small><b id="t-icr" class="mono">-3.1, -0.3 mm</b></div>
+          <div class="t-cell"><small>髌骨滑移 Glide</small><b id="t-patella" class="mono">9.8 mm</b></div>
+          <div class="t-cell"><small>液压行程 / 阻尼力</small><b id="t-damper" class="mono">7.9 mm · 143 N</b></div>
+          <div class="t-cell"><small>股四头肌伸长 / 张力</small><b id="t-quad" class="mono">+4.8% · 604 N</b></div>
+          <div class="t-cell"><small>ACL / PCL 应变</small><b id="t-lig" class="mono">1.8% / 0.7%</b></div>
+          <div class="t-cell"><small>膝外力矩 / 髌股压</small><b id="t-moment" class="mono">34 Nm · 1.5 MPa</b></div>
+          <div class="t-cell"><small>Ti-6Al-4V 峰值应力</small><b id="t-stress" class="mono">219.6 MPa</b></div>
+          <div class="t-cell"><small>静载 SF / 疲劳 SF</small><b id="t-sf" class="mono ok">4.01 / 2.34</b></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Quick Switcher (only visible <= 768px) -->
+    <div id="mobile-bar">
+      <button class="mb-btn active" data-mtab="collapsed">全屏 3D</button>
+      <button class="mb-btn" data-mtab="nl">指令与遥测</button>
+      <button class="mb-btn" data-mtab="tools">仿真与制造</button>
+    </div>
+  </main>
+
+  <!-- Slim Bottom Scrub Footer -->
+  <footer id="footer-bar">
+    <div class="scrubber">
+      <label for="flex-slider">屈膝 θ</label>
+      <input id="flex-slider" type="range" min="0" max="135" step="0.5" value="25" />
+      <span id="flex-readout" class="mono">25.0°</span>
+    </div>
+    <div class="scrubber">
+      <label for="explode-slider">拆解</label>
+      <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" />
+      <span id="explode-readout" class="mono">0%</span>
+    </div>
+    <button id="btn-gait-quick" class="foot-btn">▶ 步态</button>
+    <span class="foot-hint">拖小腿屈伸 0–135° · 空白处转视角 · 点选仅描边高亮</span>
+  </footer>
+
+  <!-- G19 Parameter Lock & Anti-Cheat Physics Claim Audit Modal -->
+  <div id="audit-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>G19 决定性参数锁 · CalculiX 三维疲劳 FEA 与防作弊主张核查</h3>
+        <button id="btn-close-audit" class="icon-btn">✕ 关闭</button>
+      </div>
+      <div id="audit-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js?v=20261225"></script>
+</body>
+</html>

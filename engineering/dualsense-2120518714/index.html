@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>DualSense CFI-ZCT1W · Cantus Engineering E4 交互式机电数字孪生平台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e88ff'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fff'/%3E%3C/svg%3E">
+  <meta name="description" content="Sony DualSense CFI-ZCT1W 自适应扳机机电数字孪生：三维活模型拖拽、通用骨架与自然语言操控、多物理场真实仿真、3D打印切片/CNC刀路与84件多级BOM。" />
+  <link rel="stylesheet" href="./assets/app.css?v=1.1.0" />
+</head>
+<body>
+  <!-- Full-Viewport Interactive 3D Stage -->
+  <div id="stageWrap">
+    <canvas id="shadow"></canvas>
+    <canvas id="gl"></canvas>
+  </div>
+
+  <!-- Minimal Crisp Top Navigation Bar -->
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <a href="../" class="hub-back" title="返回 Cantus 工程平台总览">← 工程平台</a>
+      <span id="powerDot" class="power-dot"></span>
+      <span class="brand-title">DualSense CFI-ZCT1W</span>
+      <span class="badge-e4">E4 精密机电</span>
+    </div>
+
+    <nav class="module-tabs" id="moduleTabs" aria-label="功能模块切换">
+      <button class="mod-tab active" data-module="A">A 活模型</button>
+      <button class="mod-tab" data-module="B">B 骨架与对话</button>
+      <button class="mod-tab" data-module="C">C 多物理场仿真</button>
+      <button class="mod-tab" data-module="D">D 制造与装配</button>
+    </nav>
+
+    <div class="top-actions">
+      <button id="btnPower" class="act-btn on" title="切换通电点亮 / 待机断电">通电</button>
+      <button id="btnXray" class="act-btn" title="透视外壳观察内部蜗杆、齿轮与音圈">透视</button>
+      <a class="ext-link" href="https://x.com/Nyxera0x/status/2120518714743308542" target="_blank" rel="noopener noreferrer" title="查看原帖">原帖 ↗</a>
+      <a class="ext-link" href="https://liuguangrui.top/ai-scientist-2/previews/dualsense-2120518714/" target="_blank" rel="noopener noreferrer" title="查看旧版预览">旧版 ↗</a>
+    </div>
+  </header>
+
+  <div id="centerHint" class="center-hint">部件拖拽模式 · 拖 L2/R2 扳机、摇杆、按键或后壳；拖空白处旋转视角</div>
+  <div id="partCallout" class="part-callout"></div>
+
+  <!-- Dynamic Scientific Colorbar Legend (FEA MPa OR VCA Br Tesla) -->
+  <div id="fieldLegend" class="field-legend">
+    <div class="field-legend-title">
+      <span id="fieldLegendName">CalculiX POM-GF25 齿根 von Mises 应力</span>
+      <span id="fieldLegendPeak">30.98 MPa</span>
+    </div>
+    <div id="fieldLegendBar" class="field-bar fea"></div>
+    <div id="fieldLegendTicks" class="field-ticks">
+      <span>0</span><span>8</span><span>16</span><span>24</span><span>31 MPa</span>
+    </div>
+    <div id="fieldLegendMeta" class="field-meta">屈服 110 MPa · 疲劳 SF = 2.31 (PASS)</div>
+  </div>
+
+  <!-- LEFT COLLAPSIBLE FLOATING RAIL (<= 264px wide on desktop -> >=62% center viewport clear!) -->
+  <aside id="railLeft" class="rail rail-left">
+    <div class="rail-head">
+      <h2 id="leftRailTitle">A · 活模型控制</h2>
+      <div class="rail-head-btns">
+        <button class="icon-btn" id="btnReset" title="复位全部姿态与视角">复位</button>
+        <button class="collapse-btn" id="collapseLeft" title="折叠/展开左侧面板">◀</button>
+      </div>
+    </div>
+
+    <div class="rail-body" id="leftRailBody">
+      <!-- ==================== MODULE A LEFT ==================== -->
+      <div class="mod-pane active" data-pane-mod="A">
+        <div class="section">
+          <div class="sec-title"><span>交互模式</span><span class="mono-tag">VQA-03</span></div>
+          <div class="grid-2" id="modePills">
+            <button class="mini-btn active" data-mode="drag_part">部件拖拽</button>
+            <button class="mini-btn" data-mode="orbit">轨道视角</button>
+            <button class="mini-btn" data-mode="drag_whole">整机 6-DoF</button>
+            <button class="mini-btn" data-mode="explode">9层爆炸</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title">
+            <span>剖切面 (Section Clip)</span>
+            <span class="slider-val" id="clipPosVal">OFF</span>
+          </div>
+          <div class="grid-4" id="clipAxisBtns">
+            <button class="mini-btn active" data-clip="off">关</button>
+            <button class="mini-btn" data-clip="x">X 横剖</button>
+            <button class="mini-btn" data-clip="y">Y 纵剖</button>
+            <button class="mini-btn" data-clip="z">Z 水平</button>
+          </div>
+          <input type="range" id="clipPosSlider" min="-80" max="80" step="1" value="12" />
+        </div>
+
+        <div class="section">
+          <div class="sec-title">
+            <span>自适应扳机阻力模式</span>
+            <span id="triggerSideTag">L2 + R2</span>
+          </div>
+          <div class="grid-2" id="triggerModeBtns">
+            <button class="mini-btn active" data-tmode="linear">线性阻尼</button>
+            <button class="mini-btn" data-tmode="bow">弓箭渐增</button>
+            <button class="mini-btn" data-tmode="firearm">两段硬扳机</button>
+            <button class="mini-btn" data-tmode="pushback">锁死推回</button>
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta"><span>L2 行程</span><span class="slider-val" id="l2Val">0.0° · 1.5 N</span></div>
+            <input type="range" id="l2Slider" min="0" max="28" step="0.5" value="0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta"><span>R2 行程</span><span class="slider-val" id="r2Val">0.0° · 1.5 N</span></div>
+            <input type="range" id="r2Slider" min="0" max="28" step="0.5" value="0" />
+          </div>
+          <div class="grid-2">
+            <button class="mini-btn accent" id="btnSelfTest">自检推回</button>
+            <button class="mini-btn" id="btnHapticsPulse">音圈测试</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>9层爆炸与快拆外壳</span><span class="slider-val" id="explodeVal">0%</span></div>
+          <input type="range" id="explodeSlider" min="0" max="100" step="1" value="0" />
+          <div class="grid-3" id="layerToggles">
+            <button class="mini-btn active" data-layer="shell">外壳</button>
+            <button class="mini-btn active" data-layer="frame">中框</button>
+            <button class="mini-btn active" data-layer="touchpad">触控板</button>
+            <button class="mini-btn active" data-layer="buttons">面键</button>
+            <button class="mini-btn active" data-layer="sticks">摇杆</button>
+            <button class="mini-btn active" data-layer="triggers">扳机</button>
+            <button class="mini-btn active" data-layer="haptics">音圈</button>
+            <button class="mini-btn active" data-layer="pcb">PCB</button>
+            <button class="mini-btn active" data-layer="battery">电池</button>
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta"><span>掀开后底壳</span><span class="slider-val" id="rearOffVal">0 mm</span></div>
+            <input type="range" id="rearOffSlider" min="0" max="60" step="1" value="0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta"><span>拉出 1560mAh 电池</span><span class="slider-val" id="batOffVal">0 mm</span></div>
+            <input type="range" id="batOffSlider" min="0" max="55" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>RGB 灯带配色</span><span class="mono-tag" id="colorHexTag">#1e88ff</span></div>
+          <div class="swatches" id="colorSwatches">
+            <button class="swatch active" data-color="#1e88ff" style="background:#1e88ff" title="电光蓝"></button>
+            <button class="swatch" data-color="#00d4ff" style="background:#00d4ff" title="赛博青"></button>
+            <button class="swatch" data-color="#9b5cff" style="background:#9b5cff" title="星云紫"></button>
+            <button class="swatch" data-color="#ff8a1e" style="background:#ff8a1e" title="琥珀橙"></button>
+            <button class="swatch" data-color="#ff3355" style="background:#ff3355" title="警示红"></button>
+            <button class="swatch" data-color="#14d88a" style="background:#14d88a" title="翠玉绿"></button>
+            <button class="swatch" data-color="#e8f3ff" style="background:#e8f3ff" title="冷光白"></button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>镜头预设</span></div>
+          <div class="grid-3" id="camPresets">
+            <button class="mini-btn" data-cam="hero_front">主视 3/4</button>
+            <button class="mini-btn" data-cam="r2_gearbox">R2 咬合</button>
+            <button class="mini-btn" data-cam="r2_sector_fea">齿根特写</button>
+            <button class="mini-btn" data-cam="rear_internals">后壳内构</button>
+            <button class="mini-btn" data-cam="clip_z_iso">剖切透视</button>
+            <button class="mini-btn" data-cam="exploded_iso">爆炸等轴</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE B LEFT ==================== -->
+      <div class="mod-pane" data-pane-mod="B">
+        <div class="section">
+          <div class="sec-title"><span>通用骨架与碰撞代理</span><span class="badge-pass">KQA-01</span></div>
+          <div class="bvh-banner">
+            <span class="bvh-dot"></span>
+            <span>BVH 零穿模 · 最小间隙 0.188 mm</span>
+          </div>
+          <div class="grid-1" style="margin-top:6px">
+            <button id="btnToggleSkeleton" class="mini-btn">机电骨架线架 (Avatar Skeleton)</button>
+            <button id="btnToggleProxies" class="mini-btn">碰撞代理胶囊体 (Collision Proxies)</button>
+            <button id="btnSkelXrayCombo" class="mini-btn accent">一键透视 + 骨架 + 代理</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>六大一键自然语言场景</span></div>
+          <div class="chip-stack" id="moduleBChips"></div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>相对增量联调示例</span></div>
+          <div class="grid-2">
+            <button class="mini-btn nl-quick" data-nl="R2 再多扣 5 度">R2 +5°</button>
+            <button class="mini-btn nl-quick" data-nl="爆炸再拉开 20%">爆炸 +20%</button>
+            <button class="mini-btn nl-quick" data-nl="后壳再掀开 15 mm">后壳 +15mm</button>
+            <button class="mini-btn nl-quick" data-nl="剖切面再推进 10 mm">剖切 +10mm</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE C LEFT ==================== -->
+      <div class="mod-pane" data-pane-mod="C">
+        <div class="section">
+          <div class="sec-title"><span>3D 物理场云图切换</span><span class="mono-tag" id="simSourceBadge">v2 真算</span></div>
+          <div class="grid-1" id="cloudSwitchBtns">
+            <button class="mini-btn active" data-cloud="off">关闭云图 (实景渲染)</button>
+            <button class="mini-btn" data-cloud="fea">CalculiX 3D 齿根应力云图 (MPa)</button>
+            <button class="mini-btn" data-cloud="em">音圈 3D 磁场 B_r 云图 (0.475 T)</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>设计迭代对照 (G19)</span></div>
+          <div class="grid-1" id="designVerBtns">
+            <button class="mini-btn active" data-ver="v2">v2 优化 (POM-GF25 · 96:1) [全通过]</button>
+            <button class="mini-btn" data-ver="v1">v1 基线 (POM-C · 144:1) [不达标]</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>真实工况交互滑块</span></div>
+          <div class="slider-row">
+            <div class="slider-meta"><span>目标顶推载荷 F</span><span class="slider-val" id="simForceVal">12.0 N</span></div>
+            <input type="range" id="simForceSlider" min="1.5" max="15.0" step="0.5" value="12.0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta"><span>音圈电流 I</span><span class="slider-val" id="simCurrVal">1.50 A</span></div>
+            <input type="range" id="simCurrSlider" min="0.25" max="2.00" step="0.05" value="1.50" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta"><span>触觉频率 f</span><span class="slider-val" id="simFreqVal">150 Hz</span></div>
+            <input type="range" id="simFreqSlider" min="50" max="300" step="5" value="150" />
+          </div>
+
+          <!-- Vivid Overload / Thermal Alarm Box -->
+          <div id="simAlarmBox" class="alarm-box ok">工况安全 · v2 POM-GF25 全门控 PASS</div>
+
+          <div class="grid-3" style="margin-top:6px">
+            <button class="mini-btn accent" id="btnSimPlay">播放</button>
+            <button class="mini-btn" id="btnSimPause">暂停</button>
+            <button class="mini-btn" id="btnSimReset">重置</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <button id="btnOpenG19Modal" class="mini-btn primary-full">G19 基线参数与防作弊主张核查</button>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE D LEFT ==================== -->
+      <div class="mod-pane" data-pane-mod="D">
+        <div class="section">
+          <div class="sec-title">
+            <span>9 层 3D 装配动画</span>
+            <span class="slider-val" id="asmStepBadge">Step 9 / 9</span>
+          </div>
+          <input type="range" id="asmStepSlider" min="1" max="9" step="1" value="9" />
+          <div class="grid-3" style="margin-top:5px">
+            <button class="mini-btn" id="btnAsmPrev">上一步</button>
+            <button class="mini-btn accent" id="btnAsmPlay">播放</button>
+            <button class="mini-btn" id="btnAsmNext">下一步</button>
+          </div>
+          <div class="asm-card" id="asmStepCard">
+            <div class="asm-card-title" id="asmStepTitle">L9+L1b · 1560 mAh 锂电池与后壳锁紧</div>
+            <div class="asm-spec" id="asmStepTorque">扭矩: M2×6 → 0.18 N·m · M1.6×4 → 0.12 N·m</div>
+            <div class="asm-qa" id="asmStepQa">安全联锁：最后一步再插接 JST-PH 3-Pin 电池。</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>3D 切片与 3轴 CNC 刀路</span></div>
+          <div class="grid-2" id="toolpathTrackBtns">
+            <button class="mini-btn active" data-track="print_front_shell">1:1 前壳 (88层)</button>
+            <button class="mini-btn" data-track="print_gearbox_2to1">2:1 齿轮 (480层)</button>
+            <button class="mini-btn" data-track="cnc_brass_plate">黄铜板 CNC</button>
+            <button class="mini-btn" data-track="cnc_al6061_bracket">6061架 CNC</button>
+          </div>
+          <div class="slider-row" id="tpLayerRow">
+            <div class="slider-meta"><span>切片层 / 刀路进度</span><span class="slider-val" id="tpLayerVal">L1 / 88</span></div>
+            <input type="range" id="tpLayerSlider" min="0" max="87" step="1" value="22" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta"><span>轨迹进给回放</span><span class="slider-val" id="tpProgVal">100%</span></div>
+            <input type="range" id="tpProgSlider" min="2" max="100" step="1" value="100" />
+          </div>
+          <div class="grid-2">
+            <button class="mini-btn accent" id="btnTpPlay">播放轨迹</button>
+            <button class="mini-btn" id="btnTpPause">暂停</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="g17-notice">
+            <strong>G17 人工工艺复核提示</strong>：RS-274D 兼容 LinuxCNC / UGS。上机前须人工执行首件空跑、对刀与夹具干涉复核。
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT COLLAPSIBLE FLOATING RAIL (<= 264px wide on desktop) -->
+  <aside id="railRight" class="rail rail-right">
+    <div class="rail-head">
+      <button class="collapse-btn" id="collapseRight" title="折叠/展开右侧面板">▶</button>
+      <h2 id="rightRailTitle">A · 实时机电遥测</h2>
+    </div>
+
+    <div class="rail-body" id="rightRailBody">
+      <!-- ==================== MODULE A RIGHT ==================== -->
+      <div class="mod-pane active" data-pane-mod="A">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">R2 指尖反力</div>
+            <div class="kpi-val hot" id="kpiForce">1.5 N</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">推回 t_90</div>
+            <div class="kpi-val ok" id="kpiLatency">33.4 ms</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">电机电流</div>
+            <div class="kpi-val" id="kpiCurrent">0.060 A</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">蜗杆转速</div>
+            <div class="kpi-val" id="kpiRpm">0 RPM</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">扇形轮转角</div>
+            <div class="kpi-val" id="kpiSector">0.0°</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">推回 / 储能</div>
+            <div class="kpi-val" id="kpiDuty">8% · 0.0 mJ</div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head"><span>L2 / R2 力-行程曲线 (F-x)</span><span>0–28°</span></div>
+          <canvas id="fxChart" class="chart-canvas" style="height:108px"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head"><span>双轴摇杆 XY 实时偏移</span><span id="stickReadout">L 0° / R 0°</span></div>
+          <canvas id="stickChart" class="chart-canvas" style="height:82px"></canvas>
+        </div>
+
+        <div class="sync-footer">
+          <span>状态双向同步</span>
+          <span id="syncRevTag">rev #1 · init</span>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE B RIGHT ==================== -->
+      <div class="mod-pane" data-pane-mod="B">
+        <div class="section">
+          <div class="sec-title"><span>关节自由度与同步态</span><span class="mono-tag" id="modBRevTag">rev #1</span></div>
+          <div class="joint-list" id="jointStateList"></div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>实时 ControlSignal JSON</span></div>
+          <pre id="modBJsonViewer" class="code-box">{
+  "schema": "cantus.control_signal/v1.1",
+  "status": "待命 · 点击任意场景或输入中英文指令"
+}</pre>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE C RIGHT ==================== -->
+      <div class="mod-pane" data-pane-mod="C">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">齿根应力 σ_vm</div>
+            <div class="kpi-val hot" id="simKpiStress">30.98 MPa</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">10^6 疲劳 SF</div>
+            <div class="kpi-val ok" id="simKpiSF">2.31 PASS</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">静强度 SF</div>
+            <div class="kpi-val" id="simKpiStaticSF">3.55</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">阶跃 t_90</div>
+            <div class="kpi-val ok" id="simKpiT90">33.4 ms</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">VCA 洛伦兹力</div>
+            <div class="kpi-val" id="simKpiThrust">4.86 N</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">音圈温升 ΔT</div>
+            <div class="kpi-val" id="simKpiTemp">40.1 °C</div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head"><span>40 ms 阶跃推回对照 (v1 vs v2)</span><span>MuJoCo</span></div>
+          <canvas id="stepChart" class="chart-canvas" style="height:102px"></canvas>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head"><span>VCA 50–300 Hz 宽频 FRF</span><span>Br=0.475T</span></div>
+          <canvas id="vcaFrfChart" class="chart-canvas" style="height:102px"></canvas>
+        </div>
+
+        <div class="conv-strip">
+          <span>收敛: FEA 0.38% · Dyn 0.15% · EM 0.16%</span>
+        </div>
+      </div>
+
+      <!-- ==================== MODULE D RIGHT ==================== -->
+      <div class="mod-pane" data-pane-mod="D">
+        <div class="chart-card">
+          <div class="chart-head">
+            <span id="tpCanvasTitle">1:1 前壳打印切片</span>
+            <span id="tpCompatTag" class="mono-tag">PrusaSlicer</span>
+          </div>
+          <canvas id="toolpathCanvas" class="chart-canvas" style="height:132px;border-radius:7px"></canvas>
+          <div class="tp-meta" id="tpMachineMeta">0.20 mm · PLA/PETG · 215°C</div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title">
+            <span>多级 BOM (84 件 / 280.01 g)</span>
+            <button class="link-btn" id="btnOpenBomModal">全屏 ↗</button>
+          </div>
+          <div class="bom-filters">
+            <input id="bomSearch" type="text" class="mini-input" placeholder="检索零件/材料..." />
+            <select id="bomLayerSelect" class="mini-select">
+              <option value="0">全部 9 层</option>
+              <option value="1">L1 外甲</option>
+              <option value="2">L2 中框</option>
+              <option value="3">L3 触控板</option>
+              <option value="4">L4 面键</option>
+              <option value="5">L5 摇杆</option>
+              <option value="6">L6 扳机传动</option>
+              <option value="7">L7 音圈/肩键</option>
+              <option value="8">L8 主控PCB</option>
+              <option value="9">L9 电池/紧固</option>
+            </select>
+          </div>
+          <div class="bom-summary-line" id="bomSummaryLine">显示 84 项 · 119 实例 · 280.01 g</div>
+          <div class="bom-list" id="bomList"></div>
+        </div>
+
+        <div class="section">
+          <div class="sec-title"><span>工程归档包下载 (.zip)</span></div>
+          <div class="dl-list" id="downloadList"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile Bottom Collapsible Drawer (hidden on desktop) -->
+  <div id="mobileDrawer" class="mobile-drawer" aria-hidden="true">
+    <div class="mobile-drawer-head">
+      <span id="mobileDrawerTitle">控制面板</span>
+      <div class="mobile-drawer-tabs">
+        <button class="mini-btn active" id="mTabCtrl">控制</button>
+        <button class="mini-btn" id="mTabData">遥测/数据</button>
+        <button class="icon-btn" id="mDrawerClose">✕</button>
+      </div>
+    </div>
+    <div id="mobileDrawerContent" class="mobile-drawer-content"></div>
+  </div>
+
+  <!-- Always-Available Pure-Frontend Natural Language Dock (Modules A/B/C; compact on Mobile) -->
+  <section class="nl-dock" id="nlDock" aria-label="自然语言指令操控台">
+    <div id="jsonPopover" class="json-popover"></div>
+    <div class="nl-chips" id="nlChips"></div>
+    <form class="nl-form" id="nlForm" autocomplete="off">
+      <button type="button" class="mobile-drawer-toggle" id="btnMobileDrawer">面板 ▲</button>
+      <input
+        id="nlInput"
+        class="nl-input"
+        type="text"
+        placeholder="输入自然语言（如：R2 再多扣 5 度 / 开启 Z 向剖切面 / 150Hz 音圈磁场云图）"
+      />
+      <button type="submit" class="nl-run">执行</button>
+    </form>
+    <div class="nl-status">
+      <span id="nlMsg" class="nl-msg">就绪 · 拖拽 3D 部件与自然语言状态实时双向同步</span>
+      <button type="button" id="btnToggleJson" class="link-btn">JSON ▾</button>
+    </div>
+  </section>
+
+  <!-- G19 Baseline Parameters & Anti-Cheat Claim Audit Modal -->
+  <div id="g19Modal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>G19 基线参数与防作弊主张核查 (Stream 3 v2)</h3>
+        <button class="icon-btn" id="closeG19Modal">✕</button>
+      </div>
+      <div class="modal-body" id="g19ModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Full 84-Part Multi-Level BOM Modal -->
+  <div id="bomModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3>DualSense CFI-ZCT1W 多级工程 BOM (84 种零件 / 119 实例 / 280.01 g)</h3>
+        <button class="icon-btn" id="closeBomModal">✕</button>
+      </div>
+      <div class="modal-body" id="bomModalBody"></div>
+    </div>
+  </div>
+
+  <script src="./assets/app.js?v=1.1.0"></script>
+</body>
+</html>

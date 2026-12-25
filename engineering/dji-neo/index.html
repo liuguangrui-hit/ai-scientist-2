@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
+  <title>DJI Neo · E2 掌上涵道飞行器 | Cantus 工程交互仿真平台</title>
+  <link rel="stylesheet" href="./assets/style.css?v=1.1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230b1220%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2710%27 fill=%27none%27 stroke=%27%2338bdf8%27 stroke-width=%273%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27 fill=%27%23f59e0b%27/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="tb-left">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-name">DJI Neo · E2 掌上涵道飞行器</span>
+        </div>
+        <nav class="tb-links" aria-label="导航链接">
+          <a class="nav-link" href="../">← 工程平台总览</a>
+          <a class="nav-link" href="https://x.com/elvar_official/status/2113990648646750546" target="_blank" rel="noopener noreferrer">原帖参考 ↗</a>
+        </nav>
+      </div>
+
+      <div class="tb-tabs" role="tablist" aria-label="平台功能模块">
+        <button type="button" role="tab" class="mod-tab active" data-module="A">A 活模型拖拽</button>
+        <button type="button" role="tab" class="mod-tab" data-module="B">B 骨架与对话</button>
+        <button type="button" role="tab" class="mod-tab" data-module="C">C 多物理场仿真</button>
+        <button type="button" role="tab" class="mod-tab" data-module="D">D 制造与装配</button>
+      </div>
+
+      <div class="tb-actions">
+        <button type="button" class="btn-act" id="btn-drawer">参数面板</button>
+        <button type="button" class="btn-act" id="btn-reset">复位</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="viewport-col">
+        <div id="stage">
+          <canvas id="viewport"></canvas>
+          <svg id="callouts" aria-hidden="true"></svg>
+
+          <div id="hud-strip" class="hud-strip" aria-live="polite"></div>
+          <div id="alert-banner" class="alert-banner" role="alert" style="display:none"></div>
+
+          <div id="legend-stack" class="legend-stack">
+            <div id="sec-legend" class="legend-card" style="display:none">
+              <div class="leg-title">三维实时剖切面</div>
+              <div id="sec-legend-text" class="leg-val"></div>
+            </div>
+            <div id="aero-legend" class="legend-card" style="display:none">
+              <div class="leg-title">涵道气流速度场 (BEMT · ΔP)</div>
+              <div class="cbar aero"></div>
+              <div class="cbar-ticks"><span>进气吸力 -183 Pa</span><span>喉道 13.1 m/s</span><span>扩散射流</span></div>
+            </div>
+            <div id="fea-legend" class="legend-card" style="display:none">
+              <div class="leg-title">撞墙冲击 FEA 等效应力 (0–102 MPa)</div>
+              <div class="cbar fea"></div>
+              <div id="fea-peak-text" class="leg-val"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="nl-bar" class="nl-bar">
+          <div class="nl-row">
+            <input id="nl-input" type="text" autocomplete="off" placeholder="输入中文操控指令（如：云台再向下俯仰 15 度 / 沿 Y 轴半剖 / 演示 4 m/s 擦墙回弹）" />
+            <button type="button" id="nl-send" class="btn-primary">执行</button>
+          </div>
+          <div id="nl-chips" class="nl-chips"></div>
+          <div id="nl-status" class="nl-status">就绪 · 可直接拖拽 3D 模型或点击下方快捷语义芯片</div>
+        </div>
+      </section>
+
+      <aside id="inspector" class="inspector" aria-label="工程参数面板">
+        <div class="drawer-head">
+          <span class="drawer-grip" aria-hidden="true"></span>
+          <button type="button" id="btn-drawer-close" class="btn-act">收起</button>
+        </div>
+
+        <!-- MODULE A: 活模型拖拽与剖切 -->
+        <div class="mod-pane active" data-pane="A">
+          <div class="sec">
+            <div class="sec-hd">交互模式</div>
+            <div class="seg-grid col4">
+              <button type="button" data-mode="orbit" class="active">轨道旋转</button>
+              <button type="button" data-mode="drag_whole">整机拖拽</button>
+              <button type="button" data-mode="drag_part">部件拖拽</button>
+              <button type="button" data-mode="explode">爆炸视图</button>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">
+              <span>三维实时剖切面</span>
+              <div class="hd-btns">
+                <button type="button" id="btn-section-toggle" class="pill-btn">开启剖切</button>
+                <button type="button" id="btn-section-flip" class="pill-btn">翻转</button>
+              </div>
+            </div>
+            <div class="seg-grid col3">
+              <button type="button" data-sec-axis="X">X 轴</button>
+              <button type="button" data-sec-axis="Y" class="active">Y 轴</button>
+              <button type="button" data-sec-axis="Z">Z 轴</button>
+            </div>
+            <label class="sl-row">
+              <span>剖切位置</span>
+              <b id="sl-sec-pos-val">-55.0 mm</b>
+              <input id="sl-sec-pos" type="range" min="-80" max="80" step="0.5" value="-55" />
+            </label>
+            <div class="chip-row">
+              <button type="button" id="btn-sec-preset-tip" class="mini-chip">剖切 1.2mm 桨尖与定子</button>
+              <button type="button" id="btn-sec-preset-center" class="mini-chip">剖切主控与电池仓</button>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">机构关节与爆炸展开</div>
+            <label class="sl-row"><span>整机爆炸</span><b id="sl-explode-val">0%</b><input id="sl-explode" type="range" min="0" max="100" step="1" value="0" /></label>
+            <label class="sl-row"><span>单轴云台俯仰</span><b id="sl-gimbal-val">0.0°</b><input id="sl-gimbal" type="range" min="-90" max="60" step="0.5" value="0" /></label>
+            <label class="sl-row"><span>背部卡扣电池</span><b id="sl-battery-val">0.0 mm</b><input id="sl-battery" type="range" min="0" max="62" step="0.5" value="0" /></label>
+            <label class="sl-row"><span>快拆上护网</span><b id="sl-uguard-val">0.0 mm</b><input id="sl-uguard" type="range" min="0" max="65" step="0.5" value="0" /></label>
+            <label class="sl-row"><span>快拆下护网</span><b id="sl-lguard-val">0.0 mm</b><input id="sl-lguard" type="range" min="0" max="55" step="0.5" value="0" /></label>
+            <label class="sl-row"><span>顶部整流罩</span><b id="sl-hood-val">0.0 mm</b><input id="sl-hood" type="range" min="0" max="80" step="0.5" value="0" /></label>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">
+              <span>图层显隐与标注</span>
+              <button type="button" data-overlay="labels" class="pill-btn">部件标注</button>
+            </div>
+            <div class="chip-row wrap">
+              <button type="button" data-layer="shell" class="mini-chip active">机壳框架</button>
+              <button type="button" data-layer="guards" class="mini-chip active">快拆护网</button>
+              <button type="button" data-layer="propulsion" class="mini-chip active">涵道动力</button>
+              <button type="button" data-layer="avionics" class="mini-chip active">飞控航电</button>
+              <button type="button" data-layer="battery" class="mini-chip active">智能电池</button>
+              <button type="button" data-layer="gimbal" class="mini-chip active">云台相机</button>
+              <button type="button" data-layer="pad" class="mini-chip active">掌心起降垫</button>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">选中部件属性</div>
+            <div id="selected-card" class="sel-card"></div>
+          </div>
+        </div>
+
+        <!-- MODULE B: 通用骨架 Avatar 与纯前端自然语言操控台 -->
+        <div class="mod-pane" data-pane="B">
+          <div class="sec">
+            <div class="sec-hd">Avatar 骨架与物理叠加</div>
+            <div class="seg-grid col2">
+              <button type="button" data-overlay="skeleton">骨架 + 碰撞代理</button>
+              <button type="button" data-overlay="aero">涵道气流场</button>
+              <button type="button" data-overlay="fea">撞墙应力云图</button>
+              <button type="button" data-overlay="labels">外围引线标注</button>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">质心 CoM (绿) vs 推力中心 CoT (橙)</div>
+            <div id="b-com-readout" class="kv-grid"></div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">ControlSignal 实时编译输出</div>
+            <pre id="b-signal-json" class="code-box"></pre>
+          </div>
+        </div>
+
+        <!-- MODULE C: 网页可交互多物理场仿真工作台 -->
+        <div class="mod-pane" data-pane="C">
+          <div class="sec">
+            <div class="sec-hd">
+              <span>物理工况参数（实时驱动 3D 与曲线）</span>
+              <button type="button" id="btn-open-g19" class="pill-btn amber">G19 核查</button>
+            </div>
+            <label class="sl-row"><span>旋翼转速 RPM</span><b id="sl-sim-rpm-val">19,869 RPM</b><input id="sl-sim-rpm" type="range" min="8000" max="32000" step="100" value="19869" /></label>
+            <label class="sl-row"><span>侧风风速 (0–8.5 m/s)</span><b id="sl-sim-wind-val">0.0 m/s</b><input id="sl-sim-wind" type="range" min="0" max="8.5" step="0.1" value="0" /></label>
+            <label class="sl-row"><span>撞墙速度 (2.0–5.0 m/s)</span><b id="sl-sim-impact-val">4.0 m/s</b><input id="sl-sim-impact" type="range" min="2.0" max="5.0" step="0.1" value="4.0" /></label>
+            <label class="sl-row"><span>掌心起飞高度 h/D</span><b id="sl-sim-hd-val">1.50</b><input id="sl-sim-hd" type="range" min="0.15" max="3.0" step="0.05" value="1.5" /></label>
+
+            <div class="sec-sub">CalculiX 3D C3D10 结构迭代版本</div>
+            <div class="seg-grid col3">
+              <button type="button" data-fea-rev="rev0_baseline">Rev 0 FAIL</button>
+              <button type="button" data-fea-rev="rev1_pacf">Rev 1 PA-CF</button>
+              <button type="button" data-fea-rev="rev2_optimized" class="active">Rev 2.1 PASS</button>
+            </div>
+
+            <div class="sec-sub">3D 物理场一键叠加</div>
+            <div class="seg-grid col3">
+              <button type="button" data-overlay="aero">气流速度场</button>
+              <button type="button" data-overlay="fea">撞墙应力云图</button>
+              <button type="button" data-overlay="skeleton">骨架与重心</button>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">实时物理遥测指标</div>
+            <div id="c-metrics" class="metric-grid"></div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">涵道 BEMT 推力曲线</div>
+            <div id="c-aero-chart" class="chart-wrap"></div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">
+              <span>撞墙 FEA 与 6-DoF 时程回放</span>
+              <div class="hd-btns">
+                <button type="button" data-c-tab="fea" class="pill-btn active">FEA 对比</button>
+                <button type="button" data-c-tab="flight" class="pill-btn">ODE 轨迹</button>
+              </div>
+            </div>
+            <div id="c-sub-chart" class="chart-wrap"></div>
+            <div class="seg-grid col3 mt6">
+              <button type="button" data-sim-scen="palm_takeoff">掌心起飞</button>
+              <button type="button" data-sim-scen="crosswind_hover">4级侧风</button>
+              <button type="button" data-sim-scen="wall_bounce_recovery" class="active">4m/s 擦墙</button>
+            </div>
+            <div class="play-row">
+              <button type="button" id="btn-sim-play" class="btn-primary flex1">▶ 播放</button>
+              <button type="button" id="btn-sim-reset" class="btn-act">重置</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULE D: 网页可交互制造与装配中心 -->
+        <div class="mod-pane" data-pane="D">
+          <div class="sec">
+            <div class="sec-hd">三维工艺交互视图</div>
+            <div class="seg-grid col3">
+              <button type="button" data-mfg-view="assembly" class="active">装配动画</button>
+              <button type="button" data-mfg-view="print_slice">3D 打印切片</button>
+              <button type="button" data-mfg-view="cnc_al">三轴 CNC 刀路</button>
+            </div>
+
+            <!-- D1: Assembly -->
+            <div class="mfg-subpane active" data-mfg-sub="assembly">
+              <label class="sl-row mt8"><span>装配步骤</span><b id="sl-asm-step-val">Step 8 / 8</b><input id="sl-asm-step" type="range" min="1" max="8" step="1" value="8" /></label>
+              <div class="play-row">
+                <button type="button" id="btn-asm-play" class="btn-primary flex1">▶ 自动装配</button>
+                <button type="button" id="btn-asm-reset" class="btn-act">回到 Step 1</button>
+              </div>
+              <div id="asm-step-card" class="step-card"></div>
+            </div>
+
+            <!-- D2: 3D Print Slice -->
+            <div class="mfg-subpane" data-mfg-sub="print_slice">
+              <div class="seg-grid col2 mt8">
+                <button type="button" data-print-plate="pa12cf" class="active">Plate 1 · PA12-CF</button>
+                <button type="button" data-print-plate="pcabs">Plate 2 · PC-ABS</button>
+              </div>
+              <label class="sl-row mt8"><span>切片层预览</span><b id="sl-print-layer-val">Layer 100 / 149</b><input id="sl-print-layer" type="range" min="1" max="149" step="1" value="100" /></label>
+              <div class="play-row">
+                <button type="button" id="btn-print-play" class="btn-primary flex1">▶ 逐层预览</button>
+              </div>
+              <div id="print-slice-meta" class="kv-grid mt8"></div>
+            </div>
+
+            <!-- D3: 3-Axis CNC Toolpath -->
+            <div class="mfg-subpane" data-mfg-sub="cnc">
+              <div class="seg-grid col2 mt8">
+                <button type="button" data-cnc-part="cnc_al" class="active">Al 6061-T6 散热板</button>
+                <button type="button" data-cnc-part="cnc_cfrp">T700 CFRP 加强环</button>
+              </div>
+              <label class="sl-row mt8"><span>刀路进度 (青G0 / 橙G1)</span><b id="sl-cnc-prog-val">55%</b><input id="sl-cnc-prog" type="range" min="0" max="100" step="1" value="55" /></label>
+              <div class="play-row">
+                <button type="button" id="btn-cnc-play" class="btn-primary flex1">▶ 刀路仿真</button>
+              </div>
+              <div id="cnc-meta" class="mt8"></div>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">整机 AUW 质量对账 (≤ 135.0 g)</div>
+            <div class="auw-bar"><div id="auw-bar-fill" class="auw-fill"></div></div>
+            <div id="auw-bar-text" class="auw-txt"></div>
+            <div class="chip-row wrap mt8">
+              <button type="button" data-bom-cat="全部" class="mini-chip active">全部</button>
+              <button type="button" data-bom-cat="3D 打印" class="mini-chip">3D 打印</button>
+              <button type="button" data-bom-cat="CNC 加工" class="mini-chip">CNC 加工</button>
+              <button type="button" data-bom-cat="复材缓冲" class="mini-chip">复材缓冲</button>
+              <button type="button" data-bom-cat="动力" class="mini-chip">动力</button>
+              <button type="button" data-bom-cat="航电" class="mini-chip">航电</button>
+              <button type="button" data-bom-cat="电池" class="mini-chip">电池</button>
+            </div>
+            <div class="bom-scroll">
+              <table id="bom-table" class="bom-table">
+                <thead><tr><th>部件 / 工艺</th><th>类别</th><th class="num">量</th><th class="num">质量</th></tr></thead>
+                <tbody id="bom-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-hd">真实制造与仿真交付包下载</div>
+            <div id="downloads-list" class="dl-list"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- G19 Locked Parameters & Zero-Cheating Audit Modal -->
+  <div id="g19-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="G19 锁定参数与主张核查">
+    <div class="modal-card">
+      <div class="modal-hd">
+        <b>G19 锁定参数与零作弊主张核查</b>
+        <button type="button" id="btn-close-g19" class="btn-act">关闭</button>
+      </div>
+      <div id="g19-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="./assets/app.js?v=1.1.0" defer></script>
+</body>
+</html>

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Spot · Cantus Engineering 公共静态工程平台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        if (new URLSearchParams(window.location.search).get('cover') === '1') {
+          document.documentElement.classList.add('cover-mode');
+        }
+      } catch (e) {}
+      window.__cantusErrors = [];
+      window.addEventListener('error', function (e) { window.__cantusErrors.push('error: ' + e.message); });
+      window.addEventListener('unhandledrejection', function (e) { window.__cantusErrors.push('rejection: ' + String(e.reason)); });
+    })();
+  </script>
+  <link rel="stylesheet" href="./assets/style.css?v=1.1.0" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Restrained Public Platform Top Bar -->
+    <header class="site-header" role="banner">
+      <div class="header-left">
+        <div class="brand-lockup">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-name">Spot · Cantus Engineering</span>
+        </div>
+        <nav class="header-links" aria-label="站点导航">
+          <a class="nav-link nav-back" href="../">← 工程平台总览</a>
+          <a class="nav-link" href="https://x.com/elvar_official/status/2115109963202761190" target="_blank" rel="noopener">原帖参考</a>
+          <a class="nav-link" href="../../previews/spot/">展示版</a>
+        </nav>
+      </div>
+
+      <div class="header-right">
+        <nav class="module-switcher" role="tablist" aria-label="四大工程模块">
+          <button class="mod-btn active" role="tab" aria-selected="true" data-module="control"><span class="mod-code">A</span><span class="mod-sep"> · </span><span class="mod-txt">自由操控</span></button>
+          <button class="mod-btn" role="tab" aria-selected="false" data-module="avatar_nl"><span class="mod-code">B</span><span class="mod-sep"> · </span><span class="mod-txt">骨架与对话</span></button>
+          <button class="mod-btn" role="tab" aria-selected="false" data-module="sim"><span class="mod-code">C</span><span class="mod-sep"> · </span><span class="mod-txt">物理仿真台</span></button>
+          <button class="mod-btn" role="tab" aria-selected="false" data-module="mfg"><span class="mod-code">D</span><span class="mod-sep"> · </span><span class="mod-txt">制造与装配</span></button>
+        </nav>
+        <button id="btn-auto-demo" class="demo-btn" type="button" aria-pressed="false" title="一键自动演示全链路四大模块">
+          <span class="demo-pulse" aria-hidden="true"></span>
+          <span id="demo-btn-text">▶ 自动演示</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workbench Grid -->
+    <div class="workbench">
+      <!-- Left Unobstructed 3D Viewport -->
+      <main class="viewport-pane">
+        <div id="stage" class="stage" aria-label="Spot 3D Engineering Viewport"></div>
+
+        <div class="bottom-status">
+          <div class="bottom-left-stack">
+            <div id="demo-tour-banner" class="demo-banner" hidden>
+              <div class="demo-banner-head">
+                <span class="demo-banner-dot" aria-hidden="true"></span>
+                <span id="demo-banner-title">自动演示 1/8</span>
+                <span class="demo-banner-hint">操作画布随时接管</span>
+              </div>
+              <div id="demo-banner-steps" class="demo-banner-steps" aria-label="自动演示进度"></div>
+            </div>
+            <div id="drag-status-pill" class="status-pill">轨道视角：拖空白旋转 · 滚轮缩放 · 点击零件描边引线查参数</div>
+          </div>
+
+          <div id="stress-legend" class="stress-legend" hidden>
+            <div class="stress-legend-head">
+              <span>Von Mises 等效应力 (MPa)</span>
+              <span id="stress-legend-badge" class="badge-pass">PASS</span>
+            </div>
+            <div class="stress-bar"></div>
+            <div class="stress-scale"><span>0</span><span>60</span><span>120</span><span>180+</span></div>
+            <div id="stress-legend-metrics" class="stress-legend-metrics"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Engineering Console (Active Module Only) -->
+      <aside class="console-pane" aria-label="工程控制台">
+
+        <!-- ==================== MODULE A: 自由操控 ==================== -->
+        <section class="module-panel active" data-module-panel="control">
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>A · 三维活模型自由操控</span>
+              <span class="sec-sub">26 总成 · 12-DoF</span>
+            </div>
+            <div class="seg-group cols-2" role="group" aria-label="操控子模式">
+              <button class="seg-btn active" data-mode="orbit">轨道视角</button>
+              <button class="seg-btn" data-mode="drag_whole">整机 6-DoF 拖拽</button>
+              <button class="seg-btn" data-mode="drag_part_ik">足端 IK 自由拖拽</button>
+              <button class="seg-btn" data-mode="explode">爆炸拆解</button>
+            </div>
+
+            <div id="whole-dof-controls" class="sub-box" hidden>
+              <label class="inline-check"><input type="checkbox" id="tog-drag-vert" /> 按住机身沿垂直高度轴(Y)拖拽</label>
+              <div class="slider-grid">
+                <div class="slider-row"><span>横滚 Roll</span><input type="range" id="body-roll" min="-18" max="18" step="0.5" value="0" /><b id="val-roll">0°</b></div>
+                <div class="slider-row"><span>俯仰 Pitch</span><input type="range" id="body-pitch" min="-18" max="18" step="0.5" value="0" /><b id="val-pitch">0°</b></div>
+                <div class="slider-row"><span>偏航 Yaw</span><input type="range" id="body-yaw" min="-180" max="180" step="1" value="0" /><b id="val-yaw">0°</b></div>
+              </div>
+            </div>
+
+            <div class="slider-row mt-8">
+              <span>爆炸拆解度</span>
+              <input type="range" id="explode-slider" min="0" max="1" step="0.01" value="0" />
+              <b id="val-explode">0%</b>
+            </div>
+
+            <div class="btn-row mt-8">
+              <button id="btn-reset" class="btn-secondary" type="button">↺ 恢复站姿</button>
+              <button id="btn-cam-reset" class="btn-secondary" type="button">⌖ 重置视角</button>
+            </div>
+          </div>
+
+          <!-- Interactive Cross-Section Clipping Plane -->
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>实时三维剖面切片</span>
+              <span class="sec-sub">Cross-Section Plane</span>
+            </div>
+            <label class="toggle-row">
+              <span>启用剖切平面（透视顶壳/电池/电机/连杆）</span>
+              <input type="checkbox" id="clip-enabled" />
+            </label>
+            <div class="clip-axis-row">
+              <div class="seg-group cols-3" role="group" aria-label="剖切轴向">
+                <button class="seg-btn active" data-clip-axis="X">X 纵剖</button>
+                <button class="seg-btn" data-clip-axis="Y">Y 横剖</button>
+                <button class="seg-btn" data-clip-axis="Z">Z 侧剖</button>
+              </div>
+              <button id="clip-flip" class="btn-secondary btn-compact" type="button" title="翻转剖切方向">反向 ⇄</button>
+            </div>
+            <div class="slider-row mt-6">
+              <span>剖切位置</span>
+              <input type="range" id="clip-slider" min="-0.55" max="0.55" step="0.005" value="0.05" />
+              <b id="clip-pos-val">+50 mm</b>
+            </div>
+          </div>
+
+          <!-- Layer Visibility -->
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>工程分层显隐</span>
+              <span id="clash-pill" class="badge-pass">KQA-01 20/20 0穿模</span>
+            </div>
+            <div class="layer-chips">
+              <label class="layer-chip"><input type="checkbox" data-layer="外甲" checked />外甲</label>
+              <label class="layer-chip"><input type="checkbox" data-layer="骨架" checked />骨架</label>
+              <label class="layer-chip"><input type="checkbox" data-layer="传动" checked />传动</label>
+              <label class="layer-chip"><input type="checkbox" data-layer="传感" checked />传感</label>
+              <label class="layer-chip"><input type="checkbox" data-layer="电控" checked />电控</label>
+              <label class="layer-chip"><input type="checkbox" data-layer="线束" checked />线束</label>
+              <label class="layer-chip"><input type="checkbox" data-layer="足端" checked />足端</label>
+            </div>
+          </div>
+
+          <!-- Part Inspector -->
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>零件参数检查器</span>
+              <span class="sec-sub">轮廓描边 + 引线标注</span>
+            </div>
+            <div id="part-inspector-body" class="inspector-body">
+              <div class="muted">点击三维模型任意零件查看材料牌号、力学性能与紧固规范（仅青色轮廓描边，不整块染色）。</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== MODULE B: 骨架与对话 ==================== -->
+        <section class="module-panel" data-module-panel="avatar_nl">
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>B · 通用骨架 Avatar 与遥测叠加</span>
+              <span class="sec-sub">双向实时同步</span>
+            </div>
+            <div class="toggle-stack">
+              <label class="toggle-row">
+                <span>通用四足骨架线架 + 胶囊体碰撞代理</span>
+                <input type="checkbox" id="tog-avatar" />
+              </label>
+              <label class="toggle-row">
+                <span>质心 CoM 投影与地面支撑多边形</span>
+                <input type="checkbox" id="tog-telemetry" checked />
+              </label>
+              <label class="toggle-row">
+                <span>计入 14.0 kg 额定顶部载荷 (总重 46.5 kg)</span>
+                <input type="checkbox" id="tog-payload" checked />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>纯前端自然语言操控台</span>
+              <span class="sec-sub">ControlSignal v1.1</span>
+            </div>
+            <div class="nl-input-row">
+              <input id="nl-input" type="text" placeholder="输入指令，如：抬起左前爪挥手 / 切到3G着陆冲击应力云图" autocomplete="off" />
+              <button id="nl-send" class="btn-primary" type="button">执行</button>
+            </div>
+            <div class="chip-grid" aria-label="快捷自然语言指令">
+              <button class="nl-chip" type="button" data-cmd="抬起左前爪挥手打招呼并保持平衡">挥手平衡</button>
+              <button class="nl-chip" type="button" data-cmd="进入低重心伏地蓄力">伏地蓄力</button>
+              <button class="nl-chip" type="button" data-cmd="向前对角小跑">对角小跑</button>
+              <button class="nl-chip" type="button" data-cmd="向左转弯">向左转弯</button>
+              <button class="nl-chip" type="button" data-cmd="展开顶壳查看电池与电机">展开顶壳</button>
+              <button class="nl-chip" type="button" data-cmd="再把左前脚抬高 5 厘米">左前脚 +5cm</button>
+              <button class="nl-chip nl-chip-accent" type="button" data-cmd="恢复站姿">恢复站姿</button>
+              <button class="nl-chip nl-chip-cyan" type="button" data-cmd="切到3G着陆冲击应力云图">3G 应力云图</button>
+              <button class="nl-chip nl-chip-cyan" type="button" data-cmd="运行满载对角小跑仿真">小跑仿真</button>
+              <button class="nl-chip nl-chip-cyan" type="button" data-cmd="查看1:2打印切片">打印切片</button>
+            </div>
+            <div id="nl-summary" class="nl-summary">就绪：所有手动拖拽均与自然语言共享 live_state，输入相对增量指令零跳变接续。</div>
+            <details class="json-details">
+              <summary>查看编译后的 ControlSignal JSON</summary>
+              <pre id="nl-json-out" class="json-out">{ "status": "ready" }</pre>
+            </details>
+          </div>
+
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>实时平衡遥测 &amp; 12 关节角度</span>
+              <span id="tel-fps" class="sec-sub">60 fps</span>
+            </div>
+            <div class="kpi-grid cols-3">
+              <div class="kpi"><span>整机质量</span><b id="tel-mass">46.5 kg</b></div>
+              <div class="kpi"><span>支撑裕度</span><b id="tel-margin">+160 mm</b></div>
+              <div class="kpi"><span>最小间隙</span><b id="tel-clear">23.5 mm</b></div>
+              <div class="kpi"><span>着地足数</span><b id="tel-feet">4/4</b></div>
+              <div class="kpi"><span>准静态力矩</span><b id="tel-effort">38%</b></div>
+              <div class="kpi"><span>状态版本</span><b id="tel-rev">rev 1</b></div>
+            </div>
+            <div class="com-line">CoM 坐标: <code id="tel-com">(0.0, 41.6, 0.0) cm</code></div>
+            <div id="joints-list" class="joints-list"></div>
+          </div>
+        </section>
+
+        <!-- ==================== MODULE C: 物理仿真台 ==================== -->
+        <section class="module-panel" data-module-panel="sim">
+          <!-- MuJoCo Multi-Body Dynamics -->
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>C1 · MuJoCo 多体动力学仿真台</span>
+              <span id="sim-status-badge" class="badge-pass">PASS</span>
+            </div>
+
+            <div class="scenario-grid" role="group" aria-label="动力学仿真工况">
+              <button class="sc-btn" data-sim-scenario="static_stand">满载静站</button>
+              <button class="sc-btn active" data-sim-scenario="diagonal_trot">连续对角小跑</button>
+              <button class="sc-btn" data-sim-scenario="lateral_push">侧向推力扰动</button>
+              <button class="sc-btn" data-sim-scenario="ramp_8deg">8° 爬坡</button>
+              <button class="sc-btn" data-sim-scenario="yaw_turn">原地转向</button>
+              <button class="sc-btn" data-sim-scenario="proto_1to2">1:2 打印实机</button>
+            </div>
+
+            <!-- Real Sweep Parameter Sliders -->
+            <div class="sweep-box">
+              <div class="slider-row" id="row-sim-payload">
+                <span>额定负载</span>
+                <input type="range" id="sim-payload-slider" min="0" max="3" step="1" value="2" />
+                <b id="sim-payload-val">14 kg</b>
+              </div>
+              <div class="slider-row" id="row-sim-speed">
+                <span>目标步速</span>
+                <input type="range" id="sim-speed-slider" min="0" max="2" step="1" value="1" />
+                <b id="sim-speed-val">0.42 m/s</b>
+              </div>
+              <div class="slider-row" id="row-sim-push">
+                <span>侧向推力</span>
+                <input type="range" id="sim-push-slider" min="0" max="2" step="1" value="1" />
+                <b id="sim-push-val">120 N</b>
+              </div>
+            </div>
+
+            <!-- Overload Warning Banner -->
+            <div id="sim-overload-alert" class="alert-danger" hidden></div>
+
+            <!-- Transport Controls -->
+            <div class="transport-bar">
+              <button id="sim-play-btn" class="btn-primary btn-compact" type="button">▶ 播放仿真</button>
+              <button id="sim-reset-btn" class="btn-secondary btn-compact" type="button">↺ 重置</button>
+              <span id="sim-time-readout" class="mono-readout">t = 0.00 / 6.00 s</span>
+            </div>
+
+            <!-- Interactive Multi-Curve Telemetry Chart -->
+            <div class="chart-wrap">
+              <canvas id="sim-chart-canvas" class="sim-chart-canvas" width="370" height="196"></canvas>
+            </div>
+
+            <!-- Live Sim KPIs -->
+            <div class="kpi-grid cols-3 mt-6">
+              <div class="kpi"><span>总质量</span><b id="sim-kpi-mass">46.5 kg</b></div>
+              <div class="kpi"><span>最低质心</span><b id="sim-kpi-z">0.416 m</b></div>
+              <div class="kpi"><span>位移/偏航</span><b id="sim-kpi-travel">1.72 m</b></div>
+              <div class="kpi"><span>峰值膝力矩</span><b id="sim-kpi-peak">66.2 Nm</b></div>
+              <div class="kpi"><span>连续裕度</span><b id="sim-kpi-margin">49.4%</b></div>
+              <div class="kpi"><span>横滚/俯仰</span><b id="sim-kpi-att">0.3°/1.0°</b></div>
+            </div>
+          </div>
+
+          <!-- CalculiX Structural FEA -->
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>C2 · CalculiX 结构有限元 (C3D20R)</span>
+              <span id="fea-status-badge" class="badge-pass">SF 6.76 PASS</span>
+            </div>
+
+            <label class="toggle-row">
+              <span>三维腿部叠加 Von Mises 应力云图</span>
+              <input type="checkbox" id="tog-stress" />
+            </label>
+
+            <div class="seg-group cols-2 mt-6" role="group" aria-label="结构迭代版本对比">
+              <button class="seg-btn" data-fea-iter="iter0">Iter 0 薄壁基线 (FAIL)</button>
+              <button class="seg-btn active" data-fea-iter="iter1">Iter 1 加强筋定型 (PASS)</button>
+            </div>
+
+            <div class="slider-row mt-8">
+              <span>着陆冲击过载</span>
+              <input type="range" id="fea-g-slider" min="0" max="3" step="1" value="2" />
+              <b id="fea-g-val">3.0G</b>
+            </div>
+
+            <div id="fea-overload-alert" class="alert-danger mt-6" hidden></div>
+
+            <div class="kpi-grid cols-2 mt-6">
+              <div class="kpi"><span>峰值 Von Mises</span><b id="fea-kpi-vm">40.84 MPa</b></div>
+              <div class="kpi"><span>安全系数 SF</span><b id="fea-kpi-sf">6.76 (≥2.0)</b></div>
+              <div class="kpi"><span>最大弹性变形</span><b id="fea-kpi-disp">1.063 mm</b></div>
+              <div class="kpi"><span>网格收敛 / 模态</span><b id="fea-kpi-conv">0.5% · 217.9×</b></div>
+            </div>
+          </div>
+
+          <!-- G19 Locked Parameters & G13 Anti-Cheat Claim Check -->
+          <div class="panel-card">
+            <details id="g19-g13-details" class="audit-details">
+              <summary class="audit-summary">
+                <span>G19 锁定参数清单与 G13 防作弊主张核查</span>
+                <span class="badge-pass">全部一致</span>
+              </summary>
+              <div class="audit-body">
+                <div class="audit-subhead">G19 仿真前锁定参数与依据</div>
+                <div id="g19-params-list" class="audit-table-wrap"></div>
+
+                <div class="audit-subhead mt-8">G13 求解器真实输入逐项对账</div>
+                <div id="g13-audit-list" class="audit-table-wrap"></div>
+
+                <div class="audit-subhead mt-8">物理主张核查结论 (Claim Check)</div>
+                <div id="claim-check-box" class="claim-box"></div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- ==================== MODULE D: 制造与装配 ==================== -->
+        <section class="module-panel" data-module-panel="mfg">
+          <!-- Sub-View Switcher rendering LIVE in 3D Viewport -->
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>D · 制造、切片与三维装配中心</span>
+              <span class="sec-sub">实时三维渲染</span>
+            </div>
+            <div class="seg-group cols-3" role="group" aria-label="制造三维视图">
+              <button class="seg-btn active" data-mfg-view="assembly">14步装配</button>
+              <button class="seg-btn" data-mfg-view="print">3D打印切片</button>
+              <button class="seg-btn" data-mfg-view="cnc">三轴CNC刀路</button>
+            </div>
+
+            <!-- Sub-view 1: 14-Step Interactive Assembly -->
+            <div id="mfg-sub-assembly" class="mfg-sub mt-8">
+              <div class="btn-row cols-4">
+                <button id="btn-step-prev" class="btn-secondary btn-compact" type="button">上一步</button>
+                <button id="btn-assembly-play" class="btn-primary btn-compact span-2" type="button" aria-pressed="false">▶ 播放装配</button>
+                <button id="btn-step-next" class="btn-secondary btn-compact" type="button">下一步</button>
+              </div>
+              <div class="asm-progress-row mt-6">
+                <span id="assembly-step-label" class="mono-readout">Step 14 / 14</span>
+                <button id="btn-step-all" class="btn-link" type="button">显示整机</button>
+              </div>
+              <div class="progress-track"><div id="assembly-progress-fill" class="progress-fill" style="width:100%"></div></div>
+              <div id="assembly-step-card" class="step-card mt-6">正在加载 14 步装配规程...</div>
+            </div>
+
+            <!-- Sub-view 2: 3D Print Slice Preview (PrusaSlicer 2.7.2) -->
+            <div id="mfg-sub-print" class="mfg-sub mt-8" hidden>
+              <div class="field-row">
+                <label for="print-plate-select">打印盘 (9盘 · 256×256mm)</label>
+                <select id="print-plate-select" class="eng-select"></select>
+              </div>
+              <div class="slider-row mt-8">
+                <span>层高切片</span>
+                <input type="range" id="print-layer-slider" min="1" max="100" step="1" value="100" />
+                <b id="print-layer-val">1/1</b>
+              </div>
+              <div class="kpi-grid cols-2 mt-6">
+                <div class="kpi"><span>材料 / 喷嘴·热床</span><b id="print-kpi-mat">-</b></div>
+                <div class="kpi"><span>耗材 / 预计耗时</span><b id="print-kpi-time">-</b></div>
+                <div class="kpi"><span>当前层高 Z</span><b id="print-kpi-z">-</b></div>
+                <div class="kpi"><span>成型舱边界</span><b id="print-kpi-bed">-</b></div>
+              </div>
+              <div id="print-parts-note" class="muted mt-6"></div>
+            </div>
+
+            <!-- Sub-view 3: 3-Axis CNC Toolpath Simulator (LinuxCNC / UGS) -->
+            <div id="mfg-sub-cnc" class="mfg-sub mt-8" hidden>
+              <div id="cnc-job-buttons" class="seg-group cols-3" role="group" aria-label="6061-T6 CNC 加工件"></div>
+              <div class="transport-bar mt-8">
+                <button id="cnc-play-btn" class="btn-primary btn-compact" type="button">▶ 播放刀路</button>
+                <input type="range" id="cnc-progress-slider" min="0" max="1" step="0.005" value="0.65" />
+                <b id="cnc-progress-val" class="mono-readout">65%</b>
+              </div>
+              <div class="cnc-legend mt-6">
+                <span><i class="swatch swatch-g0"></i>G0 快速定位</span>
+                <span><i class="swatch swatch-g1"></i>G1 切削进给</span>
+                <span><i class="swatch swatch-stock"></i>6061-T6 毛坯</span>
+              </div>
+              <div class="kpi-grid cols-2 mt-6">
+                <div class="kpi"><span>毛坯尺寸</span><b id="cnc-kpi-stock">-</b></div>
+                <div class="kpi"><span>刀具与主轴</span><b id="cnc-kpi-tool">-</b></div>
+              </div>
+              <div id="cnc-g17-banner" class="alert-warn mt-8">
+                <b>G17 实机加工人工核验红线：</b>本页展示三轴 CNC 仿真刀路，导出之 LinuxCNC / UGS G-code 严禁直接自动下发机床；须由工程师完成毛坯装夹检查、G54 对刀、主轴转向核对与单段空跑 (Dry Run) 确认后方可切削。
+              </div>
+            </div>
+          </div>
+
+          <!-- Filterable Multi-Level BOM Table -->
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>多层级工程 BOM 清单</span>
+              <span id="bom-summary-pill" class="sec-sub">23 项</span>
+            </div>
+            <div class="bom-filters" role="group" aria-label="BOM 分类筛选">
+              <button class="filter-pill active" data-bom-filter="all">全部</button>
+              <button class="filter-pill" data-bom-filter="3d_print">3D打印件</button>
+              <button class="filter-pill" data-bom-filter="actuators_elec">执行器与电控</button>
+              <button class="filter-pill" data-bom-filter="bearings">国标轴承</button>
+              <button class="filter-pill" data-bom-filter="fasteners">紧固件</button>
+            </div>
+            <div class="bom-table-wrap mt-6">
+              <table class="bom-table">
+                <thead>
+                  <tr><th>编号</th><th>名称 / 材料</th><th>数量</th><th>重/价</th></tr>
+                </thead>
+                <tbody id="bom-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- One-Click Engineering Downloads -->
+          <div class="panel-card">
+            <div class="sec-head">
+              <span>工程生产文件一键下载</span>
+              <span class="sec-sub">纯静态直链</span>
+            </div>
+            <div id="downloads-list" class="downloads-list">
+              <div class="muted">正在加载可下载工程文件列表...</div>
+            </div>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+  </div>
+
+  <script src="./assets/app.js?v=1.1.0"></script>
+</body>
+</html>

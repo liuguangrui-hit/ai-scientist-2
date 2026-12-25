@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>PULSE P1 · Cantus Engineering 多物理场数字孪生与制造平台</title>
+  <link rel="stylesheet" href="./css/style.css?v=20261225" />
+  <script type="importmap">
+  {
+    "imports": {
+      "./assets/vendor/three.module.js": "./assets/vendor/three.module.js?v=20261225",
+      "./assets/vendor/three.core.js": "./assets/vendor/three.core.js?v=20261225",
+      "./assets/vendor/BufferGeometryUtils.js": "./assets/vendor/BufferGeometryUtils.js?v=20261225",
+      "./assets/vendor/OrbitControls.js": "./assets/vendor/OrbitControls.js?v=20261225",
+      "./assets/vendor/GLTFLoader.js": "./assets/vendor/GLTFLoader.js?v=20261225",
+      "./assets/vendor/RoomEnvironment.js": "./assets/vendor/RoomEnvironment.js?v=20261225"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Restrained Industrial Header Bar -->
+    <header class="topbar">
+      <div class="brand-compact">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <strong>PULSE P1</strong>
+        <span class="brand-tag">E4 嵌入式电路板</span>
+      </div>
+
+      <nav class="module-tabs" role="tablist" aria-label="Cantus Engineering Modules">
+        <button class="mod-tab active" role="tab" aria-selected="true" data-mod="A">A · 活模型拖拽</button>
+        <button class="mod-tab" role="tab" aria-selected="false" data-mod="B">B · 骨架与自然语言</button>
+        <button class="mod-tab" role="tab" aria-selected="false" data-mod="C">C · 多物理场仿真</button>
+        <button class="mod-tab" role="tab" aria-selected="false" data-mod="D">D · 制造与装配</button>
+      </nav>
+
+      <div class="top-actions">
+        <a class="util-link" href="../" title="返回工程总览">← 工程总览</a>
+        <a class="util-link" href="https://x.com/0xCodio/status/2116205608588456371" target="_blank" rel="noopener" title="查看原帖参考">原帖参考</a>
+        <button id="btn-reset" class="act-btn" title="复位姿态、仿真与镜头">复位</button>
+        <button id="btn-toggle-left" class="act-btn mobile-only" aria-label="操控面板">操控</button>
+        <button id="btn-toggle-right" class="act-btn mobile-only" aria-label="遥测面板">遥测</button>
+      </div>
+    </header>
+
+    <!-- 3-Column Engineering Workspace -->
+    <div class="workspace">
+      <!-- LEFT CONTEXT DOCK -->
+      <aside id="left-panel" class="sidebar left-sidebar">
+        <!-- MODULE A: Live Model, Free Drag, Clipping, Scan & Flash -->
+        <div class="mod-pane active" data-pane="A">
+          <section class="panel-sec">
+            <div class="sec-hd"><span>交互模式 INTERACTION</span><span id="cam-label" class="pill">整机视角</span></div>
+            <div class="seg-grid cols-2" role="group" aria-label="3D Interaction Mode">
+              <button class="mode-btn active" data-mode="orbit">轨道观察</button>
+              <button class="mode-btn" data-mode="drag_whole">整机 6-DoF</button>
+              <button class="mode-btn" data-mode="drag_part">零件拖拽/按键</button>
+              <button class="mode-btn" data-mode="explode">叠层/剖切拆解</button>
+            </div>
+            <div class="quick-row">
+              <button id="btn-scan" class="act-btn primary flex-1">扫描贴片 (0→39)</button>
+              <button id="btn-flash" class="act-btn accent flex-1">烧录回读 (26 GPIO)</button>
+            </div>
+          </section>
+
+          <section class="panel-sec">
+            <div class="sec-hd"><span>叠层展开与 3D 剖切面</span><span id="clip-badge" class="pill">CLIP OFF</span></div>
+            <div class="slider-row">
+              <div class="sl-head"><label for="sl-stackup">4 层 PCB 叠层展开 (L1-L4)</label><output id="val-stackup">0%</output></div>
+              <input id="sl-stackup" type="range" min="0" max="100" value="0" />
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><label for="sl-explode">整机零件爆炸视图</label><output id="val-explode">0%</output></div>
+              <input id="sl-explode" type="range" min="0" max="100" value="0" />
+            </div>
+            <div class="clip-axis-row" role="group" aria-label="Clipping Axis">
+              <button class="clip-btn active" data-axis="off">剖切关</button>
+              <button class="clip-btn" data-axis="x">X 轴</button>
+              <button class="clip-btn" data-axis="y">Y 轴</button>
+              <button class="clip-btn" data-axis="z">Z 轴</button>
+            </div>
+            <div class="slider-row" id="clip-pos-wrap">
+              <div class="sl-head"><label for="sl-clip">剖切面位置</label><output id="val-clip">0.0 mm</output></div>
+              <input id="sl-clip" type="range" min="-100" max="100" value="0" disabled />
+            </div>
+            <div class="quick-row">
+              <button id="btn-enc-close" class="mini-btn flex-1">扣合外壳+铝底座</button>
+              <button id="btn-enc-open" class="mini-btn flex-1">展开外壳</button>
+            </div>
+            <div class="toggle-grid compact">
+              <label class="tog"><input type="checkbox" id="tog-enc-xray" checked /><span>外壳半透明透视检查</span></label>
+              <label class="tog"><input type="checkbox" id="tog-wire" /><span>主板网格线框</span></label>
+            </div>
+          </section>
+
+          <section class="panel-sec">
+            <div class="sec-hd"><span>可动关节与插件 JOINTS (mm)</span></div>
+            <div id="joint-sliders" class="joint-list"></div>
+          </section>
+
+          <section class="panel-sec">
+            <div class="sec-hd"><span>板载按键与视点 PRESETS</span></div>
+            <div class="act-grid">
+              <button class="hw-btn" data-act="RUN">RUN</button>
+              <button class="hw-btn" data-act="PICO_BOOT">BOOTSEL</button>
+              <button class="hw-btn" data-act="KEY_GP20">GP20</button>
+              <button class="hw-btn" data-act="KEY_GP21">GP21</button>
+              <button class="hw-btn" data-act="KEY_GP22">GP22</button>
+              <button class="hw-btn" data-act="SW_MUTE">SW_MUTE</button>
+            </div>
+            <div id="preset-grid" class="chip-grid"></div>
+          </section>
+        </div>
+
+        <!-- MODULE B: Avatar Skeleton, Collision Proxies & NL Compiler -->
+        <div class="mod-pane" data-pane="B">
+          <section class="panel-sec">
+            <div class="sec-hd"><span>通用骨架与碰撞代理 AVATAR</span><span id="avatar-clash-pill" class="pill ok">CLASH: 0</span></div>
+            <div class="toggle-grid">
+              <label class="tog"><input type="checkbox" id="tog-skeleton" /><span>火柴人运动学骨架线架 (Kinematic)</span></label>
+              <label class="tog"><input type="checkbox" id="tog-proxies" /><span>安全碰撞代理体 (AABB Proxies)</span></label>
+              <label class="tog"><input type="checkbox" id="tog-power" /><span>电源树骨架 (5V → 3.3V → 1.2V)</span></label>
+              <label class="tog"><input type="checkbox" id="tog-signal" /><span>高速差分走线 (90Ω USB / 50Ω RF)</span></label>
+            </div>
+            <div class="quick-row">
+              <button id="btn-avatar-all" class="mini-btn primary flex-1">全开骨架+代理</button>
+              <button id="btn-avatar-none" class="mini-btn flex-1">清空叠层</button>
+            </div>
+          </section>
+
+          <section class="panel-sec">
+            <div class="sec-hd"><span>自然语言语义指令示例 NL INTENTS</span></div>
+            <div class="nl-example-list">
+              <button class="nl-example" data-nl="把功耗调到 8W 看热告警">把功耗调到 8W 看热告警</button>
+              <button class="nl-example" data-nl="把 Type-C 弯折载荷加到 45N">把 Type-C 弯折载荷加到 45N</button>
+              <button class="nl-example" data-nl="沿 X 轴剖切一半">沿 X 轴剖切一半</button>
+              <button class="nl-example" data-nl="展开骨架和碰撞代理">展开骨架和碰撞代理</button>
+              <button class="nl-example" data-nl="把上壳抬高 30mm">把上壳抬高 30mm</button>
+              <button class="nl-example" data-nl="切换到 CNC 刀路仿真">切换到 CNC 刀路仿真</button>
+            </div>
+          </section>
+
+          <section class="panel-sec">
+            <div class="sec-hd"><span>双向状态同步 LIVE STATE</span><span id="sync-source-pill" class="pill">init</span></div>
+            <div class="ins-kv">
+              <div><span>状态版本</span><b id="b-rev">rev 1</b></div>
+              <div><span>运动学节点</span><b id="b-joints">7 DoF</b></div>
+              <div><span>外壳咬合</span><b id="b-enc">OPEN</b></div>
+              <div><span>零跳变衔接</span><b class="ok-txt">LOCKED</b></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- MODULE C: Multi-Physics Interactive Workbench -->
+        <div class="mod-pane" data-pane="C">
+          <section class="panel-sec">
+            <div class="sec-hd"><span>物理场切换 PDE SOLVER</span><span id="sim-field-pill" class="pill">THERMAL</span></div>
+            <div class="seg-grid cols-3" role="group" aria-label="Simulation Field">
+              <button class="sim-tab active" data-field="thermal">热力场</button>
+              <button class="sim-tab" data-field="si_emi">阻抗/EMI</button>
+              <button class="sim-tab" data-field="structural">结构疲劳</button>
+            </div>
+            <div class="quick-row">
+              <button id="btn-sim-off" class="mini-btn flex-1">关闭云图</button>
+              <button id="btn-g19-open" class="mini-btn primary flex-1">G19 基线与审计</button>
+            </div>
+          </section>
+
+          <!-- C1: Thermal Controls -->
+          <section class="panel-sec sim-ctrl-pane active" data-sim-pane="thermal">
+            <div class="sec-hd"><span>三维多层热场参数 FVM</span><span id="sim-th-badge" class="pill ok">PASS</span></div>
+            <div class="field-group">
+              <label class="field-lbl">散热构型</label>
+              <div class="seg-grid cols-1">
+                <button class="th-cool-btn" data-cool="bare_pcb">裸板开放台架 (无底座)</button>
+                <button class="th-cool-btn" data-cool="sealed_enclosure">Iter 1 · 密封 PETG 外壳</button>
+                <button class="th-cool-btn active" data-cool="louvered_vias_al6061">Iter 2 · 百叶+热过孔+铝鳍底座</button>
+              </div>
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><label for="sl-power">总功耗载荷</label><output id="val-power">6.5 W</output></div>
+              <input id="sl-power" type="range" min="0" max="3" step="1" value="2" />
+              <div class="tick-row"><span>2.5W</span><span>4.5W</span><span>6.5W</span><span>8.0W</span></div>
+            </div>
+            <div class="field-group">
+              <label class="field-lbl">环境温度 T_amb</label>
+              <div class="seg-grid cols-3">
+                <button class="th-amb-btn" data-amb="25">25 °C</button>
+                <button class="th-amb-btn active" data-amb="35">35 °C</button>
+                <button class="th-amb-btn" data-amb="45">45 °C</button>
+              </div>
+            </div>
+            <div class="quick-row">
+              <button id="btn-sim-play" class="mini-btn primary flex-1">▶ 瞬态升温回放</button>
+              <button id="btn-sim-reset" class="mini-btn">重置基线</button>
+            </div>
+          </section>
+
+          <!-- C2: SI / EMI Controls -->
+          <section class="panel-sec sim-ctrl-pane" data-sim-pane="si_emi">
+            <div class="sec-hd"><span>高速阻抗与 EMI 参数 FEM</span><span id="sim-emi-badge" class="pill ok">PASS</span></div>
+            <div class="field-group">
+              <label class="field-lbl">微带/差分走线构型</label>
+              <div class="seg-grid cols-2">
+                <button class="emi-trace-btn" data-trace="untuned">Iter 1 · 未调优</button>
+                <button class="emi-trace-btn active" data-trace="fem_tuned">Iter 2 · FEM 调优</button>
+              </div>
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><label for="sl-emi-lift">RF 屏蔽罩抬升高度</label><output id="val-emi-lift">0.0 mm</output></div>
+              <input id="sl-emi-lift" type="range" min="0" max="26" step="0.5" value="0" />
+              <div class="tick-row"><span>0mm</span><span>6mm</span><span>14mm</span><span>26mm</span></div>
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><label for="sl-emi-freq">频标频率 Marker</label><output id="val-emi-freq">2.45 GHz</output></div>
+              <input id="sl-emi-freq" type="range" min="0.1" max="5.0" step="0.05" value="2.45" />
+            </div>
+          </section>
+
+          <!-- C3: Structural Fatigue Controls -->
+          <section class="panel-sec sim-ctrl-pane" data-sim-pane="structural">
+            <div class="sec-hd"><span>Type-C 力学与疲劳 Q4-FEA</span><span id="sim-str-badge" class="pill ok">PASS</span></div>
+            <div class="field-group">
+              <label class="field-lbl">机械支撑构型</label>
+              <div class="seg-grid cols-1">
+                <button class="str-sup-btn" data-sup="bare_pcb_unsupported">Iter 1 · 裸板悬空 (仅4×M3柱)</button>
+                <button class="str-sup-btn active" data-sup="al6061_petg_rib_supported">Iter 2 · 铝凸台 + PETG 边框肋</button>
+              </div>
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><label for="sl-str-load">偏心缆线撬弯载荷</label><output id="val-str-load">25 N</output></div>
+              <input id="sl-str-load" type="range" min="0" max="4" step="1" value="2" />
+              <div class="tick-row"><span>5N</span><span>15N</span><span>25N</span><span>35N</span><span>45N</span></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- MODULE D: Manufacturing & Assembly Center -->
+        <div class="mod-pane" data-pane="D">
+          <section class="panel-sec">
+            <div class="sec-hd"><span>制造与装配视图 MFG VIEW</span><span id="mfg-view-pill" class="pill">ASSEMBLY</span></div>
+            <div class="seg-grid cols-2">
+              <button class="mfg-tab active" data-mfg="assembly">分步装配 (60)</button>
+              <button class="mfg-tab" data-mfg="slice">3D 打印切片</button>
+              <button class="mfg-tab" data-mfg="cnc">3轴 CNC 刀路</button>
+              <button class="mfg-tab" data-mfg="bom">多级 BOM 表</button>
+            </div>
+          </section>
+
+          <!-- D1: Assembly -->
+          <section class="panel-sec mfg-ctrl-pane active" data-mfg-pane="assembly">
+            <div class="sec-hd"><span>分步装配动画 SEQUENCE</span><span id="asm-step-pill" class="pill">60 / 60</span></div>
+            <div class="slider-row">
+              <div class="sl-head"><label for="sl-asm">装配工步</label><output id="val-asm">Step 60 / 60</output></div>
+              <input id="sl-asm" type="range" min="0" max="60" step="1" value="60" />
+            </div>
+            <div id="asm-cur-part" class="ins-meta">当前部件：AL6061_HEATSINK_BASEPLATE</div>
+            <div class="quick-row">
+              <button id="btn-asm-play" class="mini-btn primary flex-1">▶ 播放装配</button>
+              <button id="btn-asm-reset" class="mini-btn">归零</button>
+            </div>
+          </section>
+
+          <!-- D2: 3D Print Slice -->
+          <section class="panel-sec mfg-ctrl-pane" data-mfg-pane="slice">
+            <div class="sec-hd"><span>PrusaSlicer PETG 切片预览</span><span id="slice-z-pill" class="pill">Z=0.2mm</span></div>
+            <div class="seg-grid cols-2">
+              <button class="slice-part-btn active" data-part="enclosure_bottom">底壳 Bottom</button>
+              <button class="slice-part-btn" data-part="enclosure_top">上壳 Top</button>
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><label for="sl-slice">切片层数 Layer</label><output id="val-slice">1 / 60</output></div>
+              <input id="sl-slice" type="range" min="1" max="60" step="1" value="60" />
+            </div>
+            <div class="quick-row">
+              <button id="btn-slice-play" class="mini-btn primary flex-1">▶ 逐层打印</button>
+              <button id="btn-slice-all" class="mini-btn">全部层</button>
+            </div>
+            <div id="slice-stats" class="ins-kv"></div>
+          </section>
+
+          <!-- D3: 3-Axis CNC Toolpath -->
+          <section class="panel-sec mfg-ctrl-pane" data-mfg-pane="cnc">
+            <div class="sec-hd"><span>6061-T6 铝底座 3轴 CNC 刀路</span><span id="cnc-pct-pill" class="pill">100%</span></div>
+            <div class="field-group">
+              <label class="field-lbl" for="sel-cnc-op">工序筛选</label>
+              <select id="sel-cnc-op" class="ctrl-select">
+                <option value="ALL">全部工序 (G0 快进 + G1 切削)</option>
+              </select>
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><label for="sl-cnc">刀路仿真进度</label><output id="val-cnc">100%</output></div>
+              <input id="sl-cnc" type="range" min="0" max="100" step="1" value="100" />
+            </div>
+            <div class="quick-row">
+              <button id="btn-cnc-play" class="mini-btn primary flex-1">▶ 播放切削</button>
+              <button id="btn-cnc-reset" class="mini-btn">重播</button>
+            </div>
+            <div id="cnc-safety-box" class="safety-banner">
+              ⚠ G-code 兼容 LinuxCNC / UGS（6061-T6 铝材）。实际装夹上机切削前必须经人工复核对刀原点、夹具避让与进给安全签名。
+            </div>
+          </section>
+
+          <!-- D4: BOM Filter -->
+          <section class="panel-sec mfg-ctrl-pane" data-mfg-pane="bom">
+            <div class="sec-hd"><span>多级 BOM 检索</span><span id="bom-count-pill" class="pill">0 项</span></div>
+            <input id="bom-search" class="ctrl-input" type="search" placeholder="搜索位号 / MPN / LCSC / 材质…" />
+            <div class="seg-grid cols-2">
+              <button class="bom-cat-btn active" data-cat="all">全部</button>
+              <button class="bom-cat-btn" data-cat="electronics">电子元器件</button>
+              <button class="bom-cat-btn" data-cat="pcb">四层叠层</button>
+              <button class="bom-cat-btn" data-cat="mechanical">外壳与散热</button>
+            </div>
+          </section>
+
+          <!-- Real Engineering Downloads (always visible in Module D) -->
+          <section class="panel-sec">
+            <div class="sec-hd"><span>工程文件一键下载 DOWNLOADS</span></div>
+            <div class="dl-grid">
+              <a class="dl-btn" href="./downloads/pulse_p1_gerber_pack.zip" download>4层 Gerber / 钻孔</a>
+              <a class="dl-btn" href="./downloads/pulse_p1-BOM.csv" download>电子 BOM (.csv)</a>
+              <a class="dl-btn" href="./downloads/pulse_p1-CPL.csv" download>贴片 CPL (.csv)</a>
+              <a class="dl-btn" href="./downloads/pulse_p1_enclosure_kit.3mf" download>3D 打印 (.3mf)</a>
+              <a class="dl-btn" href="./downloads/pulse_p1_cad_step_drawings.zip" download>STEP AP242 + 图纸</a>
+              <a class="dl-btn" href="./downloads/al6061_baseplate_cnc_cam.zip" download>CNC 刀路 (.nc)</a>
+              <a class="dl-btn span-2" href="./downloads/pulse_p1.urdf" download>ROS2 运动学模型 (.urdf)</a>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- CENTER 3D WEBGL2 VIEWPORT -->
+      <main id="viewport-wrap" class="viewport-wrap">
+        <canvas id="viewport"></canvas>
+
+        <!-- Minimal Corner Status Pills (never occlude central board) -->
+        <div class="hud-tl">
+          <span id="hud-mode-badge" class="hud-pill accent">MODE: ORBIT</span>
+          <span id="hud-parts-badge" class="hud-pill">PARTS: 39 / 39</span>
+          <span id="hud-clash-badge" class="hud-pill ok">CLASH: 0</span>
+        </div>
+
+        <div class="hud-tr" id="hud-physics-pills">
+          <span id="hud-sim-pill" class="hud-pill hidden">SIM: —</span>
+          <span id="hud-drag-pill" class="hud-pill hidden">DRAG: —</span>
+        </div>
+
+        <!-- Overload / Pass Status Banner (Module C active) -->
+        <div id="sim-alarm-banner" class="alarm-banner hidden" role="status"></div>
+
+        <div class="hud-bl">
+          <span id="hud-caption" class="hud-caption">PULSE P1 · 99.0 × 69.5 × 1.60 mm · 4L FR-4 + PETG + 6061-T6 铝鳍底座</span>
+        </div>
+
+        <div id="scan-bar" class="scan-banner hidden">
+          <div class="scan-top">
+            <span id="scan-label">SMT 激光扫描贴片中…</span>
+            <strong id="scan-counter">0 / 39</strong>
+          </div>
+          <div class="progress-track"><div id="scan-fill" class="progress-fill"></div></div>
+          <div class="scan-ctrl">
+            <button id="btn-scan-pause" class="mini-btn">暂停</button>
+            <button id="btn-scan-replay" class="mini-btn">重播</button>
+          </div>
+        </div>
+
+        <div id="loading-mask" class="loading-mask">
+          <div class="spinner"></div>
+          <div id="loading-text">正在解压脉冲板 GLB 与工程仿真数据集…</div>
+        </div>
+      </main>
+
+      <!-- RIGHT TELEMETRY / CHARTS / BOM / SERIAL DOCK -->
+      <aside id="right-panel" class="sidebar right-sidebar">
+        <!-- Context KPIs & Inspector (visible in A/B) -->
+        <div id="right-ab-wrap" class="right-group">
+          <section class="panel-sec">
+            <div class="sec-hd"><span>部件检视 INSPECTOR</span><span id="rev-badge" class="pill">rev 1</span></div>
+            <div class="inspector-card">
+              <div class="ins-title" id="ins-name">PULSE P1 主板总成</div>
+              <div class="ins-meta" id="ins-meta">单击 3D 部件仅描边检视（保留原材质）</div>
+              <div class="ins-kv">
+                <div><span>外壳状态</span><b id="kpi-enc">OPEN</b></div>
+                <div><span>VBUS 供电</span><b id="kpi-vbus" class="ok-txt">5.01 V</b></div>
+                <div><span>USB 差分</span><b id="kpi-zusb">90.13 Ω</b></div>
+                <div><span>RF 馈线</span><b id="kpi-zrf">50.14 Ω</b></div>
+                <div><span>6.5W 峰值结温</span><b id="kpi-tmax" class="ok-txt">83.9 °C</b></div>
+                <div><span>2.45G 屏蔽</span><b id="kpi-emi" class="ok-txt">47.0 dB</b></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-sec">
+            <div class="sec-hd"><span>固件烧录与 26 路 GPIO 回读</span><span id="flash-status" class="pill">IDLE</span></div>
+            <div class="flash-box">
+              <div class="sl-head"><span>UF2 固件传输</span><b id="val-flash-mb">0.00 / 2.00 MB</b></div>
+              <div class="progress-track"><div id="flash-fill" class="progress-fill amber"></div></div>
+              <div class="sl-head" style="margin-top:4px"><span>GPIO 自检回读</span><b id="val-gpio-cnt">0 / 26</b></div>
+              <div id="gpio-dots" class="gpio-dots"></div>
+            </div>
+          </section>
+
+          <section class="panel-sec">
+            <div class="sec-hd"><span>实时示波器 OSCILLOSCOPE</span><span id="scope-label" class="pill">PWM · 3.30V</span></div>
+            <canvas id="scope-canvas" width="272" height="92"></canvas>
+          </section>
+        </div>
+
+        <!-- Module C Right Dock: Live Multi-Physics KPIs & Plots -->
+        <div id="right-c-wrap" class="right-group hidden">
+          <section class="panel-sec">
+            <div class="sec-hd"><span id="sim-kpi-title">热场求解 KPI</span><span id="sim-kpi-verdict" class="pill ok">PASS</span></div>
+            <div id="sim-kpi-grid" class="ins-kv"></div>
+          </section>
+
+          <section class="panel-sec">
+            <div class="sec-hd"><span id="sim-chart-title">瞬态升温曲线 T_j(t)</span><span id="sim-chart-meta" class="pill">6.5W · 35°C</span></div>
+            <canvas id="sim-chart-canvas" width="272" height="156"></canvas>
+          </section>
+
+          <section class="panel-sec">
+            <div class="sec-hd"><span id="sim-detail-title">器件热点明细</span><button id="btn-g19-open-2" class="link-btn">G19 & 审计 ↗</button></div>
+            <div id="sim-detail-list" class="detail-list"></div>
+          </section>
+        </div>
+
+        <!-- Module D Right Dock: Mfg Stats / Tool Table / Filterable BOM -->
+        <div id="right-d-wrap" class="right-group hidden">
+          <section class="panel-sec" id="mfg-info-card">
+            <div class="sec-hd"><span id="mfg-right-title">制造工艺摘要</span><span id="mfg-right-pill" class="pill">60 PARTS</span></div>
+            <div id="mfg-right-body" class="mfg-right-body"></div>
+          </section>
+
+          <section class="panel-sec bom-table-sec">
+            <div class="sec-hd"><span>工程物料清单 BOM</span><span id="bom-total-pill" class="pill">29 SMT + 60 3D</span></div>
+            <div id="bom-list" class="bom-list"></div>
+          </section>
+        </div>
+
+        <!-- Serial / NL Console (Persistent bottom of right sidebar) -->
+        <section class="panel-sec console-sec">
+          <div class="sec-hd"><span>串口与指令日志 SERIAL / NL</span><button id="btn-clear-log" class="link-btn">清空</button></div>
+          <pre id="serial-console" class="serial-console"></pre>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Persistent Bottom Natural Language Command Bar -->
+    <footer class="nl-bar">
+      <div class="nl-presets" id="nl-presets">
+        <button class="nl-chip" data-nl="执行扫描组装过程然后通电烧录固件并回读串口自检结果">扫描组装+烧录回读</button>
+        <button class="nl-chip" data-nl="把四层 PCB 按叠层拉开展示内层完整地平面与高速差分对">四层叠层+差分对</button>
+        <button class="nl-chip" data-nl="切换到满载 6.5W 拷机热力场视图标出最热点芯片">满载6.5W热力场</button>
+        <button class="nl-chip" data-nl="扣合定制防尘外壳与铝底座检查 Type-C 与排针开孔">扣合外壳查开孔</button>
+        <button class="nl-chip" data-nl="拔下射频屏蔽罩观察 2.45GHz EMI 近场辐射变化">拔屏蔽罩测EMI</button>
+        <button class="nl-chip" data-nl="播放 CNC 铝底座刀路仿真与 PETG 切片预览">播放CNC与切片</button>
+      </div>
+      <form id="nl-form" class="nl-form">
+        <input id="nl-input" type="text" placeholder="自然语言指令（如：把功耗调到 8W 看热告警、沿 X 轴剖切一半、把上壳抬高 30mm）…" autocomplete="off" />
+        <button type="submit" class="nl-send">执行</button>
+      </form>
+    </footer>
+  </div>
+
+  <!-- G19 Baseline Parameters & Claim Integrity Audit Modal -->
+  <div id="g19-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="g19-modal-title">
+    <div class="modal-card">
+      <div class="modal-hd">
+        <div>
+          <h2 id="g19-modal-title">G19 预登记锁定基线 & 主张完整性审计</h2>
+          <div id="g19-verdict-line" class="modal-sub">PASS · 零偷降工况违规 · 零主张收窄</div>
+        </div>
+        <button id="btn-g19-close" class="act-btn" aria-label="关闭弹窗">✕ 关闭</button>
+      </div>
+      <div class="modal-body">
+        <h3 class="modal-sec-title">1. G19 锁定工程基准参数（manifest.yaml ↔ cases.yaml ↔ 求解器一致）</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>参数项</th><th>锁定数值</th><th>单位</th><th>公差 / 门槛</th><th>依据标准</th></tr>
+            </thead>
+            <tbody id="g19-param-tbody"></tbody>
+          </table>
+        </div>
+        <h3 class="modal-sec-title">2. 五项科学主张独立核查（零收窄核验）</h3>
+        <div id="g19-claim-list" class="claim-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js?v=20261225"></script>
+</body>
+</html>

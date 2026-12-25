@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" href="data:," />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Cantus Engineering · SK-9 仿生机械蝎 38-DoF 工程与仿真平台</title>
+  <link rel="stylesheet" href="./styles.css?v=1.1.0" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./assets/vendor/three.module.min.js?v=1.1.0",
+      "three/addons/controls/OrbitControls.js": "./assets/vendor/OrbitControls.js?v=1.1.0",
+      "three/addons/environments/RoomEnvironment.js": "./assets/vendor/RoomEnvironment.js?v=1.1.0",
+      "three/addons/loaders/GLTFLoader.js": "./assets/vendor/GLTFLoader.js?v=1.1.0",
+      "three/addons/utils/BufferGeometryUtils.js": "./assets/vendor/BufferGeometryUtils.js?v=1.1.0"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="viewport-canvas"></canvas>
+  <div id="callout-layer"></div>
+
+  <div id="boot-overlay">
+    <div class="boot-title">CANTUS ENGINEERING // SK-9</div>
+    <div class="boot-sub" id="boot-status">正在加载轻量化 SK9_opt.glb 与 38-DoF 全身运动学引擎…</div>
+    <div class="boot-bar"><div class="boot-fill"></div></div>
+  </div>
+
+  <!-- Top Navigation Bar (Desktop 1440x900 & Mobile 390x844 Zero Overflow) -->
+  <header id="topbar">
+    <div class="top-left">
+      <a class="nav-link back-link" href="../">← 工程平台</a>
+      <span class="brand-sep" aria-hidden="true"></span>
+      <span class="status-dot"></span>
+      <span class="brand-name">SK-9 仿生机械蝎 · 38-DoF</span>
+      <a class="nav-link ext-link" href="https://x.com/danikkk_wqs/status/2117570805999521960" target="_blank" rel="noopener">原帖 ↗</a>
+    </div>
+
+    <nav class="module-tabs" role="tablist" aria-label="核心工程模块">
+      <button class="mod-tab active" role="tab" aria-selected="true" data-module="A">A · 自由操控</button>
+      <button class="mod-tab" role="tab" aria-selected="false" data-module="B">B · 骨架与对话</button>
+      <button class="mod-tab" role="tab" aria-selected="false" data-module="C">C · 多物理场仿真</button>
+      <button class="mod-tab" role="tab" aria-selected="false" data-module="D">D · 制造与装配</button>
+    </nav>
+
+    <div class="top-right">
+      <button class="hud-btn" id="btn-avatar" title="切换 38-DoF 骨架 Avatar 与碰撞代理体">骨架</button>
+      <button class="hud-btn layer-on" id="btn-telemetry" title="切换支撑多边形与质心遥测">遥测</button>
+      <button class="hud-btn" id="btn-fea" title="切换 CalculiX 3D 应力云图">云图</button>
+      <button class="hud-btn" id="btn-reset" title="复原至八足标准站立态">复位</button>
+      <button class="hud-btn mobile-only" id="drawer-toggle-btn" title="展开/折叠专业工作面板">面板</button>
+    </div>
+  </header>
+
+  <div id="mode-hint">
+    <strong>多肢 IK 模式</strong>：按住尾刺、左右钳、钳口或八足直接拖拽，实时重心防倾覆补偿；空白处拖动旋转视角
+  </div>
+
+  <!-- Permanent Bottom Natural Language Command Bar (6 Presets + Free Chinese Input) -->
+  <section id="nl-bottom-bar" aria-label="自然语言操控台">
+    <div class="nl-presets-row">
+      <button class="preset-chip" data-nl="展开双机械钳向前抓取目标并同步弓起六节尾刺悬停警戒">双钳抓取+尾刺警戒</button>
+      <button class="preset-chip" data-nl="边向前平稳爬行边保持尾刺末端空间位置不动">爬行锁定尾刺</button>
+      <button class="preset-chip" data-nl="收缩尾刺与双钳进入低矮穿行姿态">低矮穿行</button>
+      <button class="preset-chip" data-nl="展开背甲查看主控与总线布线">展开背甲/总线</button>
+      <button class="preset-chip accent-chip" data-nl="225g过载仿真：双钳抓取225g并341mm尾刺前探开启应力云图">225g过载仿真</button>
+      <button class="preset-chip cyan-chip" data-nl="剖切查看内部主控板与后置4S电池总线">剖切查看内部</button>
+    </div>
+    <div class="nl-input-row">
+      <input id="nl-input" type="text" placeholder="自然语言指令：尾刺再向前探30毫米 / 左钳再合拢一点 / 切到基线构型看超载 / 播放装配动画…" autocomplete="off" />
+      <button id="nl-send-btn">执行</button>
+    </div>
+  </section>
+
+  <!-- Right Professional Engineering Drawer (Collapsible Bottom Sheet on Mobile < 768px) -->
+  <aside id="side-drawer" aria-label="专业工程与仿真工作面板">
+    <div class="drawer-header">
+      <div class="drawer-head-left">
+        <span class="drawer-title" id="drawer-module-title">A · 自由操控与三维剖切</span>
+        <span class="badge ok" id="tel-stability-badge">稳定</span>
+      </div>
+      <div class="drawer-head-right">
+        <span class="fps-pill" id="hud-fps">-- FPS</span>
+        <button class="icon-close mobile-only" id="drawer-close-btn" aria-label="收起面板">✕</button>
+      </div>
+    </div>
+
+    <!-- ==================== MODULE A: FREE MANIPULATION, EXPLODE & CLIPPING ==================== -->
+    <div class="module-panel" id="panel-A">
+      <!-- Real-time Mechanics Telemetry -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">实时力学与稳定性遥测</span>
+          <span class="badge cyan">3.450 kg · 4S LiPo</span>
+        </div>
+        <div class="tel-grid">
+          <div class="tel-cell">
+            <div class="tel-k">质心稳定裕度</div>
+            <div class="tel-v green" id="tel-margin">-- mm</div>
+          </div>
+          <div class="tel-cell">
+            <div class="tel-k">尾刺水平伸展</div>
+            <div class="tel-v accent" id="tel-reach">-- mm</div>
+          </div>
+          <div class="tel-cell">
+            <div class="tel-k">尾根 J1 扭矩/负载</div>
+            <div class="tel-v" id="tel-torque">-- N·m</div>
+          </div>
+          <div class="tel-cell">
+            <div class="tel-k">单钳夹持力 / 开度</div>
+            <div class="tel-v cyan" id="tel-pincer">-- N</div>
+          </div>
+        </div>
+        <div class="lock-banner" id="tel-lock-banner">
+          尾刺世界锁定 · 残差 <span id="tel-lock-err">0.00</span> mm · 八足步态运行中
+        </div>
+      </div>
+
+      <!-- 4 Interaction Modes & Sliders -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label" id="mode-card-title">多肢体 IK 与钳口操控</span>
+          <span class="badge cyan">4 交互模式</span>
+        </div>
+        <div class="seg-4" role="group" aria-label="三维交互模式">
+          <button class="seg-btn" data-mode="orbit">1 轨道</button>
+          <button class="seg-btn" data-mode="drag_whole">2 整机</button>
+          <button class="seg-btn active" data-mode="drag_part_ik">3 多肢IK</button>
+          <button class="seg-btn" data-mode="explode">4 拆解</button>
+        </div>
+
+        <div id="ctrl-ik" class="ctrl-block">
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>左机械钳开度</span><span id="val-left-grip">18 mm</span></div>
+            <input id="slider-left-grip" type="range" min="0" max="100" value="14" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>右机械钳开度</span><span id="val-right-grip">18 mm</span></div>
+            <input id="slider-right-grip" type="range" min="0" max="100" value="14" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>背甲百叶开合</span><span id="val-carapace">0%</span></div>
+            <input id="slider-carapace" type="range" min="0" max="100" value="0" />
+          </div>
+        </div>
+
+        <div id="ctrl-whole" class="ctrl-block hidden">
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>机身高度偏移 (Y)</span><span id="val-wb-y">0 mm</span></div>
+            <input id="slider-wb-y" type="range" min="-34" max="36" value="0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>机身俯仰 (Pitch)</span><span id="val-wb-pitch">0.0°</span></div>
+            <input id="slider-wb-pitch" type="range" min="-12" max="12" value="0" step="0.5" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>机身横滚 (Roll)</span><span id="val-wb-roll">0.0°</span></div>
+            <input id="slider-wb-roll" type="range" min="-10" max="10" value="0" step="0.5" />
+          </div>
+        </div>
+
+        <div id="ctrl-explode" class="ctrl-block hidden">
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>装甲与关节爆炸拆解</span><span id="val-explode">0%</span></div>
+            <input id="slider-explode" type="range" min="0" max="100" value="0" />
+          </div>
+          <button class="mini-btn full-w" id="btn-explode-restore">一键合拢复原</button>
+        </div>
+      </div>
+
+      <!-- Real-time 3D Cross-Section Clipping Plane -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">实时三维剖切面</span>
+          <span class="badge cyan" id="clip-status-badge">关闭</span>
+        </div>
+        <div class="seg-4" role="group" aria-label="剖切轴向">
+          <button class="seg-btn active" data-clip-axis="off">关闭</button>
+          <button class="seg-btn" data-clip-axis="x">X 纵剖</button>
+          <button class="seg-btn" data-clip-axis="y">Y 水平</button>
+          <button class="seg-btn" data-clip-axis="z">Z 横剖</button>
+        </div>
+        <div class="ctrl-row" style="margin-top:8px;">
+          <div class="ctrl-top"><span>剖切位置</span><span id="val-clip-pos">0 mm (50%)</span></div>
+          <input id="slider-clip-pos" type="range" min="0" max="100" value="50" disabled />
+        </div>
+        <div class="btn-row-2" style="margin-top:6px;">
+          <button class="mini-btn" id="btn-clip-flip" disabled>翻转剖切方向</button>
+          <button class="mini-btn" id="btn-clip-internal">内部主控/电池视角</button>
+        </div>
+      </div>
+
+      <!-- Edge-only Part Inspector & Camera Presets -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">零件边缘检视与视角</span>
+          <span class="badge cyan" id="part-count-badge">356 装配件</span>
+        </div>
+        <div class="part-kv" id="part-info">
+          <span class="k">选中零件</span><span class="v" id="part-name">单击模型选件 (边缘线框)</span>
+          <span class="k">所属总成</span><span class="v" id="part-sub">--</span>
+          <span class="k">材料/质量</span><span class="v" id="part-mat">--</span>
+        </div>
+        <div class="cam-grid" style="margin-top:8px;">
+          <button class="mini-btn" data-cam="default">四分之三</button>
+          <button class="mini-btn" data-cam="front">前视</button>
+          <button class="mini-btn" data-cam="side">侧视</button>
+          <button class="mini-btn" data-cam="top">俯视</button>
+          <button class="mini-btn" data-cam="stinger">尾刺</button>
+          <button class="mini-btn" data-cam="core">核心舱</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODULE B: AVATAR SKELETON & NL CONSOLE ==================== -->
+    <div class="module-panel hidden" id="panel-B">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">38-DoF 通用骨架 Avatar</span>
+          <span class="badge cyan" id="avatar-state-badge">实体外观</span>
+        </div>
+        <div class="btn-row-2">
+          <button class="mini-btn accent-outline" id="btn-panel-avatar">切换骨架 + 碰撞胶囊</button>
+          <button class="mini-btn" id="btn-panel-bus">背甲掀开 + 总线透视</button>
+        </div>
+        <div class="dof-grid">
+          <div class="dof-pill"><span>八足机构</span><strong>24 DoF</strong></div>
+          <div class="dof-pill"><span>双机械螯钳</span><strong>8 DoF</strong></div>
+          <div class="dof-pill"><span>六节尾刺</span><strong>6 DoF</strong></div>
+          <div class="dof-pill"><span>耦合+百叶</span><strong>24 辅助</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">6 项一键自然语言快捷指令</span>
+          <span class="badge ok">纯前端语义</span>
+        </div>
+        <div class="preset-grid-2">
+          <button class="mini-btn preset-chip" data-nl="展开双机械钳向前抓取目标并同步弓起六节尾刺悬停警戒">1. 双钳抓取+尾刺警戒</button>
+          <button class="mini-btn preset-chip" data-nl="边向前平稳爬行边保持尾刺末端空间位置不动">2. 爬行锁定尾刺</button>
+          <button class="mini-btn preset-chip" data-nl="收缩尾刺与双钳进入低矮穿行姿态">3. 低矮穿行</button>
+          <button class="mini-btn preset-chip" data-nl="展开背甲查看主控与总线布线">4. 展开背甲/总线</button>
+          <button class="mini-btn preset-chip" data-nl="225g过载仿真：双钳抓取225g并341mm尾刺前探开启应力云图">5. 225g过载仿真</button>
+          <button class="mini-btn preset-chip" data-nl="剖切查看内部主控板与后置4S电池总线">6. 剖切查看内部</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">基于实时姿态的增量与跨模块指令</span>
+          <span class="badge cyan">KQA-05 零跳变</span>
+        </div>
+        <div class="inc-chips">
+          <button class="inc-chip" data-nl="尾刺再向前探30毫米">尾刺再向前探30毫米</button>
+          <button class="inc-chip" data-nl="左钳再合拢一点">左钳再合拢一点</button>
+          <button class="inc-chip" data-nl="机身再升高15毫米">机身再升高15毫米</button>
+          <button class="inc-chip" data-nl="切到基线构型看超载">切到基线构型看超载</button>
+          <button class="inc-chip" data-nl="播放装配动画">播放装配动画</button>
+          <button class="inc-chip" data-nl="查看CNC刀路">查看CNC刀路</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">指令编译信号与双向状态同步</span>
+          <span class="badge ok" id="cmd-source-badge">就绪</span>
+        </div>
+        <div class="cmd-log" id="cmd-log">
+          <div class="cmd-id">init_standing_ready</div>
+          <div>已初始化八足接地解析 IK 与反弯六节尾刺基准态。</div>
+        </div>
+        <div class="part-kv" style="margin-top:7px;">
+          <span class="k">尾根 J1 / J3</span><span class="v" id="b-tail-angles">--</span>
+          <span class="k">左/右钳开度</span><span class="v" id="b-pincer-open">--</span>
+          <span class="k">尾刺世界坐标</span><span class="v" id="b-stinger-pos">--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODULE C: MULTI-PHYSICS SIMULATION WORKBENCH ==================== -->
+    <div class="module-panel hidden" id="panel-C">
+      <div class="alert-banner hidden" id="sim-alert-banner" role="alert">
+        <span class="alert-dot"></span>
+        <span id="sim-alert-text">过载/失稳告警：当前工况触发安全系数 SF &lt; 2.0 或单侧离地风险！</span>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">构型与仿真工况</span>
+          <span class="badge cyan" id="sim-data-badge">加载中…</span>
+        </div>
+
+        <div class="seg-2" role="group" aria-label="设计迭代构型切换">
+          <button class="seg-btn active" data-sim-iter="iter1">Iter 1 优化构型 (通过)</button>
+          <button class="seg-btn danger-tab" data-sim-iter="iter0">Iter 0 基线 (暴露过载)</button>
+        </div>
+
+        <div class="seg-3" style="margin-top:6px;" role="group" aria-label="仿真场景切换">
+          <button class="seg-btn active" data-sim-scenario="grasp_tail">抓取+尾刺前探</button>
+          <button class="seg-btn" data-sim-scenario="gait_speed">八足步态速度</button>
+          <button class="seg-btn" data-sim-scenario="lateral_impulse">侧向冲击扰动</button>
+        </div>
+
+        <!-- Operating condition sliders -->
+        <div class="ctrl-block" id="sim-sliders-grasp">
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>双钳抓取载荷</span><span id="val-sim-payload">150 g</span></div>
+            <input id="slider-sim-payload" type="range" min="0" max="4" step="1" value="2" />
+            <div class="tick-labels"><span>0g</span><span>75g</span><span>150g</span><span>225g</span><span>300g</span></div>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>尾刺前探伸展</span><span id="val-sim-reach">341 mm</span></div>
+            <input id="slider-sim-reach" type="range" min="0" max="3" step="1" value="3" />
+            <div class="tick-labels"><span>180</span><span>240</span><span>280</span><span>341mm</span></div>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>单钳夹持力</span><span id="val-sim-clamp">5.0 N</span></div>
+            <input id="slider-sim-clamp" type="range" min="0" max="3" step="1" value="1" />
+            <div class="tick-labels"><span>2.5N</span><span>5.0N</span><span>7.5N</span><span>10.0N</span></div>
+          </div>
+        </div>
+
+        <div class="ctrl-block hidden" id="sim-sliders-gait">
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>八足步态速度倍率</span><span id="val-sim-speed">1.0×</span></div>
+            <input id="slider-sim-speed" type="range" min="0" max="2" step="1" value="1" />
+            <div class="tick-labels"><span>0.6× 稳态</span><span>1.0× 额定</span><span>1.4× 高速</span></div>
+          </div>
+        </div>
+
+        <div class="ctrl-block hidden" id="sim-sliders-impulse">
+          <div class="ctrl-row">
+            <div class="ctrl-top"><span>侧向冲击扰动力 (0.12s)</span><span id="val-sim-impulse">12 N</span></div>
+            <input id="slider-sim-impulse" type="range" min="0" max="2" step="1" value="1" />
+            <div class="tick-labels"><span>6 N</span><span>12 N 额定</span><span>18 N 极限</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playback & Dual-Track Real-time MuJoCo Chart -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">MuJoCo 时序回放与临界曲线</span>
+          <span class="fps-pill" id="sim-time-readout">0.00 / 3.05 s</span>
+        </div>
+        <div class="play-bar">
+          <button class="mini-btn primary-mini" id="btn-sim-play">▶ 播放仿真</button>
+          <button class="mini-btn" id="btn-sim-reset">↺ 重置</button>
+          <input id="slider-sim-scrub" type="range" min="0" max="1000" value="0" />
+        </div>
+        <canvas id="sim-chart-canvas" width="316" height="148"></canvas>
+      </div>
+
+      <!-- 3D Physics Field Overlay & Structural KPIs -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">CalculiX 3D 云图与安全系数</span>
+          <span class="badge cyan" id="fea-source-badge">待同步</span>
+        </div>
+        <div class="seg-3" role="group" aria-label="三维云图模式">
+          <button class="seg-btn" data-sim-overlay="fea">3D 应力云图</button>
+          <button class="seg-btn active" data-sim-overlay="com">CoM/CoP</button>
+          <button class="seg-btn" data-sim-overlay="none">关闭云图</button>
+        </div>
+        <div id="fea-legend-wrap" class="hidden" style="margin-top:6px;">
+          <div class="fea-bar"></div>
+          <div class="fea-scale"><span>0 MPa</span><span id="fea-mid-mpa">--</span><span id="fea-max-mpa">-- MPa</span></div>
+        </div>
+        <div class="kpi-grid-5">
+          <div class="kpi-cell">
+            <div class="tel-k">尾根峰值扭矩</div>
+            <div class="tel-v" id="sim-kpi-torque">--</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="tel-k">扭矩安全系数</div>
+            <div class="tel-v green" id="sim-kpi-sf-torque">--</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="tel-k">尾根结构 SF</div>
+            <div class="tel-v green" id="sim-kpi-sf-struct">--</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="tel-k">钳指结构 SF</div>
+            <div class="tel-v cyan" id="sim-kpi-sf-chela">--</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="tel-k">尾尖下垂挠度</div>
+            <div class="tel-v" id="sim-kpi-droop">--</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="tel-k">CoM 稳定裕度</div>
+            <div class="tel-v green" id="sim-kpi-margin">--</div>
+          </div>
+        </div>
+        <button class="mini-btn full-w accent-outline" id="btn-open-g19" style="margin-top:7px;">
+          G19 锁定参数清单与防作弊主张核查 ↗
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== MODULE D: MANUFACTURING & ASSEMBLY CENTER ==================== -->
+    <div class="module-panel hidden" id="panel-D">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">制造与装配数字孪生</span>
+          <span class="badge cyan" id="mfg-data-badge">加载中…</span>
+        </div>
+        <div class="seg-4" role="group" aria-label="制造与装配子视图">
+          <button class="seg-btn active" data-mfg-view="assembly">装配动画</button>
+          <button class="seg-btn" data-mfg-view="print_slice">切片层纹</button>
+          <button class="seg-btn" data-mfg-view="cnc_cam">CNC 刀路</button>
+          <button class="seg-btn" data-mfg-view="bom">BOM/下载</button>
+        </div>
+      </div>
+
+      <!-- D1: 8-Step 3D Assembly Animation -->
+      <div class="mfg-subview" id="mfg-view-assembly">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-label">8 步三维分步装配演示</span>
+            <span class="badge ok" id="asm-step-badge">步骤 8 / 8</span>
+          </div>
+          <div class="play-bar">
+            <button class="mini-btn primary-mini" id="btn-asm-play">▶ 播放装配</button>
+            <button class="mini-btn" id="btn-asm-reset">↺ 复原</button>
+            <input id="slider-asm-step" type="range" min="1" max="8" step="1" value="8" />
+          </div>
+          <div class="asm-step-box" id="asm-step-detail">
+            <div class="asm-step-title" id="asm-step-title">8. 背甲百叶与双目光学云台合装</div>
+            <div class="part-kv" style="margin-top:5px;">
+              <span class="k">使用工具</span><span class="v" id="asm-step-tool">1.5/2.5 mm 扭矩批</span>
+              <span class="k">紧固规格</span><span class="v" id="asm-step-bolt">M3×8 304SS ×14</span>
+              <span class="k">锁紧扭矩</span><span class="v" id="asm-step-torque">1.10 N·m (PA-CF 铜螺母)</span>
+            </div>
+          </div>
+          <div class="asm-dots" id="asm-dots-row"></div>
+        </div>
+      </div>
+
+      <!-- D2: 3D Print Slicing Toolpath Layer Preview -->
+      <div class="mfg-subview hidden" id="mfg-view-print_slice">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-label">PrusaSlicer 切片层纹三维预览</span>
+            <span class="badge ok" id="slice-bed-badge">250×210×220 PASS</span>
+          </div>
+          <div class="plate-selector" id="slice-plate-btns"></div>
+          <div class="ctrl-row" style="margin-top:8px;">
+            <div class="ctrl-top"><span>切片层高预览</span><span id="val-slice-layer">Layer 1 / 1 (Z=0.2 mm)</span></div>
+            <input id="slider-slice-layer" type="range" min="0" max="1" step="1" value="0" />
+          </div>
+          <div class="play-bar" style="margin-top:6px;">
+            <button class="mini-btn primary-mini" id="btn-slice-play">▶ 逐层扫描</button>
+            <button class="mini-btn" id="btn-slice-reset">↺ 首层</button>
+          </div>
+          <div class="tel-grid" style="margin-top:8px;">
+            <div class="tel-cell"><div class="tel-k">材料 / 喷嘴</div><div class="tel-v cyan" id="slice-mat">--</div></div>
+            <div class="tel-cell"><div class="tel-k">耗材克重</div><div class="tel-v accent" id="slice-mass">-- g</div></div>
+            <div class="tel-cell"><div class="tel-k">预估工时</div><div class="tel-v" id="slice-time">-- h</div></div>
+            <div class="tel-cell"><div class="tel-k">总切片层数</div><div class="tel-v" id="slice-layers">-- 层</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- D3: 3-Axis CNC CAM Toolpath Simulation -->
+      <div class="mfg-subview hidden" id="mfg-view-cnc_cam">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-label">3 轴 CNC 刀路三维仿真</span>
+            <span class="badge cyan">6061-T6 · G0/G1/G2</span>
+          </div>
+          <div class="g17-banner">
+            <strong>G17 安全红线</strong>：仅限 CAM 可视化复核；兼容 UGS / LinuxCNC，实机上机前须由工艺员核验装夹、工件零点与刀具干涉。
+          </div>
+          <div class="plate-selector" id="cnc-job-btns" style="margin-top:7px;"></div>
+          <div class="play-bar" style="margin-top:8px;">
+            <button class="mini-btn primary-mini" id="btn-cnc-play">▶ 播放刀路</button>
+            <button class="mini-btn" id="btn-cnc-reset">↺ 起点</button>
+            <input id="slider-cnc-progress" type="range" min="0" max="1000" value="0" />
+          </div>
+          <div class="cnc-legend">
+            <span><i class="leg-dash"></i>G0 快速移动</span>
+            <span><i class="leg-cut1"></i>G1 粗加工</span>
+            <span><i class="leg-cut2"></i>G1/G2 精铣</span>
+          </div>
+          <div class="part-kv" style="margin-top:7px;">
+            <span class="k">当前刀具</span><span class="v" id="cnc-tool-info">--</span>
+            <span class="k">毛坯尺寸</span><span class="v" id="cnc-stock-info">--</span>
+            <span class="k">刀路/工时</span><span class="v" id="cnc-stat-info">--</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- D4: Filterable Multi-Level BOM & Direct Downloads -->
+      <div class="mfg-subview hidden" id="mfg-view-bom">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-label">多级 BOM 物料清单</span>
+            <span class="badge ok" id="bom-summary-badge">3,450.0 g 对账</span>
+          </div>
+          <div class="bom-filters">
+            <input id="bom-search" type="text" placeholder="搜索零件、材料、工序…" autocomplete="off" />
+            <div class="bom-select-row">
+              <select id="bom-sub-filter" aria-label="分总成筛选"><option value="">全部分总成</option></select>
+              <select id="bom-mat-filter" aria-label="材料筛选"><option value="">全部材料</option></select>
+            </div>
+          </div>
+          <div class="bom-totals-bar" id="bom-totals-bar">筛选 0 项 · 0 件 · 0.0 g</div>
+          <div class="bom-table-wrap">
+            <table class="bom-table">
+              <thead><tr><th>编号</th><th>零件与材料</th><th>件</th><th>克重</th></tr></thead>
+              <tbody id="bom-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:8px;">
+          <div class="card-head">
+            <span class="card-label">一键下载真实工程制造件</span>
+            <span class="badge cyan" id="dl-count-badge">STEP / STL / 3MF / NC</span>
+          </div>
+          <div class="dl-grid" id="downloads-grid"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- G19 Locked Parameters & Anti-Cheat Claim Audit Modal -->
+  <div id="g19-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="g19-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="g19-modal-title">G19 显式锁定参数清单与防作弊主张核查</span>
+        <button class="icon-close" id="btn-close-g19" aria-label="关闭弹窗">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="audit-verdict-box" id="g19-audit-verdict"></div>
+        <table class="g19-table">
+          <thead><tr><th>编号</th><th>物理域</th><th>参数</th><th>锁定取值</th><th>工程依据</th></tr></thead>
+          <tbody id="g19-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/workbench.js?v=1.1.0"></script>
+</body>
+</html>
