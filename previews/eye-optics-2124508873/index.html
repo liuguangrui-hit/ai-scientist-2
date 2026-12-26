@@ -1,0 +1,3052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- How Human Eye Works by The Bugged Dev (@thebuggeddev). Offline adaptation. See NOTICE.txt. -->
+  <link rel="icon" href="data:," />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How Human Eye Works — Interactive 3D Biology &amp; Optics</title>
+  <link href="./fonts/style.css" rel="stylesheet" />
+  <style>
+    :root {
+      --paper-bg: #f6f3eb;
+      --grid-line: rgba(135, 165, 198, 0.12);
+      --ink-dark: #151f2d;
+      --ink-body: #334256;
+      --ink-muted: #5c6d82;
+      --accent-blue: #1d5394;
+      --accent-blue-soft: #e3effd;
+      --highlight-yellow: #fde79e;
+      --glass-surface: rgba(255, 254, 250, 0.86);
+      --glass-strong: rgba(255, 254, 250, 0.94);
+      --border-soft: rgba(188, 179, 162, 0.56);
+      --shadow-sm: 0 4px 14px rgba(21, 31, 45, 0.06);
+      --shadow-md: 0 12px 32px rgba(21, 31, 45, 0.09);
+      --status-green: #147a56;
+      --status-amber: #b46d04;
+      --status-red: #bf3928;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink-dark);
+      background-color: var(--paper-bg);
+      background-image:
+        radial-gradient(circle at 46% 48%, rgba(255, 254, 251, 0.92) 0%, rgba(246, 243, 235, 0.36) 58%, rgba(232, 224, 208, 0.46) 100%),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #app { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+    #canvas-stage { position: absolute; inset: 0; z-index: 1; cursor: grab; }
+    #canvas-stage:active { cursor: grabbing; }
+    #canvas-stage canvas { display: block; width: 100%; height: 100%; }
+
+    /* ---------- UNIFIED TOP NAVIGATION BAR (Editorial Brand · Primary Modes · Utilities) ---------- */
+    .top-bar {
+      position: absolute; top: 18px; left: 24px; right: 24px; z-index: 16;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 12px;
+      pointer-events: none;
+    }
+    .top-bar > * { pointer-events: auto; }
+
+    .brand-lockup {
+      justify-self: start;
+      pointer-events: none;
+    }
+    .brand-title {
+      font-family: 'Caveat', cursive;
+      font-size: clamp(36px, 3.35vw, 50px);
+      line-height: 0.88; font-weight: 700; color: #111827;
+      letter-spacing: -0.01em;
+      transform: rotate(-1.2deg);
+      transform-origin: left top;
+    }
+    .title-highlight { position: relative; display: inline-block; z-index: 1; }
+    .title-highlight::before {
+      content: ''; position: absolute; left: -5px; right: -5px; bottom: 1px; height: 50%;
+      background: var(--highlight-yellow); z-index: -1;
+      border-radius: 6px 9px 4px 8px; transform: rotate(-0.8deg); opacity: 0.90;
+    }
+
+    /* Primary 4-Mode Navigation Bar (Top-Center — standard ergonomic navigation anchor!) */
+    .mode-bar {
+      justify-self: center;
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 4.5px; border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-sm);
+      backdrop-filter: blur(14px);
+    }
+    .mode-btn {
+      border: none; background: transparent;
+      padding: 8px 18px; border-radius: 999px;
+      font-size: 13.8px; font-weight: 700; color: var(--ink-muted);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1); white-space: nowrap;
+    }
+    .mode-btn:hover { color: var(--ink-dark); background: rgba(29, 83, 148, 0.06); }
+    .mode-btn.active {
+      background: linear-gradient(135deg, #1b4f8c 0%, #276bb7 100%);
+      color: #fff; box-shadow: 0 3px 10px rgba(27, 79, 140, 0.28);
+    }
+
+    /* Right Utility Pills (Labels · Study Notes) */
+    .top-utils {
+      justify-self: end; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .util-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14.5px; border-radius: 999px;
+      background: var(--glass-surface);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-sm);
+      backdrop-filter: blur(12px);
+      font-size: 12.8px; font-weight: 700; color: var(--ink-muted);
+      cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+    }
+    .util-btn:hover { color: var(--ink-dark); border-color: #9cb2cb; background: #fff; }
+    .util-btn.active {
+      background: var(--accent-blue); color: #fff; border-color: var(--accent-blue);
+      box-shadow: 0 3px 10px rgba(29, 83, 148, 0.26);
+    }
+    .util-btn.hidden { display: none; }
+
+    /* ---------- 3D CALLOUT PINS (Hidden by default; opt-in via Labels pill) ---------- */
+    #callout-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+    #callout-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .eye-callout {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: auto;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px; padding: 5px 13px;
+      font-size: 12.2px; font-weight: 700; color: var(--ink-dark);
+      white-space: nowrap; cursor: pointer;
+      box-shadow: 0 3px 10px rgba(21, 31, 45, 0.08);
+      backdrop-filter: blur(8px);
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, opacity 0.2s ease;
+    }
+    .eye-callout:hover { transform: translate(-50%, -50%) scale(1.04); background: #fff; border-color: var(--accent-blue); color: var(--accent-blue); }
+    .eye-callout.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+    .eye-callout.fovea-pill { background: rgba(254, 249, 232, 0.94); border-color: #d4a644; color: #7c4d09; }
+    .eye-callout.hidden { opacity: 0; pointer-events: none; }
+
+    /* ---------- ANATOMY INSPECTOR POPOVER (On callout pin click) ---------- */
+    .inspector-card {
+      position: absolute; left: 24px; top: 164px; width: 276px; z-index: 15;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-soft); border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-md);
+      backdrop-filter: blur(14px);
+      display: none;
+    }
+    .inspector-card.visible { display: block; animation: cardFade 0.18s ease; }
+    @keyframes cardFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .insp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .insp-title { font-size: 15.5px; font-weight: 800; color: var(--ink-dark); }
+    .insp-tag {
+      display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--accent-blue); background: var(--accent-blue-soft);
+      padding: 2.5px 8px; border-radius: 999px;
+    }
+    .insp-close {
+      border: none; background: rgba(21, 31, 45, 0.06); color: var(--ink-muted); width: 25px; height: 25px;
+      border-radius: 50%; cursor: pointer; font-size: 16px; line-height: 1;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .insp-close:hover { background: rgba(21, 31, 45, 0.12); color: var(--ink-dark); }
+    .insp-body { font-size: 13px; line-height: 1.54; color: var(--ink-body); margin-bottom: 10px; }
+    .insp-metric {
+      font-size: 11.8px; font-weight: 700; color: #164e63;
+      background: #e6f6fa; border-radius: 9px; padding: 6px 10px;
+    }
+
+    /* ---------- LEFT VISION SIMULATOR CARD (Defects & Color Vision ONLY) ---------- */
+    .vision-card {
+      position: absolute; left: 24px; top: 164px;
+      width: 280px; z-index: 12;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-soft); border-radius: 20px;
+      padding: 16px 16px 15px;
+      box-shadow: var(--shadow-md);
+      backdrop-filter: blur(16px);
+      display: none;
+    }
+    .vision-card.open { display: block; animation: cardFade 0.22s ease; }
+    .vision-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 11px; }
+    .vision-title {
+      font-size: 11.5px; font-weight: 800; color: var(--ink-muted);
+      letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
+    }
+    .vision-badge {
+      font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: #dcfce7; color: #166534; white-space: nowrap; flex-shrink: 0;
+    }
+    .vision-badge.warn { background: #fef3c7; color: #92400e; }
+    .vision-badge.bad  { background: #fee2e2; color: #991b1b; }
+
+    #pov-canvas {
+      width: 100%; height: 136px; border-radius: 12px;
+      border: 1px solid rgba(202, 194, 176, 0.65); background: #fff; display: block;
+    }
+    .pov-tabs {
+      display: flex; gap: 4px; margin-top: 10px;
+      padding: 3px; border-radius: 11px; background: rgba(21, 31, 45, 0.045);
+    }
+    .pov-tab {
+      flex: 1; font-size: 12px; font-weight: 700; padding: 5.5px 6px;
+      border-radius: 8px; border: none;
+      background: transparent; color: var(--ink-muted); cursor: pointer; transition: all 0.15s;
+    }
+    .pov-tab:hover { color: var(--ink-dark); }
+    .pov-tab.active { background: #fff; color: var(--accent-blue); box-shadow: 0 1px 4px rgba(21, 31, 45, 0.10); }
+    .vision-caption {
+      font-size: 12.5px; color: var(--ink-body); margin-top: 9px;
+      text-align: center; font-weight: 600;
+    }
+
+    /* Embedded Photoreceptor Bars (Color Vision only) */
+    .cone-section {
+      display: none; margin-top: 13px; padding-top: 12px;
+      border-top: 1px solid rgba(188, 179, 162, 0.42);
+    }
+    .cone-section.visible { display: block; }
+    .cone-subhead {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 11px; font-weight: 800; color: var(--ink-muted);
+      text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; white-space: nowrap;
+    }
+    .cone-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+    .cone-row:last-child { margin-bottom: 0; }
+    .cone-lbl { width: 46px; color: var(--ink-body); }
+    .cone-track { flex: 1; height: 7.5px; border-radius: 99px; background: rgba(21, 31, 45, 0.08); overflow: hidden; }
+    .cone-fill { height: 100%; border-radius: 99px; transition: width 0.14s ease; }
+    .cone-pct { width: 32px; text-align: right; color: var(--ink-muted); font-size: 11.5px; }
+
+    /* ---------- RIGHT REFINED COLLAPSIBLE VELLUM STUDY CARD ---------- */
+    .study-card {
+      position: absolute; top: 82px; right: 24px; width: 318px; z-index: 12;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-soft); border-radius: 20px;
+      padding: 18px 20px 18px;
+      box-shadow: var(--shadow-md);
+      backdrop-filter: blur(16px);
+      transition: transform 0.30s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .study-card.collapsed {
+      transform: translateX(calc(100% + 40px));
+      opacity: 0; pointer-events: none;
+    }
+    .study-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 9px;
+    }
+    .study-heading {
+      font-family: 'Caveat', cursive;
+      font-size: 29px; font-weight: 700; color: var(--ink-dark); line-height: 1;
+    }
+    .study-heading span {
+      display: inline-block; background: var(--highlight-yellow);
+      padding: 1px 12px 2px; border-radius: 8px; transform: rotate(-0.6deg);
+    }
+    .study-close {
+      border: none; background: rgba(21, 31, 45, 0.055); color: var(--ink-muted);
+      width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+      transition: all 0.15s ease;
+    }
+    .study-close:hover { background: rgba(21, 31, 45, 0.12); color: var(--ink-dark); }
+
+    .study-copy {
+      font-size: 13.5px; line-height: 1.52; color: var(--ink-body);
+      margin-bottom: 12px; font-weight: 500;
+    }
+    /* Seamless integrated SVG physics diagram directly on the vellum card! */
+    .diagram-box {
+      border-top: 1px solid rgba(188, 179, 162, 0.38);
+      border-bottom: 1px solid rgba(188, 179, 162, 0.38);
+      padding: 10px 2px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: center; min-height: 108px;
+    }
+    .diagram-box svg { width: 100%; height: 106px; display: block; }
+    .formula-box {
+      background: rgba(29, 83, 148, 0.065);
+      border-radius: 12px;
+      padding: 10px 12px; text-align: center;
+      font-family: 'Georgia', serif; font-size: 17.5px; font-weight: 600; color: #142842;
+      margin-bottom: 11px;
+    }
+    .formula-sub {
+      display: block; font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11.6px; font-weight: 600; color: #445b78; margin-top: 4px;
+    }
+    .math-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; margin: 0 2px; font-size: 14.5px; }
+    .math-frac > span:first-child { border-bottom: 1.2px solid #142842; padding: 0 3px 1px; }
+    .math-frac > span:last-child { padding: 1px 3px 0; }
+    .exam-note {
+      font-size: 12.2px; line-height: 1.48; color: #4c3b15;
+      border-left: 3.5px solid #e2b84a;
+      background: rgba(253, 231, 158, 0.28);
+      border-radius: 0 10px 10px 0; padding: 8px 11px;
+    }
+    .exam-note strong { color: #7a4b05; }
+
+    /* ---------- SUBTLE AUTO-FADING ORBIT AFFORDANCE ---------- */
+    .stage-hint {
+      position: absolute; bottom: 114px; left: 50%; transform: translateX(-50%);
+      z-index: 8; pointer-events: none;
+      font-size: 12px; font-weight: 600; color: rgba(74, 89, 108, 0.74);
+      letter-spacing: 0.02em; white-space: nowrap;
+      transition: opacity 0.45s ease;
+    }
+    .stage-hint.faded { opacity: 0; }
+
+    /* ---------- SINGLE COMPACT BOTTOM INTERACTIVE DECK (ZERO 3-Tier Stacking!) ---------- */
+    .bottom-deck {
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+      z-index: 14; display: flex; flex-direction: column; align-items: center; gap: 9px;
+      width: min(840px, calc(100vw - 32px));
+      pointer-events: none;
+    }
+    .bottom-deck > * { pointer-events: auto; }
+
+    /* Contextual Sub-Pills (Defects / Color Vision ONLY — sits neatly above 1-row capsule!) */
+    .sub-pills {
+      display: none; align-items: center; justify-content: center; gap: 4px;
+      flex-wrap: nowrap;
+      padding: 4px 5px; border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-sm);
+      backdrop-filter: blur(12px);
+    }
+    .sub-pills.visible { display: inline-flex; }
+    .sub-pill {
+      border: none; background: transparent;
+      border-radius: 999px; padding: 6.5px 14px;
+      font-size: 12.5px; font-weight: 700; color: var(--ink-muted);
+      cursor: pointer; transition: all 0.15s ease; white-space: nowrap;
+    }
+    .sub-pill:hover { color: var(--ink-dark); background: rgba(29, 83, 148, 0.06); }
+    .sub-pill.active {
+      background: var(--accent-blue); color: #fff;
+      box-shadow: 0 2px 8px rgba(29, 83, 148, 0.26);
+    }
+
+    /* Unified Tactile Control Capsule */
+    .control-capsule {
+      width: 100%;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-soft);
+      border-radius: 22px;
+      padding: 12px 16px;
+      box-shadow: var(--shadow-md);
+      backdrop-filter: blur(16px);
+      display: flex; align-items: center; gap: 16px;
+    }
+
+    /* Integrated 3-Segment View Switcher (Anatomy ONLY — ergonomics right next to Light & Color!) */
+    .view-segmented {
+      display: none; align-items: center; gap: 2px; flex-shrink: 0;
+      padding: 3.5px; border-radius: 13px;
+      background: rgba(21, 31, 45, 0.055);
+    }
+    .view-segmented.visible { display: inline-flex; }
+    .view-seg-btn {
+      border: none; background: transparent;
+      padding: 7px 13px; border-radius: 10px;
+      font-size: 12.5px; font-weight: 700; color: var(--ink-muted);
+      cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+    }
+    .view-seg-btn:hover { color: var(--ink-dark); }
+    .view-seg-btn.active {
+      background: #fff; color: var(--accent-blue);
+      box-shadow: 0 1px 5px rgba(21, 31, 45, 0.12);
+    }
+    .capsule-divider {
+      width: 1px; height: 32px; flex-shrink: 0;
+      background: rgba(188, 179, 162, 0.48);
+    }
+    .capsule-divider.hidden { display: none; }
+
+    .ctrl-slot {
+      flex: 1; min-width: 0;
+      display: flex; align-items: center; gap: 10px;
+      padding-right: 16px;
+      border-right: 1px solid rgba(188, 179, 162, 0.48);
+    }
+    .ctrl-slot.hidden { display: none; }
+    .ctrl-slot.no-border { border-right: none; padding-right: 0; }
+
+    .ctrl-icon {
+      width: 24px; height: 24px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: #365273;
+    }
+    .ctrl-body { flex: 1; min-width: 0; }
+    .ctrl-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 6px;
+    }
+    .ctrl-label { font-size: 13px; font-weight: 700; color: var(--ink-dark); white-space: nowrap; }
+    .ctrl-val {
+      font-size: 12px; font-weight: 700; color: #163a66;
+      background: rgba(29, 83, 148, 0.07);
+      border-radius: 999px; padding: 2px 9px; white-space: nowrap;
+    }
+
+    input[type='range'] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 6.5px;
+      border-radius: 99px; outline: none; cursor: pointer;
+      background: linear-gradient(90deg, #2d73c4 0%, #2d73c4 var(--pct, 50%), #dde3ec var(--pct, 50%), #dde3ec 100%);
+    }
+    input[type='range'].spectrum-track {
+      background: linear-gradient(90deg, #6d28d9 0%, #2563eb 20%, #06b6d4 38%, #22c55e 56%, #eab308 74%, #f97316 88%, #dc2626 100%) !important;
+    }
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; border: 2.5px solid var(--accent-blue);
+      box-shadow: 0 2px 6px rgba(21, 31, 45, 0.22);
+      transition: transform 0.12s ease;
+    }
+    input[type='range']::-webkit-slider-thumb:hover { transform: scale(1.12); }
+
+    /* Tactile Biological Eye-Color Swatches (Anatomy ONLY) */
+    .swatch-slot {
+      display: none; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .swatch-slot.visible { display: flex; }
+    .swatch-row { display: flex; align-items: center; gap: 7px; }
+    .eye-swatch {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 0 0 1px rgba(21, 31, 45, 0.22), inset 0 2px 4px rgba(0, 0, 0, 0.28);
+      cursor: pointer; position: relative; transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .eye-swatch::after { content: ''; position: absolute; inset: 6.5px; border-radius: 50%; background: #07090d; }
+    .eye-swatch:hover { transform: scale(1.14); }
+    .eye-swatch.active {
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2.4px var(--accent-blue), 0 3px 8px rgba(29, 83, 148, 0.34);
+    }
+
+    /* Action Fix Toggle Button (Defects ONLY) */
+    .action-fix-btn {
+      display: none; align-items: center; gap: 6px; flex-shrink: 0;
+      border: 1px solid #8fd4b7; background: #e8faf2; color: #0e6b4a;
+      border-radius: 13px; padding: 9px 16px;
+      font-size: 12.8px; font-weight: 800; cursor: pointer;
+      transition: all 0.16s ease; white-space: nowrap;
+    }
+    .action-fix-btn.visible { display: inline-flex; }
+    .action-fix-btn:hover { background: var(--status-green); color: #fff; border-color: var(--status-green); }
+    .action-fix-btn.fixed { background: var(--status-green); color: #fff; border-color: var(--status-green); }
+
+    /* Live Output Readout Pill */
+    .output-pill {
+      min-width: 142px; flex-shrink: 0;
+      background: linear-gradient(135deg, #e1eefc 0%, #d2e5fb 100%);
+      border: 1px solid #b8d3f2; border-radius: 14px;
+      padding: 7.5px 14px; text-align: center;
+      transition: all 0.2s ease;
+    }
+    .output-pill.state-sharp { background: linear-gradient(135deg, #dff7ec 0%, #ccefe0 100%); border-color: #9ddbc0; }
+    .output-pill.state-warn  { background: linear-gradient(135deg, #fef4d6 0%, #fbe7b1 100%); border-color: #ebc975; }
+    .output-pill.state-blur  { background: linear-gradient(135deg, #fde2dc 0%, #f9cbc2 100%); border-color: #eba699; }
+    .output-label { font-size: 10.4px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #365070; display: block; }
+    .output-val { font-size: 14.5px; font-weight: 800; color: #11243c; margin-top: 1px; white-space: nowrap; display: block; }
+    .output-pill.state-sharp .output-val { color: var(--status-green); }
+    .output-pill.state-warn  .output-val { color: var(--status-amber); }
+    .output-pill.state-blur  .output-val { color: var(--status-red); }
+
+    /* Loader banner */
+    #loader-banner {
+      position: absolute; top: 82px; left: 50%; transform: translateX(-50%); z-index: 30;
+      background: var(--glass-strong); border: 1px solid var(--border-soft);
+      border-radius: 999px; padding: 7px 16px;
+      font-size: 12.5px; font-weight: 700; color: #1e3a5f;
+      box-shadow: var(--shadow-sm);
+      display: flex; align-items: center; gap: 8px; transition: opacity 0.35s ease;
+    }
+    #loader-banner.done { opacity: 0; pointer-events: none; }
+    .spin-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #2c67a8; border-top-color: transparent; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- RESPONSIVE REFINEMENT (Flawless from 745px to 2560px!) ---------- */
+    @media (max-width: 1120px) {
+      .top-bar { top: 14px; left: 16px; right: 16px; }
+      .study-card { width: 282px; right: 16px; top: 74px; padding: 15px 16px; }
+      .vision-card { width: 248px; left: 16px; top: 150px; }
+      .inspector-card { top: 150px; left: 16px; }
+      .bottom-deck { width: min(760px, calc(100vw - 28px)); }
+    }
+    @media (max-width: 920px) {
+      .top-bar {
+        grid-template-columns: auto 1fr auto;
+        align-items: start;
+        gap: 6px;
+      }
+      .brand-title { font-size: 33px; line-height: 0.88; }
+      .mode-btn { padding: 6.5px 11.5px; font-size: 11.8px; gap: 4.5px; }
+      .util-btn { padding: 6.5px 10px; font-size: 11.2px; }
+
+      .study-card { width: 238px; top: 68px; right: 14px; padding: 14px 14px 13px; }
+      .study-heading { font-size: 23.5px; }
+      .study-copy { font-size: 11.8px; margin-bottom: 8px; }
+      .diagram-box { min-height: 84px; padding: 6px 0; margin-bottom: 8px; }
+      .diagram-box svg { height: 82px; }
+      .formula-box { font-size: 15px; padding: 7px 8px; margin-bottom: 8px; }
+      .formula-sub { font-size: 10.6px; }
+      .exam-note { font-size: 10.8px; padding: 6px 8px; }
+
+      .vision-card { width: 226px; top: 122px; left: 14px; padding: 12px 12px 11px; }
+      .vision-title { font-size: 10px; }
+      .vision-badge { font-size: 10px; padding: 2.5px 7px; }
+      #pov-canvas { height: 108px; }
+      .pov-tab { font-size: 11px; }
+      .vision-caption { font-size: 11.5px; }
+      .cone-subhead { font-size: 10px; }
+      .cone-row { font-size: 11px; }
+      .cone-pct { font-size: 10.5px; }
+      .inspector-card { top: 122px; left: 14px; width: 228px; }
+
+      .bottom-deck { bottom: 14px; width: calc(100vw - 24px); gap: 7px; }
+      .control-capsule { padding: 9px 11px; gap: 10px; }
+      .view-seg-btn { padding: 5.5px 9px; font-size: 11px; }
+      .ctrl-icon { display: none; }
+      .ctrl-label { font-size: 11.8px; }
+      .ctrl-val { font-size: 11px; }
+      .sub-pill { padding: 5px 10px; font-size: 11.2px; }
+      .action-fix-btn { padding: 7.5px 12px; font-size: 11.6px; }
+      .eye-swatch { width: 22px; height: 22px; }
+      .output-pill { min-width: 118px; padding: 6px 9px; }
+      .output-label { font-size: 9.5px; }
+      .output-val { font-size: 12.8px; }
+      .stage-hint { bottom: 98px; font-size: 10.8px; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div id="canvas-stage"></div>
+    <div id="loader-banner"><span class="spin-dot"></span> Loading Sculpted 3D Eye…</div>
+
+    <!-- UNIFIED TOP BAR: Editorial Brand · Primary 4-Mode Navigation · Clean Utility Toggles -->
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <h1 class="brand-title">How<br/><span class="title-highlight">Human Eye</span><br/>Works</h1>
+      </div>
+
+      <nav class="mode-bar" aria-label="Interactive learning modes">
+        <button class="mode-btn active" data-mode="anatomy">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          Anatomy
+        </button>
+        <button class="mode-btn" data-mode="optics">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 7h8l10 5-10 5H3"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+          Optics
+        </button>
+        <button class="mode-btn" data-mode="defects">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/><path d="M11 12h2"/></svg>
+          Defects
+        </button>
+        <button class="mode-btn" data-mode="color">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="9" r="4.5"/><circle cx="8.5" cy="15" r="4.5"/><circle cx="15.5" cy="15" r="4.5"/></svg>
+          Color Vision
+        </button>
+      </nav>
+
+      <div class="top-utils">
+        <button class="util-btn" id="btn-labels" type="button" aria-pressed="false" title="Toggle 3D Anatomy Labels (L)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Labels
+        </button>
+        <button class="util-btn active" id="btn-notes" type="button" aria-pressed="true" title="Toggle Study Notes (N)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="4" y="3" width="16" height="18" rx="2.5"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>
+          Notes
+        </button>
+      </div>
+    </header>
+
+    <!-- 3D CALLOUT PINS (Hidden by default) -->
+    <div id="callout-layer"><svg id="callout-lines"></svg></div>
+
+    <!-- ANATOMY INSPECTOR POPOVER -->
+    <div class="inspector-card" id="inspector-card">
+      <div class="insp-head">
+        <div>
+          <div class="insp-title" id="insp-title">Cornea</div>
+          <span class="insp-tag" id="insp-tag">Primary Refractor</span>
+        </div>
+        <button class="insp-close" id="insp-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="insp-body" id="insp-body"></div>
+      <div class="insp-metric" id="insp-metric"></div>
+    </div>
+
+    <!-- SYMMETRICAL LEFT VISION SIMULATOR (Defects & Color Vision ONLY) -->
+    <aside class="vision-card" id="vision-card">
+      <div class="vision-head">
+        <span class="vision-title">Through Their Eyes</span>
+        <span class="vision-badge" id="pov-badge">20/20</span>
+      </div>
+      <canvas id="pov-canvas" width="244" height="118"></canvas>
+      <div class="pov-tabs">
+        <button class="pov-tab active" data-pov="snellen">Snellen</button>
+        <button class="pov-tab" data-pov="scene">Scene</button>
+        <button class="pov-tab" data-pov="ishihara">Ishihara</button>
+      </div>
+      <div class="vision-caption" id="pov-desc">Sharp Retinal Focus</div>
+
+      <div class="cone-section" id="cone-section">
+        <div class="cone-subhead">
+          <span>Cone Response</span>
+          <span id="cone-lambda-readout">550 nm</span>
+        </div>
+        <div class="cone-row"><span class="cone-lbl">S-Blue</span><div class="cone-track"><div class="cone-fill" id="bar-s" style="background:#3b82f6;width:8%"></div></div><span class="cone-pct" id="val-s">8%</span></div>
+        <div class="cone-row"><span class="cone-lbl">M-Grn</span><div class="cone-track"><div class="cone-fill" id="bar-m" style="background:#22c55e;width:92%"></div></div><span class="cone-pct" id="val-m">92%</span></div>
+        <div class="cone-row"><span class="cone-lbl">L-Red</span><div class="cone-track"><div class="cone-fill" id="bar-l" style="background:#ef4444;width:86%"></div></div><span class="cone-pct" id="val-l">86%</span></div>
+        <div class="cone-row"><span class="cone-lbl">Rods</span><div class="cone-track"><div class="cone-fill" id="bar-r" style="background:#64748b;width:30%"></div></div><span class="cone-pct" id="val-r">30%</span></div>
+      </div>
+    </aside>
+
+    <!-- REFINED COLLAPSIBLE VELLUM STUDY CARD -->
+    <aside class="study-card" id="study-card">
+      <div class="study-head">
+        <h2 class="study-heading"><span id="clip-title">Living Eye</span></h2>
+        <button class="study-close" id="btn-study-close" type="button" aria-label="Collapse Study Notes" title="Hide Study Notes (N)">&times;</button>
+      </div>
+      <p class="study-copy" id="clip-copy">The curved cornea refracts light across a 3.1 mm fluid chamber through the dilating pupil onto the retina.</p>
+      <div class="diagram-box" id="clip-diagram"></div>
+      <div class="formula-box" id="clip-formula"></div>
+      <div class="exam-note" id="clip-trap"></div>
+    </aside>
+
+    <!-- WHISPER-QUIET AUTO-FADING STAGE HINT -->
+    <div class="stage-hint" id="stage-hint">Drag to orbit · Scroll to zoom · Double-click to reset</div>
+
+    <!-- SINGLE COMPACT FLOATING BOTTOM INTERACTIVE DECK -->
+    <div class="bottom-deck">
+      <!-- Contextual Sub-Pills (Defects ONLY) -->
+      <div class="sub-pills" id="defect-pills">
+        <button class="sub-pill active" data-defect="myopia">Myopia</button>
+        <button class="sub-pill" data-defect="hypermetropia">Hyperopia</button>
+        <button class="sub-pill" data-defect="presbyopia">Presbyopia</button>
+        <button class="sub-pill" data-defect="astigmatism">Astigmatism</button>
+        <button class="sub-pill" data-defect="cataract">Cataract</button>
+        <button class="sub-pill" data-defect="normal">Normal</button>
+      </div>
+
+      <!-- Contextual Sub-Pills (Color Vision ONLY) -->
+      <div class="sub-pills" id="color-pills">
+        <button class="sub-pill active" data-cvd="normal">Normal</button>
+        <button class="sub-pill" data-cvd="protanopia">Protanopia</button>
+        <button class="sub-pill" data-cvd="deuteranopia">Deuteranopia</button>
+        <button class="sub-pill" data-cvd="tritanopia">Tritanopia</button>
+        <button class="sub-pill" data-cvd="achromatopsia">Achromatopsia</button>
+      </div>
+
+      <!-- Unified Tactile Control Capsule -->
+      <footer class="control-capsule" id="control-capsule">
+        <!-- Integrated 3-Segment View Switcher (Anatomy ONLY) -->
+        <div class="view-segmented visible" id="view-seg" role="group" aria-label="3D view style">
+          <button class="view-seg-btn active" data-view="intact">Intact</button>
+          <button class="view-seg-btn" data-view="cutaway">Cutaway</button>
+          <button class="view-seg-btn" data-view="macro">Macro</button>
+        </div>
+        <div class="capsule-divider" id="view-divider"></div>
+
+        <!-- Primary Essential Slider -->
+        <div class="ctrl-slot" id="slot-s1">
+          <div class="ctrl-icon" id="icon-s1"></div>
+          <div class="ctrl-body">
+            <div class="ctrl-head">
+              <span class="ctrl-label" id="label-s1">Ambient Light</span>
+              <span class="ctrl-val" id="val-s1">Indoor</span>
+            </div>
+            <input type="range" id="slider-1" />
+          </div>
+        </div>
+
+        <!-- Secondary Slider (ONLY used in Optics mode!) -->
+        <div class="ctrl-slot hidden" id="slot-s2">
+          <div class="ctrl-icon" id="icon-s2"></div>
+          <div class="ctrl-body">
+            <div class="ctrl-head">
+              <span class="ctrl-label" id="label-s2">Corrective Lens</span>
+              <span class="ctrl-val" id="val-s2">−2.0 D</span>
+            </div>
+            <input type="range" id="slider-2" />
+          </div>
+        </div>
+
+        <!-- Tactile Biological Eye-Color Swatches (Anatomy ONLY) -->
+        <div class="swatch-slot visible" id="swatch-slot">
+          <div class="swatch-row" role="group" aria-label="Iris melanin color">
+            <button class="eye-swatch" data-melanin="0.06" data-name="Ice Blue" title="Ice Blue (Low Melanin)" style="background:radial-gradient(circle,#9ad0e8 30%,#3a7ca5 72%,#132c42 100%);"></button>
+            <button class="eye-swatch active" data-melanin="0.24" data-name="Sapphire-Hazel" title="Sapphire-Hazel" style="background:radial-gradient(circle,#9e7b3f 34%,#2f6b8a 68%,#0f273c 100%);"></button>
+            <button class="eye-swatch" data-melanin="0.52" data-name="Emerald" title="Emerald Green" style="background:radial-gradient(circle,#8e7c38 30%,#387d56 68%,#133322 100%);"></button>
+            <button class="eye-swatch" data-melanin="0.78" data-name="Amber" title="Golden Amber" style="background:radial-gradient(circle,#d4923a 34%,#945617 72%,#3b1e08 100%);"></button>
+            <button class="eye-swatch" data-melanin="0.98" data-name="Deep Brown" title="Deep Brown (High Melanin)" style="background:radial-gradient(circle,#6b3818 35%,#3b1c0a 72%,#170903 100%);"></button>
+          </div>
+        </div>
+
+        <!-- Single-Click Clinical Fix Button (Defects ONLY) -->
+        <button class="action-fix-btn" id="btn-fix">✦ Auto-Fix</button>
+
+        <!-- Compact Live Output Readout -->
+        <div class="output-pill state-sharp" id="output-pill">
+          <span class="output-label" id="output-label">Pupil Reflex</span>
+          <span class="output-val" id="output-val">4.3 mm</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    // =========================================================================
+    // 1. CLINICAL & EDUCATIONAL METADATA
+    // =========================================================================
+    const ANATOMY_INFO = {
+      cornea:     { title: 'Cornea & Tear Film', tag: 'Navarro Prolate Dome · n = 1.376', body: 'Avascular prolate dome (R₁ = +7.72 mm, K = −0.26; R₂ = +6.50 mm) delivering ~70% (+43 D) of total eye refraction. Thickens from 0.55 mm centrally to 0.72 mm at the limbus.', metric: '11.7 mm H × 10.6 mm V · ACD = 3.05 mm' },
+      iris:       { title: 'Iris & Pupil', tag: 'Anterior-Convex Aperture', body: 'Tapered fibrous stroma resting gently on the anterior lens capsule. Contraction furrows deepen during mydriasis (dilation) and flatten during miosis (constriction).', metric: 'Angle Kappa ~0.3 mm Nasal Offset · 1.8–7.5 mm' },
+      sclera:     { title: 'Sclera & Canal of Schlemm', tag: 'Variable-Thickness Collagen Coat', body: 'Dense oblate spheroid globe (1.0 mm thick posteriorly, thinning to 0.44 mm at the equator). Houses the Trabecular Meshwork & Schlemm\'s Canal at the limbal angle for aqueous drainage.', metric: '24.0 mm AP × 23.9 mm H × 23.1 mm V' },
+      lens:       { title: 'Crystalline Lens', tag: 'Helmholtz Accommodation (+17–27 D)', body: 'Asymmetric biconvex protein lens (flatter anterior R = +10.2 mm, steeper posterior R = −6.0 mm) suspended by 3-tier Zonules of Zinn. On near focus, the anterior surface bulges forward as the equator narrows.', metric: '9.1 mm Equator · 3.8 mm Thick · n = 1.42' },
+      retina:     { title: 'Retina & Fovea Centralis', tag: 'Avascular High-Acuity Pit', body: 'Ten-layer neural tissue thinning at the 1.5 mm Foveal Pit (100% cones at the 0.35 mm foveola). Retinal arteries and veins arch around the Foveal Avascular Zone.', metric: '~120M Rods + ~6M Cones · Scalloped Ora Serrata' },
+      opticNerve: { title: 'Optic Disc & Nerve (CN II)', tag: '15.5° Nasal Blind Spot', body: '1.2 million ganglion axons exit ~3.5 mm (15.5°) nasally and 1 mm inferiorly from the fovea, forming the raised pale Optic Disc (physiological blind spot) and radiating central vessels.', metric: 'Disc 1.5 × 1.7 mm · 15.5° Nasal Offset' },
+      corrective: { title: 'Corrective Optical Glass', tag: 'Multi-Coated BK7 Crown Glass', body: 'Diverging concave (−D) shifts focus back for Myopia; converging convex (+D) adds power for Hyperopia/Presbyopia; cylindrical aligns split Astigmatism meridians.', metric: 'Power P (D) = 1 / f (m) · n = 1.52' }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & GULLSTRAND REDUCED-EYE PHYSICS
+    // =========================================================================
+    const state = {
+      mode: 'anatomy',           // anatomy | optics | defects | color
+      viewStyle: 'intact',       // intact | cutaway | macro
+      showLabels: false,         // labels hidden by default for unobstructed 3D view!
+      notesOpen: true,           // collapsible Study Notes card (press N or click Notes)
+      defect: 'myopia',          // myopia | hypermetropia | presbyopia | astigmatism | cataract | normal
+      cvd: 'normal',             // normal | protanopia | deuteranopia | tritanopia | achromatopsia
+      povScene: 'snellen',
+      objectDistanceM: 20.0,
+      eyeballLengthMm: 24.0,
+      lensPowerD: 0.0,
+      cornealAstigD: 0.0,
+      cylLensPowerD: 0.0,
+      cylAxisDeg: 90,
+      ageYears: 22,
+      cataractOpacity: 0.0,
+      iolInstalled: false,
+      ambientLux: 0.54,
+      irisMelanin: 0.24,
+      wavelengthNm: 550,
+      // Derived optical outputs
+      nVitreous: 1.336, principalOffsetMm: 1.73,
+      corneaPowerBase: 43.0, lensPowerRelaxed: 17.0,
+      vRetinaMm: 22.27, vFocusHMm: 22.27, vFocusVMm: 22.27,
+      actualAccD: 0.0, maxAccD: 10.0, defocusD: 0.0, astigDiffD: 0.0,
+      focusStatus: 'Sharp (20/20)', focusSeverity: 'sharp', acuityLabel: '20/20',
+      coneActivations: { s: 0.05, m: 0.92, l: 0.85, r: 0.25 }
+    };
+
+    function computeOptics() {
+      state.vRetinaMm = state.eyeballLengthMm - state.principalOffsetMm;
+      const requiredRetinalP = (state.nVitreous * 1000.0) / state.vRetinaMm;
+      state.maxAccD = state.iolInstalled ? 0.5 : Math.max(0.5, Math.min(12.0, 15.0 - 0.25 * state.ageYears));
+      const vergenceIn = state.objectDistanceM >= 19.5 ? 0.0 : (-1.0 / state.objectDistanceM);
+      const baseEyeP = state.corneaPowerBase + state.lensPowerRelaxed;
+      const cylEffV = state.cylLensPowerD * Math.pow(Math.sin(THREE.MathUtils.degToRad(state.cylAxisDeg)), 2);
+      const cylEffH = state.cylLensPowerD * Math.pow(Math.cos(THREE.MathUtils.degToRad(state.cylAxisDeg)), 2);
+
+      const unAccH = baseEyeP + state.lensPowerD + cylEffH + vergenceIn;
+      const unAccV = baseEyeP + state.cornealAstigD + state.lensPowerD + cylEffV + vergenceIn;
+      state.actualAccD = Math.max(0.0, Math.min(state.maxAccD, requiredRetinalP - 0.5 * (unAccH + unAccV)));
+
+      const netH = unAccH + state.actualAccD;
+      const netV = unAccV + state.actualAccD;
+      state.vFocusHMm = (state.nVitreous * 1000.0) / Math.max(30.0, netH);
+      state.vFocusVMm = (state.nVitreous * 1000.0) / Math.max(30.0, netV);
+
+      const errH = netH - requiredRetinalP, errV = netV - requiredRetinalP;
+      state.astigDiffD = Math.abs(netV - netH);
+      state.defocusD = Math.sqrt(0.5 * (errH * errH + errV * errV));
+
+      if (state.cataractOpacity > 0.28 && !state.iolInstalled) {
+        state.acuityLabel = `20/${Math.round(30 + state.cataractOpacity * 170)}`;
+        state.focusStatus = 'Cloudy Scatter'; state.focusSeverity = 'blur';
+      } else if (state.astigDiffD > 0.55) {
+        state.acuityLabel = `20/${Math.min(200, Math.round(25 + state.astigDiffD * 28))}`;
+        state.focusStatus = 'Split Focus'; state.focusSeverity = 'blur';
+      } else if (state.defocusD < 0.35) {
+        state.acuityLabel = '20/20'; state.focusStatus = 'Sharp (20/20)'; state.focusSeverity = 'sharp';
+      } else if (state.defocusD < 1.15) {
+        state.acuityLabel = '20/40'; state.focusStatus = errH > 0 ? 'Mild Myopic' : 'Mild Hyperopic'; state.focusSeverity = 'warn';
+      } else {
+        state.acuityLabel = `20/${Math.min(400, Math.round(20 + state.defocusD * 42))}`;
+        state.focusStatus = (errH + errV) > 0 ? 'Front Focus' : 'Behind Focus'; state.focusSeverity = 'blur';
+      }
+
+      const lam = state.wavelengthNm;
+      const gauss = (x, mu, sig) => Math.exp(-0.5 * Math.pow((x - mu) / sig, 2));
+      let sAct = gauss(lam, 435, 32), mAct = gauss(lam, 535, 44), lAct = gauss(lam, 570, 50) + 0.14 * gauss(lam, 435, 28);
+      let rAct = gauss(lam, 498, 42) * 0.42;
+      if (state.cvd === 'protanopia') lAct = 0;
+      if (state.cvd === 'deuteranopia') mAct = 0;
+      if (state.cvd === 'tritanopia') sAct = 0;
+      if (state.cvd === 'achromatopsia') { sAct = 0; mAct = 0; lAct = 0; rAct = gauss(lam, 498, 48); }
+      state.coneActivations = { s: Math.min(1, sAct), m: Math.min(1, mAct), l: Math.min(1, lAct), r: Math.min(1, rAct) };
+    }
+
+    function wavelengthToRGB(wl) {
+      let r = 0, g = 0, b = 0;
+      if (wl >= 380 && wl < 440) { r = -(wl - 440) / 60; b = 1; }
+      else if (wl < 490) { g = (wl - 440) / 50; b = 1; }
+      else if (wl < 510) { g = 1; b = -(wl - 510) / 20; }
+      else if (wl < 580) { r = (wl - 510) / 70; g = 1; }
+      else if (wl < 645) { r = 1; g = -(wl - 645) / 65; }
+      else if (wl <= 720) { r = 1; }
+      return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    }
+
+    // =========================================================================
+    // 3. STUDIO PHOTOGRAPHY HDRI & THREE.JS RENDERER
+    // =========================================================================
+    const container = document.getElementById('canvas-stage');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+
+    function buildPhotoStudioEnv() {
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x242830);
+      envScene.add(new THREE.Mesh(new THREE.SphereGeometry(22, 32, 16), new THREE.MeshBasicMaterial({ color: 0x383633, side: THREE.BackSide })));
+
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.02, 0.94, 0.84), side: THREE.DoubleSide }));
+      floor.position.set(0, -10, 0); floor.rotation.x = -Math.PI / 2;
+      envScene.add(floor);
+
+      const sb1 = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(7.0, 6.8, 6.5), side: THREE.DoubleSide }));
+      sb1.position.set(-8.5, 6.2, 7.2); sb1.lookAt(0, 0, 0); envScene.add(sb1);
+
+      const sb2 = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 8.0), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 3.6, 4.4), side: THREE.DoubleSide }));
+      sb2.position.set(7.5, 3.2, 6.0); sb2.lookAt(0, 0, 0); envScene.add(sb2);
+
+      const rim = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 6.0), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 3.0, 3.8), side: THREE.DoubleSide }));
+      rim.position.set(8.5, 2.5, -7.5); rim.lookAt(0, 0, 0); envScene.add(rim);
+
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const rt = pmrem.fromScene(envScene, 0.03);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    scene.environment = buildPhotoStudioEnv();
+    scene.environmentIntensity = 0.88;
+
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.065;
+    controls.minDistance = 2.0; controls.maxDistance = 15.0;
+
+    function getViewportZoomScale() {
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      return aspect < 1.45 ? (1.45 / aspect) * 1.02 : 1.0;
+    }
+
+    scene.add(new THREE.HemisphereLight(0xfffaf2, 0x7a6c5c, 0.56));
+    const keyLightDir = new THREE.Vector3(-0.62, 0.54, 0.57).normalize();
+    const keyLight = new THREE.DirectionalLight(0xfff8ee, 2.15);
+    keyLight.position.copy(keyLightDir).multiplyScalar(9.0);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xc2dcff, 1.15);
+    rimLight.position.set(5.5, 3.2, -5.0);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.PointLight(0xffd7b5, 0.52, 16);
+    fillLight.position.set(-2.4, -3.2, 4.5);
+    scene.add(fillLight);
+
+    // Subtle floating contact shadow
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = shadowCanvas.height = 256;
+    const sctx = shadowCanvas.getContext('2d');
+    const sg = sctx.createRadialGradient(128, 128, 10, 128, 128, 118);
+    sg.addColorStop(0, 'rgba(22, 30, 44, 0.24)'); sg.addColorStop(0.55, 'rgba(22, 30, 44, 0.08)'); sg.addColorStop(1, 'rgba(22, 30, 44, 0)');
+    sctx.fillStyle = sg; sctx.fillRect(0, 0, 256, 256);
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 2.4),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2; shadowPlane.position.set(-0.20, -1.56, 0);
+    scene.add(shadowPlane);
+
+    // =========================================================================
+    // 4. FEATURE-FILM BIOLOGICAL GLSL EYE SHADERS
+    //    (12+3 Binary-Refined POM · Dual-Layer Stromal Depth · Refracted Limbus · Pure Dome Catchlight)
+    // =========================================================================
+    const texLoader = new THREE.TextureLoader();
+    function loadTex(url, isSRGB = false) {
+      const t = texLoader.load(url);
+      t.colorSpace = isSRGB ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+      return t;
+    }
+
+    const irisAlbedoTex = loadTex('./textures/human_eye_iris_albedo.png', true);
+    irisAlbedoTex.wrapS = irisAlbedoTex.wrapT = THREE.ClampToEdgeWrapping;
+    const irisHeightTex = loadTex('./textures/human_eye_iris_height.png', false);
+    irisHeightTex.wrapS = irisHeightTex.wrapT = THREE.ClampToEdgeWrapping;
+    const irisNormalTex = loadTex('./textures/human_eye_iris_normal.png', false);
+    irisNormalTex.wrapS = irisNormalTex.wrapT = THREE.ClampToEdgeWrapping;
+    const scleraAlbedoTex = loadTex('./textures/human_eye_sclera_albedo.png', true);
+    const scleraNormalTex = loadTex('./textures/human_eye_sclera_normal.png', false);
+    const scleraRoughTex  = loadTex('./textures/human_eye_sclera_roughness.png', false);
+
+    const photorealEyeUniforms = {
+      uIrisAlbedo:   { value: irisAlbedoTex },
+      uIrisHeight:   { value: irisHeightTex },
+      uIrisNormal:   { value: irisNormalTex },
+      uScleraAlbedo: { value: scleraAlbedoTex },
+      uScleraNormal: { value: scleraNormalTex },
+      uScleraRough:  { value: scleraRoughTex },
+      uLightDirLocal:{ value: keyLightDir.clone() },
+      uCamPosLocal:  { value: new THREE.Vector3(-4, 1, 4) },
+      uPupilRadius:  { value: 0.30 },
+      uMelanin:      { value: 0.24 },
+      uCataract:     { value: 0.0 },
+    };
+
+    const photorealGlobeMat = new THREE.ShaderMaterial({
+      uniforms: photorealEyeUniforms,
+      vertexShader: /* glsl */ `
+        varying vec3 vLocalPos;
+        varying vec3 vLocalNormal;
+        void main() {
+          vLocalPos = position;
+          vLocalNormal = normalize(normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform sampler2D uIrisAlbedo;
+        uniform sampler2D uIrisHeight;
+        uniform sampler2D uIrisNormal;
+        uniform sampler2D uScleraAlbedo;
+        uniform sampler2D uScleraNormal;
+        uniform sampler2D uScleraRough;
+        uniform vec3 uLightDirLocal;
+        uniform vec3 uCamPosLocal;
+        uniform float uPupilRadius;
+        uniform float uMelanin;
+        uniform float uCataract;
+
+        varying vec3 vLocalPos;
+        varying vec3 vLocalNormal;
+        const float PI = 3.14159265359;
+
+        vec2 irisUVFromPoint(vec2 p, float pupilR) {
+          float rStep = length(p);
+          float rMap = 0.215 + clamp((rStep - pupilR) / max(0.08, 1.0 - pupilR), 0.0, 1.0) * 0.785;
+          return clamp(vec2(0.5) + (p / max(0.0001, rStep)) * (rMap * 0.5), 0.002, 0.998);
+        }
+
+        vec3 applyMelaninBiology(vec3 baseCol, float melanin, float heightVal) {
+          float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
+          vec3 iceBlue = mix(vec3(0.042, 0.125, 0.215), vec3(0.58, 0.80, 0.92), smoothstep(0.05, 0.62, lum));
+          iceBlue = mix(iceBlue, baseCol * vec3(0.84, 1.05, 1.24), 0.35);
+
+          vec3 sapphire = baseCol;
+          vec3 emerald = vec3(baseCol.r * 0.72 + baseCol.g * 0.20, baseCol.g * 1.12 + baseCol.b * 0.22, baseCol.b * 0.42 + baseCol.g * 0.12) * 0.95;
+
+          vec3 amber = mix(vec3(0.095, 0.040, 0.011), vec3(0.74, 0.45, 0.14), smoothstep(0.04, 0.58, lum));
+          amber *= (0.76 + 0.36 * heightVal);
+
+          vec3 brown = mix(vec3(0.022, 0.009, 0.004), vec3(0.24, 0.105, 0.036), smoothstep(0.05, 0.62, lum));
+          brown = mix(brown, vec3(0.36, 0.18, 0.070), smoothstep(0.60, 0.92, heightVal) * 0.46);
+
+          if (melanin < 0.24) return mix(iceBlue, sapphire, melanin / 0.24);
+          if (melanin < 0.52) return mix(sapphire, emerald, (melanin - 0.24) / 0.28);
+          if (melanin < 0.78) return mix(emerald, amber, (melanin - 0.52) / 0.26);
+          return mix(amber, brown, (melanin - 0.78) / 0.22);
+        }
+
+        void main() {
+          vec3 P = vLocalPos;
+          vec3 N = normalize(vLocalNormal);
+          vec3 V = normalize(uCamPosLocal - P);
+          vec3 L = normalize(uLightDirLocal);
+
+          // 1. EXACT NAVARRO OVAL LIMBUS (11.7 mm H x 10.6 mm V) + SUPERIOR/INFERIOR SCLERAL BEVEL
+          vec2 irisCoord = vec2(P.z / 0.606, P.y / 0.586);
+          float rRaw = length(irisCoord);
+          float frontMask = smoothstep(-0.20, -0.55, P.x);
+          float vertOverlap = 0.042 * (irisCoord.y * irisCoord.y);
+          float limbusBlend = smoothstep(0.88 - vertOverlap, 1.050, rRaw);
+          float isIrisRegion = (1.0 - limbusBlend) * frontMask;
+
+          // 2. LIVING WET VASCULAR SCLERA (Anatomically Zoned Conjunctival Vessels + Capillary Micro-Glints)
+          float thetaGlobe = acos(clamp(-P.x / max(0.001, length(P)), -1.0, 1.0));
+          float phiGlobe = atan(P.z, P.y);
+          float vSclera = clamp((thetaGlobe - 0.50) / (PI - 0.50), 0.0, 1.0);
+          float uSclera = fract(phiGlobe / (2.0 * PI) + 0.5);
+          vec2 uvScl = vec2(uSclera, 1.0 - vSclera);
+
+          vec3 scleraTex = texture2D(uScleraAlbedo, uvScl).rgb;
+          vec3 sNormTS = texture2D(uScleraNormal, uvScl).xyz * 2.0 - 1.0;
+          sNormTS.y = -sNormTS.y;
+          float sRough = texture2D(uScleraRough, uvScl).r;
+
+          vec3 T_scl = normalize(cross(vec3(1.0, 0.0, 0.0), N) + vec3(0.0, 0.0001, 0.0001));
+          vec3 B_scl = normalize(cross(N, T_scl));
+          vec3 N_scl = normalize(N + (T_scl * sNormTS.x + B_scl * sNormTS.y) * 0.48);
+
+          float NdotL = dot(N_scl, L);
+          float diffScl = max(0.0, NdotL);
+          float wrapScl = clamp((NdotL + 0.55) / 1.55, 0.0, 1.0);
+          float scatterBand = pow(clamp(1.0 - abs(NdotL), 0.0, 1.0), 2.3) * (0.28 + 0.34 * vSclera);
+          vec3 sssGlow = vec3(0.92, 0.28, 0.21) * scatterBand * 0.27;
+
+          vec3 L_rim = normalize(vec3(0.65, 0.38, -0.65));
+          float rimDiff = max(0.0, dot(N_scl, L_rim)) * 0.25;
+          vec3 ambScl = mix(vec3(0.24, 0.20, 0.19), vec3(0.36, 0.35, 0.34), N_scl.y * 0.5 + 0.5);
+
+          // ACES-tonemapped wet conjunctival highlight + micro-glints catching raised blood vessels!
+          vec3 H_scl = normalize(V + L);
+          float microSpec = pow(max(0.0, dot(N_scl, H_scl)), mix(155.0, 44.0, sRough)) * 0.15;
+          float vesselGlint = pow(max(0.0, dot(N_scl, H_scl)), 340.0) * smoothstep(0.05, 0.24, length(sNormTS.xy)) * 0.24;
+          float sclFresnel = pow(1.0 - max(0.0, dot(N_scl, V)), 4.2) * 0.12;
+
+          vec3 scleraCol = scleraTex * (ambScl + vec3(0.84, 0.81, 0.77) * (diffScl * 0.66 + wrapScl * 0.34) + vec3(0.72, 0.82, 0.96) * rimDiff)
+                         + sssGlow + vec3(1.0, 0.97, 0.94) * (microSpec + vesselGlint) + vec3(0.86, 0.92, 0.98) * sclFresnel;
+
+          // Translucent bluish-slate scleral arcus shadow + subtle glassy corneal thickness rim right at limbus!
+          float perilimbalArc = exp(-pow((rRaw - 1.01) / 0.088, 2.0)) * frontMask;
+          scleraCol = mix(scleraCol, scleraCol * vec3(0.79, 0.85, 0.93), perilimbalArc * 0.56);
+
+          // 3. 12+3 BINARY-REFINED POM + DUAL-LAYER STROMAL PARALLAX + CORNEAL CAUSTICS + BEADED RUFF
+          vec3 irisFinalCol = scleraCol;
+          if (isIrisRegion > 0.001) {
+            vec3 N_cornea = normalize(vec3(-1.0, irisCoord.y * 0.52, irisCoord.x * 0.52));
+            vec3 refrDir = refract(-V, N_cornea, 1.0 / 1.336);
+            if (length(refrDir) < 0.001) refrDir = -V;
+
+            float chamberDepth = 0.26 * clamp(1.0 - rRaw * rRaw * 0.78, 0.09, 1.0);
+            vec2 pRefr = irisCoord + (refrDir.zy / max(0.42, abs(refrDir.x))) * chamberDepth;
+
+            // 12 linear steps + 3 binary refinement steps into 1536x1536 height field!
+            vec2 pomDelta = (refrDir.zy / max(0.46, abs(refrDir.x))) * 0.064;
+            vec2 stepUV = pomDelta / 12.0;
+            vec2 curP = pRefr;
+            float layerDepth = 1.0 / 12.0, curLayer = 0.0;
+            for (int i = 0; i < 12; i++) {
+              float h = 1.0 - texture2D(uIrisHeight, irisUVFromPoint(curP, uPupilRadius)).r;
+              if (h <= curLayer) break;
+              curP += stepUV;
+              curLayer += layerDepth;
+            }
+            // 3 binary refinement iterations (eliminates all POM slicing even in Macro zoom!)
+            vec2 binStep = stepUV * 0.5;
+            float binDepth = layerDepth * 0.5;
+            curP -= binStep; curLayer -= binDepth;
+            for (int j = 0; j < 3; j++) {
+              float h = 1.0 - texture2D(uIrisHeight, irisUVFromPoint(curP, uPupilRadius)).r;
+              binStep *= 0.5; binDepth *= 0.5;
+              if (h > curLayer) { curP += binStep; curLayer += binDepth; }
+              else { curP -= binStep; curLayer -= binDepth; }
+            }
+
+            // Subtle anatomical angle-kappa nasal pupil decentration (~0.3 mm nasal, slightly superior!)
+            vec2 pupilCentered = curP - vec2(-0.020, 0.008);
+            float rPom = length(pupilCentered);
+            float angPom = atan(pupilCentered.y, pupilCentered.x);
+            float ruffJitter = 0.006 * sin(angPom * 44.0) + 0.003 * cos(angPom * 22.0);
+            float effPupilR = uPupilRadius + ruffJitter;
+            float pupilMask = smoothstep(effPupilR - 0.009, effPupilR + 0.008, rPom);
+
+            vec2 irisUV = irisUVFromPoint(pupilCentered, effPupilR);
+            // Deeper stromal pigment floor sampled further along the refracted ray (true 3D aqueous floating fibers!)
+            vec2 deepUV = irisUVFromPoint(pupilCentered + pomDelta * 0.36, effPupilR);
+
+            vec3 rawIris = texture2D(uIrisAlbedo, irisUV).rgb;
+            vec3 deepIris = texture2D(uIrisAlbedo, deepUV).rgb * 0.52;
+            float hIris = texture2D(uIrisHeight, irisUV).r;
+            vec3 nIrisTS = texture2D(uIrisNormal, irisUV).xyz * 2.0 - 1.0;
+
+            // Blend superficial collagen veil over deeper shadowed crypt floor!
+            vec3 layeredIris = mix(deepIris, rawIris, smoothstep(0.14, 0.52, hIris));
+            vec3 irisBio = applyMelaninBiology(layeredIris, uMelanin, hIris);
+
+            float rStroma = clamp((rPom - effPupilR) / max(0.08, 1.0 - effPupilR), 0.0, 1.0);
+            // Dynamic Physiological Contraction Furrows: deepen organically as pupil dilates (mydriasis), flatten taut in bright light (miosis)!
+            float dilationAmt = smoothstep(0.18, 0.48, uPupilRadius);
+            float furrowWave = sin((rStroma * 24.0 + 0.35 * sin(angPom * 5.0)) * PI * 0.5);
+            float furrowMask = smoothstep(0.56, 0.72, rStroma) * (1.0 - smoothstep(0.86, 0.96, rStroma));
+            float furrowDepth = pow(max(0.0, -furrowWave), 2.2) * furrowMask * dilationAmt;
+
+            // True Anteriorly-Convex Iris Cone resting gently over the crystalline lens!
+            vec3 coneNormal = normalize(vec3(-1.0, pupilCentered.y * 0.16, pupilCentered.x * 0.16));
+            vec2 radDir2D = normalize(pupilCentered + vec2(0.0001));
+            vec3 N_iris = normalize(coneNormal + vec3(0.0, nIrisTS.y * 0.80 + radDir2D.y * furrowWave * furrowMask * dilationAmt * 0.32, nIrisTS.x * 0.80 + radDir2D.x * furrowWave * furrowMask * dilationAmt * 0.32));
+
+            float irisDiff = max(0.0, dot(N_iris, L));
+            float cryptAO = (0.34 + 0.66 * pow(hIris, 0.78)) * (1.0 - furrowDepth * 0.38);
+
+            // Physical +43 D Corneal Caustic Crescent (warm backlit translucency on opposite iris quadrant + overhanging shadow on near quadrant!)
+            vec2 oppLight2D = normalize(-L.zy + vec2(0.0001));
+            float causticAlign = max(0.0, dot(normalize(curP + vec2(0.0001)), oppLight2D));
+            float causticBand = pow(causticAlign, 2.2) * smoothstep(0.08, 0.52, rStroma) * (1.0 - smoothstep(0.76, 1.02, rStroma));
+            float nearShadow = max(0.0, dot(normalize(curP + vec2(0.0001)), -oppLight2D));
+            float limbalShade = 1.0 - pow(nearShadow, 1.7) * smoothstep(0.38, 1.0, rStroma) * 0.54;
+
+            vec3 causticLight = vec3(1.26, 1.12, 0.92) * causticBand * (0.98 + 0.70 * hIris);
+            vec3 irisLit = irisBio * cryptAO * limbalShade * (vec3(0.24, 0.27, 0.31) + vec3(1.10, 1.05, 0.98) * irisDiff + causticLight);
+            // Warm translucent stromal SSS glow inside caustic crescent
+            irisLit += irisBio * irisBio * causticBand * vec3(1.18, 0.96, 0.70) * 0.58;
+
+            // Beaded velvety dark-espresso pupillary ruff + refracted deep limbal rim occlusion
+            float ruffMask = smoothstep(effPupilR + 0.032, effPupilR + 0.004, rPom) * pupilMask;
+            irisLit = mix(irisLit, vec3(0.048, 0.020, 0.011) * (0.65 + 0.55 * irisDiff), ruffMask * 0.82);
+            irisLit = mix(irisLit, vec3(0.010, 0.022, 0.036), smoothstep(0.83, 0.985, rPom) * 0.80);
+
+            // Subtle glassy cyan corneal-bevel internal refraction line right where limbus meets iris
+            float glassRim = exp(-pow((rRaw - 0.93) / 0.038, 2.0)) * (1.0 - max(0.0, dot(N, V)));
+            irisLit += vec3(0.16, 0.24, 0.30) * glassRim * 0.55;
+
+            // Pure Obsidian Jet-Black Pupil + Subtle Purkinje III & IV lens ghost reflections!
+            vec3 pupilCol = vec3(0.0010, 0.0014, 0.0022);
+            float purk3 = pow(max(0.0, dot(normalize(vec3(-1.0, curP.y * 0.95, curP.x * 0.95)), normalize(V + L))), 150.0);
+            float purk4 = pow(max(0.0, dot(normalize(vec3(-1.0, -curP.y * 1.45, -curP.x * 1.45)), normalize(V + L))), 120.0);
+            pupilCol += (vec3(0.10, 0.13, 0.18) * purk3 + vec3(0.07, 0.10, 0.15) * purk4) * (1.0 - uCataract);
+
+            if (uCataract > 0.01) {
+              float catCloud = uCataract * (0.72 + 0.28 * sin(curP.x * 18.0) * cos(curP.y * 18.0));
+              pupilCol = mix(pupilCol, vec3(0.68, 0.60, 0.42), clamp(catCloud * 0.88, 0.0, 0.90));
+            }
+            irisFinalCol = mix(pupilCol, irisLit, pupilMask);
+          }
+
+          vec3 finalCol = mix(irisFinalCol, scleraCol, clamp(1.0 - isIrisRegion, 0.0, 1.0));
+          gl_FragColor = vec4(finalCol, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `
+    });
+
+    // SHADER 2: Pure Convex Corneal Dome Catchlights (ZERO 2 o'clock inflection smear, ZERO sclera hotspot, ZERO black rim!)
+    const corneaWetUniforms = {
+      uCamPosLocal:   { value: new THREE.Vector3(-4, 1, 4) },
+      uLightDirLocal: { value: keyLightDir.clone() },
+    };
+
+    const photorealCorneaMat = new THREE.ShaderMaterial({
+      uniforms: corneaWetUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneFactor,
+      blendEquationAlpha: THREE.AddEquation,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+      side: THREE.FrontSide,
+      vertexShader: /* glsl */ `
+        varying vec3 vLocalPos;
+        varying vec3 vLocalNormal;
+        void main() {
+          vLocalPos = position;
+          vLocalNormal = normalize(normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform vec3 uCamPosLocal;
+        uniform vec3 uLightDirLocal;
+        varying vec3 vLocalPos;
+        varying vec3 vLocalNormal;
+
+        vec3 evalCornealCatchlight(vec3 R) {
+          vec3 col = vec3(0.0);
+          // 1) Crisp Photographic Curved Softbox Window cleanly centered inside the convex corneal dome
+          vec3 sb1Dir = normalize(vec3(-0.90, 0.36, 0.23));
+          vec3 sb1Right = normalize(cross(vec3(0.0, 1.0, 0.0), sb1Dir));
+          vec3 sb1Up = cross(sb1Dir, sb1Right);
+          float d1 = dot(R, sb1Dir);
+          if (d1 > 0.48) {
+            vec2 p1 = vec2(dot(R, sb1Right), dot(R, sb1Up)) / d1;
+            vec2 q1 = abs(p1) - vec2(0.116, 0.082);
+            float sdf1 = length(max(q1, 0.0)) + min(max(q1.x, q1.y), 0.0) - 0.022;
+            float box1 = smoothstep(0.024, -0.012, sdf1);
+            float mullion = 1.0 - 0.16 * exp(-pow(p1.x / 0.011, 2.0));
+            col += vec3(1.36, 1.32, 1.26) * box1 * mullion;
+            col += vec3(0.12, 0.115, 0.11) * exp(-max(0.0, sdf1) * 10.0);
+          }
+          // 2) Organic Soft Skylight Fill Gradient (natural curved bounce — zero blocky square stickers!)
+          float softFill = pow(max(0.0, dot(R, normalize(vec3(-0.76, -0.35, 0.54)))), 14.0);
+          col += vec3(0.14, 0.18, 0.24) * softFill;
+          col += vec3(0.09, 0.11, 0.14) * smoothstep(0.45, 0.94, R.y);
+          return col;
+        }
+
+        void main() {
+          vec3 N = normalize(vLocalNormal);
+          vec3 V = normalize(uCamPosLocal - vLocalPos);
+          vec3 L = normalize(uLightDirLocal);
+          vec3 R = reflect(-V, N);
+
+          float NdotV = max(0.0, dot(N, V));
+          float fresnel = 0.026 + 0.974 * pow(1.0 - NdotV, 4.8);
+
+          // Radial Navarro prolate corneal dome mask strictly INSIDE the convex dome (rCorn < 0.88)
+          float rCorn = length(vec2(vLocalPos.z / 0.606, vLocalPos.y / 0.586));
+          float frontCap = smoothstep(-0.84, -1.03, vLocalPos.x);
+          float domeMask = smoothstep(0.94, 0.75, rCorn) * frontCap;
+
+          // Ultra-fine wet lower tear-film meniscus shimmer right along the lower corneal rim
+          float lowerMeniscus = exp(-pow((rCorn - 0.90) / 0.045, 2.0)) * smoothstep(0.15, -0.55, vLocalPos.y) * frontCap * 0.045;
+
+          vec3 envRefl = evalCornealCatchlight(R);
+          vec3 H = normalize(V + L);
+          float specPinpoint = pow(max(0.0, dot(N, H)), 920.0) * 0.95 * domeMask;
+
+          float edgeMask = smoothstep(0.015, 0.16, NdotV);
+          vec3 reflColor = (envRefl * domeMask * (0.48 + 0.52 * fresnel)
+                         + vec3(0.86, 0.93, 1.0) * fresnel * (0.14 * domeMask + lowerMeniscus)
+                         + vec3(1.0, 0.98, 0.95) * specPinpoint) * edgeMask;
+
+          gl_FragColor = vec4(reflColor, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `
+    });
+
+    // =========================================================================
+    // 4B. OPTICAL-BENCH PHYSICAL GLASS & LIVING LENS GLSL SHADERS
+    //     (Replaces muddy dark-gray transmission over alpha canvas!)
+    // =========================================================================
+    const opticsSharedUniforms = {
+      uTime:       { value: 0.0 },
+      uBeamColor:  { value: new THREE.Color(0xf6a828) },
+      uLightDir:   { value: keyLightDir.clone() },
+      uAgeYellow:  { value: 0.0 },
+      uCataract:   { value: 0.0 },
+      uFocusSharp: { value: 1.0 },
+    };
+
+    // 1) Crystal-Clear Cutaway Living Cornea (IOR 1.376, crisp 0.55 mm cut-edge sheen, ZERO milky gray!)
+    const cutCorneaMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uLightDir: opticsSharedUniforms.uLightDir,
+        uBeamColor: opticsSharedUniforms.uBeamColor,
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        varying vec3 vLocalPos;
+        void main() {
+          vLocalPos = position;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform vec3 uLightDir;
+        uniform vec3 uBeamColor;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        varying vec3 vLocalPos;
+        void main() {
+          vec3 N = normalize(gl_FrontFacing ? vWorldNormal : -vWorldNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uLightDir);
+          float NdotV = clamp(dot(N, V), 0.0, 1.0);
+          float fresnel = 0.025 + 0.975 * pow(1.0 - NdotV, 3.0);
+
+          vec3 H1 = normalize(V + L);
+          vec3 H2 = normalize(V + normalize(vec3(0.55, 0.45, 0.70)));
+          float spec1 = pow(max(0.0, dot(N, H1)), 220.0) * 1.15;
+          float spec2 = pow(max(0.0, dot(N, H2)), 80.0) * 0.35;
+
+          // Subtle luminous 0.55 mm glass highlight along sagittal cut edge (z ~ 0)
+          float cutEdge = smoothstep(0.065, 0.005, abs(vLocalPos.z)) * 0.42;
+          // Warm internal refraction catch where optical beam enters Navarro prolate cornea (apex -1.247)
+          float beamHit = exp(-pow(vLocalPos.y / 0.36, 2.0)) * smoothstep(-1.02, -1.24, vLocalPos.x) * 0.24;
+
+          vec3 glassCol = mix(vec3(0.84, 0.94, 1.0), vec3(0.98, 0.995, 1.0), fresnel)
+                        + vec3(0.55, 0.86, 0.98) * cutEdge
+                        + uBeamColor * beamHit
+                        + vec3(1.0, 0.99, 0.97) * (spec1 + spec2);
+
+          float alpha = clamp(0.10 + fresnel * 0.58 + cutEdge * 0.48 + spec1 * 0.65 + beamHit * 0.30, 0.08, 0.86);
+          gl_FragColor = vec4(glassCol, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `
+    });
+
+    // 2) Living Hydrated Biological Crystalline Lens (IOR 1.41, onion-layer gradient index sheen, Presbyopia yellowing & Cataract Tyndall clouds!)
+    const livingLensMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uLightDir:  opticsSharedUniforms.uLightDir,
+        uBeamColor: opticsSharedUniforms.uBeamColor,
+        uAgeYellow: opticsSharedUniforms.uAgeYellow,
+        uCataract:  opticsSharedUniforms.uCataract,
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        varying vec3 vLocalPos;
+        void main() {
+          vLocalPos = position;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform vec3 uLightDir;
+        uniform vec3 uBeamColor;
+        uniform float uAgeYellow;
+        uniform float uCataract;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        varying vec3 vLocalPos;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+        float vnoise(vec3 p) {
+          vec3 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i), hash31(i + vec3(1,0,0)), f.x), mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x), mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+
+        void main() {
+          vec3 N = normalize(gl_FrontFacing ? vWorldNormal : -vWorldNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uLightDir);
+          float NdotV = clamp(dot(N, V), 0.0, 1.0);
+          float fresnel = 0.032 + 0.968 * pow(1.0 - NdotV, 2.8);
+
+          // Concentric biological cortex/nucleus lens lamellae shimmer around Navarro asymmetric lens nucleus
+          float rLens = length(vec2((vLocalPos.x + 0.71) * 3.5, length(vLocalPos.yz) * 2.1));
+          float lamellae = 0.5 + 0.5 * sin(rLens * 14.0);
+          float coreZone = exp(-rLens * rLens * 1.4);
+
+          vec3 H1 = normalize(V + L);
+          vec3 H2 = normalize(V + normalize(vec3(0.45, 0.50, 0.74)));
+          float spec1 = pow(max(0.0, dot(N, H1)), mix(260.0, 26.0, uCataract)) * (1.05 - uCataract * 0.55);
+          float spec2 = pow(max(0.0, dot(N, H2)), 70.0) * 0.34;
+
+          // Crystal-clear hydrated biological tint -> warm golden Presbyopia nuclear sclerosis -> milky-amber Cataract!
+          vec3 clearBody = mix(vec3(0.82, 0.93, 1.0), vec3(0.95, 0.985, 1.0), 0.45 + 0.25 * lamellae);
+          vec3 ageTint = mix(clearBody, vec3(0.96, 0.84, 0.46), uAgeYellow * (0.45 + 0.55 * coreZone));
+
+          // Procedural 3D crystallin protein-clump clouds for slit-lamp Cataract Tyndall scatter!
+          float n1 = vnoise(vLocalPos * 14.0);
+          float n2 = vnoise(vLocalPos * 29.0 + 4.2);
+          float cloudPattern = smoothstep(0.22, 0.82, n1 * 0.65 + n2 * 0.35);
+          float catAmt = uCataract * (0.58 + 0.42 * cloudPattern);
+          vec3 catCol = mix(vec3(0.96, 0.88, 0.64), vec3(1.0, 0.96, 0.84), cloudPattern) * (0.85 + 0.35 * max(0.0, dot(N, L)));
+          // Luminous slit-lamp forward scatter inside cloudy cataract nucleus!
+          float tyndallGlow = uCataract * exp(-pow(vLocalPos.y / 0.28, 2.0)) * 0.55;
+
+          // Subtle luminous internal beam transmission glow through clear lens
+          float beamTransmit = exp(-pow(vLocalPos.y / 0.30, 2.0)) * (1.0 - uCataract * 0.5) * 0.22;
+
+          vec3 col = mix(ageTint, catCol, clamp(catAmt, 0.0, 0.95));
+          col += uBeamColor * (beamTransmit + tyndallGlow);
+          col += vec3(0.88, 0.96, 1.0) * fresnel * (0.48 - uCataract * 0.22);
+          col += vec3(1.0, 0.99, 0.96) * (spec1 + spec2);
+
+          float alpha = clamp(0.24 + fresnel * 0.62 + uAgeYellow * 0.14 + catAmt * 0.68 + spec1 * 0.45, 0.22, 0.95);
+          gl_FragColor = vec4(col, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `
+    });
+
+    // 3) Precision ZEISS Multi-Coated BK7 Optical Crown Glass (External Corrective Lens & Clear Acrylic IOL!)
+    const bk7LensMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uLightDir:  opticsSharedUniforms.uLightDir,
+        uBeamColor: opticsSharedUniforms.uBeamColor,
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        varying vec3 vLocalPos;
+        void main() {
+          vLocalPos = position;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform vec3 uLightDir;
+        uniform vec3 uBeamColor;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        varying vec3 vLocalPos;
+        void main() {
+          vec3 N = normalize(gl_FrontFacing ? vWorldNormal : -vWorldNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uLightDir);
+          float NdotV = clamp(dot(N, V), 0.0, 1.0);
+          float fresnel = 0.043 + 0.957 * pow(1.0 - NdotV, 3.2);
+
+          // Multi-layer ZEISS emerald-cyan to deep-optical-sapphire AR & internal total-reflection glass edge!
+          vec3 arCoat = mix(vec3(0.66, 0.90, 0.98), vec3(0.18, 0.78, 0.76), pow(1.0 - NdotV, 1.5));
+          // Real thick optical BK7 glass darkens subtly into rich emerald-teal at thick beveled edges (internal absorption!)
+          float rimDepth = smoothstep(0.62, 1.0, abs(vLocalPos.y) / 0.72);
+          vec3 glassBody = mix(vec3(0.86, 0.96, 1.0), vec3(0.32, 0.66, 0.78), rimDepth * 0.55);
+
+          vec3 H1 = normalize(V + L);
+          vec3 H2 = normalize(V + normalize(vec3(0.4, 0.6, 0.7)));
+          float spec1 = pow(max(0.0, dot(N, H1)), 300.0) * 1.55;
+          float spec2 = pow(max(0.0, dot(N, H2)), 95.0) * 0.45;
+
+          // Subtle internal golden/spectral refraction sheen where light beam passes through glass aperture
+          float beamAperture = exp(-pow(vLocalPos.y / 0.34, 2.0)) * 0.18;
+
+          vec3 col = mix(glassBody, arCoat, 0.40 + 0.52 * fresnel)
+                   + uBeamColor * beamAperture
+                   + vec3(1.0, 0.995, 0.98) * (spec1 + spec2);
+
+          float alpha = clamp(0.17 + fresnel * 0.68 + rimDepth * 0.16 + spec1 * 0.55, 0.15, 0.92);
+          gl_FragColor = vec4(col, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `
+    });
+
+    // Polished Glass Cross-Section Face (replaces CAD LineLoop + muddy face!)
+    const bk7CutFaceMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uBeamColor: opticsSharedUniforms.uBeamColor,
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec3 vLocalPos;
+        varying vec3 vWorldPos;
+        void main() {
+          vLocalPos = position;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform vec3 uBeamColor;
+        varying vec3 vLocalPos;
+        varying vec3 vWorldPos;
+        void main() {
+          float yNorm = clamp(abs(vLocalPos.y) / 0.72, 0.0, 1.0);
+          float beamGlow = exp(-pow(vLocalPos.y / 0.34, 2.0)) * 0.16;
+          // Rich translucent BK7 optical crown-glass cross-section (clear icy center -> deeper teal-sapphire thick bevel!)
+          vec3 col = mix(vec3(0.80, 0.94, 0.99), vec3(0.24, 0.62, 0.76), pow(yNorm, 1.5) * 0.68) + uBeamColor * beamGlow;
+          float alpha = 0.24 + pow(yNorm, 1.4) * 0.28 + beamGlow * 0.18;
+          gl_FragColor = vec4(col, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `
+    });
+
+    // Satin Ground-Glass Optical Chamfer Rim (sleek frosted crystal, not heavy dark metal!)
+    const frostedRimMat = new THREE.MeshPhysicalMaterial({
+      color: 0xcbe5f6, roughness: 0.32, metalness: 0.10, clearcoat: 0.6, clearcoatRoughness: 0.22,
+      transparent: true, opacity: 0.82
+    });
+
+    // Dynamic Retinal Illumination PointLight (physically lights up the 3D retinal vessels at the fovea!)
+    const retinalPointLight = new THREE.PointLight(0xffd27a, 0.0, 3.2, 1.8);
+    scene.add(retinalPointLight);
+
+    // =========================================================================
+    // 5. HIERARCHICAL EYE RIG & BLENDER GLB LOADER
+    // =========================================================================
+    const eyeRig = new THREE.Group();
+    eyeRig.position.set(-0.24, 0.16, 0);
+    scene.add(eyeRig);
+
+    const fullEyeGroup = new THREE.Group();
+    const posteriorGroup = new THREE.Group();
+    const anteriorGroup = new THREE.Group();
+    const corneaGroup = new THREE.Group();
+    const irisGroup = new THREE.Group();
+    const lensGroup = new THREE.Group();
+    const ciliaryGroup = new THREE.Group();
+    const externalOpticsGroup = new THREE.Group();
+    const raysGroup = new THREE.Group();
+    const microRetinaGroup = new THREE.Group();
+
+    anteriorGroup.add(corneaGroup, irisGroup, lensGroup, ciliaryGroup);
+    eyeRig.add(fullEyeGroup, posteriorGroup, anteriorGroup, externalOpticsGroup, raysGroup, microRetinaGroup);
+
+    const R_RETINA = 1.023, X_LIMBUS = -0.9952, X_CORNEA_APEX = -1.2471, X_LENS_EQ = -0.7731, X_LENS_POST = -0.507, EXT_LENS_X = -1.96;
+    const glbParts = {}, irisOriginalVerts = [];
+    let glbLoaded = false, matIrisCut = null, matLens = null;
+    const microConeMats = { s: null, m: null, l: null, r: null };
+
+    const loader = new GLTFLoader();
+    loader.load('./human_eye.glb', (gltf) => {
+      [...gltf.scene.children].forEach(obj => {
+        const n = obj.name;
+        glbParts[n] = obj;
+
+        obj.traverse(child => {
+          if (!child.isMesh || !child.material) return;
+          const m = child.material;
+          m.side = THREE.DoubleSide;
+
+          if (n === 'FullEye_SeamlessGlobe') { child.material = photorealGlobeMat; child.renderOrder = 1; }
+          else if (n === 'FullEye_SeamlessCornea') { child.material = photorealCorneaMat; child.renderOrder = 3; }
+          else if (n.startsWith('Cornea_')) {
+            child.material = cutCorneaMat;
+            child.renderOrder = 3;
+          } else if (n === 'Pupil_DarkBacking') {
+            child.material = new THREE.MeshBasicMaterial({ color: 0x020304, side: THREE.DoubleSide });
+          } else if (n.startsWith('Sclera_')) {
+            m.clearcoat = 0.92; m.clearcoatRoughness = 0.06; m.envMapIntensity = 1.20;
+            if (m.normalScale) m.normalScale.set(1.0, 1.0);
+          } else if (n.startsWith('SchlemmCanal_')) {
+            m.clearcoat = 0.90; m.clearcoatRoughness = 0.10; m.roughness = 0.18; m.envMapIntensity = 1.45;
+          } else if (n.startsWith('TrabecularMeshwork_')) {
+            m.roughness = 0.52; m.clearcoat = 0.25;
+          } else if (n === 'OpticDisc_Papilla') {
+            m.clearcoat = 0.45; m.clearcoatRoughness = 0.18; m.roughness = 0.30;
+          } else if (n.startsWith('Iris_')) {
+            m.clearcoat = 0.24; m.clearcoatRoughness = 0.20;
+            if (m.normalScale) m.normalScale.set(1.6, 1.6);
+            matIrisCut = m;
+            const pos = child.geometry.attributes.position, orig = new Float32Array(pos.array.length);
+            orig.set(pos.array); irisOriginalVerts.push({ mesh: child, orig });
+          } else if (n === 'CrystallineLens') {
+            child.material = livingLensMat;
+            child.renderOrder = 2;
+            matLens = livingLensMat;
+          } else if (n === 'IOL_Optic') {
+            child.material = bk7LensMat;
+            child.renderOrder = 2;
+          } else if (n.startsWith('Zonules_')) {
+            child.material = new THREE.MeshPhysicalMaterial({ color: 0xf8f3ea, transparent: true, opacity: 0.68, roughness: 0.18, side: THREE.DoubleSide });
+          } else if (n.startsWith('ExtraocularMuscles_')) {
+            m.clearcoat = 0.56; m.clearcoatRoughness = 0.16; m.envMapIntensity = 1.10;
+            if (m.normalScale) m.normalScale.set(1.5, 1.5);
+          } else if (n.startsWith('Retina_')) {
+            m.clearcoat = 0.48; m.clearcoatRoughness = 0.16;
+            if (m.normalScale) m.normalScale.set(1.25, 1.25);
+          } else if (n.startsWith('CutWall_')) {
+            m.clearcoat = 0.44; m.clearcoatRoughness = 0.15;
+          } else if (n === 'Photoreceptor_Rods') { microConeMats.r = m; m.emissive = new THREE.Color(0x94a3b8); m.emissiveIntensity = 0.12; }
+          else if (n === 'Photoreceptor_Cones_S') { microConeMats.s = m; m.emissive = new THREE.Color(0x3b82f6); m.emissiveIntensity = 0.15; }
+          else if (n === 'Photoreceptor_Cones_M') { microConeMats.m = m; m.emissive = new THREE.Color(0x22c55e); m.emissiveIntensity = 0.15; }
+          else if (n === 'Photoreceptor_Cones_L') { microConeMats.l = m; m.emissive = new THREE.Color(0xef4444); m.emissiveIntensity = 0.15; }
+        });
+
+        if (n.startsWith('FullEye_')) fullEyeGroup.add(obj);
+        else if (n.startsWith('Cornea_') || n.startsWith('SchlemmCanal_') || n.startsWith('TrabecularMeshwork_')) corneaGroup.add(obj);
+        else if (n.startsWith('Iris_') || n === 'Pupil_DarkBacking') irisGroup.add(obj);
+        else if (n === 'CrystallineLens' || n.startsWith('IOL_')) lensGroup.add(obj);
+        else if (n.startsWith('Ciliary_') || n.startsWith('Zonules_')) ciliaryGroup.add(obj);
+        else if (n.startsWith('Photoreceptor_')) microRetinaGroup.add(obj);
+        else posteriorGroup.add(obj);
+      });
+
+      microRetinaGroup.position.set(0.64, 0.05, 0.22);
+      microRetinaGroup.rotation.y = -0.32;
+      microRetinaGroup.scale.setScalar(0.001);
+      microRetinaGroup.visible = false;
+
+      glbLoaded = true;
+      document.getElementById('loader-banner').classList.add('done');
+      syncAll();
+    });
+
+    let lastPupilR = -1;
+    function updateCutawayIrisPupil(targetPupilR) {
+      if (!glbLoaded || Math.abs(targetPupilR - lastPupilR) < 0.003) return;
+      lastPupilR = targetPupilR;
+      const rInOrig = 0.210, rOutOrig = 0.565;
+      irisOriginalVerts.forEach(({ mesh, orig }) => {
+        const pos = mesh.geometry.attributes.position, arr = pos.array;
+        for (let i = 0; i < arr.length; i += 3) {
+          const y0 = orig[i + 1], z0 = orig[i + 2], r0 = Math.hypot(y0, z0);
+          if (r0 > 1e-4) {
+            const t = Math.max(0, Math.min(1, (r0 - rInOrig) / (rOutOrig - rInOrig)));
+            const scale = (targetPupilR + t * (rOutOrig - targetPupilR)) / r0;
+            arr[i + 1] = y0 * scale; arr[i + 2] = z0 * scale;
+          }
+        }
+        pos.needsUpdate = true;
+      });
+      if (glbParts.Pupil_DarkBacking) {
+        const s = Math.min(2.10, (targetPupilR + 0.15) / 0.245);
+        glbParts.Pupil_DarkBacking.scale.set(1, s, s);
+      }
+    }
+
+    function applyCutawayIrisMelanin(m) {
+      if (!matIrisCut) return;
+      const stops = [
+        { t: 0.00, c: new THREE.Color(0xbce8ff) }, { t: 0.24, c: new THREE.Color(0xffffff) },
+        { t: 0.52, c: new THREE.Color(0x9ce09f) }, { t: 0.78, c: new THREE.Color(0xd99b52) }, { t: 1.00, c: new THREE.Color(0x633419) },
+      ];
+      let a = stops[0], b = stops[stops.length - 1];
+      for (let i = 0; i < stops.length - 1; i++) { if (m >= stops[i].t && m <= stops[i + 1].t) { a = stops[i]; b = stops[i + 1]; break; } }
+      matIrisCut.color.copy(a.c).lerp(b.c, (m - a.t) / Math.max(1e-5, b.t - a.t));
+    }
+
+    // =========================================================================
+    // 5B. PRECISION ZEISS OPTICAL GLASS LENS & VOLUMETRIC LIGHT-BEAM ENGINE
+    // =========================================================================
+    let extLensMesh = null, extLensKey = '';
+    function rebuildExternalLens() {
+      const power = state.lensPowerD;
+      const isAstig = state.defect === 'astigmatism' && Math.abs(state.cylLensPowerD) > 0.15;
+      const isBifocal = state.defect === 'presbyopia' && power > 0.25;
+      const hasLens = (state.mode === 'optics' || state.mode === 'defects') && (Math.abs(power) > 0.15 || isAstig);
+      const key = `${hasLens}_${power.toFixed(1)}_${isAstig}_${state.cylLensPowerD.toFixed(1)}_${isBifocal}`;
+      if (key === extLensKey) {
+        if (extLensMesh && isAstig) extLensMesh.rotation.x = THREE.MathUtils.degToRad(state.cylAxisDeg - 90);
+        return;
+      }
+      extLensKey = key;
+      while (externalOpticsGroup.children.length > 0) {
+        const c = externalOpticsGroup.children[0]; externalOpticsGroup.remove(c);
+        c.traverse(ch => { if (ch.geometry) ch.geometry.dispose(); });
+      }
+      extLensMesh = null;
+      if (!hasLens) return;
+
+      const lensWrap = new THREE.Group();
+      const H = 0.72, steps = 32;
+      if (isAstig) {
+        const shape = new THREE.Shape(), cP = Math.max(-4.5, Math.min(4.5, state.cylLensPowerD));
+        const edgeHalfT = cP < 0 ? 0.092 + Math.abs(cP) * 0.018 : 0.024;
+        const centerHalfT = cP < 0 ? 0.026 : 0.076 + cP * 0.018;
+        for (let i = 0; i <= steps; i++) { const y = -H + (i / steps) * (2 * H), u = (y / H) * (y / H); const x = -(centerHalfT + (edgeHalfT - centerHalfT) * u); if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y); }
+        for (let i = steps; i >= 0; i--) { const y = -H + (i / steps) * (2 * H), u = (y / H) * (y / H); shape.lineTo(centerHalfT + (edgeHalfT - centerHalfT) * u, y); }
+        shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.72, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 4 });
+        geo.translate(0, 0, -0.36);
+        const mLens = new THREE.Mesh(geo, bk7LensMat); mLens.renderOrder = 4;
+        lensWrap.add(mLens);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(H + 0.016, 0.012, 14, 56), frostedRimMat);
+        ring.rotation.y = Math.PI / 2; lensWrap.add(ring);
+        [-1, 1].forEach(s => {
+          const tick = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.075, 10), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x06b6d4, emissiveIntensity: 0.45, roughness: 0.2 }));
+          tick.position.set(0, s * (H + 0.036), 0); lensWrap.add(tick);
+        });
+        lensWrap.rotation.x = THREE.MathUtils.degToRad(state.cylAxisDeg - 90);
+      } else {
+        const pClamp = Math.max(-6.5, Math.min(6.5, power));
+        const edgeT = pClamp < 0 ? 0.088 + Math.abs(pClamp) * 0.015 : 0.020;
+        const midT = pClamp < 0 ? 0.024 : 0.072 + pClamp * 0.016;
+        const pts = [];
+        for (let i = 0; i <= steps; i++) { const r = (i / steps) * H, u = (r / H) * (r / H); pts.push(new THREE.Vector2(Math.max(0.001, r), -(midT + (edgeT - midT) * u))); }
+        for (let i = steps; i >= 0; i--) { const r = (i / steps) * H, u = (r / H) * (r / H); pts.push(new THREE.Vector2(Math.max(0.001, r), (midT + (edgeT - midT) * u))); }
+        const geo = new THREE.LatheGeometry(pts, 56, Math.PI * 0.5, Math.PI);
+        geo.rotateZ(-Math.PI / 2);
+        const mLens = new THREE.Mesh(geo, bk7LensMat); mLens.renderOrder = 4;
+        lensWrap.add(mLens);
+
+        // Polished crystal cross-section face with subtle refractive rim bevel (ZERO ugly CAD wireframe!)
+        const capShape = new THREE.Shape();
+        for (let i = 0; i <= steps; i++) { const y = -H + (i / steps) * (2 * H), u = (y / H) * (y / H); const x = -(midT + (edgeT - midT) * u); if (i === 0) capShape.moveTo(x, y); else capShape.lineTo(x, y); }
+        for (let i = steps; i >= 0; i--) { const y = -H + (i / steps) * (2 * H), u = (y / H) * (y / H); capShape.lineTo(midT + (edgeT - midT) * u, y); }
+        capShape.closePath();
+        const capMesh = new THREE.Mesh(new THREE.ShapeGeometry(capShape), bk7CutFaceMat);
+        capMesh.renderOrder = 4;
+        lensWrap.add(capMesh);
+
+        // Thin luminous crystal edge contour tube (replaces harsh flat blue LineLoop!)
+        const edgePts = capShape.getPoints(48).map(p => new THREE.Vector3(p.x, p.y, 0.002));
+        const edgeTube = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edgePts, true, 'catmullrom', 0.1), 72, 0.0065, 8, true),
+          new THREE.MeshBasicMaterial({ color: 0x6ec3e8, transparent: true, opacity: 0.62, depthWrite: false })
+        );
+        edgeTube.renderOrder = 4;
+        lensWrap.add(edgeTube);
+
+        // Sleek satin ground-glass outer bevel
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(H + 0.010, 0.011, 14, 52, Math.PI), frostedRimMat);
+        rim.rotation.y = Math.PI / 2; rim.rotation.x = Math.PI / 2;
+        lensWrap.add(rim);
+
+        if (isBifocal) {
+          const seg = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.28, 0.28, 0.065, 28, 1, false, Math.PI * 0.5, Math.PI),
+            bk7LensMat
+          );
+          seg.rotation.z = Math.PI / 2; seg.position.set(0.036, -0.32, 0); seg.renderOrder = 4;
+          lensWrap.add(seg);
+        }
+      }
+      lensWrap.position.set(EXT_LENS_X, 0, 0);
+      extLensMesh = lensWrap;
+      externalOpticsGroup.add(lensWrap);
+    }
+
+    // --- CUSTOM GLSL VOLUMETRIC BEAM CONE, LUMINOUS GAUSSIAN FILAMENTS & CAUSTICS ---
+    function createVolumetricBeamMat(colorHex, isSecondary = false) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime:      opticsSharedUniforms.uTime,
+          uColor:     { value: new THREE.Color(colorHex) },
+          uCataract:  opticsSharedUniforms.uCataract,
+          uIsSec:     { value: isSecondary ? 1.0 : 0.0 },
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        vertexShader: /* glsl */ `
+          attribute float aHalfW;
+          varying vec2 vUv;
+          varying float vHalfW;
+          void main() {
+            vUv = uv;
+            vHalfW = aHalfW;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uTime;
+          uniform vec3 uColor;
+          uniform float uCataract;
+          uniform float uIsSec;
+          varying vec2 vUv;
+          varying float vHalfW;
+          void main() {
+            // Smooth Gaussian profile across the optical beam width (-1..+1 mapped to vUv.y 0..1)
+            float d = (vUv.y - 0.5) * 2.0;
+            float gauss = exp(-d * d * 2.6) * smoothstep(1.0, 0.62, abs(d));
+            // Physical flux concentration (I ~ 1/r): beam gets hotter & more luminous as it focuses to a tight waist!
+            float pinch = clamp(0.15 / max(0.022, vHalfW), 0.72, 3.0);
+            // Smooth entrance fade on left (never chops bluntly at screen border!) + soft retinal terminal fade
+            float entryFade = smoothstep(0.0, 0.16, vUv.x);
+            float endFade = smoothstep(1.0, 0.96, vUv.x);
+            // Silky traveling coherent wavefront ripples gliding along the optical path
+            float wave = 0.86 + 0.14 * sin(vUv.x * 28.0 - uTime * 4.6);
+            // Inside the eye (vUv.x > 0.44), subtle Tyndall aqueous-humor scatter brightens the cone
+            float insideEye = smoothstep(0.38, 0.58, vUv.x);
+            float catScatter = uCataract * smoothstep(0.50, 0.65, vUv.x) * (1.0 - uIsSec);
+
+            vec3 hotCore = mix(uColor, vec3(1.0, 0.98, 0.88), clamp((pinch - 0.85) * 0.48 + gauss * 0.32, 0.0, 0.86));
+            vec3 col = mix(uColor, hotCore, gauss) * (0.95 + 0.25 * insideEye);
+            col = mix(col, vec3(1.0, 0.95, 0.80), catScatter * 0.55);
+
+            float baseAlpha = (0.17 + 0.16 * insideEye + catScatter * 0.16) * (1.0 - uIsSec * 0.25);
+            float alpha = clamp(gauss * baseAlpha * (0.75 + 0.42 * pinch) * entryFade * endFade * wave, 0.0, 0.72);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      });
+    }
+
+    function createRayFilamentMat(colorHex, isAxis = false) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime:     opticsSharedUniforms.uTime,
+          uColor:    { value: new THREE.Color(colorHex) },
+          uCataract: opticsSharedUniforms.uCataract,
+          uIsAxis:   { value: isAxis ? 1.0 : 0.0 },
+        },
+        transparent: true,
+        depthWrite: false,
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          varying vec3 vNormalV;
+          varying vec3 vViewDir;
+          void main() {
+            vUv = uv;
+            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+            vNormalV = normalize(normalMatrix * normal);
+            vViewDir = normalize(-mvPos.xyz);
+            gl_Position = projectionMatrix * mvPos;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uTime;
+          uniform vec3 uColor;
+          uniform float uCataract;
+          uniform float uIsAxis;
+          varying vec2 vUv;
+          varying vec3 vNormalV;
+          varying vec3 vViewDir;
+          void main() {
+            // Soft volumetric cylindrical filament: glowing hot ivory core feathering smoothly at tube edges!
+            float core = pow(clamp(abs(dot(normalize(vNormalV), normalize(vViewDir))), 0.0, 1.0), 1.15);
+            float entryFade = smoothstep(0.0, 0.14, vUv.x);
+            // Smooth coherent traveling photon wave pulses (replaces cheap solid white ping-pong beads!)
+            float p1 = pow(0.5 + 0.5 * sin(vUv.x * 16.0 - uTime * 4.4), 7.0);
+            float p2 = pow(0.5 + 0.5 * sin(vUv.x * 16.0 - uTime * 4.4 + 3.14159), 7.0) * 0.55;
+            float pulse = p1 + p2;
+            float catFade = 1.0 - uCataract * smoothstep(0.52, 0.68, vUv.x) * 0.58;
+
+            vec3 coreCol = mix(uColor, vec3(1.0, 0.985, 0.90), clamp(core * 0.62 + pulse * 0.55, 0.0, 0.96));
+            float alpha = clamp((0.35 + 0.52 * core + 0.25 * pulse) * entryFade * catFade * (uIsAxis > 0.5 ? 0.68 : 0.94), 0.0, 0.96);
+            gl_FragColor = vec4(coreCol, alpha);
+          }
+        `
+      });
+    }
+
+    // Procedural Airy-Disc Focal Starburst & Refraction Interface Caustic Glint Shader
+    function createCausticFlareMat(colorHex, sharpness = 1.0, isStarburst = true) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime:      opticsSharedUniforms.uTime,
+          uColor:     { value: new THREE.Color(colorHex) },
+          uSharpness: { value: sharpness },
+          uStar:      { value: isStarburst ? 1.0 : 0.0 },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          precision highp float;
+          uniform float uTime;
+          uniform vec3 uColor;
+          uniform float uSharpness;
+          uniform float uStar;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = (vUv - 0.5) * 2.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float breathe = 0.92 + 0.08 * sin(uTime * 3.8);
+            // Hot central Airy core + smooth Gaussian corona + delicate optical diffraction spikes!
+            float core = exp(-r * r * mix(10.0, 26.0, uSharpness));
+            float halo = exp(-r * r * mix(2.4, 5.2, uSharpness)) * 0.55;
+            float airyRing = exp(-pow((r - 0.34) / 0.06, 2.0)) * 0.18 * uSharpness * uStar;
+            float spikeH = exp(-abs(p.y) * 22.0) * exp(-abs(p.x) * 3.8) * 0.42 * uSharpness * uStar;
+            float spikeV = exp(-abs(p.x) * 22.0) * exp(-abs(p.y) * 3.8) * 0.42 * uSharpness * uStar;
+
+            float intensity = (core * 1.15 + halo + airyRing + spikeH + spikeV) * smoothstep(1.0, 0.72, r) * breathe;
+            vec3 col = mix(uColor, vec3(1.0, 0.99, 0.92), clamp(core * 0.85, 0.0, 1.0));
+            gl_FragColor = vec4(col * intensity, clamp(intensity, 0.0, 1.0));
+          }
+        `
+      });
+    }
+
+    // Curved Retinal Foveal Caustic / Circle-of-Confusion Projection Shader (hugs posterior retinal sphere!)
+    const retinalCausticUniforms = {
+      uColor:    { value: new THREE.Color(0xffca4a) },
+      uSpread:   { value: 0.08 },
+      uCataract: opticsSharedUniforms.uCataract,
+    };
+    const retinalCausticMat = new THREE.ShaderMaterial({
+      uniforms: retinalCausticUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec3 vLocalPos;
+        void main() {
+          vLocalPos = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform vec3 uColor;
+        uniform float uSpread;
+        uniform float uCataract;
+        varying vec3 vLocalPos;
+        void main() {
+          float r = length(vLocalPos.yz);
+          float sig = max(0.032, uSpread);
+          // Physical energy conservation: sharp focus concentrates intense glowing foveal spot; blur spreads into soft halo!
+          float energy = clamp(0.11 / sig, 0.30, 1.55) * (1.0 - uCataract * 0.48);
+          float spot = exp(-0.5 * (r / sig) * (r / sig));
+          float bounce = exp(-0.5 * (r / (sig * 2.6 + 0.14)) * (r / (sig * 2.6 + 0.14))) * 0.34;
+          float total = (spot * 0.95 + bounce) * energy;
+          vec3 col = mix(uColor, vec3(1.0, 0.98, 0.88), clamp(spot * energy * 0.72, 0.0, 0.92));
+          gl_FragColor = vec4(col * total, clamp(total, 0.0, 0.95));
+        }
+      `
+    });
+    // Concave spherical patch hugging strictly the intact rear posterior retinal bowl (x ~ +1.01, z <= 0)
+    const retinalCapGeo = new THREE.SphereGeometry(R_RETINA - 0.018, 36, 28, Math.PI, Math.PI * 0.38, Math.PI * 0.22, Math.PI * 0.56);
+    const retinalCausticMesh = new THREE.Mesh(retinalCapGeo, retinalCausticMat);
+    retinalCausticMesh.renderOrder = 7;
+
+    // --- UPGRADE #3: REAL-TIME GLSL SDF INVERTED RETINAL IMAGE PROJECTION (Optics mode!) ---
+    const retinalInvUniforms = {
+      uBlur:  { value: 0.012 },
+      uTime:  opticsSharedUniforms.uTime,
+    };
+    const retinalInvMat = new THREE.ShaderMaterial({
+      uniforms: retinalInvUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform float uBlur;
+        uniform float uTime;
+        varying vec2 vUv;
+
+        float sdSegment(vec2 p, vec2 a, vec2 b) {
+          vec2 pa = p - a, ba = b - a;
+          float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+          return length(pa - ba * h);
+        }
+        float sdTriangle(vec2 p, vec2 p0, vec2 p1, vec2 p2) {
+          vec2 e0 = p1 - p0, e1 = p2 - p1, e2 = p0 - p2;
+          vec2 v0 = p - p0, v1 = p - p1, v2 = p - p2;
+          vec2 pq0 = v0 - e0 * clamp(dot(v0, e0) / dot(e0, e0), 0.0, 1.0);
+          vec2 pq1 = v1 - e1 * clamp(dot(v1, e1) / dot(e1, e1), 0.0, 1.0);
+          vec2 pq2 = v2 - e2 * clamp(dot(v2, e2) / dot(e2, e2), 0.0, 1.0);
+          float s = sign(e0.x * e2.y - e0.y * e2.x);
+          vec2 d = min(min(vec2(dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x)),
+                           vec2(dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x))),
+                           vec2(dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x)));
+          return -sqrt(d.x) * sign(d.y);
+        }
+
+        void main() {
+          // Local coords in [-0.5, 0.5]: INVERTED glowing arrow pointing DOWN!
+          vec2 p = vUv - 0.5;
+          float dShaft = sdSegment(p, vec2(0.0, 0.36), vec2(0.0, -0.14)) - 0.036;
+          float dHead  = sdTriangle(p, vec2(0.0, -0.38), vec2(-0.17, -0.10), vec2(0.17, -0.10));
+          float d = min(dShaft, dHead);
+
+          // Real-time physical optical defocus blur (sharp razor arrow at 20/20 -> soft diffused smudge when defocused!)
+          float blur = max(0.012, uBlur);
+          float body = 1.0 - smoothstep(-blur * 0.35, blur * 1.65, d);
+          float halo = exp(-max(0.0, d) / (blur * 2.2 + 0.04)) * 0.48;
+          // Energy conservation: sharp focus concentrates peak brightness; blur dims peak intensity
+          float energy = clamp(0.052 / (blur + 0.025), 0.36, 1.30);
+          float pulse = 0.94 + 0.06 * sin(uTime * 3.4);
+
+          vec3 col = mix(vec3(0.24, 0.78, 1.0), vec3(1.0, 0.98, 0.88), clamp(body * 0.82, 0.0, 1.0));
+          float alpha = clamp((body * 0.96 + halo) * energy * pulse, 0.0, 0.98);
+          if (alpha < 0.005) discard;
+          gl_FragColor = vec4(col * alpha, alpha);
+        }
+      `
+    });
+    const retinalInvMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.34), retinalInvMat);
+    retinalInvMesh.renderOrder = 8;
+
+    let activeFlareBillboards = [];
+    let rayTempMats = [];
+
+    function buildVolumetricStripGeo(topPts, botPts, sampleN = 48) {
+      const cTop = new THREE.CatmullRomCurve3(topPts, false, 'catmullrom', 0.08);
+      const cBot = new THREE.CatmullRomCurve3(botPts, false, 'catmullrom', 0.08);
+      const pos = [], uvs = [], halfWs = [], idx = [];
+      for (let i = 0; i <= sampleN; i++) {
+        const u = i / sampleN;
+        const pT = cTop.getPoint(u), pB = cBot.getPoint(u);
+        const hw = pT.distanceTo(pB) * 0.5;
+        pos.push(pT.x, pT.y, pT.z, pB.x, pB.y, pB.z);
+        uvs.push(u, 1.0, u, 0.0);
+        halfWs.push(hw, hw);
+        if (i < sampleN) {
+          const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+          idx.push(a, b, c, c, b, d);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setAttribute('aHalfW', new THREE.Float32BufferAttribute(halfWs, 1));
+      g.setIndex(idx);
+      return g;
+    }
+
+    function rebuildLightRays() {
+      while (raysGroup.children.length > 0) {
+        const obj = raysGroup.children[0]; raysGroup.remove(obj);
+        if (obj.geometry && obj !== retinalCausticMesh && obj !== retinalInvMesh) obj.geometry.dispose();
+        if (obj.isGroup) obj.traverse(c => { if (c.geometry) c.geometry.dispose(); });
+      }
+      rayTempMats.forEach(m => m.dispose());
+      rayTempMats = [];
+      activeFlareBillboards = [];
+
+      if (state.viewStyle !== 'cutaway') {
+        retinalPointLight.intensity = 0;
+        return;
+      }
+
+      const scaleX = state.eyeballLengthMm / 24.0;
+      const xStart = -3.05, xExt = EXT_LENS_X, xCornea = X_CORNEA_APEX * scaleX, xLens = X_LENS_EQ * scaleX, xRetina = R_RETINA * scaleX;
+      const retinaSpan3D = xRetina - xLens;
+      const xFocusH = xLens + retinaSpan3D * Math.max(0.42, Math.min(1.48, state.vFocusHMm / state.vRetinaMm));
+      const xFocusV = xLens + retinaSpan3D * Math.max(0.42, Math.min(1.48, state.vFocusVMm / state.vRetinaMm));
+
+      let rayColorHex = 0xf4a01c;
+      if (state.mode === 'color') {
+        const [r, g, b] = wavelengthToRGB(state.wavelengthNm);
+        rayColorHex = (r << 16) | (g << 8) | b;
+      }
+      opticsSharedUniforms.uBeamColor.value.setHex(rayColorHex);
+      retinalCausticUniforms.uColor.value.setHex(rayColorHex);
+
+      const pupilR = 0.12 + (1.0 - state.ambientLux) * 0.20;
+      const beamRadius = Math.min(0.34, Math.max(0.16, pupilR * 1.12));
+      const hasExtLens = (state.mode === 'optics' || state.mode === 'defects') && (Math.abs(state.lensPowerD) > 0.15 || (state.defect === 'astigmatism' && Math.abs(state.cylLensPowerD) > 0.15));
+      // Authentic multi-stage refraction bends: External lens -> Cornea (+43 D primary bend!) -> Crystalline Lens (+17–27 D fine-tune!)
+      const extBendV = hasExtLens ? (-state.lensPowerD * 0.042 - (state.defect === 'astigmatism' ? state.cylLensPowerD * 0.048 : 0)) : 0;
+      const extBendH = hasExtLens ? (-state.lensPowerD * 0.042) : 0;
+      const nearSlope = state.objectDistanceM < 18 ? (0.14 / Math.max(0.25, state.objectDistanceM)) : 0;
+      const isAstig = state.defect === 'astigmatism' && state.astigDiffD > 0.25;
+      const cataractScatter = state.iolInstalled ? 0 : state.cataractOpacity;
+
+      // Subtle dashed optical axis datum line
+      const axisPts = [new THREE.Vector3(xStart + 0.15, 0, -0.01), new THREE.Vector3(xRetina, 0, -0.01)];
+      const axisGeo = new THREE.BufferGeometry().setFromPoints(axisPts);
+      const axisMat = new THREE.LineDashedMaterial({ color: 0x6b829e, dashSize: 0.06, gapSize: 0.05, transparent: true, opacity: 0.35 });
+      const axisLine = new THREE.Line(axisGeo, axisMat);
+      axisLine.computeLineDistances();
+      rayTempMats.push(axisMat);
+      raysGroup.add(axisLine);
+
+      // 1) Volumetric Continuous Primary Light Cone (Gaussian cross-section + physical 1/r pinch intensification!)
+      const buildRayPts = (frac, isHoriz = false) => {
+        const bR = isHoriz ? beamRadius * 0.86 : beamRadius;
+        const bend = isHoriz ? extBendH : extBendV;
+        const xFoc = isHoriz ? xFocusH : xFocusV;
+        const p0 = frac * bR * (1.0 - nearSlope * 0.40);
+        const pExt = frac * bR;
+        // Clear bend at External Lens -> enters Cornea visibly diverged/converged
+        const pCornea = pExt * (1.0 + bend);
+        // Strong primary ~70% inward refraction at Anterior Cornea (+43 D) toward Crystalline Lens!
+        const pLens = pCornea * 0.78;
+        // Secondary refinement bend at Crystalline Lens -> exact physical focus xFoc -> Retina!
+        let pRet = pLens + ((0 - pLens) / Math.max(0.15, xFoc - xLens)) * (xRetina - xLens);
+        if (!isHoriz && cataractScatter > 0.12) {
+          pRet += Math.sin(frac * 15.7 + 0.4) * 0.36 * cataractScatter;
+        }
+        return isHoriz
+          ? [new THREE.Vector3(xStart, 0, p0), new THREE.Vector3(xExt, 0, pExt), new THREE.Vector3(xCornea, 0, pCornea), new THREE.Vector3(xLens, 0, pLens), new THREE.Vector3(xRetina, 0, pRet)]
+          : [new THREE.Vector3(xStart, p0, 0), new THREE.Vector3(xExt, pExt, 0), new THREE.Vector3(xCornea, pCornea, 0), new THREE.Vector3(xLens, pLens, 0), new THREE.Vector3(xRetina, pRet, 0)];
+      };
+
+      const topPtsV = buildRayPts(1.0, false), botPtsV = buildRayPts(-1.0, false);
+      const volMatV = createVolumetricBeamMat(rayColorHex, false);
+      rayTempMats.push(volMatV);
+      const volMeshV = new THREE.Mesh(buildVolumetricStripGeo(topPtsV, botPtsV, 56), volMatV);
+      volMeshV.renderOrder = 5;
+      raysGroup.add(volMeshV);
+
+      // If Cataract is active, also render a soft golden-white slit-lamp Tyndall forward-scatter fan inside the posterior eye!
+      if (cataractScatter > 0.15) {
+        const fanTop = [new THREE.Vector3(xLens, beamRadius * 0.72, 0), new THREE.Vector3(xRetina, beamRadius * (1.2 + cataractScatter * 1.15), 0)];
+        const fanBot = [new THREE.Vector3(xLens, -beamRadius * 0.72, 0), new THREE.Vector3(xRetina, -beamRadius * (1.2 + cataractScatter * 1.15), 0)];
+        const catMat = createVolumetricBeamMat(0xffdf99, false);
+        rayTempMats.push(catMat);
+        const catMesh = new THREE.Mesh(buildVolumetricStripGeo(fanTop, fanBot, 20), catMat);
+        catMesh.renderOrder = 5;
+        raysGroup.add(catMesh);
+      }
+
+      // 2) Precision Gaussian Luminous Ray Filaments (zero cheap yellow sticks or white ping-pong balls!)
+      const filMatOuter = createRayFilamentMat(rayColorHex, false);
+      const filMatAxis  = createRayFilamentMat(rayColorHex, true);
+      rayTempMats.push(filMatOuter, filMatAxis);
+
+      [-1.0, -0.5, 0.0, 0.5, 1.0].forEach(frac => {
+        const pts = buildRayPts(frac, false);
+        const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.04);
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 52, frac === 0 ? 0.0048 : 0.0064, 8, false),
+          frac === 0 ? filMatAxis : filMatOuter
+        );
+        tube.renderOrder = 6;
+        raysGroup.add(tube);
+      });
+
+      // 3) True 3D Astigmatism Sturm's Conoid (Orthogonal Electric-Cyan Horizontal Meridional Sheet & Caustic Bar!)
+      if (isAstig) {
+        const topPtsH = buildRayPts(1.0, true), botPtsH = buildRayPts(-1.0, true);
+        const volMatH = createVolumetricBeamMat(0x06b6d4, true);
+        const filMatH = createRayFilamentMat(0x06b6d4, false);
+        rayTempMats.push(volMatH, filMatH);
+        const volMeshH = new THREE.Mesh(buildVolumetricStripGeo(topPtsH, botPtsH, 48), volMatH);
+        volMeshH.renderOrder = 5;
+        raysGroup.add(volMeshH);
+
+        [-1.0, 1.0].forEach(frac => {
+          const pts = buildRayPts(frac, true);
+          const tube = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.04), 46, 0.0076, 8, false),
+            filMatH
+          );
+          tube.renderOrder = 6;
+          raysGroup.add(tube);
+        });
+
+        // Glowing cyan orthogonal focal line caustic bar at xFocusH!
+        const barMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false });
+        rayTempMats.push(barMat);
+        const barMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.24, 12), barMat);
+        barMesh.position.set(Math.min(xRetina + 0.28, xFocusH), 0, 0);
+        barMesh.renderOrder = 8;
+        raysGroup.add(barMesh);
+      }
+
+      // 4) Subtle Vertical Optical Refraction Sheen Bands at Lens/Cornea/Crystalline Interfaces (ZERO distracting round dots!)
+      const addInterfaceSheen = (x, h, w, colHex, opacityScale) => {
+        const m = new THREE.ShaderMaterial({
+          uniforms: { uColor: { value: new THREE.Color(colHex) }, uOp: { value: opacityScale } },
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+          fragmentShader: `precision highp float; uniform vec3 uColor; uniform float uOp; varying vec2 vUv;
+            void main(){
+              vec2 p = (vUv - 0.5) * 2.0;
+              float gx = exp(-p.x * p.x * 7.5);
+              float gy = exp(-p.y * p.y * 2.4) * smoothstep(1.0, 0.5, abs(p.y));
+              float a = gx * gy * uOp;
+              gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.99, 0.94), gx * 0.45) * a, a);
+            }`
+        });
+        rayTempMats.push(m);
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+        mesh.position.set(x, 0, 0.025);
+        mesh.renderOrder = 8;
+        raysGroup.add(mesh);
+      };
+      if (hasExtLens) addInterfaceSheen(xExt, beamRadius * 2.25, 0.085, rayColorHex, 0.36);
+      addInterfaceSheen(xCornea, beamRadius * 2.05, 0.080, rayColorHex, 0.32);
+      addInterfaceSheen(xLens, beamRadius * 1.75, cataractScatter > 0.2 ? 0.28 : 0.095, rayColorHex, cataractScatter > 0.2 ? 0.58 : 0.34);
+
+      // 5) 3D Focal Waist Airy-Disc Starburst Caustic (ONLY at the true optical focus!)
+      const isSharp = state.focusSeverity === 'sharp';
+      const focalXClamped = Math.min(xRetina + 0.34, xFocusV);
+      if (cataractScatter < 0.65) {
+        const m = createCausticFlareMat(isSharp ? 0xfff0a8 : rayColorHex, isSharp ? 1.0 : 0.62, true);
+        rayTempMats.push(m);
+        const sz = isSharp ? 0.46 : 0.34;
+        const flareMesh = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), m);
+        flareMesh.position.set(focalXClamped, 0, 0.025);
+        flareMesh.renderOrder = 8;
+        raysGroup.add(flareMesh);
+        activeFlareBillboards.push(flareMesh);
+      }
+
+      // 6) Curved Retinal Foveal Caustic / Circle-of-Confusion Projection + Dynamic Retinal PointLight!
+      const retSpread = Math.abs((0 - beamRadius * 0.78) / Math.max(0.15, xFocusV - xLens) * (xRetina - xLens));
+      retinalCausticUniforms.uSpread.value = Math.max(0.042, Math.min(0.42, retSpread + cataractScatter * 0.32));
+      retinalCausticMesh.scale.set(scaleX, 1.0, 1.0);
+      raysGroup.add(retinalCausticMesh);
+
+      retinalPointLight.color.setHex(rayColorHex);
+      retinalPointLight.position.set(eyeRig.position.x + (xRetina - 0.16), eyeRig.position.y, 0.10);
+      retinalPointLight.intensity = isSharp ? 1.85 : 1.05;
+
+      // 7) REAL INVERTED RETINAL IMAGE PROJECTION (Optics mode: upright glowing object -> chief ray -> inverted retinal arrow!)
+      if (state.mode === 'optics') {
+        const xObj = -2.66;
+        const objH = 0.44;
+        const yImgH = 0.25 + Math.min(0.10, 0.055 / Math.max(0.25, state.objectDistanceM));
+
+        // Sleek glowing upright optical object arrow on left optical bench
+        const objGrp = new THREE.Group();
+        const stemMat = new THREE.MeshStandardMaterial({ color: 0x1d5e9c, emissive: 0x2578c7, emissiveIntensity: 0.42, roughness: 0.22, metalness: 0.25 });
+        const headMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.65, roughness: 0.18, metalness: 0.15 });
+        rayTempMats.push(stemMat, headMat);
+
+        const baseDot = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 16), stemMat);
+        baseDot.position.set(xObj, 0, 0);
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, objH - 0.10, 14), stemMat);
+        shaft.position.set(xObj, (objH - 0.10) * 0.5, 0);
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.115, 18), headMat);
+        head.position.set(xObj, objH - 0.052, 0);
+        objGrp.add(baseDot, shaft, head);
+        raysGroup.add(objGrp);
+
+        // Luminous sky-cyan Principal Chief Ray crossing straight through optical center (xLens, 0) from TOP -> BOTTOM!
+        const chiefFilMat = createRayFilamentMat(0x38bdf8, true);
+        rayTempMats.push(chiefFilMat);
+        const chiefPts = [
+          new THREE.Vector3(xObj, objH - 0.02, 0.01),
+          new THREE.Vector3(xExt, objH * 0.62, 0.01),
+          new THREE.Vector3(xLens, 0.0, 0.01),
+          new THREE.Vector3(xRetina - 0.06, -yImgH, -0.09)
+        ];
+        const chiefTube = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(chiefPts, false, 'catmullrom', 0.04), 44, 0.0046, 8, false),
+          chiefFilMat
+        );
+        chiefTube.renderOrder = 6;
+        raysGroup.add(chiefTube);
+
+        // Real-Time GLSL SDF Inverted Retinal Image hugging the concave rear retinal cup (blurs dynamically with defocus!)
+        retinalInvUniforms.uBlur.value = 0.013 + Math.min(0.16, state.defocusD * 0.044);
+        const scaleImg = yImgH / 0.28;
+        retinalInvMesh.scale.set(scaleImg, scaleImg, 1.0);
+        retinalInvMesh.position.set(xRetina - 0.055, -yImgH * 0.50, -0.11);
+        retinalInvMesh.rotation.set(0, 0.22, 0);
+        raysGroup.add(retinalInvMesh);
+      }
+    }
+
+    // =========================================================================
+    // 6. RESTRAINED 3D CALLOUT PINS (Edge-Safe Zero-Overlap Clamping)
+    // =========================================================================
+    const CALLOUT_DEFS = [
+      { id: 'corrective', text: 'Corrective Lens', anchor: () => new THREE.Vector3(EXT_LENS_X, -0.68, 0), offset: () => [-12, 40], showIn: ['cutaway'] },
+      { id: 'cornea', text: 'Cornea & Tear Film', anchor: () => new THREE.Vector3(X_CORNEA_APEX * (state.eyeballLengthMm / 24), 0.36, 0.20), offset: () => [-34, -36] },
+      { id: 'iris', text: 'Iris & Pupil', anchor: () => new THREE.Vector3(-0.96 * (state.eyeballLengthMm / 24), -0.26, 0.25), offset: () => [-40, 52], showIn: ['intact', 'macro'] },
+      { id: 'sclera', text: 'Sclera & Limbus', anchor: () => new THREE.Vector3(-0.05, -0.34, 1.12), offset: () => [22, 46], showIn: ['intact', 'macro'] },
+      { id: 'lens', text: 'Crystalline Lens', anchor: () => new THREE.Vector3(X_LENS_EQ * (state.eyeballLengthMm / 24), state.mode === 'anatomy' ? 0.24 : -0.38, 0.06), offset: () => (state.mode === 'anatomy' ? [44, -64] : [36, 58]), showIn: ['cutaway'] },
+      { id: 'retina', text: 'Retina & Fovea', anchor: () => new THREE.Vector3(0.95 * (state.eyeballLengthMm / 24), 0.26, 0.0), offset: () => [8, -36], extraClass: 'fovea-pill', showIn: ['cutaway'] },
+      { id: 'opticNerve', text: 'Optic Disc & Nerve', anchor: () => new THREE.Vector3(1.52 * (state.eyeballLengthMm / 24), -0.18, -0.36), offset: () => [8, 48], showIn: ['cutaway'] },
+    ];
+
+    const calloutLayer = document.getElementById('callout-layer'), calloutSvg = document.getElementById('callout-lines'), calloutEls = {};
+    CALLOUT_DEFS.forEach(def => {
+      const btn = document.createElement('button');
+      btn.className = `eye-callout hidden ${def.extraClass || ''}`; btn.textContent = def.text;
+      btn.addEventListener('click', () => showInspector(def.id, btn));
+      calloutLayer.appendChild(btn);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('stroke', '#334a6b'); line.setAttribute('stroke-width', '1.15'); line.setAttribute('stroke-opacity', '0.56');
+      line.style.display = 'none';
+      calloutSvg.appendChild(line);
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('r', '2.6'); dot.setAttribute('fill', '#1f3554'); dot.setAttribute('stroke', '#fff'); dot.setAttribute('stroke-width', '1.1');
+      dot.style.display = 'none';
+      calloutSvg.appendChild(dot);
+      calloutEls[def.id] = { btn, line, dot, def };
+    });
+
+    function showInspector(id, activeBtn) {
+      document.querySelectorAll('.eye-callout').forEach(el => el.classList.remove('active'));
+      if (activeBtn) activeBtn.classList.add('active');
+      const info = ANATOMY_INFO[id]; if (!info) return;
+      document.getElementById('insp-title').textContent = info.title;
+      document.getElementById('insp-tag').textContent = info.tag;
+      document.getElementById('insp-body').textContent = info.body;
+      document.getElementById('insp-metric').textContent = info.metric;
+      document.getElementById('inspector-card').classList.add('visible');
+    }
+    document.getElementById('insp-close').addEventListener('click', () => {
+      document.getElementById('inspector-card').classList.remove('visible');
+      document.querySelectorAll('.eye-callout').forEach(el => el.classList.remove('active'));
+    });
+
+    function updateCallouts() {
+      const w = window.innerWidth, h = window.innerHeight;
+      calloutSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      const hasExt = (state.mode === 'optics' || state.mode === 'defects') && (Math.abs(state.lensPowerD) > 0.15 || (state.defect === 'astigmatism' && Math.abs(state.cylLensPowerD) > 0.15));
+      const leftSafe = w < 920 ? 216 : (w < 1120 ? 236 : 264);
+      const rightSafe = !state.notesOpen ? (w - 28) : (w < 920 ? (w - 234) : (w < 1120 ? (w - 270) : (w - 310)));
+      const minY = w < 920 ? 116 : 84;
+      const maxY = (state.mode === 'defects' || state.mode === 'color') ? (h - 154) : (h - 116);
+
+      CALLOUT_DEFS.forEach(def => {
+        const { btn, line, dot } = calloutEls[def.id];
+        const allowedView = !def.showIn || def.showIn.includes(state.viewStyle);
+        const hide = !state.showLabels || state.mode === 'color' || !allowedView || (def.id === 'corrective' && !hasExt);
+        if (hide) { btn.classList.add('hidden'); line.style.display = 'none'; dot.style.display = 'none'; return; }
+        btn.classList.remove('hidden'); line.style.display = ''; dot.style.display = '';
+        const worldPt = def.anchor().applyMatrix4(eyeRig.matrixWorld);
+        const proj = worldPt.clone().project(camera);
+        const sx = (proj.x * 0.5 + 0.5) * w, sy = (-proj.y * 0.5 + 0.5) * h;
+        const [ox, oy] = def.offset();
+        const halfW = (btn.offsetWidth || 108) * 0.5;
+        const ly = Math.max(minY, Math.min(maxY, sy + oy));
+        const needsLeftClearance = state.mode === 'defects' || ly < 252;
+        const minCenterX = needsLeftClearance ? (leftSafe + halfW) : (26 + halfW);
+        const maxCenterX = rightSafe - halfW;
+        const lx = Math.max(minCenterX, Math.min(maxCenterX, sx + ox));
+        btn.style.left = `${lx}px`; btn.style.top = `${ly}px`;
+        line.setAttribute('x1', sx); line.setAttribute('y1', sy); line.setAttribute('x2', lx); line.setAttribute('y2', ly);
+        dot.setAttribute('cx', sx); dot.setAttribute('cy', sy);
+      });
+    }
+
+    // =========================================================================
+    // 7. THROUGH THEIR EYES POV SIMULATOR (SNELLEN + SCENE + ISHIHARA + LMS)
+    // =========================================================================
+    const povCanvas = document.getElementById('pov-canvas'), povCtx = povCanvas.getContext('2d');
+    const CVD_MATRICES = {
+      normal: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      protanopia: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+      deuteranopia: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881],
+      tritanopia: [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.303900],
+      achromatopsia: [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722]
+    };
+
+    const ishiharaDots = [];
+    (function buildIshiharaPlate() {
+      const tmp = document.createElement('canvas'); tmp.width = 244; tmp.height = 118;
+      const tctx = tmp.getContext('2d');
+      tctx.fillStyle = '#000'; tctx.fillRect(0, 0, 244, 118);
+      tctx.fillStyle = '#fff'; tctx.font = '900 68px "Plus Jakarta Sans", sans-serif';
+      tctx.textAlign = 'center'; tctx.textBaseline = 'middle'; tctx.fillText('74', 122, 60);
+      const mask = tctx.getImageData(0, 0, 244, 118).data;
+      const bgPal = ['#e87b4a', '#de653a', '#f29a58', '#d97a4b', '#e58e49'];
+      const fgPal = ['#5ca65c', '#459457', '#7ab562', '#649e4f', '#3d8b59'];
+      let seed = 1337;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let attempt = 0; attempt < 2400; attempt++) {
+        const ang = rand() * Math.PI * 2, rad = Math.sqrt(rand()) * 50;
+        const x = 122 + Math.cos(ang) * rad, y = 59 + Math.sin(ang) * rad, r = 2.5 + rand() * 3.6;
+        let ov = false;
+        for (let j = 0; j < ishiharaDots.length; j++) { if (Math.hypot(x - ishiharaDots[j].x, y - ishiharaDots[j].y) < r + ishiharaDots[j].r + 0.9) { ov = true; break; } }
+        if (ov) continue;
+        const pal = mask[(Math.floor(y) * 244 + Math.floor(x)) * 4] > 128 ? fgPal : bgPal;
+        ishiharaDots.push({ x, y, r, color: pal[Math.floor(rand() * pal.length)] });
+      }
+    })();
+
+    function renderPOVPreview() {
+      const w = povCanvas.width, h = povCanvas.height;
+      povCtx.save(); povCtx.clearRect(0, 0, w, h);
+      const baseBlur = Math.min(7.5, state.defocusD * 1.45 + (state.iolInstalled ? 0 : state.cataractOpacity * 5.0));
+      povCtx.filter = baseBlur > 0.25 ? `blur(${baseBlur.toFixed(1)}px)` : 'none';
+
+      if (state.povScene === 'snellen') {
+        povCtx.fillStyle = '#fcfbf7'; povCtx.fillRect(0, 0, w, h);
+        povCtx.fillStyle = '#141e2e'; povCtx.textAlign = 'center';
+        [{ txt: 'E', y: 24, sz: 22 }, { txt: 'F  P', y: 45, sz: 17 }, { txt: 'T  O  Z', y: 64, sz: 13.5 }, { txt: 'L  P  E  D', y: 80, sz: 11 }, { txt: 'P  E  C  F  D', y: 94, sz: 9.2 }, { txt: 'E D F C Z P', y: 107, sz: 7.5 }]
+          .forEach(r => { povCtx.font = `800 ${r.sz}px "Plus Jakarta Sans", sans-serif`; povCtx.fillText(r.txt, w / 2, r.y); });
+        povCtx.fillStyle = '#229954'; povCtx.fillRect(46, 84, 152, 2.4);
+        povCtx.fillStyle = '#d63031'; povCtx.fillRect(46, 97, 152, 2.0);
+      } else if (state.povScene === 'scene') {
+        const sky = povCtx.createLinearGradient(0, 0, 0, 70); sky.addColorStop(0, '#4ea3f0'); sky.addColorStop(1, '#cbe7ff');
+        povCtx.fillStyle = sky; povCtx.fillRect(0, 0, w, 72);
+        povCtx.fillStyle = '#5eb857'; povCtx.fillRect(0, 70, w, 48);
+        povCtx.fillStyle = '#4c5766'; povCtx.beginPath(); povCtx.moveTo(86, 70); povCtx.lineTo(156, 70); povCtx.lineTo(205, 118); povCtx.lineTo(35, 118); povCtx.fill();
+        povCtx.strokeStyle = '#facc15'; povCtx.lineWidth = 2.4; povCtx.setLineDash([7, 5]); povCtx.beginPath(); povCtx.moveTo(121, 72); povCtx.lineTo(121, 116); povCtx.stroke(); povCtx.setLineDash([]);
+        povCtx.fillStyle = '#7c4a26'; povCtx.fillRect(36, 52, 8, 26);
+        povCtx.fillStyle = '#2f8c44'; povCtx.beginPath(); povCtx.arc(40, 44, 19, 0, Math.PI * 2); povCtx.fill();
+        povCtx.fillStyle = '#e63946'; [[33, 41], [47, 38], [41, 51]].forEach(([ax, ay]) => { povCtx.beginPath(); povCtx.arc(ax, ay, 3.0, 0, Math.PI * 2); povCtx.fill(); });
+        povCtx.fillStyle = '#2a3340'; povCtx.fillRect(190, 24, 22, 50); povCtx.fillRect(199, 74, 4, 22);
+        povCtx.fillStyle = '#ef4444'; povCtx.beginPath(); povCtx.arc(201, 34, 5.2, 0, Math.PI * 2); povCtx.fill();
+        povCtx.fillStyle = '#facc15'; povCtx.beginPath(); povCtx.arc(201, 49, 5.2, 0, Math.PI * 2); povCtx.fill();
+        povCtx.fillStyle = '#22c55e'; povCtx.beginPath(); povCtx.arc(201, 64, 5.2, 0, Math.PI * 2); povCtx.fill();
+        povCtx.fillStyle = '#15803d'; povCtx.fillRect(78, 28, 84, 28); povCtx.strokeStyle = '#fff'; povCtx.lineWidth = 1.4; povCtx.strokeRect(80, 30, 80, 24);
+        povCtx.fillStyle = '#fff'; povCtx.font = '800 11.5px "Plus Jakarta Sans", sans-serif'; povCtx.textAlign = 'center'; povCtx.fillText('EXIT 20/20', 120, 46);
+      } else {
+        povCtx.fillStyle = '#f8f5ec'; povCtx.fillRect(0, 0, w, h);
+        ishiharaDots.forEach(d => { povCtx.fillStyle = d.color; povCtx.beginPath(); povCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2); povCtx.fill(); });
+      }
+
+      if (state.astigDiffD > 0.55) {
+        povCtx.globalAlpha = Math.min(0.45, state.astigDiffD * 0.14);
+        const rad = THREE.MathUtils.degToRad(state.cylAxisDeg);
+        povCtx.drawImage(povCanvas, Math.cos(rad) * 3.5, Math.sin(rad) * 3.5);
+        povCtx.drawImage(povCanvas, -Math.cos(rad) * 3.5, -Math.sin(rad) * 3.5);
+        povCtx.globalAlpha = 1;
+      }
+      povCtx.filter = 'none'; povCtx.restore();
+
+      if (state.cvd !== 'normal') {
+        const img = povCtx.getImageData(0, 0, w, h), d = img.data, m = CVD_MATRICES[state.cvd];
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          d[i] = Math.max(0, Math.min(255, r * m[0] + g * m[1] + b * m[2]));
+          d[i + 1] = Math.max(0, Math.min(255, r * m[3] + g * m[4] + b * m[5]));
+          d[i + 2] = Math.max(0, Math.min(255, r * m[6] + g * m[7] + b * m[8]));
+        }
+        povCtx.putImageData(img, 0, 0);
+      }
+      if (state.cataractOpacity > 0.08 && !state.iolInstalled) {
+        povCtx.fillStyle = `rgba(244, 218, 152, ${state.cataractOpacity * 0.50})`; povCtx.fillRect(0, 0, w, h);
+      }
+
+      const povDesc = document.getElementById('pov-desc'), povBadge = document.getElementById('pov-badge');
+      if (state.mode === 'color' && state.cvd !== 'normal') {
+        const names = { protanopia: 'Red-blind · Missing L-cone', deuteranopia: 'Green-blind · Missing M-cone', tritanopia: 'Blue-blind · Missing S-cone', achromatopsia: 'Monochromat · Rods only' };
+        povDesc.textContent = names[state.cvd];
+        povBadge.textContent = state.povScene === 'ishihara' ? 'Plate "74"' : 'CVD';
+        povBadge.className = 'vision-badge warn';
+      } else {
+        povDesc.textContent = state.focusStatus; povBadge.textContent = state.acuityLabel;
+        povBadge.className = 'vision-badge ' + (state.focusSeverity === 'sharp' ? '' : state.focusSeverity === 'warn' ? 'warn' : 'bad');
+      }
+    }
+
+    // =========================================================================
+    // 8. ADAPTIVE SKETCHBOOK CLIPBOARD
+    // =========================================================================
+    function updateClipboard() {
+      const titleEl = document.getElementById('clip-title'), copyEl = document.getElementById('clip-copy');
+      const diagEl = document.getElementById('clip-diagram'), formEl = document.getElementById('clip-formula'), trapEl = document.getElementById('clip-trap');
+
+      if (state.mode === 'anatomy' || state.mode === 'optics') {
+        titleEl.textContent = state.mode === 'anatomy' ? 'Living Eye' : 'The Idea';
+        copyEl.textContent = state.mode === 'anatomy'
+          ? 'The prolate cornea (R = 7.72 mm) refracts light across a 3.05 mm aqueous chamber through the iris onto the fovea.'
+          : 'The cornea (+43 D) and elastic asymmetric lens (+17–27 D) converge rays sharply onto the avascular fovea.';
+        const errOffset = Math.max(-24, Math.min(24, (state.vFocusVMm - state.vRetinaMm) * 8));
+        const fx = 216 + errOffset, focusColor = state.focusSeverity === 'sharp' ? '#16805c' : '#d95d39';
+        diagEl.innerHTML = `
+          <svg viewBox="0 0 260 116" fill="none">
+            <line x1="12" y1="58" x2="248" y2="58" stroke="#7c8ea8" stroke-dasharray="4 3" stroke-width="1.2"/>
+            <line x1="28" y1="58" x2="28" y2="24" stroke="#1d385c" stroke-width="2.4"/><polygon points="28,20 23,29 33,29" fill="#1d385c"/>
+            <path d="M126 12 Q142 58 126 104 Q110 58 126 12 Z" fill="#cfe4f9" stroke="#2c5b8f" stroke-width="1.8"/>
+            <path d="M210 16 Q232 58 210 100" stroke="#b5442a" stroke-width="3" fill="none"/>
+            <path d="M28 24 L126 24 L${fx} 58" stroke="#e49b26" stroke-width="1.8"/>
+            <path d="M28 24 L126 58 L${fx} 58" stroke="#e49b26" stroke-width="1.4" opacity="0.8"/>
+            <path d="M28 92 L126 92 L${fx} 58" stroke="#e49b26" stroke-width="1.5" opacity="0.65"/>
+            <circle cx="${fx}" cy="58" r="4.2" fill="${focusColor}"/>
+            <text x="72" y="112" fill="#233754" font-family="serif" font-style="italic" font-size="12">u</text>
+            <text x="170" y="112" fill="#233754" font-family="serif" font-style="italic" font-size="12">v</text>
+          </svg>`;
+        formEl.innerHTML = `<span class="math-frac"><span>1</span><span><i>f</i></span></span> = <span class="math-frac"><span>1</span><span><i>v</i></span></span> &minus; <span class="math-frac"><span>1</span><span><i>u</i></span></span><span class="formula-sub">Cornea (~43 D) + Lens (~17–27 D) ≈ +60 D</span>`;
+        trapEl.innerHTML = state.mode === 'anatomy'
+          ? `<strong>Eye Color Biology:</strong> Blue eyes have <b>zero blue pigment</b>—low stromal melanin scatters short blue light (Rayleigh scattering).`
+          : `<strong>CBSE / JEE Sign Rule:</strong> Object distance <i>u</i> is negative; Myopia uses concave <b>(−D)</b>, Hyperopia uses convex <b>(+D)</b>.`;
+      } else if (state.mode === 'defects') {
+        const info = {
+          normal: { h: 'Emmetropia', c: 'Axial length (~24 mm) matches focal power so rays converge sharply on the fovea.', f: `<i>P</i><sub>eye</sub> = +60.0 D`, sub: 'Near Point = 25 cm · Far Point = ∞', t: `<strong>Key Fact:</strong> A young lens adds up to +4 D of accommodation to read comfortably at 25 cm.` },
+          myopia: { h: 'Myopia', c: 'Elongated eyeball focuses distant rays IN FRONT of the retina. Concave (−D) glass diverges rays back onto the fovea.', f: `<i>P</i> = &minus;<span class="math-frac"><span>1</span><span><i>d</i><sub>far</sub> (m)</span></span>`, sub: `Current Rx: ${state.lensPowerD.toFixed(1)} D Concave`, t: `<strong>JEE / CBSE Trap:</strong> Far point = 50 cm (0.5 m) → u = −∞, v = −0.5 m → P = −2.0 D.` },
+          hypermetropia: { h: 'Hyperopia', c: 'Shortened eyeball focuses near rays BEHIND the retina. Convex (+D) glass adds converging power.', f: `<i>P</i> = <span class="math-frac"><span>1</span><span>0.25</span></span> &minus; <span class="math-frac"><span>1</span><span><i>d</i><sub>near</sub></span></span>`, sub: `Current Rx: ${state.lensPowerD >= 0 ? '+' : ''}${state.lensPowerD.toFixed(1)} D Convex`, t: `<strong>Exam Tip:</strong> Near point shifts beyond 25 cm; convex glass forms a virtual image at the eye's near point.` },
+          presbyopia: { h: 'Presbyopia', c: 'With age, the crystalline lens stiffens and yellows so ciliary muscles can no longer bulge it for reading.', f: `&Delta;<i>P</i><sub>acc</sub> &approx; 15 &minus; 0.25 &times; Age`, sub: `Available Acc: +${state.maxAccD.toFixed(1)} D (needs +4.0 D at 25 cm)`, t: `<strong>NEET Distinction:</strong> Presbyopia is loss of lens elasticity—corrected with Bifocal / Progressive lenses.` },
+          astigmatism: { h: 'Astigmatism', c: 'Toric cornea curves unequally along vertical & horizontal axes, splitting rays into TWO separate focal lines.', f: `<i>P</i><sub>V</sub> &ne; <i>P</i><sub>H</sub> &rarr; Cylindrical Rx`, sub: `Meridian Split: ${state.astigDiffD.toFixed(1)} D`, t: `<strong>3D Insight:</strong> Orbit to see cyan & amber rays focus at two depths—slide Cylinder Rx to merge them!` },
+          cataract: { h: 'Cataract & IOL', c: 'Clumped crystallin proteins cloud the natural lens and scatter light into glare. Surgery replaces it with a clear acrylic IOL.', f: `Scatter &uarr; &rArr; Contrast &darr;`, sub: state.iolInstalled ? 'Clear Acrylic IOL Installed ✓' : `Lens Cloudiness: ${Math.round(state.cataractOpacity * 100)}%`, t: `<strong>Clinical Fact:</strong> Glasses cannot clear internal lens opacity—an intraocular lens (IOL) restores 20/20 clarity.` }
+        }[state.defect];
+        titleEl.textContent = info.h; copyEl.textContent = info.c;
+        formEl.innerHTML = `${info.f}<span class="formula-sub">${info.sub}</span>`; trapEl.innerHTML = info.t;
+        const fxV = Math.max(150, Math.min(242, 212 + (state.vFocusVMm - state.vRetinaMm) * 9));
+        const fxH = Math.max(150, Math.min(242, 212 + (state.vFocusHMm - state.vRetinaMm) * 9));
+        const lensSvg = state.lensPowerD < -0.15 ? `<path d="M52 22 Q62 58 52 94 L64 94 Q54 58 64 22 Z" fill="#cde5fb" stroke="#2c5b8f" stroke-width="1.5"/>`
+          : state.lensPowerD > 0.15 ? `<path d="M58 22 Q70 58 58 94 Q46 58 58 22 Z" fill="#cde5fb" stroke="#2c5b8f" stroke-width="1.5"/>` : '';
+        diagEl.innerHTML = `
+          <svg viewBox="0 0 260 116" fill="none">
+            <ellipse cx="166" cy="58" rx="${48 * (state.eyeballLengthMm / 24)}" ry="44" fill="#fff6eb" stroke="#5b6f8a" stroke-width="1.8"/>
+            <path d="M${166 + 44 * (state.eyeballLengthMm / 24)} 20 Q${166 + 52 * (state.eyeballLengthMm / 24)} 58 ${166 + 44 * (state.eyeballLengthMm / 24)} 96" stroke="#cc4a2c" stroke-width="3" fill="none"/>
+            ${lensSvg}
+            <ellipse cx="132" cy="58" rx="9" ry="25" fill="${state.cataractOpacity > 0.3 && !state.iolInstalled ? '#e7d5a8' : '#d8ecfc'}" stroke="#3e6a9c" stroke-width="1.5"/>
+            <path d="M16 38 L132 38 L${fxV} 58" stroke="#e49b26" stroke-width="1.8"/><path d="M16 78 L132 78 L${fxV} 58" stroke="#e49b26" stroke-width="1.8"/>
+            ${state.defect === 'astigmatism' ? `<path d="M16 46 L132 46 L${fxH} 58" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="${fxH}" cy="58" r="3.5" fill="#06b6d4"/>` : ''}
+            <circle cx="${fxV}" cy="58" r="4" fill="${state.focusSeverity === 'sharp' ? '#16805c' : '#d95d39'}"/>
+            <text x="16" y="109" fill="#465872" font-size="10.5" font-weight="600">${state.focusStatus}</text>
+          </svg>`;
+      } else {
+        titleEl.textContent = 'Color Vision';
+        copyEl.textContent = 'Three Cone types (S, M, L) in the fovea decode wavelength; absent photopigments cause color blindness.';
+        const xLam = 24 + ((state.wavelengthNm - 380) / 320) * 216;
+        const [r, g, b] = wavelengthToRGB(state.wavelengthNm);
+        const sOp = state.cvd === 'tritanopia' || state.cvd === 'achromatopsia' ? 0.16 : 0.95;
+        const mOp = state.cvd === 'deuteranopia' || state.cvd === 'achromatopsia' ? 0.16 : 0.95;
+        const lOp = state.cvd === 'protanopia' || state.cvd === 'achromatopsia' ? 0.16 : 0.95;
+        diagEl.innerHTML = `
+          <svg viewBox="0 0 260 116" fill="none">
+            <line x1="20" y1="94" x2="246" y2="94" stroke="#64748b" stroke-width="1.3"/>
+            <path d="M26 94 Q62 10 98 94" stroke="#3b82f6" stroke-width="2.4" fill="rgba(59,130,246,0.14)" opacity="${sOp}"/>
+            <path d="M74 94 Q128 12 184 94" stroke="#22c55e" stroke-width="2.4" fill="rgba(34,197,94,0.14)" opacity="${mOp}"/>
+            <path d="M98 94 Q158 12 224 94" stroke="#ef4444" stroke-width="2.4" fill="rgba(239,68,68,0.14)" opacity="${lOp}"/>
+            <line x1="${xLam}" y1="10" x2="${xLam}" y2="94" stroke="rgb(${r},${g},${b})" stroke-width="2.2" stroke-dasharray="3 2"/>
+            <circle cx="${xLam}" cy="14" r="4.5" fill="rgb(${r},${g},${b})" stroke="#1b2432" stroke-width="1"/>
+            <text x="24" y="109" fill="#475569" font-size="10">400 nm</text><text x="115" y="109" fill="#475569" font-size="10">550 nm</text><text x="206" y="109" fill="#475569" font-size="10">700 nm</text>
+          </svg>`;
+        formEl.innerHTML = `<i>E</i> = <span class="math-frac"><span><i>hc</i></span><span>&lambda;</span></span> &middot; S / M / L<span class="formula-sub">420 nm (Blue) · 534 nm (Green) · 564 nm (Red)</span>`;
+        trapEl.innerHTML = state.cvd === 'tritanopia'
+          ? `<strong>NEET Genetics:</strong> Unlike Red–Green defects, <b>Tritanopia</b> (S-cone) is autosomal on <b>Chromosome 7</b>.`
+          : `<strong>CBSE 12 Genetics:</strong> Red–Green color blindness is <b>X-linked recessive</b> (XᶜY in males → ~8% vs. ~0.5% in females).`;
+      }
+    }
+
+    // =========================================================================
+    // 9. STREAMLINED FLOATING CAPSULE CONTROLS (ONLY 1–2 ESSENTIAL CONTROLS!)
+    // =========================================================================
+    const ICONS = {
+      distance: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 4v16M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg>`,
+      eye:      `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="#4f8ed6"/></svg>`,
+      lens:     `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 3 Q12 12 8 21 L16 21 Q12 12 16 3 Z" fill="#d9ecfc"/></svg>`,
+      sun:      `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>`,
+      wave:     `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.0"><path d="M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0 2 3 2 0"/></svg>`
+    };
+
+    const s1 = document.getElementById('slider-1'), s2 = document.getElementById('slider-2');
+    const slotS1 = document.getElementById('slot-s1'), slotS2 = document.getElementById('slot-s2');
+    const swatchSlot = document.getElementById('swatch-slot'), fixBtn = document.getElementById('btn-fix');
+    let activeSliders = [];
+
+    function setSliderTrackFill(el) {
+      const pct = ((parseFloat(el.value) - parseFloat(el.min)) / Math.max(1e-6, parseFloat(el.max) - parseFloat(el.min))) * 100;
+      el.style.setProperty('--pct', `${pct}%`);
+    }
+
+    function configureControlsForMode() {
+      s1.classList.remove('spectrum-track');
+      slotS2.classList.add('hidden');
+      swatchSlot.classList.toggle('visible', state.mode === 'anatomy');
+      fixBtn.classList.toggle('visible', state.mode === 'defects' && state.defect !== 'normal');
+      slotS1.classList.remove('no-border');
+
+      if (state.mode === 'anatomy') {
+        // ONLY 1 SLIDER (Ambient Light) + 5 biological eye-color swatches!
+        activeSliders = [
+          { icon: ICONS.sun, label: 'Ambient Light', min: 0.0, max: 1.0, step: 0.02, get: () => state.ambientLux, set: v => { state.ambientLux = v; }, fmt: v => v < 0.28 ? 'Dim (Dilated)' : v > 0.72 ? 'Bright' : 'Indoor' }
+        ];
+      } else if (state.mode === 'optics') {
+        // ONLY 2 SLIDERS (Object Distance + Corrective Lens Power)
+        slotS2.classList.remove('hidden');
+        activeSliders = [
+          { icon: ICONS.distance, label: 'Object Dist (u)', min: 0.20, max: 20, step: 0.05, get: () => state.objectDistanceM, set: v => { state.objectDistanceM = v; }, fmt: v => v >= 19.5 ? '∞' : v < 1 ? `${Math.round(v * 100)} cm` : `${v.toFixed(1)} m` },
+          { icon: ICONS.lens, label: 'Corrective Lens', min: -6.0, max: 6.0, step: 0.25, get: () => state.lensPowerD, set: v => { state.lensPowerD = v; }, fmt: v => Math.abs(v) < 0.05 ? '0.0 D' : `${v > 0 ? '+' : ''}${v.toFixed(1)} D` }
+        ];
+      } else if (state.mode === 'defects') {
+        // ONLY 1 CONTEXTUAL SLIDER + 1 Clinical Fix button!
+        if (state.defect === 'myopia') {
+          fixBtn.textContent = state.focusSeverity === 'sharp' ? '✓ Corrected' : '✦ Fix Myopia';
+          activeSliders = [{ icon: ICONS.lens, label: 'Concave Lens', min: -6.0, max: 0.0, step: 0.25, get: () => state.lensPowerD, set: v => { state.lensPowerD = v; }, fmt: v => Math.abs(v) < 0.05 ? 'None' : `${v.toFixed(1)} D` }];
+        } else if (state.defect === 'hypermetropia') {
+          fixBtn.textContent = state.focusSeverity === 'sharp' ? '✓ Corrected' : '✦ Fix Hyperopia';
+          activeSliders = [{ icon: ICONS.lens, label: 'Convex Lens', min: 0.0, max: 6.0, step: 0.25, get: () => state.lensPowerD, set: v => { state.lensPowerD = v; }, fmt: v => Math.abs(v) < 0.05 ? 'None' : `+${v.toFixed(1)} D` }];
+        } else if (state.defect === 'presbyopia') {
+          fixBtn.textContent = state.lensPowerD >= 2.5 ? '✓ Bifocal On' : '✦ Add Bifocal';
+          activeSliders = [{ icon: ICONS.eye, label: 'Age (Lens Stiffness)', min: 22, max: 72, step: 1, get: () => state.ageYears, set: v => { state.ageYears = v; }, fmt: v => `${Math.round(v)} yrs` }];
+        } else if (state.defect === 'astigmatism') {
+          fixBtn.textContent = state.focusSeverity === 'sharp' ? '✓ Aligned' : '✦ Fix Cylinder';
+          activeSliders = [{ icon: ICONS.lens, label: 'Cylinder Lens', min: -3.5, max: 0.0, step: 0.25, get: () => state.cylLensPowerD, set: v => { state.cylLensPowerD = v; state.cylAxisDeg = 90; }, fmt: v => Math.abs(v) < 0.05 ? 'None' : `${v.toFixed(2)} D` }];
+        } else if (state.defect === 'cataract') {
+          fixBtn.textContent = state.iolInstalled ? '✓ Acrylic IOL' : '✦ Implant IOL';
+          activeSliders = [{ icon: ICONS.eye, label: 'Lens Cloudiness', min: 0.0, max: 1.0, step: 0.02, get: () => state.cataractOpacity, set: v => { state.cataractOpacity = v; state.iolInstalled = false; }, fmt: v => `${Math.round(v * 100)}%` }];
+        } else {
+          activeSliders = [{ icon: ICONS.distance, label: 'Object Dist (u)', min: 0.22, max: 20, step: 0.05, get: () => state.objectDistanceM, set: v => { state.objectDistanceM = v; }, fmt: v => v >= 19.5 ? '∞' : v < 1 ? `${Math.round(v * 100)} cm` : `${v.toFixed(1)} m` }];
+        }
+      } else {
+        // Color Vision: ONLY 1 HERO RAINBOW WAVELENGTH SLIDER!
+        s1.classList.add('spectrum-track');
+        activeSliders = [
+          { icon: ICONS.wave, label: 'Light Wavelength (λ)', min: 390, max: 690, step: 2, get: () => state.wavelengthNm, set: v => { state.wavelengthNm = v; }, fmt: v => `${Math.round(v)} nm` }
+        ];
+      }
+
+      [s1, s2].forEach((el, idx) => {
+        const cfg = activeSliders[idx];
+        if (!cfg) return;
+        document.getElementById(`icon-s${idx + 1}`).innerHTML = cfg.icon;
+        document.getElementById(`label-s${idx + 1}`).textContent = cfg.label;
+        el.min = cfg.min; el.max = cfg.max; el.step = cfg.step; el.value = cfg.get();
+        document.getElementById(`val-s${idx + 1}`).textContent = cfg.fmt(cfg.get());
+        setSliderTrackFill(el);
+      });
+    }
+
+    [s1, s2].forEach((el, idx) => {
+      el.addEventListener('input', () => {
+        activeFixTween = null;
+        const cfg = activeSliders[idx]; if (!cfg) return;
+        const v = parseFloat(el.value);
+        cfg.set(v);
+        document.getElementById(`val-s${idx + 1}`).textContent = cfg.fmt(v);
+        setSliderTrackFill(el);
+        syncAll();
+        updateFixBtnVisual();
+      });
+    });
+
+    function updateFixBtnVisual() {
+      if (state.mode !== 'defects' || state.defect === 'normal') return;
+      const isFixed = (state.defect === 'cataract' && state.iolInstalled)
+        || (state.defect === 'presbyopia' && state.lensPowerD >= 2.5)
+        || (state.defect !== 'cataract' && state.defect !== 'presbyopia' && state.focusSeverity === 'sharp');
+      fixBtn.classList.toggle('fixed', isFixed);
+      if (state.defect === 'myopia') fixBtn.textContent = isFixed ? '✓ Corrected' : '✦ Fix Myopia';
+      else if (state.defect === 'hypermetropia') fixBtn.textContent = isFixed ? '✓ Corrected' : '✦ Fix Hyperopia';
+      else if (state.defect === 'presbyopia') fixBtn.textContent = isFixed ? '✓ Bifocal On' : '✦ Add Bifocal';
+      else if (state.defect === 'astigmatism') fixBtn.textContent = isFixed ? '✓ Aligned' : '✦ Fix Cylinder';
+      else if (state.defect === 'cataract') fixBtn.textContent = isFixed ? '✓ Acrylic IOL' : '✦ Implant IOL';
+    }
+
+    // =========================================================================
+    // 10. CAMERA PRESETS, MODES & VIEW SWITCHING
+    // =========================================================================
+    let camTargetPos = new THREE.Vector3(), camTargetLook = new THREE.Vector3(), isCameraAnimating = false;
+
+    function getCameraPreset() {
+      const zS = getViewportZoomScale();
+      if (state.viewStyle === 'macro') {
+        const shift = state.notesOpen && window.innerWidth < 1050 ? 0.16 : 0.0;
+        return { pos: new THREE.Vector3(-4.75 * zS, 0.34 * zS, 2.00 * zS), look: new THREE.Vector3(-0.20 + shift, 0.08, 0.14 + shift * 0.5) };
+      }
+      if (state.viewStyle === 'intact') {
+        const narrowShift = state.notesOpen && window.innerWidth < 1100 ? 0.24 : (state.notesOpen ? 0.06 : -0.10);
+        return { pos: new THREE.Vector3(-5.60 * zS, 0.48 * zS, 2.70 * zS), look: new THREE.Vector3(-0.08 + narrowShift, 0.06, 0.04 + narrowShift * 0.65) };
+      }
+      if (state.mode === 'anatomy') return { pos: new THREE.Vector3(-2.70 * zS, 1.92 * zS, 6.00 * zS), look: new THREE.Vector3(state.notesOpen ? 0.28 : 0.02, 0.06, 0) };
+      if (state.mode === 'optics') {
+        const optShift = state.notesOpen && window.innerWidth < 1050 ? 0.16 : (state.notesOpen ? -0.18 : -0.46);
+        const optZ = window.innerWidth < 1050 ? 8.35 : 7.80;
+        return { pos: new THREE.Vector3(-0.35, 0.12, optZ * zS), look: new THREE.Vector3(optShift, 0.05, 0) };
+      }
+      if (state.mode === 'defects') {
+        if (state.defect === 'astigmatism') return { pos: new THREE.Vector3(-1.35, 1.55, 7.00 * zS), look: new THREE.Vector3(-0.22, 0.05, 0) };
+        return { pos: new THREE.Vector3(-0.60, 0.78, 7.35 * zS), look: new THREE.Vector3(-0.22, 0.05, 0) };
+      }
+      return { pos: new THREE.Vector3(-0.45, 0.45, 6.10 * zS), look: new THREE.Vector3(0.12, 0.08, 0.05) };
+    }
+
+    function glideCamera(instant = false) {
+      const { pos, look } = getCameraPreset();
+      camTargetPos.copy(pos); camTargetLook.copy(look);
+      if (instant) { camera.position.copy(pos); controls.target.copy(look); isCameraAnimating = false; }
+      else isCameraAnimating = true;
+    }
+
+    const stageHintEl = document.getElementById('stage-hint');
+    let isOrbitDragging = false;
+    controls.addEventListener('start', () => {
+      isCameraAnimating = false;
+      isOrbitDragging = true;
+      stageHintEl.classList.add('faded');
+    });
+    controls.addEventListener('end', () => { isOrbitDragging = false; });
+    renderer.domElement.addEventListener('dblclick', () => {
+      stageHintEl.classList.add('faded');
+      glideCamera();
+    });
+
+    function setViewStyle(style, skipGlide = false) {
+      state.viewStyle = style;
+      document.querySelectorAll('.view-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.view === style));
+      if (!skipGlide) glideCamera();
+      syncAll();
+    }
+
+    function setNotesOpen(open) {
+      state.notesOpen = open;
+      document.getElementById('study-card').classList.toggle('collapsed', !open);
+      const nb = document.getElementById('btn-notes');
+      nb.classList.toggle('active', open);
+      nb.setAttribute('aria-pressed', String(open));
+      glideCamera();
+    }
+
+    function setMode(mode) {
+      activeFixTween = null;
+      state.mode = mode;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+      document.getElementById('view-seg').classList.toggle('visible', mode === 'anatomy');
+      document.getElementById('view-divider').classList.toggle('hidden', mode !== 'anatomy');
+      document.getElementById('btn-labels').classList.toggle('hidden', mode === 'color');
+      document.getElementById('defect-pills').classList.toggle('visible', mode === 'defects');
+      document.getElementById('color-pills').classList.toggle('visible', mode === 'color');
+      document.getElementById('vision-card').classList.toggle('open', mode === 'defects' || mode === 'color');
+      document.getElementById('cone-section').classList.toggle('visible', mode === 'color');
+      document.getElementById('inspector-card').classList.remove('visible');
+
+      if (mode === 'anatomy') {
+        state.cataractOpacity = 0; state.iolInstalled = false; state.cornealAstigD = 0; state.eyeballLengthMm = 24.0; state.lensPowerD = 0.0;
+        setViewStyle('intact', true);
+      } else if (mode === 'optics') {
+        state.cataractOpacity = 0; state.iolInstalled = false; state.cornealAstigD = 0;
+        state.eyeballLengthMm = 24.8; state.lensPowerD = -2.0; state.objectDistanceM = 4.0;
+        setViewStyle('cutaway', true);
+      } else if (mode === 'defects') {
+        state.povScene = 'snellen';
+        document.querySelectorAll('.pov-tab').forEach(t => t.classList.toggle('active', t.dataset.pov === 'snellen'));
+        setViewStyle('cutaway', true);
+        applyDefectPreset(state.defect);
+        return;
+      } else if (mode === 'color') {
+        state.eyeballLengthMm = 24.0; state.lensPowerD = 0.0; state.cornealAstigD = 0.0;
+        state.cylLensPowerD = 0.0; state.cataractOpacity = 0.0; state.iolInstalled = false; state.objectDistanceM = 4.0;
+        state.povScene = 'ishihara';
+        document.querySelectorAll('.pov-tab').forEach(t => t.classList.toggle('active', t.dataset.pov === 'ishihara'));
+        setViewStyle('cutaway', true);
+      }
+
+      glideCamera(); configureControlsForMode(); syncAll();
+    }
+
+    function applyDefectPreset(defect) {
+      activeFixTween = null;
+      state.defect = defect;
+      state.cornealAstigD = 0; state.cylLensPowerD = 0; state.cylAxisDeg = 90;
+      state.cataractOpacity = 0; state.iolInstalled = false; state.ageYears = 22;
+
+      if (defect === 'normal') { state.eyeballLengthMm = 24.0; state.lensPowerD = 0.0; state.objectDistanceM = 6.0; }
+      else if (defect === 'myopia') { state.eyeballLengthMm = 25.8; state.lensPowerD = 0.0; state.objectDistanceM = 20.0; }
+      else if (defect === 'hypermetropia') { state.eyeballLengthMm = 22.2; state.lensPowerD = 0.0; state.objectDistanceM = 0.25; state.ageYears = 48; }
+      else if (defect === 'presbyopia') { state.eyeballLengthMm = 24.0; state.ageYears = 62; state.objectDistanceM = 0.25; state.lensPowerD = 0.0; }
+      else if (defect === 'astigmatism') { state.eyeballLengthMm = 24.0; state.objectDistanceM = 20.0; state.lensPowerD = 0.0; state.cornealAstigD = 2.75; state.cylLensPowerD = 0.0; state.cylAxisDeg = 90; }
+      else if (defect === 'cataract') { state.eyeballLengthMm = 24.0; state.objectDistanceM = 4.0; state.lensPowerD = 0.0; state.cataractOpacity = 0.78; }
+
+      document.querySelectorAll('#defect-pills .sub-pill').forEach(p => p.classList.toggle('active', p.dataset.defect === defect));
+      glideCamera(); configureControlsForMode(); syncAll(); updateFixBtnVisual();
+    }
+
+    let activeFixTween = null;
+    function startFixTween(prop, toVal, durationMs = 520, onDone = null) {
+      activeFixTween = { prop, from: state[prop], to: toVal, startMs: performance.now(), durationMs, onDone };
+    }
+
+    function toggleFixDefect() {
+      activeFixTween = null;
+      if (state.defect === 'myopia' || state.defect === 'hypermetropia') {
+        if (state.focusSeverity === 'sharp') {
+          startFixTween('lensPowerD', 0.0, 480);
+        } else {
+          const vTarget = (state.nVitreous * 1000) / (state.eyeballLengthMm - state.principalOffsetMm);
+          const uInv = state.objectDistanceM >= 19.5 ? 0 : (1 / state.objectDistanceM);
+          const rx = Math.max(-6, Math.min(6, Math.round((vTarget - (state.corneaPowerBase + state.lensPowerRelaxed - uInv)) * 4) / 4));
+          startFixTween('lensPowerD', rx, 520);
+        }
+      } else if (state.defect === 'presbyopia') {
+        startFixTween('lensPowerD', state.lensPowerD >= 2.5 ? 0.0 : 3.0, 520);
+      } else if (state.defect === 'astigmatism') {
+        state.cylAxisDeg = 90;
+        startFixTween('cylLensPowerD', state.focusSeverity === 'sharp' ? 0.0 : -state.cornealAstigD, 520);
+      } else if (state.defect === 'cataract') {
+        if (!state.iolInstalled) {
+          // Smoothly clear slit-lamp cataract haze as the crystal-clear acrylic IOL replaces the cloudy lens!
+          const savedOp = state.cataractOpacity > 0.15 ? state.cataractOpacity : 0.78;
+          startFixTween('cataractOpacity', 0.0, 400, () => {
+            state.cataractOpacity = savedOp;
+            state.iolInstalled = true;
+            configureControlsForMode(); syncAll(); updateFixBtnVisual();
+          });
+        } else {
+          state.iolInstalled = false;
+          const targetOp = state.cataractOpacity > 0.15 ? state.cataractOpacity : 0.78;
+          state.cataractOpacity = 0.0;
+          startFixTween('cataractOpacity', targetOp, 420);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 11. MASTER SYNC
+    // =========================================================================
+    let basePupilShaderR = 0.30;
+    function syncAll() {
+      computeOptics();
+      basePupilShaderR = 0.15 + (1.0 - state.ambientLux) * 0.38;
+      photorealEyeUniforms.uPupilRadius.value = basePupilShaderR;
+      photorealEyeUniforms.uMelanin.value = state.irisMelanin;
+      photorealEyeUniforms.uCataract.value = state.iolInstalled ? 0.0 : state.cataractOpacity;
+
+      if (glbLoaded) {
+        const axialScale = state.eyeballLengthMm / 24.0;
+        const isIntact = state.viewStyle === 'intact' || state.viewStyle === 'macro';
+        const isQuarter = state.viewStyle === 'cutaway' && state.mode === 'anatomy';
+
+        fullEyeGroup.visible = isIntact;
+        fullEyeGroup.scale.set(axialScale, 1.0, 1.0);
+        posteriorGroup.scale.set(axialScale, 1.0, 1.0);
+        anteriorGroup.position.x = -(axialScale - 1.0) * Math.abs(X_LIMBUS);
+
+        Object.entries(glbParts).forEach(([n, obj]) => {
+          if (n.startsWith('FullEye_') || n.startsWith('Photoreceptor_')) return;
+          if (isIntact) {
+            obj.visible = n.startsWith('OpticNerve_');
+          } else if (isQuarter) {
+            if (n === 'CrystallineLens') { obj.visible = !state.iolInstalled; return; }
+            if (n.startsWith('IOL_')) { obj.visible = state.iolInstalled; return; }
+            if (n.startsWith('ExtraocularMuscles_')) { obj.visible = !n.includes('Front'); return; }
+            obj.visible = !n.includes('FrontUpper') && !n.startsWith('CutWall_Half');
+          } else {
+            if (n === 'CrystallineLens') { obj.visible = !state.iolInstalled; return; }
+            if (n.startsWith('IOL_')) { obj.visible = state.iolInstalled; return; }
+            if (n.startsWith('ExtraocularMuscles_')) { obj.visible = false; return; }
+            obj.visible = !n.includes('Front') && !n.startsWith('CutWall_Quarter') && n !== 'Pupil_DarkBacking';
+          }
+        });
+
+        const toric = 1.0 + state.cornealAstigD * 0.06;
+        corneaGroup.scale.set(1.0, 1.0 / Math.sqrt(toric), toric);
+
+        updateCutawayIrisPupil(0.12 + (1.0 - state.ambientLux) * 0.20);
+        applyCutawayIrisMelanin(state.irisMelanin);
+
+        // True Helmholtz Accommodation: posterior lens pole stays anchored at X_LENS_POST (-0.507)
+        // while anterior surface steepens & bulges forward and equatorial diameter contracts ~6.5%!
+        const accRatio = Math.min(1, state.actualAccD / 10.0);
+        if (glbParts.CrystallineLens) {
+          const thickScale = 1.0 + accRatio * 0.28;
+          const eqShrink = 1.0 - accRatio * 0.065;
+          glbParts.CrystallineLens.scale.set(thickScale, eqShrink, eqShrink);
+          glbParts.CrystallineLens.position.x = X_LENS_POST * (1.0 - thickScale);
+        }
+
+        // Update custom GLSL living biological lens uniforms (Presbyopia nuclear yellowing + Cataract Tyndall clouds!)
+        const ageYellow = state.defect === 'presbyopia' ? Math.max(0, (state.ageYears - 36) / 36) : 0.0;
+        opticsSharedUniforms.uAgeYellow.value = ageYellow;
+        opticsSharedUniforms.uCataract.value = state.iolInstalled ? 0.0 : state.cataractOpacity;
+
+        const showMicro = state.mode === 'color' && state.viewStyle === 'cutaway';
+        microRetinaGroup.visible = showMicro;
+        if (showMicro) {
+          const act = state.coneActivations;
+          ['s', 'm', 'l', 'r'].forEach(k => {
+            const v = act[k], m = microConeMats[k];
+            if (m) { m.emissiveIntensity = 0.05 + v * 1.45; m.opacity = v < 0.04 ? 0.22 : 1.0; m.transparent = v < 0.04; }
+            document.getElementById(`bar-${k}`).style.width = `${Math.round(v * 100)}%`;
+            document.getElementById(`val-${k}`).textContent = `${Math.round(v * 100)}%`;
+          });
+          document.getElementById('cone-lambda-readout').textContent = `${Math.round(state.wavelengthNm)} nm`;
+        }
+      }
+
+      rebuildExternalLens();
+      rebuildLightRays();
+
+      const outPill = document.getElementById('output-pill'), outLabel = document.getElementById('output-label'), outVal = document.getElementById('output-val');
+      if (state.mode === 'anatomy') {
+        const pupilMm = (1.8 + (1.0 - state.ambientLux) * 5.4).toFixed(1);
+        outPill.className = 'output-pill state-sharp';
+        outLabel.textContent = 'Pupil Reflex';
+        outVal.textContent = `${pupilMm} mm`;
+      } else if (state.mode === 'color') {
+        outPill.className = 'output-pill state-sharp';
+        outLabel.textContent = 'Vision Type';
+        const labels = { normal: 'Trichromat', protanopia: 'Red-Blind (L)', deuteranopia: 'Green-Blind (M)', tritanopia: 'Blue-Blind (S)', achromatopsia: 'Monochromat' };
+        outVal.textContent = labels[state.cvd];
+      } else {
+        outLabel.textContent = 'Retinal Focus';
+        outVal.textContent = state.focusStatus;
+        outPill.className = `output-pill state-${state.focusSeverity}`;
+      }
+
+      updateClipboard();
+      renderPOVPreview();
+    }
+
+    // =========================================================================
+    // 12. EVENT LISTENERS & 60FPS ANIMATION LOOP (WITH LIVING PUPILLARY HIPPUS!)
+    // =========================================================================
+    document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+    document.querySelectorAll('.view-seg-btn').forEach(btn => btn.addEventListener('click', () => setViewStyle(btn.dataset.view)));
+    const labelsToggleBtn = document.getElementById('btn-labels');
+    labelsToggleBtn.addEventListener('click', () => {
+      state.showLabels = !state.showLabels;
+      labelsToggleBtn.classList.toggle('active', state.showLabels);
+      labelsToggleBtn.setAttribute('aria-pressed', String(state.showLabels));
+      if (!state.showLabels) {
+        document.getElementById('inspector-card').classList.remove('visible');
+        document.querySelectorAll('.eye-callout').forEach(el => el.classList.remove('active'));
+      }
+    });
+    document.getElementById('btn-notes').addEventListener('click', () => setNotesOpen(!state.notesOpen));
+    document.getElementById('btn-study-close').addEventListener('click', () => setNotesOpen(false));
+    document.querySelectorAll('#defect-pills .sub-pill').forEach(btn => btn.addEventListener('click', () => applyDefectPreset(btn.dataset.defect)));
+    fixBtn.addEventListener('click', toggleFixDefect);
+
+    document.querySelectorAll('.eye-swatch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.irisMelanin = parseFloat(btn.dataset.melanin);
+        document.querySelectorAll('.eye-swatch').forEach(s => s.classList.toggle('active', s === btn));
+        syncAll();
+      });
+    });
+
+    // Keyboard shortcuts: 1-4 switch modes, L toggles labels, N toggles Notes, R resets camera
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === '1') setMode('anatomy');
+      else if (k === '2') setMode('optics');
+      else if (k === '3') setMode('defects');
+      else if (k === '4') setMode('color');
+      else if (k === 'l' && state.mode !== 'color') labelsToggleBtn.click();
+      else if (k === 'n') setNotesOpen(!state.notesOpen);
+      else if (k === 'r') glideCamera();
+    });
+
+    document.querySelectorAll('#color-pills .sub-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.cvd = btn.dataset.cvd;
+        document.querySelectorAll('#color-pills .sub-pill').forEach(p => p.classList.toggle('active', p === btn));
+        syncAll();
+      });
+    });
+
+    document.querySelectorAll('.pov-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.povScene = tab.dataset.pov;
+        document.querySelectorAll('.pov-tab').forEach(t => t.classList.toggle('active', t === tab));
+        renderPOVPreview();
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      glideCamera(true);
+    });
+
+    // --- UPGRADE #1: SUBTLE CURSOR-TRACKING GAZE + NATURAL BIOLOGICAL MICRO-SACCADES ---
+    const gaze = { targetX: 0, targetY: 0, saccadeY: 0, saccadeZ: 0, nextSaccadeT: 1.9, active: false };
+    window.addEventListener('pointermove', (e) => {
+      if (isOrbitDragging) return;
+      gaze.targetX = Math.max(-1, Math.min(1, (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1));
+      gaze.targetY = Math.max(-1, Math.min(1, -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1));
+      gaze.active = true;
+    });
+    window.addEventListener('pointerleave', () => { gaze.targetX = 0; gaze.targetY = 0; gaze.active = false; });
+
+    const clock = new THREE.Clock();
+    const invRigMat = new THREE.Matrix4(), localCamTmp = new THREE.Vector3(), localLightTmp = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Smooth 520 ms cubic ease-out animation for ✦ Fix transitions (Upgrade #4!)
+      if (activeFixTween) {
+        const elapsed = performance.now() - activeFixTween.startMs;
+        const p = Math.min(1, elapsed / activeFixTween.durationMs);
+        const ease = 1 - Math.pow(1 - p, 3);
+        state[activeFixTween.prop] = activeFixTween.from + (activeFixTween.to - activeFixTween.from) * ease;
+        configureControlsForMode();
+        syncAll();
+        updateFixBtnVisual();
+        if (p >= 1) {
+          const cb = activeFixTween.onDone;
+          activeFixTween = null;
+          if (cb) cb();
+        }
+      }
+
+      if (isCameraAnimating) {
+        camera.position.lerp(camTargetPos, 0.08);
+        controls.target.lerp(camTargetLook, 0.08);
+        if (camera.position.distanceTo(camTargetPos) < 0.025) isCameraAnimating = false;
+      }
+
+      eyeRig.position.y = 0.16 + Math.sin(t * 1.15) * 0.011;
+      if (state.viewStyle === 'intact' || state.viewStyle === 'macro') {
+        // Trigger subtle authentic human micro-saccades (0.5°–1.2°) every ~1.8–3.5s
+        if (t >= gaze.nextSaccadeT) {
+          gaze.saccadeY = (Math.random() - 0.5) * 0.036;
+          gaze.saccadeZ = (Math.random() - 0.5) * 0.024;
+          gaze.nextSaccadeT = t + 1.8 + Math.random() * 1.8;
+        }
+        const isMacro = state.viewStyle === 'macro';
+        const maxYaw = isMacro ? 0.075 : 0.24;    // ±14° Intact / ±4.3° Macro
+        const maxPitch = isMacro ? 0.055 : 0.17;  // ±10° Intact / ±3.1° Macro
+        const idleBreathY = Math.sin(t * 0.44) * 0.018;
+        const idleBreathZ = Math.cos(t * 0.32) * 0.010;
+
+        // Right-hand rule verified: +rotY turns -X cornea toward +Z (screen right); -rotZ tilts -X cornea toward +Y (screen up)!
+        const wantY = (isOrbitDragging ? 0 : gaze.targetX * maxYaw) + gaze.saccadeY + idleBreathY;
+        const wantZ = (isOrbitDragging ? 0 : -gaze.targetY * maxPitch) + gaze.saccadeZ + idleBreathZ;
+        const trackSpeed = isOrbitDragging ? 0.06 : 0.095;
+        eyeRig.rotation.y += (wantY - eyeRig.rotation.y) * trackSpeed;
+        eyeRig.rotation.z += (wantZ - eyeRig.rotation.z) * trackSpeed;
+
+        // Authentic living autonomic pupillary hippus micro-oscillation!
+        const hippus = 0.0065 * Math.sin(t * 2.15) + 0.0038 * Math.sin(t * 3.85);
+        photorealEyeUniforms.uPupilRadius.value = Math.max(0.14, Math.min(0.56, basePupilShaderR + hippus));
+      } else {
+        eyeRig.rotation.y *= 0.88; eyeRig.rotation.z *= 0.88;
+      }
+
+      eyeRig.updateMatrixWorld(true);
+      invRigMat.copy(fullEyeGroup.matrixWorld).invert();
+      localCamTmp.copy(camera.position).applyMatrix4(invRigMat);
+      localLightTmp.copy(keyLightDir).transformDirection(invRigMat).normalize();
+      photorealEyeUniforms.uCamPosLocal.value.copy(localCamTmp);
+      photorealEyeUniforms.uLightDirLocal.value.copy(localLightTmp);
+      corneaWetUniforms.uCamPosLocal.value.copy(localCamTmp);
+      corneaWetUniforms.uLightDirLocal.value.copy(localLightTmp);
+
+      const targetMicroScale = (state.mode === 'color' && state.viewStyle === 'cutaway') ? 0.78 : 0.001;
+      microRetinaGroup.scale.lerp(new THREE.Vector3(targetMicroScale, targetMicroScale, targetMicroScale), 0.12);
+      if (state.mode === 'color') microRetinaGroup.rotation.x = Math.sin(t * 0.8) * 0.08;
+
+      opticsSharedUniforms.uTime.value = t;
+      for (let i = 0; i < activeFlareBillboards.length; i++) {
+        activeFlareBillboards[i].quaternion.copy(camera.quaternion);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+      updateCallouts();
+    }
+
+    glideCamera(true);
+    configureControlsForMode();
+    syncAll();
+    animate();
+  </script>
+</body>
+</html>

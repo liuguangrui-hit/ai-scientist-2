@@ -1,0 +1,2203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Exchange Quay · 在线试玩（WebGL 极速版 & UE 5.9 真光追云串流）</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #080c12;
+      --panel: rgba(11, 17, 26, 0.78);
+      --border: rgba(148, 198, 232, 0.22);
+      --accent: #38c6e8;
+      --amber: #f2b43c;
+      --emerald: #34d399;
+      --text: #edf4fb;
+      --muted: #93a7be;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+    /* Loading Overlay */
+    #loadingOverlay {
+      position: fixed; inset: 0; z-index: 90;
+      background: radial-gradient(circle at 50% 30%, #162436 0%, #090d14 70%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; transition: opacity 0.45s ease;
+    }
+    #loadingOverlay.hidden { opacity: 0; pointer-events: none; }
+    .load-card {
+      width: min(520px, 94vw); background: rgba(15, 22, 33, 0.88);
+      border: 1px solid var(--border); border-radius: 16px; padding: 28px 26px;
+      text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    .load-eyebrow {
+      font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--amber); font-weight: 700; margin: 0 0 8px;
+    }
+    .load-title { margin: 0 0 10px; font-size: 24px; font-weight: 700; }
+    .load-sub { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+    .progress-track {
+      width: 100%; height: 8px; background: rgba(255,255,255,0.08);
+      border-radius: 999px; overflow: hidden; margin-bottom: 10px;
+    }
+    .progress-fill {
+      width: 0%; height: 100%;
+      background: linear-gradient(90deg, #2298c4, #38c6e8, #34d399);
+      transition: width 0.2s ease;
+    }
+    #loadStatus { font-size: 12.5px; color: #b8cde0; min-height: 20px; }
+    #startPlayBtn {
+      margin-top: 18px; display: none; width: 100%; padding: 13px 20px;
+      border-radius: 10px; border: 1px solid rgba(110, 224, 255, 0.55);
+      background: linear-gradient(135deg, #1b7ea1, #28a6cc);
+      color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 10px 28px rgba(40, 166, 204, 0.35);
+    }
+    #startPlayBtn:hover { filter: brightness(1.1); }
+    .mode-alt-row {
+      margin-top: 14px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+    }
+    .ghost-btn {
+      padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05); color: #d5e6f5; font-size: 12.5px;
+      font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .ghost-btn:hover { background: rgba(56, 198, 232, 0.16); border-color: rgba(56, 198, 232, 0.5); }
+
+    /* Top Compass */
+    #compassWrap {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      width: min(360px, 56vw); height: 26px; overflow: hidden;
+      background: linear-gradient(90deg, transparent, rgba(10,16,24,0.68) 18%, rgba(10,16,24,0.68) 82%, transparent);
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+      pointer-events: none; z-index: 20;
+    }
+    #compassTrack {
+      position: relative; width: 100%; height: 100%;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: rgba(235, 244, 252, 0.85);
+    }
+    .compass-mark {
+      position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap;
+    }
+    .compass-center {
+      position: absolute; left: 50%; top: 0; width: 2px; height: 8px;
+      background: var(--amber); transform: translateX(-50%);
+    }
+
+    /* Top Toolbar */
+    #topLeftBar {
+      position: fixed; top: 12px; left: 14px; z-index: 30;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    #topRightBar {
+      position: fixed; top: 12px; right: 14px; z-index: 30;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .hud-pill {
+      padding: 6px 11px; border-radius: 8px; background: var(--panel);
+      border: 1px solid var(--border); color: var(--text); font-size: 12px;
+      font-weight: 600; cursor: pointer; backdrop-filter: blur(8px);
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .hud-pill:hover { border-color: var(--accent); background: rgba(20, 34, 52, 0.9); }
+    .hud-pill.cloud {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 48, 38, 0.82); color: #a7f3d0;
+    }
+    .hud-pill.active { border-color: var(--amber); color: var(--amber); }
+    #fpsBadge { pointer-events: none; font-variant-numeric: tabular-nums; color: #a8d8f0; }
+
+    /* Radar Minimap */
+    #minimapWrap {
+      position: fixed; left: 18px; bottom: 18px; z-index: 20;
+      width: 158px; height: 158px; border-radius: 10px; overflow: hidden;
+      border: 1.5px solid rgba(190, 224, 246, 0.35); background: rgba(10, 15, 22, 0.84);
+      box-shadow: 0 8px 26px rgba(0,0,0,0.45); pointer-events: none;
+    }
+    #minimapCanvas { width: 100%; height: 100%; display: block; }
+
+    /* Speedometer */
+    #speedoWrap {
+      position: fixed; right: 20px; bottom: 20px; z-index: 20;
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 16px; border-radius: 10px;
+      background: rgba(11, 16, 24, 0.82); border: 1px solid var(--border);
+      backdrop-filter: blur(8px); pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    #speedoWrap.hidden { opacity: 0; }
+    #gearBox {
+      width: 30px; height: 34px; border-radius: 5px;
+      border: 2px solid var(--amber); color: var(--amber);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+    }
+    #speedNum {
+      font-size: 28px; font-weight: 800; line-height: 1;
+      font-variant-numeric: tabular-nums; min-width: 54px; text-align: right;
+    }
+    #speedUnit { font-size: 10px; color: var(--muted); letter-spacing: 0.12em; text-align: right; }
+    #speedBarTrack { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,0.08); border-radius: 0 0 10px 10px; overflow: hidden; }
+    #speedBarFill { height: 100%; width: 0%; background: var(--amber); transition: width 0.08s linear, background 0.15s ease; }
+
+    /* Action Toast */
+    #actionToast {
+      position: fixed; left: 50%; top: 54px; transform: translateX(-50%);
+      z-index: 28; pointer-events: none; display: none;
+      padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.05em; color: #eef8ff;
+      background: rgba(8, 14, 22, 0.84); border: 1px solid rgba(56, 212, 245, 0.65);
+      box-shadow: 0 6px 22px rgba(0,0,0,0.45);
+    }
+
+    /* Floating Interact Prompt */
+    #interactPrompt {
+      position: fixed; z-index: 25; pointer-events: none; display: none;
+      transform: translate(-50%, -100%);
+      background: rgba(10, 16, 25, 0.88); border: 1px solid rgba(242, 180, 60, 0.65);
+      border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 700;
+      color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,0.45); white-space: nowrap;
+    }
+    #interactPrompt kbd {
+      display: inline-block; padding: 1px 6px; margin-right: 6px; border-radius: 4px;
+      background: var(--amber); color: #10151d; font-weight: 800; font-size: 12px;
+    }
+
+    /* Dynamic Tactical Aim Reticle */
+    #reticle {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 28px; height: 28px; pointer-events: none; z-index: 22; display: none;
+      transition: transform 0.06s ease-out;
+    }
+    #reticle .rt { position: absolute; background: rgba(68, 228, 255, 0.94); box-shadow: 0 0 8px rgba(56, 212, 245, 0.85); }
+    #reticle.locked .rt { background: #ffb838; box-shadow: 0 0 10px rgba(255, 184, 56, 0.9); }
+    #reticle .rt-t { left: 13px; top: 0; width: 2px; height: 8px; }
+    #reticle .rt-b { left: 13px; bottom: 0; width: 2px; height: 8px; }
+    #reticle .rt-l { top: 13px; left: 0; height: 2px; width: 8px; }
+    #reticle .rt-r { top: 13px; right: 0; height: 2px; width: 8px; }
+    #reticle .rt-c { left: 13px; top: 13px; width: 2px; height: 2px; }
+    #reticle .rt-hint { position: absolute; left: 50%; top: 32px; transform: translateX(-50%); font-size: 10px; font-weight: 700; color: rgba(210,238,255,0.82); white-space: nowrap; text-shadow: 0 1px 4px #000; }
+
+    /* Subtitles */
+    #subtitleBox {
+      position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+      z-index: 24; pointer-events: none; display: none; text-align: center;
+      background: rgba(12, 16, 22, 0.78); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px; padding: 8px 18px; max-width: min(560px, 84vw);
+    }
+    #subSpeaker { font-size: 11px; color: #9fc0da; letter-spacing: 0.06em; margin-bottom: 2px; }
+    #subText { font-size: 14px; font-weight: 500; color: #f4f8fc; }
+
+    /* Controls Help Panel */
+    #helpPanel {
+      position: fixed; right: 16px; top: 56px; z-index: 35;
+      width: 280px; background: rgba(11, 17, 26, 0.9);
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+      font-size: 12.5px; line-height: 1.65; backdrop-filter: blur(10px);
+    }
+    #helpPanel.hidden { display: none; }
+    #helpPanel h4 { margin: 0 0 8px; font-size: 13.5px; color: var(--accent); }
+    .hk-row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.06); padding: 3px 0; }
+    .hk-row:last-child { border-bottom: none; }
+    .hk-row kbd {
+      background: rgba(242,180,60,0.14); border: 1px solid rgba(242,180,60,0.45);
+      color: var(--amber); border-radius: 4px; padding: 0 6px; font-size: 11px; font-weight: 700;
+    }
+
+    /* Cloud Stream Modal */
+    #cloudModal {
+      position: fixed; inset: 0; z-index: 95; display: none;
+      background: rgba(4, 7, 12, 0.86); backdrop-filter: blur(10px);
+      align-items: center; justify-content: center; padding: 18px;
+    }
+    #cloudModal.open { display: flex; }
+    .cloud-box {
+      width: min(980px, 96vw); max-height: 92vh; overflow: auto;
+      background: #101722; border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px 22px; box-shadow: 0 28px 80px rgba(0,0,0,0.65);
+    }
+    .cloud-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .cloud-head h3 { margin: 0; font-size: 18px; }
+    .cloud-status {
+      padding: 10px 14px; border-radius: 10px; background: rgba(56, 198, 232, 0.08);
+      border: 1px solid rgba(56, 198, 232, 0.24); font-size: 13px; color: #cde8f6; margin-bottom: 12px;
+    }
+    .cloud-input-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .cloud-input-row input {
+      flex: 1; min-width: 240px; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #090e16; color: #eef6ff; font-size: 13px;
+    }
+    #cloudFrameWrap {
+      width: 100%; aspect-ratio: 16 / 9; background: #05080d;
+      border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
+      display: none; position: relative;
+    }
+    #cloudFrame { width: 100%; height: 100%; border: 0; display: block; }
+
+    /* Touch Controls for Mobile */
+    #touchControls {
+      position: fixed; inset: 0; pointer-events: none; z-index: 26; display: none;
+    }
+    @media (hover: none) and (pointer: coarse) {
+      #touchControls { display: block; }
+      #minimapWrap { width: 112px; height: 112px; top: 54px; left: 10px; bottom: auto; }
+    }
+    .touch-pad {
+      position: fixed; left: 16px; bottom: 20px; display: grid;
+      grid-template-columns: repeat(3, 46px); gap: 6px; pointer-events: auto;
+    }
+    .touch-actions {
+      position: fixed; right: 16px; bottom: 84px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto;
+    }
+    .tbtn {
+      width: 46px; height: 46px; border-radius: 10px;
+      background: rgba(15, 24, 38, 0.78); border: 1px solid rgba(154, 198, 230, 0.35);
+      color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center;
+    }
+    .tbtn.wide { width: 72px; height: 40px; font-size: 12px; }
+  </style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- Loading & Start Gate -->
+<div id="loadingOverlay">
+  <div class="load-card">
+    <p class="load-eyebrow">EXCHANGE QUAY · REAL-TIME 3D PLAYABLE WEB EDITION</p>
+    <h1 class="load-title">赛博朋克都市 · 网页在线试玩</h1>
+    <p class="load-sub">
+      正在加载真实导出的 <strong>Exchange Quay 829 实例都市街区</strong>、<strong>5 款 72° 蝴蝶门超跑</strong>、<strong>女主/61 岁司机/36 名街区漫步 NPC</strong> 及 15 轨实机音效（总计仅 ~5.7 MB，浏览器本地 60 FPS 即开即玩）。
+    </p>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div id="loadStatus">初始化 WebGL 引擎…</div>
+    <button id="startPlayBtn" type="button">▶ 点击进入 Exchange Quay 开始试玩</button>
+    <div class="mode-alt-row">
+      <button type="button" class="ghost-btn" id="openCloudFromLoad">☁️ 连接 ROG · UE 5.9 真光追云串流</button>
+      <a class="ghost-btn" href="../">← 返回视频展示页</a>
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="compassWrap"><div id="compassTrack"></div><div class="compass-center"></div></div>
+
+<div id="topLeftBar">
+  <a class="hud-pill" href="../">← 展示页</a>
+  <span class="hud-pill" id="fpsBadge">60 FPS · WebGL</span>
+  <span class="hud-pill" id="modeBadge">驾驶模式 · 金属蓝超跑</span>
+</div>
+
+<div id="topRightBar">
+  <button type="button" class="hud-pill cloud" id="btnCloudMode">☁️ UE 5.9 真光追云试玩</button>
+  <button type="button" class="hud-pill" id="btnDemo">🎬 自动演示 (F9)</button>
+  <button type="button" class="hud-pill" id="btnAudio">🔊 音效 (B)</button>
+  <button type="button" class="hud-pill" id="btnHelp">❓ 键位 (H)</button>
+</div>
+
+<div id="minimapWrap"><canvas id="minimapCanvas" width="180" height="180"></canvas></div>
+
+<div id="speedoWrap">
+  <div id="gearBox">1</div>
+  <div>
+    <div id="speedNum">0</div>
+    <div id="speedUnit">KM/H</div>
+  </div>
+  <div id="speedBarTrack"><div id="speedBarFill"></div></div>
+</div>
+
+<div id="actionToast"></div>
+<div id="reticle"><span class="rt rt-t"></span><span class="rt rt-b"></span><span class="rt rt-l"></span><span class="rt rt-r"></span><span class="rt rt-c"></span><span class="rt-hint">左键开枪</span></div>
+<div id="interactPrompt"><kbd>E</kbd><span id="interactText">ENTER</span></div>
+<div id="subtitleBox"><div id="subSpeaker">CIVILIAN [en]</div><div id="subText"></div></div>
+
+<div id="helpPanel">
+  <h4>实机操作指南（点击画面锁定视角）</h4>
+  <div class="hk-row"><span>移动 / 驾驶</span><kbd>W A S D</kbd></div>
+  <div class="hk-row"><span>环视 / 仰望高楼</span><kbd>鼠标移动</kbd></div>
+  <div class="hk-row"><span>上下车 / 劫车 / NPC对话</span><kbd>E</kbd></div>
+  <div class="hk-row"><span>举枪瞄准 / 实弹射击</span><kbd>右键(Q) / 左键</kbd></div>
+  <div class="hk-row"><span>冲刺奔跑 / 氮气加速</span><kbd>Shift</kbd></div>
+  <div class="hk-row"><span>跳跃 / 手刹漂移</span><kbd>Space</kbd></div>
+  <div class="hk-row"><span>鸣笛 / 车灯 / 切换视角</span><kbd>F / L / V</kbd></div>
+  <div class="hk-row"><span>雷达 / 音乐 / 演示 / 帮助</span><kbd>M / B / F9 / H</kbd></div>
+</div>
+
+<!-- Touch Controls -->
+<div id="touchControls">
+  <div class="touch-pad">
+    <div></div><button class="tbtn" data-key="KeyW">▲</button><div></div>
+    <button class="tbtn" data-key="KeyA">◀</button><button class="tbtn" data-key="KeyS">▼</button><button class="tbtn" data-key="KeyD">▶</button>
+  </div>
+  <div class="touch-actions">
+    <button class="tbtn wide" id="tInteract">E 交互</button>
+    <button class="tbtn wide" id="tAim">举枪拦车</button>
+    <button class="tbtn wide" data-key="Space">手刹/跳</button>
+  </div>
+</div>
+
+<!-- UE 5.9 Pixel Streaming 2 Cloud Modal -->
+<div id="cloudModal">
+  <div class="cloud-box">
+    <div class="cloud-head">
+      <h3>☁️ UE 5.9 原版硬件光追云串流（ROG RTX 5070 Ti 离屏运行）</h3>
+      <button type="button" class="hud-pill" id="closeCloudModal">✕ 关闭返回 WebGL</button>
+    </div>
+    <div class="cloud-status" id="cloudStatusText">
+      正在检测 ROG 云串流节点状态…（支持按需自动启动离屏 UE 5.9 38 位原生 MetaHuman 硬件光追版，空闲 3 分钟自动休眠释放显卡）
+    </div>
+    <div class="cloud-input-row">
+      <input type="text" id="cloudUrlInput" placeholder="https://xxx.trycloudflare.com 或 https://play.liuguangrui.top">
+      <button type="button" class="hud-pill cloud" id="btnCheckCloud">检测节点</button>
+      <button type="button" class="hud-pill active" id="btnStartCloud">▶ 启动并连接云端 UE 5.9</button>
+      <a class="hud-pill" id="btnOpenCloudTab" href="#" target="_blank" rel="noopener" style="display:none;">↗ 新标签页全屏玩</a>
+    </div>
+    <div id="cloudFrameWrap">
+      <iframe id="cloudFrame" allow="autoplay; fullscreen; pointer-lock; gamepad" allowfullscreen></iframe>
+    </div>
+    <p style="margin:10px 0 0;font-size:12px;color:var(--muted);">
+      提示：云串流节点运行于家中 ROG RTX 5070 Ti（单卡同时支持 1 人主控 + 多人观战，使用 WebRTC 实时推流）。若当前节点离线或网络防火墙阻断 WebRTC，可随时关闭本窗口继续畅玩永久在线的 WebGL 本地版。
+    </p>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+// =============================================================================
+// 1. RENDERER, SCENE, DAYTIME WET-ASPHALT CYBERPUNK LIGHTING & ENVIRONMENT
+// =============================================================================
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.04;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x6e89a6);
+scene.fog = new THREE.FogExp2(0x7c95ae, 0.0019);
+
+const camera = new THREE.PerspectiveCamera(78, window.innerWidth / window.innerHeight, 0.15, 520);
+
+// High-contrast overcast-sunlit cyberpunk sky dome + rich PMREM reflections for rain puddles & ClearCoat cars!
+function createSkyAndEnv() {
+  const skyCanvas = document.createElement('canvas');
+  skyCanvas.width = 1024; skyCanvas.height = 512;
+  const ctx = skyCanvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0.0, '#1e4274');
+  grad.addColorStop(0.28, '#4e7eb2');
+  grad.addColorStop(0.47, '#c9ddf0');
+  grad.addColorStop(0.51, '#fff3dc');
+  grad.addColorStop(0.55, '#3b4a5c');
+  grad.addColorStop(0.74, '#1b222d');
+  grad.addColorStop(1.0, '#090d14');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 512);
+  // Crisp sunlit cloud breaks + warm/cyan urban neon reflection bands along horizon
+  ctx.fillStyle = 'rgba(255,250,242,0.55)';
+  for (let i = 0; i < 42; i++) {
+    const cx = (i * 113) % 1024;
+    const cy = 42 + ((i * 37) % 165);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 70 + (i % 4) * 32, 12 + (i % 3) * 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(56, 212, 245, 0.28)';
+  ctx.fillRect(0, 256, 1024, 14);
+  ctx.fillStyle = 'rgba(255, 168, 72, 0.22)';
+  ctx.fillRect(0, 270, 1024, 12);
+  const skyTex = new THREE.CanvasTexture(skyCanvas);
+  skyTex.mapping = THREE.EquirectangularReflectionMapping;
+  skyTex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = skyTex;
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromEquirectangular(skyTex);
+  scene.environment = envRT.texture;
+  pmrem.dispose();
+}
+createSkyAndEnv();
+
+// Calibrated Dramatic Daylight-After-Rain Sun + Cool Skylight Fill
+const hemiLight = new THREE.HemisphereLight(0xc2dcf8, 0x2c3a4c, 1.12);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfff0d8, 2.75);
+sunLight.position.set(38, 56, 26);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 170;
+const d = 42;
+sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+sunLight.shadow.bias = -0.0007;
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+// Seamless Multi-Octave Flowing fBm Rain-Puddle Roughness + Micro-Gravel Bump Maps (ZERO polka dots!)
+function makeWetAsphaltMaps() {
+  const N = 256;
+  const hash = (ix, iy, seed) => {
+    const x = ((ix % 64) + 64) % 64;
+    const y = ((iy % 64) + 64) % 64;
+    let h = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+  const vnoise = (x, y, freq, seed) => {
+    const fx = x * freq, fy = y * freq;
+    const ix = Math.floor(fx), iy = Math.floor(fy);
+    const tx = fx - ix, ty = fy - iy;
+    const ux = tx * tx * (3 - 2 * tx), uy = ty * ty * (3 - 2 * ty);
+    const p = Math.round(freq);
+    const a = hash(ix % p, iy % p, seed), b = hash((ix + 1) % p, iy % p, seed);
+    const c = hash(ix % p, (iy + 1) % p, seed), d2 = hash((ix + 1) % p, (iy + 1) % p, seed);
+    return (a + (b - a) * ux) * (1 - uy) + (c + (d2 - c) * ux) * uy;
+  };
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = N; rCanvas.height = N;
+  const rctx = rCanvas.getContext('2d');
+  const rImg = rctx.createImageData(N, N);
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = N; bCanvas.height = N;
+  const bctx = bCanvas.getContext('2d');
+  const bImg = bctx.createImageData(N, N);
+
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const u = x / N, v = y / N;
+      // Elongated along-road fBm rain streaks & organic flowing rainwater sheets
+      const n1 = vnoise(u, v * 0.5, 4, 11);
+      const n2 = vnoise(u, v, 8, 29);
+      const n3 = vnoise(u, v, 16, 53);
+      const grain = vnoise(u, v, 48, 97);
+      const fbm = n1 * 0.52 + n2 * 0.30 + n3 * 0.18;
+      // Smooth continuous puddle transition: puddles (fbm > 0.54) -> mirror 0.04, damp tarmac -> 0.42..0.76
+      const pud = THREE.MathUtils.clamp((fbm - 0.50) * 5.2, 0, 1);
+      const dryR = 0.46 + grain * 0.30;
+      const rVal = Math.round(THREE.MathUtils.lerp(dryR, 0.035, pud) * 255);
+      const bVal = Math.round(THREE.MathUtils.lerp(90 + grain * 95, 128, pud));
+      const idx = (y * N + x) * 4;
+      rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rVal; rImg.data[idx + 3] = 255;
+      bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bVal; bImg.data[idx + 3] = 255;
+    }
+  }
+  rctx.putImageData(rImg, 0, 0);
+  bctx.putImageData(bImg, 0, 0);
+  const roughTex = new THREE.CanvasTexture(rCanvas);
+  roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
+  roughTex.repeat.set(2.5, 2.5);
+  const bumpTex = new THREE.CanvasTexture(bCanvas);
+  bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
+  bumpTex.repeat.set(6, 6);
+  return { roughTex, bumpTex };
+}
+const { roughTex: wetRoughTex, bumpTex: wetBumpTex } = makeWetAsphaltMaps();
+
+// =============================================================================
+// 2. AUDIO SYSTEM (REAL 15-TRACK MP3 AUDIO FROM OUR UE 5.9 PROJECT!)
+// =============================================================================
+const AudioMgr = {
+  ctx: null,
+  enabled: true,
+  musicEnabled: true,
+  buffers: {},
+  bgmSrc: null, bgmGain: null,
+  ambSrc: null, ambGain: null,
+  idleSrc: null, idleGain: null,
+  driveSrc: null, driveGain: null,
+  voiceCooldown: 0,
+  async preload() {
+    const files = [
+      'bgm_cyberpunk_cruise', 'amb_city_day_loop',
+      'sfx_car_engine_idle', 'sfx_car_engine_drive', 'sfx_car_door_butterfly',
+      'sfx_footstep_wet_01', 'sfx_footstep_wet_02', 'sfx_footstep_wet_03', 'sfx_ui_interact',
+      'sfx_pistol_shot', 'sfx_car_horn', 'sfx_tire_screech', 'sfx_car_bump',
+      'vo_civilian_01_move', 'vo_civilian_02_watch', 'vo_civilian_03_carjack',
+      'vo_civilian_04_quay', 'vo_civilian_05_vivarium', 'vo_civilian_06_optics',
+    ];
+    this.rawBytes = {};
+    await Promise.all(files.map(async (name) => {
+      try {
+        const res = await fetch(`assets/audio/${name}.mp3`);
+        if (res.ok) this.rawBytes[name] = await res.arrayBuffer();
+      } catch {}
+    }));
+  },
+  async start() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    for (const [k, ab] of Object.entries(this.rawBytes || {})) {
+      try { this.buffers[k] = await this.ctx.decodeAudioData(ab.slice(0)); } catch {}
+    }
+    const loop = (key, vol) => {
+      if (!this.buffers[key]) return { src: null, gain: null };
+      const src = this.ctx.createBufferSource();
+      const gain = this.ctx.createGain();
+      src.buffer = this.buffers[key];
+      src.loop = true;
+      gain.gain.value = vol;
+      src.connect(gain); gain.connect(this.ctx.destination);
+      src.start();
+      return { src, gain };
+    };
+    const b = loop('bgm_cyberpunk_cruise', 0.24); this.bgmSrc = b.src; this.bgmGain = b.gain;
+    const a = loop('amb_city_day_loop', 0.22); this.ambSrc = a.src; this.ambGain = a.gain;
+    const id = loop('sfx_car_engine_idle', 0.16); this.idleSrc = id.src; this.idleGain = id.gain;
+    const dr = loop('sfx_car_engine_drive', 0.0); this.driveSrc = dr.src; this.driveGain = dr.gain;
+  },
+  playOneShot(key, vol = 0.7) {
+    if (!this.ctx || !this.enabled || !this.buffers[key]) return;
+    const src = this.ctx.createBufferSource();
+    const g = this.ctx.createGain();
+    src.buffer = this.buffers[key];
+    g.gain.value = vol;
+    src.connect(g); g.connect(this.ctx.destination);
+    src.start();
+  },
+  updateEngine(inVehicle, kmh) {
+    if (!this.ctx || !this.idleGain || !this.driveGain) return;
+    const t = this.ctx.currentTime;
+    if (!inVehicle || !this.enabled) {
+      this.idleGain.gain.setTargetAtTime(0.0, t, 0.12);
+      this.driveGain.gain.setTargetAtTime(0.0, t, 0.12);
+      return;
+    }
+    const n = Math.min(1, Math.abs(kmh) / 115);
+    this.idleGain.gain.setTargetAtTime(0.22 * (1 - 0.65 * n), t, 0.1);
+    this.driveGain.gain.setTargetAtTime(0.04 + 0.34 * n, t, 0.1);
+    if (this.driveSrc) this.driveSrc.playbackRate.setTargetAtTime(0.75 + n * 0.95, t, 0.08);
+  },
+  toggleMusic() {
+    this.musicEnabled = !this.musicEnabled;
+    if (this.bgmGain && this.ctx) {
+      this.bgmGain.gain.setTargetAtTime(this.musicEnabled ? 0.24 : 0.0, this.ctx.currentTime, 0.15);
+    }
+    document.getElementById('btnAudio').textContent = this.musicEnabled ? '🔊 音效 (B)' : '🔇 静音 (B)';
+  }
+};
+
+// =============================================================================
+// 3. LOAD REAL DRACO GLBs (CITY KIT, 5 SUPERCARS, HEROINE, DRIVER, 3 PED TYPES)
+// =============================================================================
+const progressFill = document.getElementById('progressFill');
+const loadStatus = document.getElementById('loadStatus');
+const startPlayBtn = document.getElementById('startPlayBtn');
+
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/libs/draco/gltf/');
+const gltfLoader = new GLTFLoader();
+gltfLoader.setDRACOLoader(dracoLoader);
+
+function setProgress(pct, msg) {
+  progressFill.style.width = `${Math.round(pct)}%`;
+  loadStatus.textContent = msg;
+}
+
+function loadGLB(url) {
+  return new Promise((resolve, reject) => gltfLoader.load(url, resolve, undefined, reject));
+}
+
+// Game World State
+const world = {
+  cars: [],
+  heroBlueCar: null,
+  heroCharcoalCar: null,
+  pedestrians: [],
+  drones: [],
+  ejectedDriver: null,
+  player: null,
+  pistolMesh: null,
+  inVehicle: true,
+  activeCar: null,
+  camYaw: Math.PI, // Facing North (-Z)
+  camPitch: -0.14,
+  demoActive: false,
+  demoTime: 0,
+  demoStage: 0,
+  minimapZoom: 1,
+  started: false,
+  camMode: 0, // 0=Chase, 1=Low Cinematic, 2=Hood
+  fireCooldown: 0,
+  muzzleTimer: 0,
+  tracerTimer: 0,
+  toastTimer: 0,
+  recoilBloom: 0,
+  hornCooldown: 0,
+};
+
+// Action Toast & Subtitle Helpers
+function showToast(text, dur = 1.6) {
+  const el = document.getElementById('actionToast');
+  el.textContent = text;
+  el.style.display = 'block';
+  world.toastTimer = dur;
+}
+
+let subTimer = 0;
+function showSubtitle(speaker, text, dur = 3.2, voKey = null) {
+  document.getElementById('subSpeaker').textContent = speaker;
+  document.getElementById('subText').textContent = text;
+  document.getElementById('subtitleBox').style.display = 'block';
+  subTimer = dur;
+  if (voKey && AudioMgr.voiceCooldown <= 0) {
+    AudioMgr.voiceCooldown = 2.2;
+    AudioMgr.playOneShot(voKey, 0.85);
+  }
+}
+
+// =============================================================================
+// 4. CHARACTER BONE ANIMATOR (MIXAMO 53-BONE PROCEDURAL GAIT, ADS & CARJACK)
+// =============================================================================
+class RiggedCharacter {
+  constructor(templateScene, scale = 1.0) {
+    this.root = new THREE.Group();
+    this.model = SkeletonUtils.clone(templateScene);
+    this.model.scale.setScalar(scale);
+    // Align character forward (+Z in glTF Mixamo) cleanly inside root
+    this.root.add(this.model);
+    this.bones = {};
+    this.restQuat = {};
+    this.restPos = {};
+    this.parentModelQuat = {};
+    this.parentModelQuatInv = {};
+    this.model.updateMatrixWorld(true);
+    const rootInvQ = new THREE.Quaternion();
+    const tmpWQ = new THREE.Quaternion();
+    this.model.getWorldQuaternion(rootInvQ).invert();
+    this.model.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        obj.frustumCulled = false;
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => { if (m.envMapIntensity !== undefined) m.envMapIntensity = 0.85; });
+        }
+      }
+      if (obj.isBone) {
+        this.bones[obj.name] = obj;
+        this.restQuat[obj.name] = obj.quaternion.clone();
+        this.restPos[obj.name] = obj.position.clone();
+        if (obj.parent) {
+          obj.parent.getWorldQuaternion(tmpWQ);
+          const pmq = rootInvQ.clone().multiply(tmpWQ);
+          this.parentModelQuat[obj.name] = pmq;
+          this.parentModelQuatInv[obj.name] = pmq.clone().invert();
+        }
+      }
+    });
+    this.phase = Math.random() * Math.PI * 2;
+    this.tmpQ = new THREE.Quaternion();
+    this.tmpQ2 = new THREE.Quaternion();
+    this.axisX = new THREE.Vector3(1, 0, 0);
+    this.axisY = new THREE.Vector3(0, 1, 0);
+    this.axisZ = new THREE.Vector3(0, 0, 1);
+  }
+
+  // Exact model-space rotation: +X=Left, +Y=Up, +Z=Forward.
+  // Order: first rollZ (arms down/up), then yawY, then pitchX (swing limbs fore/aft).
+  setBoneModelRot(name, pitchX, yawY, rollZ) {
+    const b = this.bones[name];
+    const rq = this.restQuat[name];
+    const pmq = this.parentModelQuat[name];
+    const pmqInv = this.parentModelQuatInv[name];
+    if (!b || !rq || !pmq || !pmqInv) return;
+    this.tmpQ.identity();
+    if (pitchX) { this.tmpQ2.setFromAxisAngle(this.axisX, pitchX); this.tmpQ.multiply(this.tmpQ2); }
+    if (yawY)   { this.tmpQ2.setFromAxisAngle(this.axisY, yawY);   this.tmpQ.multiply(this.tmpQ2); }
+    if (rollZ)  { this.tmpQ2.setFromAxisAngle(this.axisZ, rollZ);  this.tmpQ.multiply(this.tmpQ2); }
+    // localQ = inv(parentModelQ) * dq * parentModelQ * restQ
+    b.quaternion.copy(pmqInv).multiply(this.tmpQ).multiply(pmq).multiply(rq);
+  }
+
+  resetPose() {
+    for (const [k, rq] of Object.entries(this.restQuat)) {
+      if (this.bones[k]) this.bones[k].quaternion.copy(rq);
+    }
+    if (this.bones.mixamorigHips && this.restPos.mixamorigHips) {
+      this.bones.mixamorigHips.position.copy(this.restPos.mixamorigHips);
+    }
+  }
+
+  // Exact anatomical gait in model space (+X Left, +Y Up, +Z Forward; rest pose is ~52° A-pose)
+  updateAnim(dt, mode, speedNorm = 0) {
+    this.resetPose();
+    if (mode === 'prone') {
+      this.setBoneModelRot('mixamorigLeftArm', -0.25, 0, -0.35);
+      this.setBoneModelRot('mixamorigRightArm', -0.15, 0, 0.40);
+      this.setBoneModelRot('mixamorigLeftUpLeg', 0.08, 0, -0.10);
+      this.setBoneModelRot('mixamorigRightUpLeg', -0.05, 0, 0.12);
+      return;
+    }
+    if (mode === 'seated') {
+      this.setBoneModelRot('mixamorigLeftUpLeg', -1.35, 0, 0);
+      this.setBoneModelRot('mixamorigRightUpLeg', -1.35, 0, 0);
+      this.setBoneModelRot('mixamorigLeftLeg', 1.35, 0, 0);
+      this.setBoneModelRot('mixamorigRightLeg', 1.35, 0, 0);
+      this.setBoneModelRot('mixamorigLeftArm', -0.85, 0.25, -0.45);
+      this.setBoneModelRot('mixamorigRightArm', -0.85, -0.25, 0.45);
+      this.setBoneModelRot('mixamorigLeftForeArm', -0.35, 0, 0);
+      this.setBoneModelRot('mixamorigRightForeArm', -0.35, 0, 0);
+      return;
+    }
+
+    const rate = mode === 'jog' ? 9.6 : (mode === 'walk' || mode === 'pistolWalk' ? 6.6 : 2.0);
+    this.phase += dt * rate;
+    const s = Math.sin(this.phase);
+    const c = Math.cos(this.phase);
+
+    if (mode === 'idle') {
+      // Relaxed arms hanging naturally at sides (A-pose is 52° down, add -0.48/+0.48 rad to drop to ~80°)
+      this.setBoneModelRot('mixamorigLeftArm', 0.05, 0, -0.48);
+      this.setBoneModelRot('mixamorigRightArm', 0.05, 0, 0.48);
+      this.setBoneModelRot('mixamorigLeftForeArm', -0.18, 0, -0.08);
+      this.setBoneModelRot('mixamorigRightForeArm', -0.18, 0, 0.08);
+      this.setBoneModelRot('mixamorigSpine1', Math.sin(this.phase) * 0.018, 0, 0);
+      return;
+    }
+
+    if (mode === 'jump') {
+      this.setBoneModelRot('mixamorigLeftUpLeg', -0.52, 0, 0);
+      this.setBoneModelRot('mixamorigLeftLeg', 0.72, 0, 0);
+      this.setBoneModelRot('mixamorigRightUpLeg', 0.25, 0, 0);
+      this.setBoneModelRot('mixamorigRightLeg', 0.45, 0, 0);
+      this.setBoneModelRot('mixamorigLeftArm', -0.35, 0, -0.25);
+      this.setBoneModelRot('mixamorigRightArm', -0.35, 0, 0.25);
+      return;
+    }
+
+    if (mode === 'carjack') {
+      const pull = Math.sin(this.phase * 1.4);
+      this.setBoneModelRot('mixamorigSpine1', 0.16, 0, 0);
+      this.setBoneModelRot('mixamorigLeftArm', -1.15 + pull * 0.22, 0.2, -0.45);
+      this.setBoneModelRot('mixamorigRightArm', -1.15 - pull * 0.22, -0.2, 0.45);
+      this.setBoneModelRot('mixamorigLeftForeArm', -0.45, 0, 0);
+      this.setBoneModelRot('mixamorigRightForeArm', -0.45, 0, 0);
+      return;
+    }
+
+    // Walk / Jog / Pistol ADS: -X pitches leg forward (+Z), +X bends knee back (-Z)
+    const amp = (mode === 'jog') ? 0.62 : (mode === 'pistolIdle' ? 0.0 : 0.42 * Math.max(0.55, speedNorm));
+    if (amp > 0.01) {
+      this.setBoneModelRot('mixamorigLeftUpLeg', -s * amp, 0, 0);
+      this.setBoneModelRot('mixamorigRightUpLeg', s * amp, 0, 0);
+      this.setBoneModelRot('mixamorigLeftLeg', Math.max(0, c) * amp * 1.15, 0, 0);
+      this.setBoneModelRot('mixamorigRightLeg', Math.max(0, -c) * amp * 1.15, 0, 0);
+      if (this.bones.mixamorigHips && this.restPos.mixamorigHips) {
+        this.bones.mixamorigHips.position.y = this.restPos.mixamorigHips.y + Math.abs(s) * (mode === 'jog' ? 0.045 : 0.022);
+      }
+    }
+
+    if (mode === 'pistolIdle' || mode === 'pistolWalk') {
+      // Exact two-handed forward tactical pistol ADS (level A-pose with rollZ, then swing both arms forward +Z with yawY!)
+      this.setBoneModelRot('mixamorigSpine2', 0.04, -0.16, 0);
+      this.setBoneModelRot('mixamorigRightArm', 0, 1.38, -0.78);
+      this.setBoneModelRot('mixamorigRightForeArm', 0, 0.14, 0);
+      this.setBoneModelRot('mixamorigLeftArm', 0, -1.05, 0.72);
+      this.setBoneModelRot('mixamorigLeftForeArm', 0, -0.55, 0);
+    } else {
+      const armAmp = (mode === 'jog') ? 0.56 : 0.34;
+      this.setBoneModelRot('mixamorigLeftArm', s * armAmp, 0, -0.48);
+      this.setBoneModelRot('mixamorigRightArm', -s * armAmp, 0, 0.48);
+      this.setBoneModelRot('mixamorigLeftForeArm', -0.22 - Math.max(0, -s) * 0.35, 0, -0.05);
+      this.setBoneModelRot('mixamorigRightForeArm', -0.22 - Math.max(0, s) * 0.35, 0, 0.05);
+    }
+  }
+}
+
+// =============================================================================
+// 5. SUPERCAR RIG (REAL 7-BONE WHEELS + 72° SCISSOR BUTTERFLY DOOR!)
+// =============================================================================
+class CyberCar {
+  constructor(armatureTemplate, name, liveryColorHex, x, z, yawRad, isTraffic = false, hasNpcDriver = false) {
+    this.name = name;
+    this.root = new THREE.Group();
+    this.root.position.set(x, 0.0, z);
+    this.root.rotation.y = yawRad;
+
+    this.chassis = new THREE.Group();
+    // Rotate +90° around Y inside chassis so car forward (+X in GLB) aligns with local -Z (standard forward)!
+    // Wait: let's keep local forward = -Z! Since GLB forward is +X, rotating model +PI/2 around Y maps +X -> -Z and left (-Z) -> -X!
+    this.model = SkeletonUtils.clone(armatureTemplate);
+    this.model.rotation.y = Math.PI / 2;
+    this.chassis.add(this.model);
+    this.root.add(this.chassis);
+
+    this.bones = {};
+    this.taillightMats = [];
+    this.model.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+        o.frustumCulled = false;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const upgraded = mats.map((m) => {
+          const mn = (m.name || '').toLowerCase();
+          if (mn.includes('glass') || mn.includes('window')) {
+            m.transparent = true; m.opacity = 0.34; m.roughness = 0.04; m.metalness = 0.25; m.envMapIntensity = 2.0;
+            return m;
+          } else if (mn.includes('paint') || mn.includes('body')) {
+            // Upgrade to Automotive ClearCoat Physical Material!
+            const pm = new THREE.MeshPhysicalMaterial({
+              color: m.color ? m.color.clone() : new THREE.Color(liveryColorHex),
+              map: m.map || null,
+              metalness: name.includes('Charcoal') ? 0.78 : (name.includes('White') ? 0.32 : 0.84),
+              roughness: name.includes('Charcoal') ? 0.24 : 0.16,
+              clearcoat: 1.0,
+              clearcoatRoughness: name.includes('Charcoal') ? 0.06 : 0.03,
+              envMapIntensity: 2.35,
+            });
+            if (name.includes('Blue')) pm.color.setHex(0x1644a8);
+            else if (name.includes('Charcoal')) pm.color.setHex(0x282c34);
+            return pm;
+          } else if (mn.includes('tail') || mn.includes('brake')) {
+            const tm = m.clone();
+            if (tm.emissive) { tm.emissive.setHex(0xff1428); tm.emissiveIntensity = 1.6; }
+            this.taillightMats.push(tm);
+            return tm;
+          } else if (mn.includes('tire') || mn.includes('rubber')) {
+            m.color?.setHex(0x181a1f); m.roughness = 0.65; m.metalness = 0.05;
+          }
+          return m;
+        });
+        o.material = Array.isArray(o.material) ? upgraded : upgraded[0];
+      }
+      if (o.isBone) this.bones[o.name] = o;
+    });
+
+    // Dynamic Headlights ([L]) & Rear Crimson Brake Reflection Light!
+    this.headlightsOn = false;
+    this.headlightL = new THREE.SpotLight(0xdff0ff, 0, 42, Math.PI / 5, 0.45, 1.4);
+    this.headlightL.position.set(-0.68, 0.72, -2.1);
+    this.headlightL.target.position.set(-0.55, 0.1, -18);
+    this.root.add(this.headlightL, this.headlightL.target);
+
+    this.headlightR = new THREE.SpotLight(0xdff0ff, 0, 42, Math.PI / 5, 0.45, 1.4);
+    this.headlightR.position.set(0.68, 0.72, -2.1);
+    this.headlightR.target.position.set(0.55, 0.1, -18);
+    this.root.add(this.headlightR, this.headlightR.target);
+
+    this.brakeLight = new THREE.PointLight(0xff1428, 0, 9.5, 1.8);
+    this.brakeLight.position.set(0, 0.75, 2.35);
+    this.root.add(this.brakeLight);
+
+    this.isTraffic = isTraffic;
+    this.hasNpcDriver = hasNpcDriver;
+    this.occupiedByPlayer = false;
+    this.speed = 0; // m/s
+    this.steer = 0;
+    this.driftSlip = 0;
+    this.screechCd = 0;
+    this.isBraking = false;
+    this.isBoosting = false;
+    this.wheelSpin = 0;
+    this.doorAlpha = 0;
+    this.doorTarget = 0;
+    this.doorAutoClose = 0;
+    this.haltTimer = 0;
+    this.pitchVis = 0;
+    this.rollVis = 0;
+    this.cruiseSpeed = 11.5;
+    this.laneDirZ = (Math.cos(yawRad) >= 0) ? -1 : 1; // yaw 0 -> -Z (North), yaw PI -> +Z (South)
+    this.laneX = x;
+    this.seatedDriverObj = null;
+
+    scene.add(this.root);
+  }
+
+  getForwardVec(out = new THREE.Vector3()) {
+    return out.set(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.root.rotation.y);
+  }
+
+  getDriverDoorWorldPos() {
+    // Driver door is on local LEFT (-X) slightly behind center
+    const local = new THREE.Vector3(-1.55, 0.9, 0.15);
+    return local.applyQuaternion(this.root.quaternion).add(this.root.position);
+  }
+
+  getKmh() { return Math.abs(this.speed) * 3.6; }
+
+  getGearLabel() {
+    if (this.speed < -0.5) return 'R';
+    const kmh = this.getKmh();
+    if (kmh < 42) return '1';
+    if (kmh < 74) return '2';
+    if (kmh < 102) return '3';
+    return '4';
+  }
+
+  openDoorTemporarily(sec = 2.0) {
+    if (this.doorAlpha < 0.2) AudioMgr.playOneShot('sfx_car_door_butterfly', 0.75);
+    this.doorTarget = 1.0;
+    this.doorAutoClose = sec;
+  }
+
+  toggleHeadlights() {
+    this.headlightsOn = !this.headlightsOn;
+    this.headlightL.intensity = this.headlightsOn ? 38 : 0;
+    this.headlightR.intensity = this.headlightsOn ? 38 : 0;
+    showToast(this.headlightsOn ? '💡 车灯：已开启' : '💡 车灯：已关闭');
+  }
+
+  update(dt, throttle = 0, steerIn = 0, handbrake = false, boost = false) {
+    if (this.screechCd > 0) this.screechCd -= dt;
+    // Traffic AI
+    if (this.isTraffic && !this.occupiedByPlayer) {
+      if (this.haltTimer > 0) {
+        this.haltTimer -= dt;
+        throttle = 0; handbrake = true;
+      } else {
+        // Yield to player or car ahead in same lane
+        let blocked = false;
+        const fwd = this.getForwardVec();
+        const checkBlock = (pos, maxDist) => {
+          const to = pos.clone().sub(this.root.position);
+          const dist = Math.hypot(to.x, to.z);
+          if (dist > 0.5 && dist < maxDist) {
+            const dot = (to.x * fwd.x + to.z * fwd.z) / dist;
+            if (dot > 0.78) return true;
+          }
+          return false;
+        };
+        if (world.player && !world.inVehicle && checkBlock(world.player.root.position, 14.5)) blocked = true;
+        for (const other of world.cars) {
+          if (other !== this && checkBlock(other.root.position, 15.0)) { blocked = true; break; }
+        }
+        if (blocked) {
+          throttle = 0; handbrake = true;
+        } else {
+          throttle = (this.speed < this.cruiseSpeed) ? 0.45 : 0.0;
+          // Wrap cleanly along boulevard Z in [-190, +135]
+          if (this.laneDirZ < 0 && this.root.position.z < -185) this.root.position.z = 128;
+          if (this.laneDirZ > 0 && this.root.position.z > 132) this.root.position.z = -182;
+        }
+      }
+    }
+
+    this.isBoosting = !!(boost && this.occupiedByPlayer && throttle > 0.1 && this.speed > 1.0);
+    this.isBraking = !!(handbrake || (throttle < -0.05 && this.speed > 0.5) || this.speed < -0.4);
+    const maxSpd = this.isBoosting ? 46.6 : 35.5; // 168 km/h Turbo / 128 km/h Normal
+    const maxRev = -9.5;
+    const accel = this.isBoosting ? 31.5 : 22.0;
+    const brake = 32.0;
+    let curAccel = 0;
+    const drifting = !!(this.occupiedByPlayer && handbrake && Math.abs(steerIn) > 0.2 && this.getKmh() > 28);
+
+    if (handbrake) {
+      this.speed = THREE.MathUtils.damp(this.speed, 0, drifting ? 2.8 : 7.5, dt);
+      if (Math.abs(this.speed) < 0.15) this.speed = 0;
+    } else if (throttle > 0.05) {
+      if (this.speed < -0.5) this.speed = Math.min(0, this.speed + brake * dt);
+      else {
+        curAccel = throttle * accel * (1 - 0.25 * (this.speed / maxSpd));
+        this.speed = Math.min(maxSpd, this.speed + curAccel * dt);
+      }
+    } else if (throttle < -0.05) {
+      if (this.speed > 0.5) this.speed = Math.max(0, this.speed - brake * dt);
+      else this.speed = Math.max(maxRev, this.speed + throttle * accel * 0.65 * dt);
+    } else {
+      const drag = 4.2 * dt;
+      if (Math.abs(this.speed) <= drag) this.speed = 0;
+      else this.speed -= Math.sign(this.speed) * drag;
+    }
+
+    this.steer = THREE.MathUtils.damp(this.steer, steerIn, 8.5, dt);
+    const spdFactor = Math.min(1, Math.abs(this.speed) / 5.0);
+    const hiDamp = THREE.MathUtils.lerp(1.0, 0.52, Math.min(1, this.getKmh() / 115));
+    const dirSign = this.speed >= -0.05 ? 1 : -1;
+    // Left (+steerIn) turns CCW (+Y); handbrake drift amplifies yaw turn & induces controlled rear slip!
+    this.root.rotation.y += this.steer * 1.48 * spdFactor * hiDamp * (drifting ? 1.42 : 1.0) * dirSign * dt;
+    this.driftSlip = THREE.MathUtils.damp(this.driftSlip, drifting ? -this.steer * 0.24 : 0, 6.5, dt);
+    if (drifting && this.screechCd <= 0) {
+      this.screechCd = 0.78;
+      AudioMgr.playOneShot('sfx_tire_screech', 0.48);
+    }
+
+    if (Math.abs(this.speed) > 0.02) {
+      const fwd = this.getForwardVec();
+      const nx = this.root.position.x + fwd.x * this.speed * dt;
+      const nz = this.root.position.z + fwd.z * this.speed * dt;
+      // Keep car cleanly inside road corridor (boulevard |X|<7.8 or cross streets around Z=0,-100,100)
+      const inCross = (Math.abs(nz) < 8.5) || (Math.abs(nz + 100) < 8.5) || (Math.abs(nz - 100) < 8.5);
+      const maxAbsX = inCross ? 92.0 : 7.4;
+      if (Math.abs(nx) <= maxAbsX) {
+        this.root.position.x = nx;
+      } else {
+        if (this.occupiedByPlayer && this.getKmh() > 16 && this.screechCd <= 0) {
+          this.screechCd = 0.45;
+          AudioMgr.playOneShot('sfx_car_bump', 0.55);
+        }
+        this.root.position.x = Math.sign(nx) * maxAbsX;
+        this.speed *= 0.65;
+      }
+      this.root.position.z = THREE.MathUtils.clamp(nz, -210, 155);
+    }
+
+    // Chassis pitch/roll/drift dynamics + glowing red brake light flare!
+    const brakeDive = (this.isBraking && this.speed > 2) ? 0.032 : 0;
+    this.pitchVis = THREE.MathUtils.damp(this.pitchVis, THREE.MathUtils.clamp(-curAccel * 0.0022 + brakeDive, -0.048, 0.048), 7, dt);
+    this.rollVis = THREE.MathUtils.damp(this.rollVis, THREE.MathUtils.clamp(this.steer * spdFactor * (drifting ? 0.08 : 0.055), -0.085, 0.085), 7, dt);
+    this.chassis.rotation.x = this.pitchVis;
+    this.chassis.rotation.y = this.driftSlip;
+    this.chassis.rotation.z = this.rollVis;
+
+    const brakeGlow = this.isBraking && (this.occupiedByPlayer || Math.abs(this.speed) > 0.4);
+    this.brakeLight.intensity = brakeGlow ? 14 : 0;
+    for (const tm of this.taillightMats) {
+      if (tm.emissiveIntensity !== undefined) tm.emissiveIntensity = brakeGlow ? 5.5 : 1.6;
+    }
+
+    // Spin & steer real 7-bone rig
+    this.wheelSpin += (this.speed * dt) / 0.39;
+    const steerAngle = this.steer * 0.44;
+    for (const wn of ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR']) {
+      const wb = this.bones[wn];
+      if (!wb) continue;
+      wb.rotation.order = 'YXZ';
+      wb.rotation.y = (wn === 'Wheel_FL' || wn === 'Wheel_FR') ? steerAngle : 0;
+      wb.rotation.z = -this.wheelSpin;
+    }
+
+    // Smooth 72° scissor butterfly door
+    if (this.doorAutoClose > 0) {
+      this.doorAutoClose -= dt;
+      if (this.doorAutoClose <= 0) this.doorTarget = 0;
+    }
+    this.doorAlpha = THREE.MathUtils.damp(this.doorAlpha, this.doorTarget, 6.2, dt);
+    if (this.bones.Door_L) {
+      this.bones.Door_L.rotation.order = 'YXZ';
+      this.bones.Door_L.rotation.z = -1.24 * this.doorAlpha; // 71° skyward!
+      this.bones.Door_L.rotation.y = 0.10 * this.doorAlpha;
+    }
+  }
+}
+
+// =============================================================================
+// 6. SIDEWALK PEDESTRIAN (36/36 CONTINUOUS WALKING ON CLEAR PROMENADES!)
+// =============================================================================
+class SidewalkPed {
+  constructor(templateScene, x, startZ, endZ, speed, heightScale) {
+    this.char = new RiggedCharacter(templateScene, heightScale);
+    this.char.root.position.set(x, 0.20, startZ);
+    scene.add(this.char.root);
+    this.laneX = x;
+    this.startZ = startZ;
+    this.endZ = endZ;
+    this.toEnd = true;
+    this.speed = speed;
+    this.fleeTimer = 0;
+    this.talkTimer = 0;
+    this.talkYaw = 0;
+    this.fleeDir = new THREE.Vector3(0, 0, -1);
+  }
+
+  triggerTalk(heroPos) {
+    this.fleeTimer = 0;
+    this.talkTimer = 4.2;
+    this.talkYaw = Math.atan2(heroPos.x - this.char.root.position.x, heroPos.z - this.char.root.position.z);
+  }
+
+  reactToHorn(hornPos) {
+    if (this.fleeTimer > 0) return;
+    if (Math.hypot(hornPos.x - this.char.root.position.x, hornPos.z - this.char.root.position.z) < 12) {
+      this.talkTimer = Math.max(this.talkTimer, 1.3);
+      this.talkYaw = Math.atan2(hornPos.x - this.char.root.position.x, hornPos.z - this.char.root.position.z);
+    }
+  }
+
+  triggerFlee(threatPos) {
+    this.talkTimer = 0;
+    this.fleeTimer = 4.2;
+    this.fleeDir.subVectors(this.char.root.position, threatPos).setY(0);
+    if (this.fleeDir.lengthSq() < 0.01) this.fleeDir.set(0, 0, -1);
+    else this.fleeDir.normalize();
+  }
+
+  update(dt) {
+    if (this.talkTimer > 0 && this.fleeTimer <= 0) {
+      this.talkTimer -= dt;
+      const diff = Math.atan2(Math.sin(this.talkYaw - this.char.root.rotation.y), Math.cos(this.talkYaw - this.char.root.rotation.y));
+      this.char.root.rotation.y += diff * Math.min(1, dt * 8);
+      this.char.updateAnim(dt, 'idle', 0);
+      return;
+    }
+    let dirX = 0, dirZ = 0, curSpd = this.speed;
+    let mode = 'walk';
+    if (this.fleeTimer > 0) {
+      this.fleeTimer -= dt;
+      dirX = this.fleeDir.x * 0.2;
+      dirZ = this.fleeDir.z;
+      curSpd = this.speed * 2.15;
+      mode = 'jog';
+    } else {
+      const targetZ = this.toEnd ? this.endZ : this.startZ;
+      const dz = targetZ - this.char.root.position.z;
+      if (Math.abs(dz) < 1.2) this.toEnd = !this.toEnd;
+      dirZ = Math.sign(dz) || -1;
+      dirX = THREE.MathUtils.clamp((this.laneX - this.char.root.position.x) * 0.6, -0.3, 0.3);
+    }
+    const len = Math.hypot(dirX, dirZ) || 1;
+    dirX /= len; dirZ /= len;
+    this.char.root.position.x = THREE.MathUtils.clamp(
+      this.char.root.position.x + dirX * curSpd * dt,
+      this.laneX > 0 ? 11.6 : -13.8,
+      this.laneX > 0 ? 13.8 : -11.6
+    );
+    this.char.root.position.z = THREE.MathUtils.clamp(this.char.root.position.z + dirZ * curSpd * dt, -185, 130);
+    const goalYaw = Math.atan2(dirX, dirZ);
+    const diff = Math.atan2(Math.sin(goalYaw - this.char.root.rotation.y), Math.cos(goalYaw - this.char.root.rotation.y));
+    this.char.root.rotation.y += diff * Math.min(1, dt * 8);
+    this.char.updateAnim(dt, mode, curSpd / 1.55);
+  }
+}
+
+// =============================================================================
+// 7. ASSEMBLE THE 829-INSTANCE CITY, 5 SUPERCARS, HEROINE, DRIVER & 36 NPCs
+// =============================================================================
+async function initWorld() {
+  try {
+    setProgress(8, '加载 829 实例城市布局 JSON…');
+    const [layoutRes] = await Promise.all([
+      fetch('assets/city_layout.json').then((r) => r.json()),
+      AudioMgr.preload(),
+    ]);
+
+    setProgress(24, '加载真实 Exchange Quay 模块化建筑套件（Draco 0.81 MB）…');
+    const cityKit = await loadGLB('assets/city_kit.glb');
+
+    // Index ALL 38 prototypes from KIT__<AssetName> with deep obsidian cyberpunk contrast & mirror rain puddles!
+    const protoMap = {};
+    const polishMat = (m, assetKey) => {
+      if (!m) return;
+      const mn = (m.name || '').toLowerCase();
+      if (assetKey.includes('Road')) {
+        if (m.color) m.color.multiplyScalar(0.38);
+        m.roughnessMap = wetRoughTex;
+        m.bumpMap = wetBumpTex;
+        m.bumpScale = 0.032;
+        m.roughness = 0.92; // multiplied by wetRoughTex (#080808 puddles -> 0.03 mirror, #b4b4b4 tarmac -> 0.65 matte!)
+        m.metalness = 0.14;
+        m.envMapIntensity = 2.85;
+      } else if (assetKey.includes('Sidewalk')) {
+        if (m.color) m.color.multiplyScalar(0.62);
+        m.roughnessMap = wetRoughTex;
+        m.roughness = 0.85;
+        m.metalness = 0.06;
+        m.envMapIntensity = 1.85;
+      } else if (assetKey.includes('GoldenTorus')) {
+        m.metalness = 0.94; m.roughness = 0.14; m.envMapIntensity = 2.2;
+      } else if (mn.includes('leaf') || mn.includes('maple') || mn.includes('palm') || mn.includes('foliage')) {
+        m.alphaTest = 0.35; m.side = THREE.DoubleSide; m.transparent = false;
+      } else if (mn.includes('glass') || mn.includes('window')) {
+        if (m.color) m.color.setHex(0x101822);
+        m.roughness = 0.04; m.metalness = 0.35; m.envMapIntensity = 2.2;
+        if (m.emissive && m.emissiveIntensity < 0.8) { m.emissive.setHex(0x3a2e1e); m.emissiveIntensity = 0.55; }
+      } else if (mn.includes('steel') || mn.includes('gunmetal') || mn.includes('metal') || assetKey.includes('Truss') || assetKey.includes('Highway')) {
+        if (m.color) m.color.multiplyScalar(0.52);
+        m.metalness = 0.62; m.roughness = 0.36; m.envMapIntensity = 1.65;
+      } else if (mn.includes('concrete') || mn.includes('charcoal') || mn.includes('clad') || assetKey.startsWith('Bldg_')) {
+        if (m.color && !mn.includes('sign') && !mn.includes('emissive') && !mn.includes('neon') && !mn.includes('billboard')) {
+          m.color.multiplyScalar(0.55);
+        }
+        m.roughness = Math.max(0.35, m.roughness || 0.55);
+        m.envMapIntensity = 1.15;
+      } else if (m.envMapIntensity !== undefined) {
+        m.envMapIntensity = 1.1;
+      }
+    };
+    for (const rootObj of cityKit.scene.children) {
+      if (!rootObj.name.startsWith('KIT__')) continue;
+      const assetKey = rootObj.name.slice(5);
+      const meshes = [];
+      rootObj.updateMatrixWorld(true);
+      rootObj.traverse((child) => {
+        if (child.isMesh) {
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          mats.forEach((m) => polishMat(m, assetKey));
+          meshes.push(child);
+        }
+      });
+      if (meshes.length) protoMap[assetKey] = meshes;
+    }
+
+    setProgress(42, '实例化 829 栋赛博摩天楼、VIVARIUM 天桥、金环雕塑与林荫道…');
+    // Group placements by asset for fast GPU InstancedMesh rendering across ALL primitives!
+    const grouped = {};
+    for (const pl of layoutRes.placements) {
+      const [asset, bx, by, bz, rz, sx, sy, sz] = pl;
+      if (asset === 'Prop_SkyDrone') continue; // Animated separately!
+      if (!grouped[asset]) grouped[asset] = [];
+      grouped[asset].push([bx, by, bz, rz, sx, sy, sz]);
+    }
+
+    const dummy = new THREE.Object3D();
+    for (const [asset, list] of Object.entries(grouped)) {
+      const meshes = protoMap[asset];
+      if (!meshes) continue;
+      // 60 FPS shadow optimization: only foreground trees, props & highway piers cast shadows (buildings self-shade cleanly!)
+      const castsShadow = asset.includes('Tree') || asset.includes('Palm') || asset.includes('Highway_Pier') || asset.includes('Lamp') || asset.includes('GoldenTorus');
+      for (const proto of meshes) {
+        const im = new THREE.InstancedMesh(proto.geometry, proto.material, list.length);
+        im.castShadow = castsShadow;
+        im.receiveShadow = true;
+        list.forEach(([bx, by, bz, rz, sx, sy, sz], idx) => {
+          dummy.position.set(bx, bz, -by);
+          dummy.rotation.set(0, THREE.MathUtils.degToRad(rz), 0);
+          dummy.scale.set(sx, sz, sy);
+          dummy.updateMatrix();
+          im.setMatrixAt(idx, dummy.matrix);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        scene.add(im);
+      }
+    }
+
+    // Subtle ground under-plane so no seams ever appear
+    const underGeo = new THREE.PlaneGeometry(900, 900);
+    const underMat = new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.45, metalness: 0.1 });
+    const under = new THREE.Mesh(underGeo, underMat);
+    under.rotation.x = -Math.PI / 2;
+    under.position.y = -0.08;
+    under.receiveShadow = true;
+    scene.add(under);
+
+    // 8 Patrolling High-Altitude Sky Drones
+    const droneMeshes = protoMap['Prop_SkyDrone'];
+    if (droneMeshes && droneMeshes.length) {
+      const droneDefs = [
+        [-6, -118, 30.5, 14, 22, 0.28, 0.6],
+        [4.5, -126, 34.5, 16, 25, -0.24, 2.2],
+        [-11.5, -88, 29.5, 13, 19, 0.25, 1.4],
+        [8.5, -84, 35.5, 15, 21, -0.22, 3.8],
+        [0, -45, 38.0, 26, 45, 0.20, 1.1],
+        [0, -90, 44.0, 32, 52, -0.18, 3.4],
+        [0, 15, 39.0, 24, 42, 0.24, 4.7],
+        [0, -170, 46.0, 30, 54, -0.21, 5.5],
+      ];
+      for (const [cx, cz, cy, rx, rz, spd, ph] of droneDefs) {
+        const dg = new THREE.Group();
+        for (const dp of droneMeshes) dg.add(new THREE.Mesh(dp.geometry, dp.material));
+        dg.scale.setScalar(1.35);
+        scene.add(dg);
+        world.drones.push({ mesh: dg, cx, cy, cz, rx, rz, spd, ph });
+      }
+    }
+
+    setProgress(60, '加载 5 款 72° 蝴蝶门 Epic 超跑（Draco 0.68 MB）…');
+    const vehGLB = await loadGLB('assets/vehicles.glb');
+    const carTemplates = {};
+    vehGLB.scene.children.forEach((child) => { carTemplates[child.name] = child; });
+
+    // Spawn Hero Blue Car (Exact Beat 1 start!) + Matte Charcoal Car (Carjack target!) + AI Traffic
+    world.heroBlueCar = new CyberCar(carTemplates['Car_Hero_Blue'], 'Car_Hero_Blue', 0x2258b8, 2.8, 33.5, 0, false, false);
+    world.heroCharcoalCar = new CyberCar(carTemplates['Car_Hero_Charcoal'], 'Car_Hero_Charcoal', 0x333840, -3.2, -112.0, Math.PI, true, true);
+    world.heroCharcoalCar.cruiseSpeed = 10.5;
+    world.cars.push(world.heroBlueCar, world.heroCharcoalCar);
+
+    const trafficDefs = [
+      ['Car_Traffic_Magenta', -3.4, -18.0, Math.PI, 15.5],
+      ['Car_Traffic_White', -3.1, 22.0, Math.PI, 12.5],
+      ['Car_Traffic_Silver', 3.4, -76.0, 0, 13.0],
+      ['Car_Traffic_Magenta', 3.4, 96.0, 0, 12.0],
+      ['Car_Traffic_Silver', -3.4, -155.0, Math.PI, 14.0],
+      ['Car_Traffic_White', 3.4, -148.0, 0, 13.5],
+    ];
+    for (const [tpl, x, z, yaw, spd] of trafficDefs) {
+      if (!carTemplates[tpl]) continue;
+      const tc = new CyberCar(carTemplates[tpl], tpl, 0xffffff, x, z, yaw, true, true);
+      tc.cruiseSpeed = spd;
+      world.cars.push(tc);
+    }
+
+    setProgress(78, '加载写实女主、61 岁司机与 36 名街区漫步 NPC…');
+    const [heroGLB, driverGLB, p1GLB, p2GLB, p3GLB] = await Promise.all([
+      loadGLB('assets/heroine.glb'),
+      loadGLB('assets/driver.glb'),
+      loadGLB('assets/ped_01.glb'),
+      loadGLB('assets/ped_02.glb'),
+      loadGLB('assets/ped_03.glb'),
+    ]);
+
+    world.player = new RiggedCharacter(heroGLB.scene, 1.0);
+    world.player.root.position.set(1.2, 0.0, 33.5);
+    world.player.root.rotation.y = Math.PI;
+    world.player.velY = 0;
+    world.player.onGround = true;
+    world.player.isAiming = false;
+    world.player.carjackTimer = 0;
+    scene.add(world.player.root);
+
+    // Tactical 3D Pistol attached to Heroine's right hand bone
+    const pistolGrp = new THREE.Group();
+    const gunMat = new THREE.MeshStandardMaterial({ color: 0x262d38, metalness: 0.78, roughness: 0.28 });
+    const sightMat = new THREE.MeshBasicMaterial({ color: 0x38e8ff });
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.042, 0.19), gunMat);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.105, 0.042), gunMat);
+    grip.position.set(0, -0.055, -0.06); grip.rotation.x = 0.22;
+    const sight = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.014), sightMat);
+    sight.position.set(0, 0.024, 0.08);
+    pistolGrp.add(slide, grip, sight);
+    pistolGrp.visible = false;
+    scene.add(pistolGrp);
+    world.pistolMesh = pistolGrp;
+
+    // Real-time Muzzle Flash, Impact Spark & Glowing Bullet Tracer!
+    world.muzzleLight = new THREE.PointLight(0xffbe55, 0, 12, 1.8);
+    scene.add(world.muzzleLight);
+    world.sparkLight = new THREE.PointLight(0xffd266, 0, 8, 1.8);
+    scene.add(world.sparkLight);
+    world.tracerMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.015, 0.015, 1, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffd66b })
+    );
+    world.tracerMesh.visible = false;
+    scene.add(world.tracerMesh);
+
+    // 61yo Driver inside Charcoal Supercar + Ejected Prone Instance
+    world.ejectedDriver = new RiggedCharacter(driverGLB.scene, 1.0);
+    world.ejectedDriver.root.visible = false;
+    scene.add(world.ejectedDriver.root);
+
+    // 36 Continuously Walking Sidewalk Pedestrians on verified clear granite promenades (±12.3 / ±12.75 / ±13.2 m!)
+    const pedTpls = [p1GLB.scene, p2GLB.scene, p3GLB.scene];
+    const clearLanes = [12.3, 12.75, 13.2];
+    for (let i = 0; i < 36; i++) {
+      const east = (i % 2 === 0);
+      const sx = (east ? 1 : -1) * clearLanes[i % 3];
+      const startZ = 112.0 - Math.floor(i / 2) * 16.0;
+      const walkNorth = (Math.floor(i / 2) % 2 === 0);
+      const endZ = THREE.MathUtils.clamp(startZ + (walkNorth ? -44 : 44), -178, 124);
+      const spd = 1.32 + (i % 5) * 0.11;
+      const ped = new SidewalkPed(pedTpls[i % 3], sx, startZ, endZ, spd, 0.98 + (i % 3) * 0.03);
+      world.pedestrians.push(ped);
+    }
+
+    // Seat player into Metallic Blue Supercar at start!
+    enterCar(world.heroBlueCar, true);
+
+    setProgress(100, '全部 3D 资产与音效加载完成！');
+    startPlayBtn.style.display = 'block';
+  } catch (err) {
+    console.error(err);
+    loadStatus.textContent = `加载出错：${err.message || err}`;
+  }
+}
+
+// =============================================================================
+// 8. VEHICLE ENTER / EXIT / 72° BUTTERFLY CARJACK / INTERACTION LOGIC
+// =============================================================================
+function enterCar(car, silent = false) {
+  if (!car) return;
+  if (!silent && car.hasNpcDriver) {
+    // Live 72° Butterfly Door Carjack!
+    car.isTraffic = false;
+    car.hasNpcDriver = false;
+    car.speed = 0;
+    car.openDoorTemporarily(2.8);
+    world.player.carjackTimer = 1.35;
+    // Eject 61yo driver flat prone on wet asphalt left of car!
+    const ejectLocal = new THREE.Vector3(-2.35, 0.14, 0.55);
+    const ejectPos = ejectLocal.applyQuaternion(car.root.quaternion).add(car.root.position);
+    world.ejectedDriver.root.visible = true;
+    world.ejectedDriver.root.position.copy(ejectPos);
+    world.ejectedDriver.root.rotation.set(Math.PI / 2, car.root.rotation.y + 1.3, 0);
+    world.ejectedDriver.updateAnim(0.016, 'prone', 0);
+    showSubtitle('CIVILIAN [en]', "Whoa, hey! Take the car, just don't hurt me!", 3.4, 'vo_civilian_03_carjack');
+    setTimeout(() => {
+      if (!world.inVehicle) completeBoardCar(car);
+    }, 950);
+    return;
+  }
+  if (!silent) car.openDoorTemporarily(1.4);
+  completeBoardCar(car);
+}
+
+function completeBoardCar(car) {
+  world.inVehicle = true;
+  world.activeCar = car;
+  car.occupiedByPlayer = true;
+  car.isTraffic = false;
+  world.player.isAiming = false;
+  world.pistolMesh.visible = false;
+  // Tuck Heroine cleanly inside low-slung supercar cockpit (zero roof clipping)
+  world.player.root.visible = false;
+  car.root.add(world.player.root);
+  world.player.root.position.set(-0.34, 0.05, 0.10);
+  world.player.root.rotation.set(0, Math.PI, 0);
+  world.player.updateAnim(0.016, 'seated', 0);
+  world.camYaw = car.root.rotation.y;
+  world.camPitch = -0.14;
+  document.getElementById('speedoWrap').classList.remove('hidden');
+  const label = car.name.includes('Blue') ? '金属蓝超跑' : (car.name.includes('Charcoal') ? '枪灰超跑' : '未来超跑');
+  document.getElementById('modeBadge').textContent = `驾驶模式 · ${label}`;
+}
+
+function exitCar() {
+  if (!world.inVehicle || !world.activeCar) return;
+  const car = world.activeCar;
+  if (car.getKmh() > 22) {
+    showToast('减速至 22 km/h 以下按 E 下车（按 Space 刹停）', 1.8);
+    return;
+  }
+  car.speed = 0;
+  car.occupiedByPlayer = false;
+  car.openDoorTemporarily(1.6);
+  const exitPos = car.getDriverDoorWorldPos();
+  scene.add(world.player.root);
+  world.player.root.visible = true;
+  world.player.root.position.set(exitPos.x, 0.0, exitPos.z);
+  world.player.root.rotation.set(0, car.root.rotation.y + Math.PI, 0);
+  world.player.velY = 0;
+  world.player.onGround = true;
+  world.inVehicle = false;
+  world.activeCar = null;
+  document.getElementById('speedoWrap').classList.add('hidden');
+  document.getElementById('modeBadge').textContent = '步行模式 · Exchange Quay';
+}
+
+let nearestTarget = null;
+function scanInteractables() {
+  nearestTarget = null;
+  const promptEl = document.getElementById('interactPrompt');
+  if (world.inVehicle || world.player.isAiming || world.player.carjackTimer > 0) {
+    promptEl.style.display = 'none';
+    return;
+  }
+  const pPos = world.player.root.position;
+  let bestDist = 3.6;
+  for (const car of world.cars) {
+    if (car.getKmh() > 8) continue;
+    const dPos = car.getDriverDoorWorldPos();
+    const dist = Math.hypot(dPos.x - pPos.x, dPos.z - pPos.z);
+    if (dist < bestDist) {
+      bestDist = dist;
+      nearestTarget = { type: 'car', obj: car, pos: dPos.clone().add(new THREE.Vector3(0, 0.65, 0)), label: car.hasNpcDriver ? 'CARJACK 劫车' : 'ENTER 上车' };
+    }
+  }
+  if (!nearestTarget) {
+    let bestPed = 3.2;
+    for (const ped of world.pedestrians) {
+      const dist = Math.hypot(ped.char.root.position.x - pPos.x, ped.char.root.position.z - pPos.z);
+      if (dist < bestPed) {
+        bestPed = dist;
+        nearestTarget = { type: 'ped', obj: ped, pos: ped.char.root.position.clone().add(new THREE.Vector3(0, 1.9, 0)), label: 'TALK 对话' };
+      }
+    }
+  }
+  if (nearestTarget) {
+    const proj = nearestTarget.pos.clone().project(camera);
+    if (proj.z < 1) {
+      promptEl.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
+      promptEl.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+      document.getElementById('interactText').textContent = nearestTarget.label;
+      promptEl.style.display = 'block';
+    } else {
+      promptEl.style.display = 'none';
+    }
+  } else {
+    promptEl.style.display = 'none';
+  }
+}
+
+function triggerInteract() {
+  AudioMgr.playOneShot('sfx_ui_interact', 0.55);
+  if (world.inVehicle) { exitCar(); return; }
+  if (!nearestTarget) return;
+  if (nearestTarget.type === 'car') {
+    enterCar(nearestTarget.obj, false);
+  } else if (nearestTarget.type === 'ped') {
+    nearestTarget.obj.triggerTalk(world.player.root.position);
+    const lines = [
+      ['Exchange Quay is packed today. Rain makes the skyline glow though.', 'vo_civilian_04_quay'],
+      ['Did you see the light show under Vivarium Bridge?', 'vo_civilian_05_vivarium'],
+      ['Optics Zero Six just dropped new neural lenses.', 'vo_civilian_06_optics'],
+      ['Careful on the crosswalk - those hypercars hit 160 in seconds.', 'vo_civilian_04_quay'],
+      ['Nice cobalt jacket - heading toward Exchange Plaza?', 'vo_civilian_05_vivarium'],
+    ];
+    const [txt, vo] = lines[Math.floor(Math.random() * lines.length)];
+    showSubtitle('CIVILIAN [en]', txt, 3.6, vo);
+  }
+}
+
+function firePistolWebGL() {
+  if (world.inVehicle || !world.player || world.player.carjackTimer > 0 || world.fireCooldown > 0) return;
+  world.fireCooldown = 0.22;
+  world.recoilBloom = Math.min(2.2, world.recoilBloom + 1.15);
+  world.camPitch = THREE.MathUtils.clamp(world.camPitch + 0.022, -0.78, 0.92);
+  world.camYaw += (Math.random() - 0.5) * 0.012;
+  AudioMgr.playOneShot('sfx_pistol_shot', 0.85);
+
+  const aimDir = new THREE.Vector3();
+  camera.getWorldDirection(aimDir);
+  const muzzlePos = world.pistolMesh.visible
+    ? world.pistolMesh.position.clone().addScaledVector(aimDir, 0.22)
+    : camera.position.clone().addScaledVector(aimDir, 1.2);
+  const hitPos = muzzlePos.clone().addScaledVector(aimDir, 42);
+
+  world.muzzleLight.position.copy(muzzlePos);
+  world.muzzleLight.intensity = 28;
+  world.sparkLight.position.copy(hitPos);
+  world.sparkLight.intensity = 18;
+  world.muzzleTimer = 0.065;
+
+  const delta = hitPos.clone().sub(muzzlePos);
+  const dist = delta.length();
+  world.tracerMesh.position.copy(muzzlePos).addScaledVector(delta, 0.5);
+  world.tracerMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.clone().normalize());
+  world.tracerMesh.scale.set(1, dist, 1);
+  world.tracerMesh.visible = true;
+  world.tracerTimer = 0.055;
+
+  // Halt cars & panic pedestrians in wide gunshot radius!
+  const pPos = world.player.root.position;
+  for (const car of world.cars) {
+    if (!car.occupiedByPlayer && Math.hypot(car.root.position.x - pPos.x, car.root.position.z - pPos.z) < 34) {
+      car.haltTimer = Math.max(car.haltTimer, 10.0);
+    }
+  }
+  let panicked = false;
+  for (const ped of world.pedestrians) {
+    if (Math.hypot(ped.char.root.position.x - pPos.x, ped.char.root.position.z - pPos.z) < 28) {
+      ped.triggerFlee(pPos);
+      panicked = true;
+    }
+  }
+  if (panicked) showSubtitle('CIVILIAN [en]', 'No, no, no, no. Move, move!', 2.8, 'vo_civilian_01_move');
+}
+
+function triggerAimCone() {
+  const pPos = world.player.root.position;
+  const fwd = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), world.camYaw);
+  for (const car of world.cars) {
+    if (car.occupiedByPlayer) continue;
+    const to = car.root.position.clone().sub(pPos);
+    const dist = Math.hypot(to.x, to.z);
+    if (dist < 28 && (to.x * fwd.x + to.z * fwd.z) / Math.max(0.1, dist) > 0.45) {
+      car.haltTimer = Math.max(car.haltTimer, 8.5);
+    }
+  }
+  let panicked = false;
+  for (const ped of world.pedestrians) {
+    const to = ped.char.root.position.clone().sub(pPos);
+    const dist = Math.hypot(to.x, to.z);
+    if (dist < 20 && (to.x * fwd.x + to.z * fwd.z) / Math.max(0.1, dist) > 0.35) {
+      ped.triggerFlee(pPos);
+      panicked = true;
+    }
+  }
+  if (panicked) {
+    showSubtitle('CIVILIAN [en]', 'No, no, no, no. Move, move!', 2.8, 'vo_civilian_01_move');
+  }
+}
+
+// =============================================================================
+// 9. INPUT HANDLING (POINTER LOCK, DRAG FALLBACK, KEYBOARD & TOUCH)
+// =============================================================================
+const keys = {};
+let mouseRightDown = false;
+let dragLook = false;
+let lastPointerX = 0, lastPointerY = 0;
+
+window.addEventListener('keydown', (e) => {
+  if (document.getElementById('cloudModal').classList.contains('open')) return;
+  keys[e.code] = true;
+  if (e.code === 'KeyE') { world.demoActive = false; triggerInteract(); }
+  if (e.code === 'KeyM') world.minimapZoom = world.minimapZoom === 1 ? 1.8 : 1;
+  if (e.code === 'KeyB') AudioMgr.toggleMusic();
+  if (e.code === 'KeyH') document.getElementById('helpPanel').classList.toggle('hidden');
+  if (e.code === 'F9') toggleDemo();
+  if (e.code === 'KeyF' && world.inVehicle && world.activeCar && world.hornCooldown <= 0) {
+    world.hornCooldown = 0.55;
+    AudioMgr.playOneShot('sfx_car_horn', 0.8);
+    showToast('📢 鸣笛');
+    for (const ped of world.pedestrians) ped.reactToHorn(world.activeCar.root.position);
+  }
+  if (e.code === 'KeyL' && world.inVehicle && world.activeCar) {
+    world.activeCar.toggleHeadlights();
+  }
+  if (e.code === 'KeyV' && world.inVehicle) {
+    world.camMode = (world.camMode + 1) % 3;
+    showToast(['🎥 视角：标准追尾', '🎥 视角：贴地电影感', '🎥 视角：引擎盖第一人称'][world.camMode]);
+  }
+  if (e.code === 'KeyQ' && !world.inVehicle) {
+    world.player.isAiming = !world.player.isAiming;
+    if (world.player.isAiming) triggerAimCone();
+  }
+  if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) {
+    world.demoActive = false;
+  }
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+canvas.addEventListener('mousedown', (e) => {
+  if (!world.started) return;
+  if (e.button === 0) {
+    if (document.pointerLockElement !== canvas) {
+      canvas.requestPointerLock?.();
+    }
+    if (!world.inVehicle && world.player && (world.player.isAiming || mouseRightDown)) {
+      firePistolWebGL();
+    }
+    dragLook = true; lastPointerX = e.clientX; lastPointerY = e.clientY;
+  } else if (e.button === 2 && !world.inVehicle) {
+    mouseRightDown = true;
+    world.player.isAiming = true;
+    triggerAimCone();
+  }
+});
+window.addEventListener('mouseup', (e) => {
+  if (e.button === 0) dragLook = false;
+  if (e.button === 2) { mouseRightDown = false; if (world.player) world.player.isAiming = false; }
+});
+window.addEventListener('contextmenu', (e) => e.preventDefault());
+window.addEventListener('mousemove', (e) => {
+  if (!world.started) return;
+  let dx = 0, dy = 0;
+  if (document.pointerLockElement === canvas) {
+    dx = e.movementX; dy = e.movementY;
+  } else if (dragLook) {
+    dx = e.clientX - lastPointerX; dy = e.clientY - lastPointerY;
+    lastPointerX = e.clientX; lastPointerY = e.clientY;
+  } else return;
+  world.camYaw -= dx * 0.0024;
+  world.camPitch = THREE.MathUtils.clamp(world.camPitch - dy * 0.0022, -0.78, 0.92);
+});
+
+// Touch Controls
+document.querySelectorAll('.tbtn[data-key]').forEach((btn) => {
+  const code = btn.dataset.key;
+  btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[code] = true; world.demoActive = false; });
+  btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[code] = false; });
+});
+document.getElementById('tInteract').addEventListener('touchstart', (e) => { e.preventDefault(); triggerInteract(); });
+document.getElementById('tAim').addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (!world.inVehicle) { world.player.isAiming = !world.player.isAiming; if (world.player.isAiming) triggerAimCone(); }
+});
+
+// =============================================================================
+// 10. AUTO-SHOWCASE DEMO (F9)
+// =============================================================================
+function toggleDemo() {
+  world.demoActive = !world.demoActive;
+  world.demoTime = 0;
+  world.demoStage = 0;
+  const btn = document.getElementById('btnDemo');
+  btn.classList.toggle('active', world.demoActive);
+  if (world.demoActive) {
+    world.heroBlueCar.root.position.set(2.8, 0, 33.5);
+    world.heroBlueCar.root.rotation.y = 0;
+    world.heroBlueCar.speed = 6.0;
+    world.heroCharcoalCar.root.position.set(-3.2, 0, -138.0);
+    world.heroCharcoalCar.root.rotation.y = Math.PI;
+    world.heroCharcoalCar.hasNpcDriver = true;
+    world.heroCharcoalCar.isTraffic = true;
+    world.ejectedDriver.root.visible = false;
+    enterCar(world.heroBlueCar, true);
+    showSubtitle('CIVILIAN [en]', 'No, no, no, no. Move, move!', 2.8, 'vo_civilian_01_move');
+  }
+}
+
+// =============================================================================
+// 11. HUD COMPASS & RADAR MINIMAP RENDERERS
+// =============================================================================
+const compassTrack = document.getElementById('compassTrack');
+const dirs = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
+const dirEls = dirs.map(([lbl, deg]) => {
+  const el = document.createElement('span');
+  el.className = 'compass-mark';
+  el.textContent = lbl;
+  compassTrack.appendChild(el);
+  return { el, deg };
+});
+
+function updateCompass() {
+  // camYaw=0 looks North (-Z), +camYaw turns West (CCW), so bearing = (-camYaw) mod 360
+  const bearing = ((-THREE.MathUtils.radToDeg(world.camYaw)) % 360 + 360) % 360;
+  for (const { el, deg } of dirEls) {
+    let diff = deg - bearing;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    const pct = 50 + (diff / 90) * 50;
+    el.style.left = `${pct}%`;
+    el.style.opacity = Math.abs(diff) > 85 ? '0' : '1';
+  }
+}
+
+const mmCtx = document.getElementById('minimapCanvas').getContext('2d');
+function updateMinimap() {
+  const w = 180, h = 180, cx = w / 2, cy = h / 2;
+  const sc = 1.15 * world.minimapZoom;
+  const refPos = world.inVehicle && world.activeCar ? world.activeCar.root.position : world.player.root.position;
+
+  mmCtx.fillStyle = '#0d141f';
+  mmCtx.fillRect(0, 0, w, h);
+
+  // Draw boulevard + cross streets
+  mmCtx.fillStyle = '#253244';
+  const toMapX = (wx) => cx + (wx - refPos.x) * sc;
+  const toMapY = (wz) => cy + (wz - refPos.z) * sc;
+  mmCtx.fillRect(toMapX(-7.8), 0, 15.6 * sc, h);
+  for (const cz of [-100, 0, 100]) {
+    mmCtx.fillRect(0, toMapY(cz - 7.5), w, 15 * sc);
+  }
+  // Center dashed line
+  mmCtx.strokeStyle = 'rgba(242,180,60,0.45)';
+  mmCtx.setLineDash([4, 4]);
+  mmCtx.beginPath(); mmCtx.moveTo(toMapX(0), 0); mmCtx.lineTo(toMapX(0), h); mmCtx.stroke();
+  mmCtx.setLineDash([]);
+
+  // 36 Moving Pedestrians (amber dots)
+  mmCtx.fillStyle = '#f2c14e';
+  for (const ped of world.pedestrians) {
+    const mx = toMapX(ped.char.root.position.x);
+    const my = toMapY(ped.char.root.position.z);
+    if (mx >= 0 && mx <= w && my >= 0 && my <= h) mmCtx.fillRect(mx - 1.5, my - 1.5, 3, 3);
+  }
+
+  // Cars (blue/silver rectangles)
+  for (const car of world.cars) {
+    const mx = toMapX(car.root.position.x);
+    const my = toMapY(car.root.position.z);
+    if (mx < -10 || mx > w + 10 || my < -10 || my > h + 10) continue;
+    mmCtx.fillStyle = car === world.activeCar ? '#38e8ff' : (car.name.includes('Charcoal') ? '#f87171' : '#94a3b8');
+    mmCtx.fillRect(mx - 3, my - 4.5, 6, 9);
+  }
+
+  // Player directional chevron
+  mmCtx.save();
+  mmCtx.translate(cx, cy);
+  mmCtx.rotate(-world.camYaw);
+  mmCtx.fillStyle = '#38f8e8';
+  mmCtx.beginPath(); mmCtx.moveTo(0, -7); mmCtx.lineTo(5, 6); mmCtx.lineTo(0, 3); mmCtx.lineTo(-5, 6); mmCtx.closePath();
+  mmCtx.fill();
+  mmCtx.restore();
+}
+
+// =============================================================================
+// 12. MAIN 60 FPS GAME LOOP
+// =============================================================================
+let prevTime = performance.now();
+let stepAccum = 0;
+let aimPulse = 0;
+let fpsFrames = 0, fpsTimer = 0;
+const camGoalPos = new THREE.Vector3();
+const camLookPos = new THREE.Vector3();
+const curCamPos = new THREE.Vector3(2.8, 3.2, 41.0);
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - prevTime) / 1000);
+  prevTime = now;
+
+  fpsFrames++; fpsTimer += dt;
+  if (fpsTimer >= 0.5) {
+    document.getElementById('fpsBadge').textContent = `${Math.round(fpsFrames / fpsTimer)} FPS · WebGL`;
+    fpsFrames = 0; fpsTimer = 0;
+  }
+
+  if (AudioMgr.voiceCooldown > 0) AudioMgr.voiceCooldown -= dt;
+  if (world.fireCooldown > 0) world.fireCooldown -= dt;
+  if (world.hornCooldown > 0) world.hornCooldown -= dt;
+  if (world.recoilBloom > 0) {
+    world.recoilBloom = THREE.MathUtils.damp(world.recoilBloom, 0, 12, dt);
+    document.getElementById('reticle').style.transform = `translate(-50%,-50%) scale(${(1 + world.recoilBloom * 0.45).toFixed(2)})`;
+  }
+  if (world.muzzleTimer > 0) {
+    world.muzzleTimer -= dt;
+    if (world.muzzleTimer <= 0 && world.muzzleLight) {
+      world.muzzleLight.intensity = 0;
+      world.sparkLight.intensity = 0;
+    }
+  }
+  if (world.tracerTimer > 0) {
+    world.tracerTimer -= dt;
+    if (world.tracerTimer <= 0 && world.tracerMesh) world.tracerMesh.visible = false;
+  }
+  if (world.toastTimer > 0) {
+    world.toastTimer -= dt;
+    if (world.toastTimer <= 0) document.getElementById('actionToast').style.display = 'none';
+  }
+  if (subTimer > 0) {
+    subTimer -= dt;
+    if (subTimer <= 0) document.getElementById('subtitleBox').style.display = 'none';
+  }
+
+  if (!world.player) {
+    renderer.render(scene, camera);
+    return;
+  }
+
+  // Update patrolling drones
+  const tSec = now * 0.001;
+  for (const d of world.drones) {
+    const a = tSec * d.spd + d.ph;
+    const nx = d.cx + Math.cos(a) * d.rx;
+    const nz = d.cz + Math.sin(a) * d.rz;
+    d.mesh.rotation.y = Math.atan2(nx - d.mesh.position.x, nz - d.mesh.position.z);
+    d.mesh.position.set(nx, d.cy + Math.sin(a * 2.1) * 1.6, nz);
+  }
+
+  // Update all 36 continuously walking sidewalk pedestrians!
+  for (const ped of world.pedestrians) ped.update(dt);
+
+  // Auto-Showcase Sequence (F9)
+  let autoThr = 0, autoSteer = 0, autoBrake = false;
+  let autoWalkX = 0, autoWalkZ = 0;
+  if (world.demoActive) {
+    world.demoTime += dt;
+    if (world.demoTime < 6.2) {
+      autoThr = 0.85;
+      autoSteer = THREE.MathUtils.clamp((2.8 - world.heroBlueCar.root.position.x) * 0.12 - world.heroBlueCar.root.rotation.y * 1.8, -0.35, 0.35);
+      world.camYaw = THREE.MathUtils.damp(world.camYaw, world.heroBlueCar.root.rotation.y, 4, dt);
+      world.camPitch = -0.14;
+    } else if (world.demoTime < 7.5) {
+      autoBrake = true;
+    } else if (world.demoStage === 0) {
+      world.demoStage = 1;
+      exitCar();
+      world.heroCharcoalCar.root.position.set(-3.2, 0, world.player.root.position.z - 42);
+      world.heroCharcoalCar.root.rotation.y = Math.PI;
+      world.heroCharcoalCar.speed = 11;
+    } else if (world.demoTime < 13.5) {
+      autoWalkZ = -1;
+      world.camYaw = THREE.MathUtils.damp(world.camYaw, 0.08, 3, dt);
+      world.camPitch = THREE.MathUtils.lerp(-0.08, 0.52, (world.demoTime - 7.5) / 6.0);
+    } else if (world.demoTime < 18.2) {
+      world.player.isAiming = true;
+      const toC = world.heroCharcoalCar.root.position.clone().sub(world.player.root.position);
+      world.camYaw = Math.atan2(-toC.x, -toC.z);
+      world.camPitch = -0.05;
+      triggerAimCone();
+    } else if (world.demoStage === 1) {
+      world.demoStage = 2;
+      world.player.isAiming = false;
+      world.heroCharcoalCar.speed = 0;
+      const dp = world.heroCharcoalCar.getDriverDoorWorldPos();
+      world.player.root.position.set(dp.x, 0, dp.z);
+      enterCar(world.heroCharcoalCar, false);
+    } else if (world.demoTime > 20.0 && world.demoTime < 26.5) {
+      autoThr = 0.9;
+      world.camYaw = THREE.MathUtils.damp(world.camYaw, world.heroCharcoalCar.root.rotation.y, 4, dt);
+      world.camPitch = -0.14;
+    } else if (world.demoTime >= 26.5) {
+      toggleDemo();
+    }
+  }
+
+  // Update Vehicles
+  const thr = world.demoActive ? autoThr : ((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0));
+  const str = world.demoActive ? autoSteer : ((keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0));
+  const brk = world.demoActive ? autoBrake : !!keys.Space;
+  const bst = !world.demoActive && !!(keys.ShiftLeft || keys.ShiftRight);
+
+  for (const car of world.cars) {
+    if (world.inVehicle && car === world.activeCar) {
+      car.update(dt, thr, str, brk, bst);
+    } else {
+      car.update(dt, 0, 0, false, false);
+    }
+  }
+
+  // Player On-Foot Movement & Camera
+  if (world.inVehicle && world.activeCar) {
+    const car = world.activeCar;
+    document.getElementById('speedNum').textContent = Math.round(car.getKmh());
+    document.getElementById('gearBox').textContent = car.getGearLabel();
+    const fillPct = Math.min(100, (car.getKmh() / (car.isBoosting ? 168 : 128)) * 100);
+    const barEl = document.getElementById('speedBarFill');
+    barEl.style.width = `${fillPct.toFixed(1)}%`;
+    barEl.style.background = car.isBoosting ? '#38e8ff' : (car.isBraking ? '#ff3b4a' : '#f2b43c');
+    AudioMgr.updateEngine(true, car.getKmh() * (car.isBoosting ? 1.15 : 1.0));
+
+    // Gentle auto-align camera behind moving car if not dragging
+    if (!dragLook && Math.abs(car.speed) > 2.5 && document.pointerLockElement !== canvas) {
+      const diff = Math.atan2(Math.sin(car.root.rotation.y - world.camYaw), Math.cos(car.root.rotation.y - world.camYaw));
+      world.camYaw += diff * Math.min(1, dt * 3.2);
+    }
+    if (world.camMode === 2) {
+      // Hood First-Person Speed View!
+      const fwd = car.getForwardVec();
+      camGoalPos.copy(car.root.position).addScaledVector(fwd, 0.75).add(new THREE.Vector3(0, 1.38, 0));
+      curCamPos.lerp(camGoalPos, Math.min(1, dt * 22));
+      camera.position.copy(curCamPos);
+      camLookPos.copy(curCamPos).addScaledVector(fwd, 18).add(new THREE.Vector3(0, Math.sin(world.camPitch) * 4, 0));
+      camera.lookAt(camLookPos);
+    } else {
+      const baseDist = world.camMode === 1 ? 4.8 : 6.6;
+      const dist = baseDist + Math.min(1, car.getKmh() / 128) * 0.9;
+      const h = (world.camMode === 1 ? 1.35 : 2.05) - Math.sin(world.camPitch) * 3.0;
+      camGoalPos.set(
+        car.root.position.x + Math.sin(world.camYaw) * dist,
+        Math.max(0.65, car.root.position.y + h),
+        car.root.position.z + Math.cos(world.camYaw) * dist
+      );
+      curCamPos.lerp(camGoalPos, Math.min(1, dt * 11));
+      camera.position.copy(curCamPos);
+      camLookPos.set(
+        car.root.position.x - Math.sin(world.camYaw) * 8,
+        car.root.position.y + (world.camMode === 1 ? 0.95 : 1.15) + Math.sin(world.camPitch) * 5,
+        car.root.position.z - Math.cos(world.camYaw) * 8
+      );
+      camera.lookAt(camLookPos);
+    }
+    const baseFov = world.camMode === 2 ? 84 : 76;
+    camera.fov = THREE.MathUtils.damp(camera.fov, baseFov + Math.min(1, car.getKmh() / 128) * 9 + (car.isBoosting ? 8 : 0), 5, dt);
+    camera.updateProjectionMatrix();
+    sunLight.position.set(car.root.position.x + 36, 72, car.root.position.z + 24);
+    sunLight.target.position.copy(car.root.position);
+    document.getElementById('reticle').style.display = 'none';
+  } else {
+    AudioMgr.updateEngine(false, 0);
+    const p = world.player;
+    const aim = p.isAiming || mouseRightDown;
+    document.getElementById('reticle').style.display = aim ? 'block' : 'none';
+
+    let mx = 0, mz = 0;
+    if (world.demoActive) {
+      mx = autoWalkX; mz = autoWalkZ;
+    } else {
+      const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+      const r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+      if (f || r) {
+        const fwdX = -Math.sin(world.camYaw), fwdZ = -Math.cos(world.camYaw);
+        const rgtX = Math.cos(world.camYaw), rgtZ = -Math.sin(world.camYaw);
+        mx = fwdX * f + rgtX * r;
+        mz = fwdZ * f + rgtZ * r;
+      }
+    }
+    const mLen = Math.hypot(mx, mz);
+    const sprint = !aim && (keys.ShiftLeft || keys.ShiftRight);
+    const moveSpd = aim ? 1.65 : (sprint ? 4.85 : 2.15);
+
+    if (p.carjackTimer > 0) {
+      p.carjackTimer -= dt;
+      p.updateAnim(dt, 'carjack', 1);
+    } else {
+      if (mLen > 0.01) {
+        mx /= mLen; mz /= mLen;
+        const nx = THREE.MathUtils.clamp(p.root.position.x + mx * moveSpd * dt, -14.0, 14.0);
+        const nz = THREE.MathUtils.clamp(p.root.position.z + mz * moveSpd * dt, -195, 145);
+        p.root.position.x = nx;
+        p.root.position.z = nz;
+        if (!aim) {
+          const targetYaw = Math.atan2(mx, mz);
+          const diff = Math.atan2(Math.sin(targetYaw - p.root.rotation.y), Math.cos(targetYaw - p.root.rotation.y));
+          p.root.rotation.y += diff * Math.min(1, dt * 11);
+        }
+      }
+      if (aim) {
+        const aimYaw = world.camYaw + Math.PI;
+        const diff = Math.atan2(Math.sin(aimYaw - p.root.rotation.y), Math.cos(aimYaw - p.root.rotation.y));
+        p.root.rotation.y += diff * Math.min(1, dt * 14);
+        aimPulse += dt;
+        if (aimPulse > 0.45) { aimPulse = 0; triggerAimCone(); }
+      }
+      // Jump & sidewalk elevation
+      const groundY = Math.abs(p.root.position.x) > 8.6 ? 0.20 : 0.0;
+      if (keys.Space && p.onGround) { p.velY = 5.6; p.onGround = false; }
+      p.velY -= 15.5 * dt;
+      p.root.position.y += p.velY * dt;
+      if (p.root.position.y <= groundY) {
+        p.root.position.y = groundY; p.velY = 0; p.onGround = true;
+      }
+
+      const animMode = !p.onGround ? 'jump'
+        : aim ? (mLen > 0.01 ? 'pistolWalk' : 'pistolIdle')
+        : (mLen > 0.01 ? (sprint ? 'jog' : 'walk') : 'idle');
+      p.updateAnim(dt, animMode, mLen > 0.01 ? 1 : 0);
+
+      // Footsteps
+      if (p.onGround && mLen > 0.01) {
+        stepAccum += dt * (sprint ? 2.6 : 1.7);
+        if (stepAccum >= 0.85) {
+          stepAccum = 0;
+          const idx = 1 + Math.floor(Math.random() * 3);
+          AudioMgr.playOneShot(`sfx_footstep_wet_0${idx}`, 0.36);
+        }
+      }
+    }
+
+    // Tactical pistol tracking Heroine right hand
+    world.pistolMesh.visible = aim;
+    if (aim && p.bones.mixamorigRightHand) {
+      const hp = new THREE.Vector3();
+      p.bones.mixamorigRightHand.getWorldPosition(hp);
+      const aimDir = new THREE.Vector3(-Math.sin(world.camYaw), Math.sin(world.camPitch) * 0.5, -Math.cos(world.camYaw)).normalize();
+      world.pistolMesh.position.copy(hp).addScaledVector(aimDir, 0.11);
+      world.pistolMesh.lookAt(world.pistolMesh.position.clone().add(aimDir));
+    }
+
+    // Third-person / OTS camera
+    const armLen = aim ? 1.55 : (sprint ? 4.2 : 3.55);
+    const sideOff = aim ? 0.58 : 0.36;
+    const camH = aim ? 1.56 : 1.72;
+    const sinY = Math.sin(world.camYaw), cosY = Math.cos(world.camYaw);
+    camGoalPos.set(
+      p.root.position.x + sinY * armLen + cosY * sideOff,
+      Math.max(0.45, p.root.position.y + camH - Math.sin(world.camPitch) * armLen * 0.72),
+      p.root.position.z + cosY * armLen - sinY * sideOff
+    );
+    curCamPos.lerp(camGoalPos, Math.min(1, dt * 13));
+    camera.position.copy(curCamPos);
+    camLookPos.set(
+      p.root.position.x - sinY * 12 + cosY * (sideOff * 0.6),
+      p.root.position.y + 1.48 + Math.sin(world.camPitch) * 12,
+      p.root.position.z - cosY * 12 - sinY * (sideOff * 0.6)
+    );
+    camera.lookAt(camLookPos);
+    camera.fov = THREE.MathUtils.damp(camera.fov, aim ? 66 : 80, 8, dt);
+    camera.updateProjectionMatrix();
+    sunLight.position.set(p.root.position.x + 36, 72, p.root.position.z + 24);
+    sunLight.target.position.copy(p.root.position);
+  }
+
+  scanInteractables();
+  updateCompass();
+  updateMinimap();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// UI Buttons
+startPlayBtn.addEventListener('click', async () => {
+  world.started = true;
+  document.getElementById('loadingOverlay').classList.add('hidden');
+  await AudioMgr.start();
+  showSubtitle('EXCHANGE QUAY', 'WASD 驾驶蓝车 · 按 E 掀蝴蝶门下车步行 · 右键举枪拦车 · F9 一键演示', 4.5);
+});
+document.getElementById('btnDemo').addEventListener('click', toggleDemo);
+document.getElementById('btnAudio').addEventListener('click', () => AudioMgr.toggleMusic());
+document.getElementById('btnHelp').addEventListener('click', () => document.getElementById('helpPanel').classList.toggle('hidden'));
+
+// =============================================================================
+// 13. UE 5.9 PIXEL STREAMING 2 CLOUD PLAY MODAL (DYNAMIC ENDPOINT DISCOVERY!)
+// =============================================================================
+const cloudModal = document.getElementById('cloudModal');
+const cloudUrlInput = document.getElementById('cloudUrlInput');
+const cloudStatusText = document.getElementById('cloudStatusText');
+const cloudFrameWrap = document.getElementById('cloudFrameWrap');
+const cloudFrame = document.getElementById('cloudFrame');
+const btnOpenCloudTab = document.getElementById('btnOpenCloudTab');
+
+async function loadCloudConfig() {
+  try {
+    const res = await fetch(`cloud_endpoint.json?t=${Date.now()}`);
+    if (res.ok) {
+      const cfg = await res.json();
+      if (cfg.url) cloudUrlInput.value = cfg.url.replace(/\/$/, '');
+    }
+  } catch {}
+}
+
+async function checkCloudNode() {
+  const base = cloudUrlInput.value.trim().replace(/\/$/, '');
+  if (!base) {
+    cloudStatusText.textContent = '尚未填入云串流节点地址（请输入 ROG 隧道 URL，例如 https://xxx.trycloudflare.com）。';
+    return null;
+  }
+  cloudStatusText.textContent = `正在探测云端 UE 5.9 节点 ${base} …`;
+  try {
+    const res = await fetch(`${base}/api/status`, { mode: 'cors' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const st = await res.json();
+    cloudStatusText.textContent = `✅ 节点在线（${st.gpu || 'RTX 5070 Ti'}）｜状态：${st.running ? 'UE 5.9 离屏运行中' : '节能待命（点击启动将按需拉起，约 20 秒就绪）'}｜当前在线玩家：${st.viewers ?? 0}`;
+    btnOpenCloudTab.href = `${base}/stream/`;
+    btnOpenCloudTab.style.display = 'inline-flex';
+    return st;
+  } catch (e) {
+    cloudStatusText.textContent = `⚠️ 暂时无法连上节点（${e.message}）。你可以继续使用永久在线的 WebGL 本地试玩版，或更换新的云串流隧道地址。`;
+    return null;
+  }
+}
+
+async function openCloudModal() {
+  if (document.pointerLockElement) document.exitPointerLock?.();
+  cloudModal.classList.add('open');
+  if (!cloudUrlInput.value) await loadCloudConfig();
+  await checkCloudNode();
+}
+
+document.getElementById('btnCloudMode').addEventListener('click', openCloudModal);
+document.getElementById('openCloudFromLoad').addEventListener('click', openCloudModal);
+document.getElementById('closeCloudModal').addEventListener('click', () => {
+  cloudModal.classList.remove('open');
+  cloudFrame.src = 'about:blank';
+  cloudFrameWrap.style.display = 'none';
+});
+document.getElementById('btnCheckCloud').addEventListener('click', checkCloudNode);
+document.getElementById('btnStartCloud').addEventListener('click', async () => {
+  const base = cloudUrlInput.value.trim().replace(/\/$/, '');
+  if (!base) return;
+  const streamUrl = `${base}/stream/?AutoConnect=true&AutoPlayVideo=true&StartVideoMuted=true&HoveringMouse=false`;
+  btnOpenCloudTab.href = streamUrl;
+  btnOpenCloudTab.style.display = 'inline-flex';
+  cloudStatusText.textContent = '🚀 正在唤醒 ROG RTX 5070 Ti 离屏启动 UE 5.9 原版（首次约 15–35 秒，请稍候）…';
+  try {
+    const res = await fetch(`${base}/api/start`, { method: 'POST', mode: 'cors' });
+    const data = await res.json();
+    if (!data.streamerConnected) {
+      const t0 = Date.now();
+      for (let i = 0; i < 24; i++) {
+        await new Promise((r) => setTimeout(r, 2500));
+        if (!cloudModal.classList.contains('open')) return;
+        const st = await fetch(`${base}/api/status`, { mode: 'cors' }).then((r) => r.json()).catch(() => null);
+        const sec = Math.round((Date.now() - t0) / 1000);
+        if (st && st.streamerConnected) {
+          cloudStatusText.textContent = `✅ UE 5.9 离屏推流已就绪（耗时 ${sec}s）！正在建立 WebRTC 硬件光追画面…`;
+          break;
+        }
+        cloudStatusText.textContent = `⏳ ROG RTX 5070 Ti 正在加载 38 位原生 MetaHuman 与城市关卡…（已耗时 ${sec}s）`;
+      }
+    } else {
+      cloudStatusText.textContent = '✅ UE 5.9 离屏推流已在运行！正在接入 WebRTC 硬件光追画面…';
+    }
+    cloudFrameWrap.style.display = 'block';
+    cloudFrame.src = streamUrl;
+  } catch (e) {
+    cloudStatusText.textContent = `❌ 启动失败：${e.message}`;
+  }
+});
+
+// Auto-open cloud modal if ?mode=cloud is passed!
+if (new URLSearchParams(location.search).get('mode') === 'cloud') {
+  setTimeout(openCloudModal, 300);
+}
+
+initWorld();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
