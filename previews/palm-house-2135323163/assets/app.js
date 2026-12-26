@@ -101,10 +101,14 @@ function switchView(next) {
   } else {
     app3d.setPaused(true);
     player.pause();
+    player.preload = 'metadata';
     const targetSrc = isFilm ? './assets/demo.mp4?v=1' : './assets/gameplay.mp4?v=1';
-    if (!videoSrc.src.endsWith(targetSrc.replace('./', ''))) {
+    const changed = !videoSrc.src.endsWith(targetSrc.replace('./', ''));
+    if (changed) {
       videoSrc.src = targetSrc;
       player.poster = isFilm ? './assets/hero-f0000.webp' : './assets/shipping-playtest.webp';
+    }
+    if (changed || player.readyState < 1) {
       player.load();
     }
     if (isFilm) {
