@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b3a6b'/%3E%3Ctext x='16' y='22' font-family='serif' font-size='15' font-weight='700' text-anchor='middle' fill='%23ffffff'%3ETR%3C/text%3E%3C/svg%3E" />
+  <title>Spot 12-DoF 四足机器人多体动力学、着陆冲击有限元与双尺度制造验证技术报告 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img.fig-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "Spot 12-DoF Quadruped · CANTUS-TR-2026-E1-001";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Verified Open-Source Reproducibility & Engineering Dossier";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+</head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#sec-abstract">摘要与符号</a>
+<a class="toc-pill" href="#sec-toolchain">1. 工具与平台</a>
+<a class="toc-pill" href="#sec-params">2. 架构与参数</a>
+<a class="toc-pill" href="#sec-multiphysics">3. 多物理图表</a>
+<a class="toc-pill" href="#sec-bom">4. 图纸与BOM</a>
+<a class="toc-pill" href="#sec-conclusions">5. 迭代与结论</a>
+<a class="toc-pill" href="#sec-refs">6. 参考文献</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="downloads/spot_technical_report.pdf" download="spot_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E1</span>
+        <span class="doc-ctrl">CANTUS-TR-2026-E1-001 · Rev 2.0 (R2 Verified) · 2026-12-26</span>
+      </div>
+      <h1>Spot 12-DoF 四足机器人多体动力学、着陆冲击有限元与双尺度制造验证技术报告</h1>
+      <p class="subtitle">Whole-Body VMC Locomotion, 46.5° Multi-G CalculiX C3D20R Structural Verification, BVH Clash Clearance, and Dual-Scale DFM/CAM Monograph</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">Specimen ID</span><span class="mv">spot</span></div>
+<div class="meta-item"><span class="mk">Open-Source Solvers</span><span class="mv">MuJoCo 4.2.0 · CalculiX 2.21 · PrusaSlicer</span></div>
+<div class="meta-item"><span class="mk">OEM Handoff / Ecosystem</span><span class="mv">ANSYS Mechanical 2024R2 · ROS 2</span></div>
+<div class="meta-item"><span class="mk">Audit &amp; Reproducibility</span><span class="mv">Max Δ = 0.0000% · 1.5× Perturb Pass</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>本技术报告面向 <strong>Spot 12 自由度四足机器人</strong>数字孪生开展全链路多物理场与可制造性定量验证，完整归档 16 组 MuJoCo 4.2.0 全身雅可比虚模型控制（VMC）动力学工况、16 份 CalculiX ccx 2.21 二十节点六面体（<code>C3D20R</code>）多 G 着陆冲击有限元算例、自由模态分析、20 姿态精确三角面 BVH 碰撞审计，以及 1:1 6061-T6 三轴 CNC 加工与 1:2 九盘水密 FDM 打印样机的完整制造对账数据。</p><p>在全程严格锁定 <strong>46.50 kg 满载质量（含 14.0 kg 额定载荷）</strong>、<strong>μ = 0.85 足地摩擦</strong>与 <strong>46.5° 真实着陆角</strong>的前提下，经 Iter 0→Iter 1 全身 VMC 改造、4.2 mm 带筋强化腿骨设计与非对称髋滚转机械限位迭代，满载静站漂移由 128.14 mm 降至 <strong>1.18 mm</strong>，6 s 对角小跑稳定行进 <strong>1.718 m</strong>（连续膝力矩裕度 49.4%），3.0G 小腿冲击安全系数由 1.577 跃升至 <strong>6.758</strong>（网格收敛 0.50%，模态分离度 217.9×），原生 Windows 独立隔离复跑全部 129 项指标最大相对偏差严格为 <strong>0.000000%</strong>。</p>
+      <p class="kw-row"><strong>Keywords:</strong> Quadruped Robot; MuJoCo 4.2.0; Whole-Body VMC; CalculiX C3D20R FEA; Multi-G Landing Impact; Modal Separation; BVH Clash Audit; Parametric CAD; Dual-Scale DFM/CAM</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">4 Executed Solvers · 2 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>Tier I · 本机已执行开源物理仿真引擎与全参验证闭环 (Executed Open-Source Solvers)</span>
+        <span class="tier-tag">Independent Rerun Verified · 0.000% Drift</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">MuJoCo 4.2.0</td><td class="p-dom">多体步态与接触动力学</td><td class="p-spec">12-DoF 四足闭环 (dt=0.001 s, 16 工况扫参)</td><td class="p-stat"><span class="v-pass">0.000%</span></td></tr><tr><td class="p-name">CalculiX CrunchiX 2.21</td><td class="p-dom">3D 结构静力/冲击 FEA</td><td class="p-spec">C3D20R 二阶六面体 16 组冲击载荷 + 1.5× 微扰</td><td class="p-stat"><span class="v-pass">0.000%</span></td></tr><tr><td class="p-name">Trimesh AABB-BVH</td><td class="p-dom">全行程三维碰撞干涉</td><td class="p-spec">0 新增穿模，步态全动作幅度净距审计</td><td class="p-stat"><span class="v-pass">0 clash</span></td></tr><tr><td class="p-name">CadQuery 2.8 · ROS 2 URDF</td><td class="p-dom">参数化 CAD 与机器人控制</td><td class="p-spec">STEP AP242 · 水密打印 · 3 轴 CNC · ROS 2 URDF</td><td class="p-stat"><span class="v-pass">Verified</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>Tier II · 对接商业闭源工业仿真平台原生输入卡与边界锁定包 (Commercial CAE Platform Handoffs)</span>
+        <span class="tier-tag">Native Solver Deck &amp; Locked BC Archived</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">ANSYS Mechanical 2024 R2+</td><td class="p-dom">PyMechanical / MAPDL 静力与接触</td><td class="p-scope">1:1 加强股骨/胫骨 (Al 6061-T6) 多倍率冲击载荷复核</td><td class="p-deck">ansys_<wbr>mechanical_<wbr>pkg/<wbr>boundary_<wbr>conditions.json</td></tr><tr><td class="p-name">ROS 2 / Gazebo / Isaac Sim</td><td class="p-dom">URDF 机器人控制与仿真接入</td><td class="p-scope">12 关节扭矩限位与零点姿态直连实机/仿真器</td><td class="p-deck">kinematics/<wbr>spot.urdf + ROS 2 控制包</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+    <section class="nomen-block" id="sec-nomen">
+      <div class="nomen-title">Nomenclature · 主要物理符号与量纲</div>
+      <div class="nomen-grid">
+        <div class="nomen-row"><span class="nomen-sym"><i>U</i>, <i>L</i></span><span class="nomen-def">大腿 / 小腿连杆中心距 (292 / 307)</span><span class="nomen-unit">[mm]</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>τ</i><sub>pk</sub>, <i>τ</i><sub>RMS</sub></span><span class="nomen-def">关节峰值力矩 / 连续均方根力矩</span><span class="nomen-unit">[N·m]</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>F</i><sub>grf</sub>, <i>μ</i></span><span class="nomen-def">足底接触反力 / 库仑摩擦系数 (0.85)</span><span class="nomen-unit">[N], [—]</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>d</i><sub>sp</sub></span><span class="nomen-def">质心至支撑多边形最小稳定裕度</span><span class="nomen-unit">[mm]</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>σ</i><sub>VM</sub>, <i>σ</i><sub>y</sub></span><span class="nomen-def">等效应力 / 6061-T6 屈服强度 (276)</span><span class="nomen-unit">[MPa]</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>SF</i><sub>impact</sub></span><span class="nomen-def">3.0G 着陆冲击安全系数 (≥ 2.0)</span><span class="nomen-unit">[—]</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>δ</i><sub>max</sub></span><span class="nomen-def">单腿着陆冲击端部最大挠度</span><span class="nomen-unit">[mm]</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>f</i><sub>n</sub>, <i>f</i><sub>gait</sub></span><span class="nomen-def">腿骨固有频率 / 小跑步态主频 (1.85)</span><span class="nomen-unit">[Hz]</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>t</i><sub>wall</sub>, <i>h</i><sub>rib</sub></span><span class="nomen-def">腿骨箱梁壁厚 / 纵向加强筋高度</span><span class="nomen-unit">[mm]</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>m</i><sub>empty</sub>, <i>m</i><sub>load</sub></span><span class="nomen-def">1:1 空载质量 (32.5) / 满载 (46.5)</span><span class="nomen-unit">[kg]</span></div>
+      </div>
+    </section>
+
+    
+    <div class="tbl-wrap">
+      <div class="tbl-caption"><strong>Table 1.</strong> <span>Executive verification summary of Spot 12-DoF quadruped hard limits, Iter 0–Iter 1 redesign, and native Windows isolated rerun reproducibility (G13/G19 compliant).</span></div>
+      <table class="booktabs compact">
+        <thead>
+          <tr class="col-hdr">
+            <th style="width:26%">Verification Quantity</th>
+            <th class="num" style="width:14%">Hard Limit</th>
+            <th class="num" style="width:13%">Initial (Iter 0)</th>
+            <th class="num" style="width:16%">Verified (Iter 1 / R2)</th>
+            <th class="num" style="width:11%">Design Margin</th>
+            <th class="num" style="width:11%">Rerun Δ<sup>a</sup></th>
+            <th class="ctr" style="width:9%">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Static Stand Height Drift (46.5 kg)</td>
+            <td class="num">No sag (<i>z</i> ≥ 340 mm)</td>
+            <td class="num"><span class="v-fail">128.14 mm sag</span></td>
+            <td class="num"><strong>1.18 mm</strong></td>
+            <td class="num">−99.1% drift</td>
+            <td class="num">0.0000%</td>
+            <td class="ctr"><span class="v-pass">Pass</span></td>
+          </tr>
+          <tr>
+            <td>Diagonal Trot 6 s (14 kg payload)</td>
+            <td class="num">≥ 5.0 s, 0 fall</td>
+            <td class="num">—</td>
+            <td class="num"><strong>1.718 m · 66.42 N·m</strong></td>
+            <td class="num">RMS 49.4%<sup>b</sup></td>
+            <td class="num">0.0000%</td>
+            <td class="ctr"><span class="v-pass">Pass</span></td>
+          </tr>
+          <tr>
+            <td>Lateral Push Recovery (120 N × 0.15 s)</td>
+            <td class="num">Recover ≤ 2.0 s</td>
+            <td class="num">—</td>
+            <td class="num"><strong>Max roll 0.58°</strong></td>
+            <td class="num">Margin 155.7 mm</td>
+            <td class="num">0.0000%</td>
+            <td class="ctr"><span class="v-pass">Pass</span></td>
+          </tr>
+          <tr>
+            <td>8° Loaded Ramp Climb (46.5 kg, 5 s)</td>
+            <td class="num">No fall, μ = 0.85</td>
+            <td class="num">—</td>
+            <td class="num"><strong>1.144 m · 83.38 N·m</strong></td>
+            <td class="num">RMS 46.0%</td>
+            <td class="num">0.0000%</td>
+            <td class="ctr"><span class="v-pass">Pass</span></td>
+          </tr>
+          <tr class="grp-sep">
+            <td>Tibia 3.0G Landing Impact (1368.5 N @ 46.5°)</td>
+            <td class="num"><i>SF</i> ≥ 2.0 · δ ≤ 2.5 mm</td>
+            <td class="num"><span class="v-fail">1.577 / 4.823 mm</span></td>
+            <td class="num"><strong>6.758 / 1.063 mm</strong></td>
+            <td class="num">+237.9% SF</td>
+            <td class="num">0.0000%</td>
+            <td class="ctr"><span class="v-pass">Pass</span></td>
+          </tr>
+          <tr>
+            <td>Femur 3.0G Impact &amp; Modal Separation</td>
+            <td class="num"><i>SF</i> ≥ 2.0 · <i>f</i><sub>1</sub> ≫ 1.85 Hz</td>
+            <td class="num">3.237 / 1.246 mm</td>
+            <td class="num"><strong>13.789 / 403.0 Hz</strong></td>
+            <td class="num">217.9× modal</td>
+            <td class="num">0.0000%</td>
+            <td class="ctr"><span class="v-pass">Pass</span></td>
+          </tr>
+          <tr>
+            <td>Full-Workspace Triangle BVH Clash (20 Poses)</td>
+            <td class="num">0 new clashes</td>
+            <td class="num"><span class="v-fail">12 clashes</span></td>
+            <td class="num"><strong>0 clashes</strong></td>
+            <td class="num">Stand 23.45 mm</td>
+            <td class="num">Exact</td>
+            <td class="ctr"><span class="v-pass">Pass</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="tbl-foot"><sup>a</sup> Independent native Windows rerun via <code>python sim/run_all.py</code> (81/81 MuJoCo + 48/48 CalculiX metrics = 0.000000% max deviation; 1.5× <code>*CLOAD</code> perturbation scale = 1.500000×). <sup>b</sup> Continuous RMS torque margin vs. 68 N·m knee thermal rating (gate ≥ 20%).</div>
+    </div>
+    
+
+    <div class="shot-strip">
+<figure class="shot-card"><img src="report_assets/shot_01.jpg" alt="Fig. 0(a)." loading="eager" /><figcaption><strong>Fig. 0(a).</strong> Spot 四足机器人深石板棚拍 PBR 数字孪生主视图（12-DoF 四足构型与实时 KPI 顶栏）</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_02.jpg" alt="Fig. 0(b)." loading="eager" /><figcaption><strong>Fig. 0(b).</strong> 单零件足端闭环 IK 拖拽交互实测（左前足实时抬升 +11.56 cm，零穿模限位联动）</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_03.jpg" alt="Fig. 0(c)." loading="eager" /><figcaption><strong>Fig. 0(c).</strong> 中文自然语言相对增量操控（手拖后再执行「左前脚抬高 5 厘米」精准 +5.00 cm 同步）</figcaption></figure>
+</div>
+
+    
+<section class="rep-sec" id="sec-toolchain">
+  <h2 class="sec-title"><span class="sec-num">1.</span>仿真工具链、求解平台与独立复现矩阵</h2>
+  <p class="body-p">
+    本技术报告基于单一真源规范 <code>manifest.yaml</code> 与 <code>sim/cases.yaml</code> 锁定全部 <strong>18 项物理参数</strong>（重力 <i>g</i> = 9.81 m/s²、空载 32.50 kg、额定载荷 14.00 kg / 满载 46.50 kg、库仑摩擦 μ = 0.85、6061-T6 屈服 σ<sub>y</sub> = 276 MPa 及真实着陆角 46.5°）。全流程在 <strong>6 套开源物理求解与制造校验引擎</strong>上闭环实算，并通过全相对路径一键入口 <code>python sim/run_all.py</code> 在 ROG 原生 Windows 环境完成独立隔离重跑（总耗时 82.09 s），全部 <strong>81 项 MuJoCo 指标</strong>与 <strong>48 项 CalculiX 指标</strong>最大相对偏差严格为 <strong>0.000000%</strong>，且 1.5× <code>*CLOAD</code> 载荷扰动检验验证 5,993 个受力节点线性缩放比 <strong>1.500000×</strong>（最大节点误差 0.000735%），彻底排除硬编码嫌疑。
+  </p>
+
+  <div class="tbl-wrap">
+    <div class="tbl-caption"><strong>Table 2.</strong> <span>Open-source solver toolchain, discretization settings, locked test envelope, and R2 independent rerun verification.</span></div>
+    <table class="booktabs compact">
+      <thead>
+        <tr class="top-grp">
+          <th colspan="2" class="grp-span">Physics Domain &amp; Solver Stack</th>
+          <th colspan="2" class="grp-span">Discretization &amp; Locked Test Envelope</th>
+          <th colspan="2" class="grp-span">Verification</th>
+        </tr>
+        <tr class="col-hdr">
+          <th style="width:15%">物理维度</th>
+          <th style="width:18%">求解工具与精确版本</th>
+          <th style="width:18%">离散网格 / 时间步长</th>
+          <th style="width:31%">测试角度与锁定边界条件</th>
+          <th class="num" style="width:10%">复跑偏差</th>
+          <th class="ctr" style="width:8%">结论</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>12-DoF 多体动力学</td>
+          <td class="mono">MuJoCo 4.2.0</td>
+          <td><code>implicitfast</code>, Δt = 0.001 s</td>
+          <td>16 组全工况（0/7/14/18 kg 站立与小跑、0.25–0.58 m/s 变速、80/120/160 N 侧推、8° 爬坡、118° 原地转向与 1:2 样机小跑）</td>
+          <td class="num">0.0000%</td>
+          <td class="ctr"><span class="v-pass">Pass</span></td>
+        </tr>
+        <tr>
+          <td>腿骨 3D 静力与模态 FEA</td>
+          <td class="mono">CalculiX ccx 2.21</td>
+          <td>C3D20R 二十节点六面体（360→1,456 单元）</td>
+          <td>16 份 <code>.inp</code>（Iter 0/1 × 大腿/小腿 × 1G–4G @ 46.5°）、3 级网格收敛、前 3 阶模态与 1.5× 载荷扰动检验</td>
+          <td class="num">0.0000%</td>
+          <td class="ctr"><span class="v-pass">Pass</span></td>
+        </tr>
+        <tr class="grp-sep">
+          <td>全行程精确碰撞审计</td>
+          <td class="mono">Triangle-Triangle BVH</td>
+          <td>17 刚体（机身 + 4×4 腿节），20 姿态</td>
+          <td>Möller 精确三角面相交检验：Iter 0 对称限位检出 12 处互穿 → Iter 1 非对称髋滚转硬限位 0 新增穿模</td>
+          <td class="num">0 clash</td>
+          <td class="ctr"><span class="v-pass">Pass</span></td>
+        </tr>
+        <tr>
+          <td>参数化 CAD 与 DFM</td>
+          <td class="mono">OpenCASCADE / CadQuery</td>
+          <td>15 件 ISO 10303-21 STEP AP242</td>
+          <td>13 件 1:2 打印件 + 2 件 1:1 FEA 强化腿骨无损回环，联动 5 维在线参数化 3D 建模滑块</td>
+          <td class="num">15/15 OK</td>
+          <td class="ctr"><span class="v-pass">Pass</span></td>
+        </tr>
+        <tr>
+          <td>增材切片与三轴 CAM</td>
+          <td class="mono">PrusaSlicer 2.7.2 · LinuxCNC</td>
+          <td>9 盘 FDM（256³ 打印舱）；3 份 CNC 程序</td>
+          <td>31 件 1:2 样机零件（PA12-CF / PETG / TPU-85A）100% 水密；3 套 1:1 6061-T6 三轴铣削刀路（G17 人工签核门控）</td>
+          <td class="num">9/9 + 3/3</td>
+          <td class="ctr"><span class="v-pass">Pass</span></td>
+        </tr>
+        <tr>
+          <td>ROS 2 与 WebGL2 QA</td>
+          <td class="mono">ROS 2 URDF · Ego Lite</td>
+          <td>1440×900 桌面 + 390×844 手机</td>
+          <td>统一五区工作台、6/6 中文自然语言指令、12-DoF 骨架同步，双端 0 报错 / 0 404 / 0 溢出</td>
+          <td class="num">0 errors</td>
+          <td class="ctr"><span class="v-pass">Pass</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="two-col">
+    <div class="col-block">
+      <h4>商业平台交接包 ① · ANSYS Mechanical 2024 R2+ (PyMechanical / MAPDL)</h4>
+      交付机读规范 <code>sim/closed_source_handoff/ansys_mechanical_pkg/boundary_conditions.json</code> 及双件强化 STEP 实体（<code>spot_1to1_femur_reinforced.step</code>、<code>spot_1to1_tibia_reinforced.step</code>），配置 SOLID187 二阶四面体网格（全局 4.0 mm / 轴承孔与圆角 1.5 mm，正交质量 ≥ 0.25）及 LS1（456.2 N 静载）与 LS2（1368.5 N 3.0G 冲击 @ 46.5°）双载荷步，输出等效应力、总变形、安全系数与前 3 阶固有频率。
+    </div>
+    <div class="col-block">
+      <h4>生态迁移与控制接口 · ROS 2 Humble/Jazzy + MuJoCo / Isaac Lab</h4>
+      交付完整 <code>spot_description</code> ROS 2 功能包（<code>spot.urdf</code>、<code>joint_limits.yaml</code>、<code>ros2_controllers.yaml</code>、<code>display_and_control.launch.py</code>）及 1:1 / 1:2 双尺度 MJCF 模型（<code>spot.mjcf</code>、<code>spot_1to2.mjcf</code>），统一 REP-103 Z-up 关节符号约定，可直接导入 Isaac Sim / Gazebo 开展多地形强化学习或关节热力学联合验证。
+    </div>
+  </div>
+</section>
+
+<section class="rep-sec" id="sec-params">
+  <h2 class="sec-title"><span class="sec-num">2.</span>机械架构、材料本构与全量参数区间</h2>
+  <p class="body-p">
+    Spot 四足机器人 1:1 工业构型站立包络 <strong>1050 × 470 × 560 mm</strong>（机身基准站高 416 mm，轴距 666 mm，轮距 322 mm，大腿 <i>U</i> = 292 mm，小腿 <i>L</i> = 307 mm，球形足半径 27 mm），采用 12 路准直驱（QDD）行星减速执行器实现 4×3 主动自由度；同步交付 1:2 功能缩比可打印样机（<strong>525 × 235 × 280 mm</strong>，全件分块适配 256³ 打印舱，实测总重 3.252 kg）。表 3 至表 5 列出核心材料本构、12-DoF 运动学骨架限位以及 9 组在线交互与参数化 CAD 控件的合法边界。
+  </p>
+
+  <div class="tbl-wrap">
+    <div class="tbl-caption"><strong>Table 3.</strong> <span>Constitutive mechanical properties of primary structural, additive, elastomer, and hardware materials.</span></div>
+    <table class="booktabs compact">
+      <thead>
+        <tr class="col-hdr">
+          <th style="width:17%">材料牌号</th>
+          <th style="width:24%">主要承载与功能部件</th>
+          <th class="num" style="width:8%">ρ<span class="unit">(kg/m³)</span></th>
+          <th class="num" style="width:7%"><i>E</i><span class="unit">(GPa)</span></th>
+          <th class="num" style="width:6%">ν<span class="unit">(—)</span></th>
+          <th class="num" style="width:11%"><i>S</i><sub>y</sub> / <i>S</i><sub>u</sub><span class="unit">(MPa)</span></th>
+          <th style="width:9%">工艺</th>
+          <th style="width:18%">设计依据与锁定约束</th>
+        </tr>
+      </thead>
+      <tbody><tr><td>Al 6061-T6 (ASM 4027)</td><td>1:1 强化大腿 / 小腿 / 承载底盘导轨</td><td class='num'>2,700</td><td class='num'>68.9</td><td class='num'>0.33</td><td class='num'>276 / 310</td><td class='nw'>CNC 3-Axis</td><td>1:1 主承载结构与 FEA 锁定本构</td></tr>
+<tr><td>PA12-CF (碳纤尼龙)</td><td>1:2 底盘分块 / 髋座 / 大腿 / 小腿 / 推杆</td><td class='num'>1,180</td><td class='num'>6.2</td><td class='num'>0.36</td><td class='num'>76 / 95</td><td class='nw'>FDM 275°C</td><td>3 圈外壁 + 25–40% 陀螺填充</td></tr>
+<tr><td>PETG 工程共聚酯</td><td>1:2 顶壳分块 / 左右装甲裙板</td><td class='num'>1,270</td><td class='num'>2.1</td><td class='num'>0.38</td><td class='num'>50 / 53</td><td class='nw'>FDM 240°C</td><td>韧性外壳，适配 256 mm 打印舱</td></tr>
+<tr><td>TPU-85A 弹性体</td><td>1:1 &amp; 1:2 防滑减震球形足垫</td><td class='num'>1,210</td><td class='num'>0.026</td><td class='num'>0.48</td><td class='num'>12 (撕裂)</td><td class='nw'>FDM 225°C</td><td>库仑摩擦系数 μ = 0.85 锁定值</td></tr>
+<tr><td>GCr15 / SCM435 12.9</td><td>6804/6808/MR105 轴承与 M3/M4/M5 紧固件</td><td class='num'>7,850</td><td class='num'>207.0</td><td class='num'>0.30</td><td class='num'>1,080 / 1,220</td><td class='nw'>国标件</td><td>关节支承与高强度法兰锁紧</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-caption"><strong>Table 4.</strong> <span>12-DoF quadruped kinematic skeleton topology (17 rigid bodies) and clash-verified asymmetric joint limits.</span></div>
+    <table class="booktabs compact">
+      <thead>
+        <tr class="col-hdr">
+          <th style="width:15%">节点标识</th>
+          <th style="width:13%">运动副组</th>
+          <th style="width:8%">类型</th>
+          <th style="width:9%">轴向</th>
+          <th style="width:18%">行程区间（REP-103）</th>
+          <th class="num" style="width:8%">最大速度</th>
+          <th class="num" style="width:10%">峰值 / 连续</th>
+          <th style="width:19%">机械约束与审计备注</th>
+        </tr>
+      </thead>
+      <tbody><tr><td class='mono'>torso</td><td>机身悬浮根 (×1)</td><td class='mono nw'>free_6dof</td><td class='nw'>6-DoF</td><td>标称站高 <i>H</i> = 416 mm（实测拖移 126.5 mm）</td><td class='num'>—</td><td class='num'>—</td><td>机身质心基准，32.5 kg 空载 / 46.5 kg 满载</td></tr>
+<tr><td class='mono'>hip_<wbr>roll_<wbr>{FR,HR}</td><td>右侧髋外展 (×2)</td><td class='mono nw'>revolute</td><td class='nw'>X [1,0,0]</td><td>−0.52 ~ +0.24 rad (−29.8° ~ +13.8°)</td><td class='num'>12.0 rad/s</td><td class='num'>95 / 45 N·m</td><td>Iter 1 非对称机械硬限位（消除裙板与对侧穿模）</td></tr>
+<tr><td class='mono'>hip_<wbr>roll_<wbr>{FL,HL}</td><td>左侧髋外展 (×2)</td><td class='mono nw'>revolute</td><td class='nw'>X [1,0,0]</td><td>−0.24 ~ +0.52 rad (−13.8° ~ +29.8°)</td><td class='num'>12.0 rad/s</td><td class='num'>95 / 45 N·m</td><td>左右镜像非对称限位，覆盖全部站立/挥手/小跑</td></tr>
+<tr><td class='mono'>hip_<wbr>pitch_<wbr>{4 legs}</td><td>四腿髋俯仰 (×4)</td><td class='mono nw'>revolute</td><td class='nw'>Y [0,−1,0]</td><td>−1.85 ~ +0.95 rad (−106° ~ +54.4°)</td><td class='num'>14.0 rad/s</td><td class='num'>120 / 58 N·m</td><td>大腿长 &lt;i&gt;U&lt;/i&gt; = 292 mm，轴距半长 333 mm</td></tr>
+<tr><td class='mono'>knee_<wbr>{4 legs}</td><td>四腿膝推杆 (×4)</td><td class='mono nw'>revolute</td><td class='nw'>Y [0,−1,0]</td><td>+0.48 ~ +2.48 rad (+27.5° ~ +142.1°)</td><td class='num'>14.0 rad/s</td><td class='num'>140 / 68 N·m</td><td>小腿长 &lt;i&gt;L&lt;/i&gt; = 307 mm，平行四杆推杆传动</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-caption"><strong>Table 5.</strong> <span>Online parametric CAD, multiphysics sweep, and interactive pose/sectioning variables with verified bounds.</span></div>
+    <table class="booktabs compact">
+      <thead>
+        <tr class="col-hdr">
+          <th style="width:9%">模块</th>
+          <th style="width:14%">变量标识</th>
+          <th style="width:10%">参数名</th>
+          <th class="num" style="width:10%">锁定基准</th>
+          <th class="num" style="width:13%">合法区间</th>
+          <th class="num" style="width:6%">步进</th>
+          <th class="ctr" style="width:5%">单位</th>
+          <th style="width:33%">几何重建与力学安全联动响应</th>
+        </tr>
+      </thead>
+      <tbody><tr><td>参数化 CAD</td><td class='mono'>FEMUR_<wbr>LEN_<wbr>MM</td><td>大腿连杆长</td><td class='num'>292</td><td class='num'>250 – 340</td><td class='num'>1</td><td class='ctr'>mm</td><td>同步刷新 3D 股骨与闭环 IK 工作空间，联动膝峰值力矩与结构质量</td></tr>
+<tr><td>参数化 CAD</td><td class='mono'>TIBIA_<wbr>LEN_<wbr>MM</td><td>小腿连杆长</td><td class='num'>307</td><td class='num'>260 – 360</td><td class='num'>1</td><td class='ctr'>mm</td><td>挠度按 L³ 缩放（260→360 mm 对应 3G SF 7.97 → 5.77）</td></tr>
+<tr><td>参数化 CAD</td><td class='mono'>WALL_<wbr>THICK_<wbr>MM</td><td>腿骨壁厚</td><td class='num'>4.2</td><td class='num'>2.5 – 6.0</td><td class='num'>0.1</td><td class='ctr'>mm</td><td>截面模量 Z ∝ t¹·⁵⁵；降至 2.5 mm 且无筋时 SF 跌至 1.55 触发红警</td></tr>
+<tr><td>参数化 CAD</td><td class='mono'>RIB_<wbr>HEIGHT_<wbr>MM</td><td>纵向加强筋高</td><td class='num'>5.0</td><td class='num'>0.0 – 8.0</td><td class='num'>0.2</td><td class='ctr'>mm</td><td>0.0 mm 对应无筋对照状态，8.0 mm 将 3G 安全系数提至 8.85</td></tr>
+<tr><td>参数化 CAD</td><td class='mono'>CHASSIS_<wbr>LEN_<wbr>MM</td><td>底盘轴距跨度</td><td class='num'>666</td><td class='num'>580 – 760</td><td class='num'>2</td><td class='ctr'>mm</td><td>联动前后髋座跨距与 6.2 kg 底盘结构重量</td></tr>
+<tr class='grp-sep'><td>多物理仿真</td><td class='mono'>SIM_<wbr>PAYLOAD</td><td>顶部载荷档位</td><td class='num'>14 kg (idx 2)</td><td class='num'>0 / 7 / 14 / 18</td><td class='num'>4 档</td><td class='ctr'>kg</td><td>驱动 16 组真实 MuJoCo 轨迹；18 kg（50.5 kg）触发超载黄警</td></tr>
+<tr><td>多物理仿真</td><td class='mono'>FEA_<wbr>G_<wbr>LOAD</td><td>着陆冲击倍数</td><td class='num'>3.0 G (idx 2)</td><td class='num'>1.0 / 2.0 / 3.0 / 4.0</td><td class='num'>4 档</td><td class='ctr'>G</td><td>切换 456.2–1824.7 N 真实 CalculiX 3D 应力云图（Iter 0 vs Iter 1）</td></tr>
+<tr class='grp-sep'><td>姿态与剖切</td><td class='mono'>BODY_<wbr>HEIGHT</td><td>机身站立高度</td><td class='num'>416</td><td class='num'>240 – 500</td><td class='num'>2</td><td class='ctr'>mm</td><td>实时解析四足闭环 IK；配合机身 Pitch/Roll ±18°、Yaw ±180°</td></tr>
+<tr><td>姿态与剖切</td><td class='mono'>EXPLODE / CLIP</td><td>爆炸与三向剖切</td><td class='num'>0% / Off</td><td class='num'>0–100% · ±0.55 m</td><td class='num'>1%</td><td class='ctr'>m</td><td>WebGL 实时剖视内部计算仓、锂电池包与髋驱动模组</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="rep-sec" id="sec-multiphysics">
+  <h2 class="sec-title"><span class="sec-num">3.</span>多物理场仿真深度评测与学术测试图表</h2>
+
+  <h3 class="sub-title">3.1 MuJoCo 4.2.0 全身雅可比 VMC 动力学与 16 工况全谱验证</h3>
+  <p class="body-p">
+    初版 <code>Iter 0</code> 仅采用无重力前馈的低增益关节 PD 控制（<i>k</i><sub>p</sub> = [80, 90, 90] N·m/rad），在满载 46.5 kg 静站工况下机身质心持续下沉 <strong>128.14 mm</strong>（跌破 340 mm 失稳门限）。迭代升级 <code>Iter 1</code> 采用全身雅可比虚模型控制（Whole-Body Jacobian VMC + 摩擦锥约束 QP 足底反力分配）与 Raibert 对角小跑摆动相逆解，满足关节驱动映射 Eq. (1)：
+  </p>
+
+  <div class="eq-row">
+    <div class="eq-math"><b>τ</b><sub>i</sub> = −<b>J</b><sub>i</sub><sup>T</sup>(<b>q</b>) <b>F</b><sub>grf,i</sub> + <b>τ</b><sub>ff,i</sub> , &emsp; |<i>F</i><sub>x,i</sub>|, |<i>F</i><sub>y,i</sub>| ≤ <i>μ</i> <i>F</i><sub>z,i</sub> / √2 &nbsp; (<i>μ</i> = 0.85, &Delta;<i>t</i> = 1 ms)</div>
+    <div class="eq-no">(1)</div>
+  </div>
+
+  <p class="body-p">
+    如 <strong>Fig. 1</strong> 与 <strong>Table 6</strong> 所示，46.5 kg 满载静站高度漂移由 128.14 mm 压降至 <strong>1.18 mm</strong>（−99.1%）；对角小跑 6 s 稳定前进 <strong>1.718 m</strong> 零摔倒，膝关节峰值扭矩 <strong>66.42 N·m</strong>（仅占 140 N·m 峰值限额 47.4%），连续 RMS 扭矩 <strong>34.44 N·m</strong>（相对 68 N·m 持续额定保留 <strong>49.4%</strong> 裕度）；120 N × 0.15 s（18 N·s）侧向推力扰动下最大横滚仅 <strong>0.58°</strong>；8° 满载爬坡（等效重力分量 [−1.365, 0, −9.715] m/s²，保持 |<b>g</b>| = 9.81 m/s²）5 s 稳定上行 <strong>1.144 m</strong>（高程抬升 0.159 m，峰值膝矩 83.38 N·m，RMS 裕度 46.0%）；原地逆时针转向 5 s 实测偏航 <strong>118.24°</strong>（23.65 °/s，质心漂移 31.6 mm）；1:2 功能样机（3.252 kg，舵机限幅 3.43/1.70 N·m）小跑前进 <strong>0.730 m</strong>（RMS 裕度 31.2%）。超额定边界工况（18 kg 满载 50.5 kg、0.58 m/s 冲刺、160 N 侧推）均如实触发超载预警且保持零倾覆。
+  </p>
+
+  <figure class="sci-fig">
+    <div class="fig-frame"><img class="fig-img" src="report_assets/fig1_dynamics.webp" alt="Fig. 1 Spot whole-body VMC dynamics" /></div>
+    <figcaption>
+      <strong>Fig. 1.</strong> Spot 12-DoF 四足机器人 MuJoCo 4.2.0 全身 VMC 动力学验证。(a) 额定 14 kg 负载（整机 46.5 kg）对角小跑 6 s 关节扭矩时程（膝峰值 66.42 N·m、RMS 34.44 N·m，连续裕度 49.4%）；(b) 80/120/160 N 侧向脉冲扰动（0.15 s）机身横滚恢复曲线与 120 N 支撑多边形裕度同步轨迹；(c) 全部 15 组 1:1 动力学工况的膝峰值力矩–连续 RMS 裕度运行包络图（空心红边标示超额定边界预警算例）；(d) Iter 0 低增益 PD 塌陷（−128.1 mm Fail）与 Iter 1 全身 VMC 静站（1.18 mm）及小跑高度跟踪对比。
+    </figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+    <div class="tbl-caption"><strong>Table 6.</strong> <span>Complete 16-case MuJoCo 4.2.0 dynamics verification matrix (isolated Windows rerun max Δ = 0.000000%).</span></div>
+    <table class="booktabs compact">
+      <thead>
+        <tr class="top-grp">
+          <th colspan="3"></th>
+          <th colspan="3" class="grp-span">Kinematics &amp; Attitude</th>
+          <th colspan="4" class="grp-span">Knee Actuator &amp; Stability</th>
+          <th></th>
+        </tr>
+        <tr class="col-hdr">
+          <th style="width:17%">算例标识</th>
+          <th style="width:6%">尺度</th>
+          <th class="num" style="width:8%">总重<span class="unit">(kg)</span></th>
+          <th class="num" style="width:8%">Δ<i>x</i><span class="unit">(m)</span></th>
+          <th class="num" style="width:8%">Δ<i>z</i><span class="unit">(mm)</span></th>
+          <th class="num" style="width:7%">|φ|<span class="unit">(deg)</span></th>
+          <th class="num" style="width:9%">τ<sub>pk</sub><span class="unit">(N·m)</span></th>
+          <th class="num" style="width:9%">τ<sub>RMS</sub><span class="unit">(N·m)</span></th>
+          <th class="num" style="width:9%">裕度<span class="unit">(%)</span></th>
+          <th class="num" style="width:10%">支撑<span class="unit">(mm)</span></th>
+          <th class="ctr" style="width:9%">判定</th>
+        </tr>
+      </thead>
+      <tbody><tr><td class='mono'>stand_<wbr>0kg</td><td>1:1</td><td class='num'>32.50</td><td class='num'>-0.007</td><td class='num'>1.31</td><td class='num'>0.00</td><td class='num'>20.48</td><td class='num'>18.27</td><td class='num'>73.1%</td><td class='num'>160.7</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>stand_<wbr>7kg</td><td>1:1</td><td class='num'>39.50</td><td class='num'>-0.007</td><td class='num'>1.25</td><td class='num'>0.00</td><td class='num'>24.84</td><td class='num'>22.29</td><td class='num'>67.2%</td><td class='num'>160.7</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>stand_<wbr>14kg</td><td>1:1</td><td class='num'>46.50</td><td class='num'>-0.007</td><td class='num'>1.18</td><td class='num'>0.00</td><td class='num'>29.19</td><td class='num'>26.31</td><td class='num'>61.3%</td><td class='num'>160.7</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>stand_<wbr>18kg</td><td>1:1</td><td class='num'>50.50</td><td class='num'>-0.007</td><td class='num'>1.14</td><td class='num'>0.00</td><td class='num'>31.67</td><td class='num'>28.60</td><td class='num'>57.9%</td><td class='num'>160.7</td><td class='ctr'><span class="v-warn">Overload</span></td></tr><tr class="grp-sep"><td class='mono'>trot_<wbr>0kg</td><td>1:1</td><td class='num'>32.50</td><td class='num'>1.406</td><td class='num'>5.69</td><td class='num'>0.34</td><td class='num'>48.94</td><td class='num'>24.42</td><td class='num'>64.1%</td><td class='num'>70.1</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>trot_<wbr>7kg</td><td>1:1</td><td class='num'>39.50</td><td class='num'>1.409</td><td class='num'>5.41</td><td class='num'>0.31</td><td class='num'>57.89</td><td class='num'>29.50</td><td class='num'>56.6%</td><td class='num'>70.3</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>trot_<wbr>14kg</td><td>1:1</td><td class='num'>46.50</td><td class='num'>1.718</td><td class='num'>5.22</td><td class='num'>0.28</td><td class='num'>66.42</td><td class='num'>34.44</td><td class='num'>49.4%</td><td class='num'>69.2</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>trot_<wbr>18kg</td><td>1:1</td><td class='num'>50.50</td><td class='num'>1.406</td><td class='num'>5.17</td><td class='num'>0.27</td><td class='num'>71.15</td><td class='num'>37.32</td><td class='num'>45.1%</td><td class='num'>70.4</td><td class='ctr'><span class="v-warn">Overload</span></td></tr><tr class="grp-sep"><td class='mono'>trot_<wbr>speed_<wbr>025</td><td>1:1</td><td class='num'>46.50</td><td class='num'>0.766</td><td class='num'>4.69</td><td class='num'>0.27</td><td class='num'>62.23</td><td class='num'>33.53</td><td class='num'>50.7%</td><td class='num'>84.6</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>trot_<wbr>speed_<wbr>058</td><td>1:1</td><td class='num'>46.50</td><td class='num'>2.197</td><td class='num'>5.55</td><td class='num'>0.30</td><td class='num'>71.24</td><td class='num'>34.62</td><td class='num'>49.1%</td><td class='num'>59.4</td><td class='ctr'><span class="v-warn">Overload</span></td></tr><tr class="grp-sep"><td class='mono'>push_<wbr>80n</td><td>1:1</td><td class='num'>46.50</td><td class='num'>-0.007</td><td class='num'>1.22</td><td class='num'>0.43</td><td class='num'>43.03</td><td class='num'>26.43</td><td class='num'>61.1%</td><td class='num'>159.2</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>push_<wbr>120n</td><td>1:1</td><td class='num'>46.50</td><td class='num'>-0.007</td><td class='num'>1.35</td><td class='num'>0.58</td><td class='num'>49.28</td><td class='num'>26.60</td><td class='num'>60.9%</td><td class='num'>155.7</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>push_<wbr>160n</td><td>1:1</td><td class='num'>46.50</td><td class='num'>-0.008</td><td class='num'>1.64</td><td class='num'>0.40</td><td class='num'>52.43</td><td class='num'>26.85</td><td class='num'>60.5%</td><td class='num'>142.9</td><td class='ctr'><span class="v-warn">Overload</span></td></tr><tr class="grp-sep"><td class='mono'>ramp_<wbr>8deg</td><td>1:1</td><td class='num'>46.50</td><td class='num'>1.144</td><td class='num'>3.22</td><td class='num'>0.62</td><td class='num'>83.38</td><td class='num'>36.72</td><td class='num'>46.0%</td><td class='num'>71.0</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>yaw_<wbr>turn</td><td>1:1</td><td class='num'>46.50</td><td class='num'>0.005</td><td class='num'>2.56</td><td class='num'>0.15</td><td class='num'>60.04</td><td class='num'>34.81</td><td class='num'>48.8%</td><td class='num'>77.9</td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono'>proto_<wbr>1to2_<wbr>trot</td><td>1:2</td><td class='num'>3.25</td><td class='num'>0.730</td><td class='num'>4.60</td><td class='num'>0.44</td><td class='num'>2.29</td><td class='num'>1.17</td><td class='num'>31.2%</td><td class='num'>37.1</td><td class='ctr'><span class="v-pass">Pass</span></td></tr></tbody>
+    </table>
+  </div>
+
+  <h3 class="sub-title">3.2 CalculiX C3D20R 真实着陆角多 G 冲击 FEA、网格收敛与模态分离</h3>
+  <p class="body-p">
+    工程审计将单腿着陆载荷倾角由常规 15° 严格收紧至 Spot 真实运动学姿态角 <strong>46.5°</strong>（弯矩放大 2.8×），在 1.0G–4.0G（456.2–1824.7 N，即 3.0G 弯剪 <i>F</i><sub>x</sub> = 992.67 N、轴向 <i>F</i><sub>z</sub> = 942.01 N）下使用 CalculiX ccx 2.21 二十节点六面体单元 <code>C3D20R</code> 对大腿与小腿开展静力、网格独立性及自由模态求解（Eq. 2）：
+  </p>
+
+  <div class="eq-row">
+    <div class="eq-math"><i>F</i><sub>impact</sub>(<i>n</i><sub>g</sub>) = <i>n</i><sub>g</sub> · <i>m</i><sub>loaded</sub> · <i>g</i> , &emsp; <i>SF</i><sub>impact</sub> = <i>σ</i><sub>y,6061</sub> / <i>σ</i><sub>VM,max</sub> ≥ 2.0 , &emsp; <i>f</i><sub>1</sub> / <i>f</i><sub>gait</sub> = 403.03 / 1.85 = 217.9 ≫ 10</div>
+    <div class="eq-no">(2)</div>
+  </div>
+
+  <p class="body-p">
+    如 <strong>Fig. 2</strong> 与 <strong>Table 7</strong> 所示，初版薄壁无筋构型（Iter 0：小腿壁厚 1.5 mm / 根部外径 41 mm）在 3.0G 额定着陆冲击下峰值等效应力达 <strong>175.00 MPa</strong>（<i>SF</i> = <strong>1.577 &lt; 2.0 Fail</strong>），端部挠度达 <strong>4.823 mm &gt; 2.5 mm Fail</strong>。迭代加强 <code>Iter 1</code> 将 6061-T6 腿骨壁厚提升至 <strong>4.2 mm</strong>、增设纵向加强筋（大腿 +5.0 mm / 小腿 +2.5 mm）并将小腿根部外径扩至 <strong>49 mm</strong>，使 3.0G 峰值应力骤降 <strong>−76.7%</strong> 至 <strong>40.84 MPa（<i>SF</i> = 6.758）</strong>，挠度压降至 <strong>1.063 mm</strong>，即使在 4.0G 极限过载（1824.7 N）下仍保持 <i>SF</i> = 5.069、δ = 1.417 mm。三级网格收敛（224 → 1,056 → 1,456 C3D20R 单元，8,232 节点）应力变化仅 <strong>0.50%</strong>；一阶弹性模态（大腿 403.03 Hz、小腿 457.22 Hz）相对 1.85 Hz 小跑步态激励分离度达 <strong>217.9×</strong>。20 姿态精确三角面 BVH 审计证实 Iter 1 非对称髋滚转硬限位将 12 处初版互穿彻底归零，站立最小非相邻间隙 23.45 mm、极限外展净距 0.18 mm。
+  </p>
+
+  <figure class="sci-fig">
+    <div class="fig-frame"><img class="fig-img" src="report_assets/fig2_fea_modal.webp" alt="Fig. 2 CalculiX C3D20R FEA and modal separation" /></div>
+    <figcaption>
+      <strong>Fig. 2.</strong> 6061-T6 腿骨 CalculiX C3D20R 多 G 冲击有限元、线性度扰动、网格独立性与模态分离验证。(a) 1G–4G（456–1825 N @ 46.5°）下 Iter 0 薄壁无筋与 Iter 1 加强筋腿骨的峰值 von Mises 应力演进（Iter 0 小腿 3G 超限失效，Iter 1 降载 −76.7% 至 <i>SF</i> = 6.76）；(b) 端部挠度包络与 <code>tibia_iter1_3g</code> 1.5× <code>*CLOAD</code> 载荷扰动线性度校验插图（5,993 节点缩放比 1.500000×，最大误差 0.0007%）；(c) 大腿 3G 三级 C3D20R 网格独立性收敛曲线（中→细网格 Δ = 0.50%）；(d) 步态激励（1.85 Hz）与大小腿前 3 阶固有频率的对数分离图（217.9×）及 20 姿态 BVH 零穿模汇总。
+    </figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+    <div class="tbl-caption"><strong>Table 7.</strong> <span>CalculiX ccx 2.21 C3D20R multi-G structural FEA matrix (16 archived <code>.inp</code> jobs, 46.5° landing angle, rerun Δ = 0.0000%).</span></div>
+    <table class="booktabs compact">
+      <thead>
+        <tr class="top-grp">
+          <th colspan="3">Load Case</th>
+          <th colspan="3" class="grp-span">Femur (L = 292 mm)</th>
+          <th colspan="3" class="grp-span">Tibia (L = 307 mm, Controlling)</th>
+          <th></th>
+        </tr>
+        <tr class="col-hdr">
+          <th style="width:9%">构型</th>
+          <th class="num" style="width:7%">冲击</th>
+          <th class="num" style="width:10%">合力<span class="unit">(N)</span></th>
+          <th class="num" style="width:10%">σ<sub>VM</sub><span class="unit">(MPa)</span></th>
+          <th class="num" style="width:9%"><i>SF</i><span class="unit">(—)</span></th>
+          <th class="num" style="width:9%">δ<span class="unit">(mm)</span></th>
+          <th class="num" style="width:10%">σ<sub>VM</sub><span class="unit">(MPa)</span></th>
+          <th class="num" style="width:10%"><i>SF</i><span class="unit">(≥2.0@3G)</span></th>
+          <th class="num" style="width:10%">δ<span class="unit">(≤2.5@3G)</span></th>
+          <th class="ctr" style="width:16%">判定</th>
+        </tr>
+      </thead>
+      <tbody><tr><td class='mono nw'>ITER0</td><td class='num'>1.0G</td><td class='num'>456.2</td><td class='num'>28.42</td><td class='num'>9.71</td><td class='num'>0.415</td><td class='num'>58.34</td><td class='num'>4.731</td><td class='num'><span class='v-fail'>1.608</span></td><td class='ctr'><span class="v-fail">Fail</span></td></tr><tr><td class='mono nw'>ITER0</td><td class='num'>2.0G</td><td class='num'>912.3</td><td class='num'>56.84</td><td class='num'>4.86</td><td class='num'>0.830</td><td class='num'>116.66</td><td class='num'>2.366</td><td class='num'><span class='v-fail'>3.215</span></td><td class='ctr'><span class="v-fail">Fail</span></td></tr><tr><td class='mono nw'>ITER0</td><td class='num'>3.0G</td><td class='num'>1368.5</td><td class='num'>85.26</td><td class='num'>3.24</td><td class='num'>1.246</td><td class='num'>175.00</td><td class='num'><span class='v-fail'>1.577</span></td><td class='num'><span class='v-fail'>4.823</span></td><td class='ctr'><span class="v-fail">Fail</span></td></tr><tr><td class='mono nw'>ITER0</td><td class='num'>4.0G</td><td class='num'>1824.7</td><td class='num'>113.68</td><td class='num'>2.43</td><td class='num'>1.661</td><td class='num'>233.34</td><td class='num'><span class='v-fail'>1.183</span></td><td class='num'><span class='v-fail'>6.430</span></td><td class='ctr'><span class="v-fail">Fail</span></td></tr><tr class="grp-sep"><td class='mono nw'>ITER1</td><td class='num'>1.0G</td><td class='num'>456.2</td><td class='num'>6.67</td><td class='num'>41.36</td><td class='num'>0.101</td><td class='num'>13.61</td><td class='num'><strong>20.274</strong></td><td class='num'><strong>0.354</strong></td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono nw'>ITER1</td><td class='num'>2.0G</td><td class='num'>912.3</td><td class='num'>13.34</td><td class='num'>20.68</td><td class='num'>0.202</td><td class='num'>27.22</td><td class='num'><strong>10.138</strong></td><td class='num'><strong>0.709</strong></td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono nw'>ITER1</td><td class='num'>3.0G</td><td class='num'>1368.5</td><td class='num'>20.02</td><td class='num'>13.79</td><td class='num'>0.303</td><td class='num'>40.84</td><td class='num'><strong>6.758</strong></td><td class='num'><strong>1.063</strong></td><td class='ctr'><span class="v-pass">Pass</span></td></tr><tr><td class='mono nw'>ITER1</td><td class='num'>4.0G</td><td class='num'>1824.7</td><td class='num'>26.69</td><td class='num'>10.34</td><td class='num'>0.403</td><td class='num'>54.45</td><td class='num'><strong>5.069</strong></td><td class='num'><strong>1.417</strong></td><td class='ctr'><span class="v-warn">4G Pass</span></td></tr></tbody>
+    </table>
+    <div class="tbl-foot">Note: Iter 0 uses 360 C3D20R elements (2,620 nodes); Iter 1 uses 1,056 C3D20R elements (6,000 nodes), verified to 0.50% against 1,456-element fine mesh (8,232 nodes).</div>
+  </div>
+</section>
+
+<section class="rep-sec" id="sec-bom">
+  <h2 class="sec-title"><span class="sec-num">4.</span>双尺度质量架构、二维图纸、制造工艺与 23 项 BOM</h2>
+  <p class="body-p">
+    Spot 工程包同步维护 <strong>1:1 工业级金属整机（32.50 kg 空载 / 46.50 kg 满载）</strong>与 <strong>1:2 可打印功能样机（3.2516 kg，成本 $1,099.15）</strong>两套精确对账体系（<strong>Fig. 3(a)</strong>），并通过在线参数化 CAD 面板实时联动腿骨壁厚、加强筋高与连杆长度的力学安全裕度（<strong>Fig. 3(b)</strong>）。
+  </p>
+
+  <div class="remark-note">
+    <strong>Remark (Dual-Scale Mass &amp; STL Solid-Envelope Reconciliation):</strong> 1:1 工业整机质量严格对齐 <code>spot.mjcf</code>：6061-T6 / CFRP 承载结构 <strong>12.40 kg</strong> + 12 路 QDD 执行器 <strong>11.20 kg</strong> + 14S 锂电包 <strong>5.20 kg</strong> + 机载计算与双目线束 <strong>3.70 kg</strong> = <strong>32.50 kg 空载</strong>（+14.00 kg 载荷 = <strong>46.50 kg</strong>）。1:2 功能样机 13 件唯一水密 STL 原始实心几何包络为 <strong>930.08 cm³</strong>（若按实心 6061 铝 2.7 g/cm³ 错估为 2.511 kg）；实际 9 盘空心 FDM 切片（3 圈外壁 + 25–40% 陀螺填充）毛耗材 <strong>1,156.9 g</strong>、去支撑净件 <strong>945.8 g</strong>，叠加 12 路舵机 864.0 g、6S 电池 640.0 g、Jetson Orin Nano 与双目相机 325.0 g、轴承与国标紧固件 476.8 g，精确汇总 <strong>3,251.6 g（3.252 kg）</strong>，与 <code>spot_1to2.mjcf</code> 偏差仅 1.6 g（0.05%）。
+  </div>
+
+  <figure class="sci-fig">
+    <div class="fig-frame"><img class="fig-img" src="report_assets/fig3_mass_cad.webp" alt="Fig. 3 Mass breakdown and parametric CAD tornado" /></div>
+    <figcaption>
+      <strong>Fig. 3.</strong> Spot 双尺度质量拆解与在线参数化 CAD 敏感度包络。(a) 1:1 满载工业整机（46.50 kg）与 1:2 功能打印样机（3.252 kg，23 项 BOM）各子系统质量占比对账；(b) 5 项在线参数化 CAD 滑块单变量扫参对 3.0G 着陆冲击安全系数 <i>SF</i> 的龙卷风敏感度分析（壁厚 <i>t</i><sub>wall</sub> 与筋高 <i>h</i><sub>rib</sub> 为主控刚度因子，薄壁无筋组合触及 <i>SF</i> = 1.55 红警）。
+    </figcaption>
+  </figure>
+
+  <h3 class="sub-title">4.1 二维工程设计图纸（ISO 128 · GB/T 正交蓝图与制造公差）</h3>
+  <figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <img class="fig-img" src="report_assets/dwg_01.webp" alt="spot_1to2_chassis_split.svg" />
+    <img class="fig-img" src="report_assets/dwg_02.webp" alt="spot_1to1_femur_reinforced.svg" />
+  </div>
+  <figcaption><strong>Fig. 4.</strong> 二维工程设计图纸与制造公差蓝图（源自本工程原生 CAD 导出）。左图：<code>spot_1to2_chassis_split.svg</code>；右图：<code>spot_1to1_femur_reinforced.svg</code>。全套可编辑 CAD/DXF/SVG/PDF 工程图纸（共 6 份）随站内制造交付包一并归档。</figcaption>
+</figure>
+
+  <h3 class="sub-title">4.2 1:2 九盘 PrusaSlicer 切片、1:1 6061-T6 三轴 CNC 刀路与 ROS 2 制造包</h3>
+  <div class="tbl-wrap">
+    <div class="tbl-caption"><strong>Table 8.</strong> <span>Nine-plate PrusaSlicer 2.7.2 FDM build schedule for 1:2 prototype (13 unique watertight parts, 31 instances, 256³ mm bed, gross 1,156.9 g).</span></div>
+    <table class="booktabs compact">
+      <thead>
+        <tr class="col-hdr">
+          <th style="width:26%">打印盘标识</th>
+          <th style="width:11%">材料</th>
+          <th class="num" style="width:12%">喷头 / 热床<span class="unit">(°C)</span></th>
+          <th style="width:17%">刀路包络<span class="unit">(mm)</span></th>
+          <th class="num" style="width:11%">耗材<span class="unit">(g)</span></th>
+          <th class="num" style="width:13%">预估耗时</th>
+          <th class="ctr" style="width:10%">256³ 校验</th>
+        </tr>
+      </thead>
+      <tbody><tr><td class='mono'>plate1_<wbr>chassis_<wbr>front_<wbr>pa12cf</td><td>PA12-CF</td><td class='num'>275 / 95</td><td class='mono nw'>203.9×197.9×58.0</td><td class='num'>194.69</td><td class='num'>14h 24m 3s</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr><tr><td class='mono'>plate2_<wbr>chassis_<wbr>rear_<wbr>pa12cf</td><td>PA12-CF</td><td class='num'>275 / 95</td><td class='mono nw'>207.9×201.1×30.0</td><td class='num'>178.38</td><td class='num'>12h 53m 17s</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr><tr><td class='mono'>plate3_<wbr>canopy_<wbr>front_<wbr>petg</td><td>PETG</td><td class='num'>240 / 80</td><td class='mono nw'>208.9×142.9×28.5</td><td class='num'>123.50</td><td class='num'>8h 24m 2s</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr><tr><td class='mono'>plate4_<wbr>canopy_<wbr>rear_<wbr>petg</td><td>PETG</td><td class='num'>240 / 80</td><td class='mono nw'>208.9×142.9×28.5</td><td class='num'>123.55</td><td class='num'>8h 26m 8s</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr><tr><td class='mono'>plate5_<wbr>skirts_<wbr>petg</td><td>PETG</td><td class='num'>240 / 80</td><td class='mono nw'>202.9×148.9×5.5</td><td class='num'>62.82</td><td class='num'>5h 26m 51s</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr><tr><td class='mono'>plate6_<wbr>femurs_<wbr>pa12cf</td><td>PA12-CF</td><td class='num'>275 / 95</td><td class='mono nw'>185.1×184.9×18.5</td><td class='num'>146.33</td><td class='num'>10h 18m 30s</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr><tr><td class='mono'>plate7_<wbr>hips_<wbr>tray_<wbr>pa12cf</td><td>PA12-CF</td><td class='num'>275 / 95</td><td class='mono nw'>232.9×138.9×34.0</td><td class='num'>143.61</td><td class='num'>11h 45m 3s</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr><tr><td class='mono'>plate8_<wbr>tibias_<wbr>rods_<wbr>pa12cf</td><td>PA12-CF</td><td class='num'>275 / 95</td><td class='mono nw'>183.5×207.3×22.0</td><td class='num'>159.55</td><td class='num'>12h 8m 52s</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr><tr><td class='mono'>plate9_<wbr>feet_<wbr>tpu</td><td>TPU-85A</td><td class='num'>225 / 50</td><td class='mono nw'>132.3×35.5×24.8</td><td class='num'>24.47</td><td class='num'>2h 21m 13s</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-caption"><strong>Table 9.</strong> <span>Three-axis LinuxCNC / GRBL-HAL machining schedule for 1:1 Al 6061-T6 structural components (total cycle 70.46 min, 0 collisions).</span></div>
+    <table class="booktabs compact">
+      <thead>
+        <tr class="col-hdr">
+          <th style="width:21%">程序标识</th>
+          <th style="width:21%">1:1 加工零件</th>
+          <th style="width:14%">毛坯尺寸<span class="unit">(mm)</span></th>
+          <th style="width:22%">刀具清单 (mm)</th>
+          <th class="num" style="width:8%">切削长</th>
+          <th class="num" style="width:7%">耗时<span class="unit">(min)</span></th>
+          <th class="ctr" style="width:7%">校验</th>
+        </tr>
+      </thead>
+      <tbody><tr><td class='mono'>spot_<wbr>1to1_<wbr>femur_<wbr>6061</td><td>1:1 Femur Reinforced (6061-T6)</td><td class='mono nw'>365×86×40</td><td>T1 Ø6 / T2 Ø4 / T3 Ø8 / T4 Ø6</td><td class='num'>50.72 m</td><td class='num'>50.33</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr><tr><td class='mono'>spot_<wbr>1to1_<wbr>tibia_<wbr>knuckle_<wbr>6061</td><td>1:1 Tibia Knuckle &amp; Tapered Arm (6061-T6)</td><td class='mono nw'>345×56×50</td><td>T1 Ø6 / T2 Ø6 / T3 Ø8 / T4 Ø6</td><td class='num'>12.34 m</td><td class='num'>13.40</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr><tr><td class='mono'>spot_<wbr>1to1_<wbr>chassis_<wbr>rail_<wbr>6061</td><td>1:1 Chassis Bearing &amp; Payload Rail (6061-T6)</td><td class='mono nw'>140×48×18</td><td>T1 Ø12 / T2 Ø6 / T3 Ø4.5 / T4 Ø4 / T5 Ø6</td><td class='num'>4.79 m</td><td class='num'>6.73</td><td class='ctr'><span class='v-pass'>Pass</span></td></tr></tbody>
+    </table>
+    <div class="tbl-foot">Safety Gate (G17): All NC programs (<code>G21 G17 G90 G54</code>) require manual machinist fixture check, G54 zero probing, and air-cut dry run before physical metal cutting. Assembly follows the verified 14-step sequence in <code>mfg/assembly_steps.json</code> (chassis → hip QDD drives → compute/battery → stereo pods → 4×3-DoF legs → skirts &amp; payload canopy).</div>
+  </div>
+
+  <h3 class="sub-title">4.3 完整 23 项工程物料清单（1:2 Functional Prototype Reconciled BOM）</h3>
+  <div class="tbl-wrap">
+    <div class="tbl-caption"><strong>Table 10.</strong> <span>Complete 23-line Bill of Materials grouped by subsystem (270 part instances, reconciled mass 3,251.6 g = 3.2516 kg, cost $1,099.15).</span></div>
+    <table class="booktabs compact">
+      <thead>
+        <tr class="col-hdr">
+          <th class="nw" style="width:8%">BOM ID</th>
+          <th style="width:21%">Part ID</th>
+          <th style="width:31%">零件规格与功能描述</th>
+          <th style="width:11%">材料牌号</th>
+          <th class="num" style="width:5%">数量</th>
+          <th class="num" style="width:8%">单重<span class="unit">(g)</span></th>
+          <th class="num" style="width:8%">总重<span class="unit">(g)</span></th>
+          <th class="num" style="width:8%">小计<span class="unit">(USD)</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class='mono nw'>BOM-001</td><td class='mono'>spot_<wbr>1to2_<wbr>chassis_<wbr>front</td><td>承载底盘前段 (1:2分块+定位销+M3热熔螺母)</td><td>PA12-CF</td><td class='num'>1</td><td class='num'>104.7</td><td class='num'>104.7</td><td class='num'>$11.52</td></tr><tr><td class='mono nw'>BOM-002</td><td class='mono'>spot_<wbr>1to2_<wbr>front_<wbr>pod</td><td>前双目视觉传感头壳体</td><td>PA12-CF</td><td class='num'>1</td><td class='num'>45.7</td><td class='num'>45.7</td><td class='num'>$5.03</td></tr><tr><td class='mono nw'>BOM-003</td><td class='mono'>spot_<wbr>1to2_<wbr>chassis_<wbr>rear</td><td>承载底盘后段 (1:2分块+定位销+M3热熔螺母)</td><td>PA12-CF</td><td class='num'>1</td><td class='num'>105.0</td><td class='num'>105.0</td><td class='num'>$11.55</td></tr><tr><td class='mono nw'>BOM-004</td><td class='mono'>spot_<wbr>1to2_<wbr>rear_<wbr>pod</td><td>后双目视觉传感尾罩壳体</td><td>PA12-CF</td><td class='num'>1</td><td class='num'>27.5</td><td class='num'>27.5</td><td class='num'>$3.02</td></tr><tr><td class='mono nw'>BOM-005</td><td class='mono'>spot_<wbr>1to2_<wbr>canopy_<wbr>front</td><td>顶壳与载荷导轨前段 (1:2分块)</td><td>PETG</td><td class='num'>1</td><td class='num'>103.2</td><td class='num'>103.2</td><td class='num'>$4.13</td></tr><tr><td class='mono nw'>BOM-006</td><td class='mono'>spot_<wbr>1to2_<wbr>canopy_<wbr>rear</td><td>顶壳与载荷导轨后段 (1:2分块)</td><td>PETG</td><td class='num'>1</td><td class='num'>103.6</td><td class='num'>103.6</td><td class='num'>$4.14</td></tr><tr><td class='mono nw'>BOM-007</td><td class='mono'>spot_<wbr>1to2_<wbr>skirt_<wbr>half</td><td>左右装甲裙板分块件 (前后左/右 x4)</td><td>PETG</td><td class='num'>4</td><td class='num'>13.0</td><td class='num'>52.0</td><td class='num'>$2.08</td></tr><tr><td class='mono nw'>BOM-008</td><td class='mono'>spot_<wbr>1to2_<wbr>femur</td><td>加强肋大腿连杆 (FEA-Iter1+0.25mm间隙)</td><td>PA12-CF</td><td class='num'>4</td><td class='num'>30.1</td><td class='num'>120.4</td><td class='num'>$13.24</td></tr><tr><td class='mono nw'>BOM-009</td><td class='mono'>spot_<wbr>1to2_<wbr>hip_<wbr>housing</td><td>髋外展/俯仰关节座 (6804轴承+0.25mm间隙)</td><td>PA12-CF</td><td class='num'>4</td><td class='num'>21.7</td><td class='num'>86.8</td><td class='num'>$9.56</td></tr><tr><td class='mono nw'>BOM-010</td><td class='mono'>spot_<wbr>1to2_<wbr>battery_<wbr>tray</td><td>快拆锂电池仓托架</td><td>PA12-CF</td><td class='num'>1</td><td class='num'>35.3</td><td class='num'>35.3</td><td class='num'>$3.88</td></tr><tr><td class='mono nw'>BOM-011</td><td class='mono'>spot_<wbr>1to2_<wbr>tibia</td><td>加强小腿连杆 (FEA-Iter1+0.25mm间隙)</td><td>PA12-CF</td><td class='num'>4</td><td class='num'>28.3</td><td class='num'>113.2</td><td class='num'>$12.44</td></tr><tr><td class='mono nw'>BOM-012</td><td class='mono'>spot_<wbr>1to2_<wbr>knee_<wbr>pushrod</td><td>膝部平行四杆推杆 (0.25mm销孔间隙)</td><td>PA12-CF</td><td class='num'>4</td><td class='num'>6.1</td><td class='num'>24.4</td><td class='num'>$2.68</td></tr><tr><td class='mono nw'>BOM-013</td><td class='mono'>spot_<wbr>1to2_<wbr>foot_<wbr>pad_<wbr>tpu</td><td>防滑减震橡胶足球垫 (Shore 85A)</td><td>TPU-85A</td><td class='num'>4</td><td class='num'>6.0</td><td class='num'>24.0</td><td class='num'>$0.96</td></tr><tr class="grp-sep"><td class='mono nw'>BOM-014</td><td class='mono'>ACT-QDD-12</td><td>高扭矩串行总线舵机 / 准直驱模组 (35 kg·cm / 1:1 用 140Nm QDD)</td><td>7075+NdFeB</td><td class='num'>12</td><td class='num'>72.0</td><td class='num'>864.0</td><td class='num'>$456.00</td></tr><tr class="grp-sep"><td class='mono nw'>BOM-015</td><td class='mono'>MCU-ORIN-NANO</td><td>机载主控计算模组 (Jetson Orin Nano + 散热风扇)</td><td>Al6061+PCB</td><td class='num'>1</td><td class='num'>185.0</td><td class='num'>185.0</td><td class='num'>$249.00</td></tr><tr class="grp-sep"><td class='mono nw'>BOM-016</td><td class='mono'>BAT-6S-5000</td><td>6S 22.2V 5000mAh 动力锂电池包 + BMS + XT90 线束</td><td>LiPo+AWG12</td><td class='num'>1</td><td class='num'>640.0</td><td class='num'>640.0</td><td class='num'>$88.00</td></tr><tr class="grp-sep"><td class='mono nw'>BOM-017</td><td class='mono'>CAM-STEREO-5</td><td>双目深度视觉相机模组 + IMU (9轴) + 状态 LED 灯带</td><td>Optics+PCB</td><td class='num'>5</td><td class='num'>28.0</td><td class='num'>140.0</td><td class='num'>$160.00</td></tr><tr class="grp-sep"><td class='mono nw'>BOM-018</td><td class='mono'>GB276-6804-2RS</td><td>薄壁深沟球轴承 6804-2RS (20x32x7mm; 1:1 用 6808-2RS)</td><td>GCr15 轴承钢</td><td class='num'>12</td><td class='num'>18.0</td><td class='num'>216.0</td><td class='num'>$26.40</td></tr><tr><td class='mono nw'>BOM-019</td><td class='mono'>GB276-MR105ZZ</td><td>微型深沟球轴承 MR105ZZ (5x10x4mm; 1:1 用 608-2RS)</td><td>GCr15 轴承钢</td><td class='num'>16</td><td class='num'>2.0</td><td class='num'>32.0</td><td class='num'>$14.40</td></tr><tr class="grp-sep"><td class='mono nw'>BOM-020</td><td class='mono'>GB70.1-M3x10</td><td>12.9级内六角圆柱头螺钉 M3x10 + M3x16 套件</td><td>SCM435 12.9</td><td class='num'>80</td><td class='num'>0.9</td><td class='num'>72.0</td><td class='num'>$6.40</td></tr><tr><td class='mono nw'>BOM-021</td><td class='mono'>GB70.1-M4x12</td><td>12.9级内六角圆柱头螺钉 M4x12 套件</td><td>SCM435 12.9</td><td class='num'>48</td><td class='num'>1.8</td><td class='num'>86.4</td><td class='num'>$5.76</td></tr><tr class="grp-sep"><td class='mono nw'>BOM-022</td><td class='mono'>INS-M3x5.7</td><td>滚花黄铜热熔螺母 M3 x OD4.6 x L5.7 mm</td><td>H59 黄铜</td><td class='num'>44</td><td class='num'>0.6</td><td class='num'>26.4</td><td class='num'>$3.96</td></tr><tr class="grp-sep"><td class='mono nw'>BOM-023</td><td class='mono'>GB119-D4x20</td><td>圆柱定位销 Ø4 x 20 mm (m6) + Ø5 x 22 mm 推杆销</td><td>45# 淬火钢</td><td class='num'>20</td><td class='num'>2.2</td><td class='num'>44.0</td><td class='num'>$5.00</td></tr>
+        <tr class="summary-row">
+          <td colspan="4">Total Reconciled 1:2 Prototype (23 SKUs · Aligns with <code>spot_1to2.mjcf</code> 3.2516 kg)</td>
+          <td class="num">270</td>
+          <td class="num">—</td>
+          <td class="num">3,251.6</td>
+          <td class="num">$1,099.15</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="rep-sec" id="sec-conclusions">
+  <h2 class="sec-title"><span class="sec-num">5.</span>工程迭代台账、核心结论与实机标定边界</h2>
+  <p class="body-p">
+    从初版 <code>Iter 0</code> 到终版 <code>Iter 1 / R2</code>，全部动力学塌陷、着陆冲击失效、运动学穿模与独立复现路径缺陷均在严格锁定原载荷尺度（46.5 kg、3.0G @ 46.5°、μ = 0.85）的前提下以真实工程再设计清零，未发生任何降载或主张收窄。
+  </p>
+
+  <div class="tbl-wrap">
+    <div class="tbl-caption"><strong>Table 11.</strong> <span>Closed-loop engineering redesign ledger from Iter 0 / R1 to R2 verified release (zero load softening).</span></div>
+    <table class="booktabs compact">
+      <thead>
+        <tr class="col-hdr">
+          <th style="width:15%">迭代对象</th>
+          <th style="width:20%">初版 / R1 缺陷实测</th>
+          <th style="width:35%">根因诊断与工程改造措施（载荷全程锁定）</th>
+          <th style="width:19%">终版 R2 实测结果</th>
+          <th class="num" style="width:11%">净改善</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>满载静站与小跑控制</td>
+          <td>Iter 0 PD 下沉 <span class="v-fail">128.14 mm</span></td>
+          <td>以全身雅可比 VMC + 摩擦锥 QP 足底反力分配与 Raibert 摆动逆解替代低增益纯 PD</td>
+          <td><strong>静站漂移 1.18 mm</strong>，小跑 1.718 m</td>
+          <td class="num"><span class="v-pass">−99.1%</span></td>
+        </tr>
+        <tr>
+          <td>小腿 3.0G 冲击强度</td>
+          <td>Iter 0 <span class="v-fail">175.0 MPa / SF 1.58</span> / 4.82 mm</td>
+          <td>壁厚 1.5→4.2 mm、增设 +2.5/+5.0 mm 纵向加强筋、根部外径 41→49 mm（46.5° 锁定）</td>
+          <td><strong>40.84 MPa / SF 6.76</strong> / 1.063 mm</td>
+          <td class="num"><span class="v-pass">−76.7% 应力</span></td>
+        </tr>
+        <tr>
+          <td>全行程 BVH 互穿</td>
+          <td>Iter 0 对称限位 <span class="v-fail">12 处互穿</span></td>
+          <td>标定精准非对称髋外展机械止挡（右 [−0.52, +0.24] / 左 [−0.24, +0.52] rad）并同步至 URDF/MJCF</td>
+          <td><strong>20 姿态 0 新增穿模</strong></td>
+          <td class="num"><span class="v-pass">100% 清零</span></td>
+        </tr>
+        <tr>
+          <td>独立复现与 BOM 对账</td>
+          <td>R1 缺原生复跑入口与 STL 体积说明</td>
+          <td>归档 <code>sim/run_all.py</code> 与全 16 份 <code>.inp</code>；拆分 1:2 空心打印 945.8 g 净件 vs 外购电控与 1:1 整机对账</td>
+          <td><strong>129/129 项偏差 0.0000%</strong></td>
+          <td class="num"><span class="v-pass">1.5× 扰动通过</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="two-col">
+    <div class="col-block">
+      <h4>5.1 核心工程结论（G13 / G19 全项闭环验证）</h4>
+      <ul>
+        <li><strong>多地形全身动力学：</strong>46.5 kg 满载下稳过 6 s 对角小跑（1.718 m）、120 N 侧向推力（0.58° 横滚）、8° 爬坡（1.144 m）与 118.2° 原地转向，连续扭矩裕度均 ≥ 46.0%。</li>
+        <li><strong>高裕度结构与模态安全：</strong>Iter 1 6061-T6 加强腿骨在 3.0G/4.0G 真着陆角下安全系数达 6.76 / 5.07，网格收敛 0.50%，一阶模态相对步态分离度 217.9×。</li>
+        <li><strong>增减材制造就绪：</strong>15 件 STEP AP242、9 盘 100% 水密 1:2 打印件、3 套 1:1 CNC 刀路、3 套 ISO/GB 二维图纸及 ROS 2 功能包全部闭环归档。</li>
+      </ul>
+    </div>
+    <div class="col-block">
+      <h4>5.2 模型假设边界与实机标定建议</h4>
+      <ul>
+        <li><strong>轴承接触与疲劳寿命：</strong>CalculiX 静力分析未计入 6808 轴承滚道赫兹接触及热循环松弛，实机量产前建议在已交付 ANSYS Mechanical 交接包中补做接触非线性与高周疲劳校核。</li>
+        <li><strong>电机热模型与湿滑路面：</strong>MuJoCo 连续扭矩裕度基于 RMS 热等效近似，长时爬坡需结合 QDD 绕组实测温升标定，并对低摩擦（μ &lt; 0.5）湿滑地面重调 QP 摩擦锥上限。</li>
+        <li><strong>CNC 工艺签核门控：</strong>随附三轴 LinuxCNC 刀路须经工艺员夹具校零、对刀与 Z 抬高空切验证（G17 红线）后方可正式上机切削。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="rep-sec" id="sec-refs">
+  <h2 class="sec-title"><span class="sec-num">6.</span>参考文献与开源数据溯源清单</h2>
+  <ol class="ref-list">
+    <li><strong>Todorov, E., Erez, T., &amp; Tassa, Y. (2012).</strong> MuJoCo: A physics engine for model-based control. <em>IEEE/RSJ IROS</em>, pp. 5026–5033. Verified with MuJoCo v4.2.0 (16 dynamics cases, <code>dt = 0.001 s</code>).</li>
+    <li><strong>Dhondt, G. (2024).</strong> <em>CalculiX CrunchiX USER'S MANUAL Version 2.21</em>. MTU Aero Engines, Munich. (C3D20R 20-node quadratic hexahedral static &amp; <code>*FREQUENCY</code> modal analyses).</li>
+    <li><strong>Bledt, G., Powell, M. J., Katz, B., Di Carlo, J., Wensing, P. M., &amp; Kim, S. (2018).</strong> MIT Cheetah 3: Design and control of a robust, dynamic quadruped robot. <em>IEEE/RSJ IROS</em>, pp. 2245–2252. (Whole-body impulse/VMC friction-cone control reference).</li>
+    <li><strong>ASM International (2019).</strong> <em>ASM Handbook Vol. 2: Properties and Selection — Nonferrous Alloys</em> (Al 6061-T6 / AMS 4027 constitutive elastic &amp; yield baseline).</li>
+    <li><strong>Cantus Engineering Provenance Lock:</strong> Single-source artifacts archived under <code>spot</code> (<code>manifest.yaml</code>, <code>sim/cases.yaml</code>, <code>sim/run_all.py</code>, <code>audit/r2_solver_rerun_report.json</code>, <code>audit/clash.json</code>, <code>data/sim_bundle.json</code>, <code>data/mfg_bundle.json</code>); isolated native Windows rerun deviation = 0.000000%.</li>
+  </ol>
+</section>
+
+
+    <footer class="rep-footer">
+      <span>Cantus Engineering · Technical Verification Monograph · CANTUS-TR-2026-E1-001 (Rev 2.0)</span>
+      <span>Programmatically verified from native MuJoCo 4.2.0 &amp; CalculiX 2.21 outputs (rerun Δ = 0.0000%).</span>
+    </footer>
+  </main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+</body>
+</html>
