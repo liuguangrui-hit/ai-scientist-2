@@ -29714,7 +29714,7 @@ class WebGLRenderer {
 
 		// Rendering
 
-		this.render = function ( scene, camera ) {
+		this.render = function ( scene, camera ) {/*__cantus3d__*/if(typeof window!=="undefined"&&window.__cantus3dMount)window.__cantus3dMount(scene,camera,this);
 
 			if ( camera !== undefined && camera.isCamera !== true ) {
 
