@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Theo Jansen 风力仿生兽 · Cantus Engineering</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body class="ce-shell">
+  <!-- Main 3D WebGL2 Studio Viewport -->
+  <main id="viewport" class="sb-viewport" aria-label="Theo Jansen 风力仿生兽三维仿真视口">
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Fine SVG Leader Line & Part Callout Tag (no PBR tinting) -->
+    <div id="leader-layer" class="sb-leader-layer" aria-hidden="true">
+      <svg id="leader-svg" class="sb-leader-svg">
+        <line id="leader-line" x1="0" y1="0" x2="0" y2="0" />
+        <circle id="leader-dot" cx="0" cy="0" r="3.5" />
+      </svg>
+      <div id="leader-tag" class="sb-leader-tag hidden">
+        <div class="sb-leader-head">
+          <span id="leader-code" class="ce-num">U01L</span>
+          <span id="leader-mat">PA12-CF15</span>
+        </div>
+        <div id="leader-name">左前 11 杆机构</div>
+        <div id="leader-meta" class="ce-num">间隙 5.00 mm · 0 穿模</div>
+      </div>
+    </div>
+
+    <!-- Calibrated Von Mises Stress Legend (visible only when 3D stress cloud is active) -->
+    <aside id="stress-legend" class="sb-stress-legend hidden" aria-label="Von Mises 应力云图图例">
+      <div class="sb-legend-title">
+        <span>Von Mises 等效应力</span>
+        <strong id="legend-peak" class="ce-num">Peak 18.4 MPa</strong>
+      </div>
+      <div class="sb-legend-bar"></div>
+      <div class="sb-legend-ticks ce-num">
+        <span>0</span>
+        <span id="legend-t1">30</span>
+        <span id="legend-t2">60</span>
+        <span id="legend-t3">96.5 Sₑ</span>
+        <span id="legend-max">115 MPa</span>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Zone [1]: Unified 48px Single-Line Topbar -->
+  <header class="ce-topbar" role="banner">
+    <div class="sb-top-left">
+      <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台">
+        <span aria-hidden="true">←</span>
+        <span class="sb-back-full">工程平台</span>
+        <span class="sb-back-short">平台</span>
+      </a>
+      <span class="sb-diamond" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <polygon points="7,1 13,7 7,13 1,7" fill="#0fb59b" />
+          <polygon points="7,3.6 10.4,7 7,10.4 3.6,7" fill="#090f12" />
+        </svg>
+      </span>
+      <h1 class="sb-brand-title">Theo Jansen 风力仿生兽</h1>
+      <span class="ce-track-pill sb-track-badge">E3 精密风能步行机构</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-live="polite">
+      <div class="ce-kpi-pill">
+        <span>风速/步频</span>
+        <strong id="kpi-wind-hz" class="ce-num">6.0 m/s · 0.68 Hz</strong>
+      </div>
+      <div class="ce-kpi-pill" id="kpi-sf-pill">
+        <span>曲轴 SF</span>
+        <strong id="kpi-crank-sf" class="ce-num">10.84</strong>
+      </div>
+      <div class="ce-kpi-pill" id="kpi-bvh-pill">
+        <span>碰撞审计</span>
+        <strong id="kpi-bvh" class="ce-num">BVH 0穿模</strong>
+      </div>
+    </div>
+
+    <div class="sb-top-right">
+      <a class="sb-top-link sb-report-link" href="./report.html">学术报告</a>
+      <a class="sb-top-link sb-legacy-link" href="https://liuguangrui.top/ai-scientist-2/previews/jansen-strandbeest/" target="_blank" rel="noopener">原版 3D</a>
+      <button id="btn-reset" class="sb-top-btn sb-reset-btn" type="button" title="重置视角、工况与几何参数">重置</button>
+      <button id="btn-toggle-drawer" class="sb-top-btn sb-drawer-btn active" type="button" aria-expanded="true" aria-controls="workbench-drawer">工作台</button>
+    </div>
+  </header>
+
+  <!-- Zone [2] & [3]: Bottom-Center Mode Bar + Contextual Sliders + NL Command Bar -->
+  <section class="ce-bottom-dock" aria-label="交互模式与自然语言控制栏">
+    <!-- 1-Line Execution Receipt Toast -->
+    <div id="nl-toast" class="sb-toast hidden" role="status" aria-live="polite">
+      <span class="sb-toast-dot"></span>
+      <span id="nl-toast-text" class="sb-toast-text"></span>
+      <button id="nl-toast-close" class="sb-toast-close" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- Contextual Compact Single-Line Popover: Explode 0%-100% -->
+    <div id="popover-explode" class="sb-popover hidden" role="region" aria-label="爆炸拆解滑块">
+      <span class="sb-pop-label">爆炸拆解</span>
+      <input id="pop-explode-range" type="range" min="0" max="100" step="1" value="0" />
+      <span id="pop-explode-val" class="ce-num sb-pop-val">0%</span>
+      <button id="pop-explode-zero" class="sb-mini-btn" type="button">合拢</button>
+    </div>
+
+    <!-- Contextual Compact Single-Line Popover: Live Section X / Y / Z -->
+    <div id="popover-section" class="sb-popover hidden" role="region" aria-label="实时剖切控制">
+      <span class="sb-pop-label">剖切轴</span>
+      <div class="sb-axis-group">
+        <button class="sb-axis-btn active" data-axis="x" type="button">X</button>
+        <button class="sb-axis-btn" data-axis="y" type="button">Y</button>
+        <button class="sb-axis-btn" data-axis="z" type="button">Z</button>
+      </div>
+      <input id="pop-section-range" type="range" min="-100" max="100" step="1" value="0" />
+      <span id="pop-section-val" class="ce-num sb-pop-val">0 mm</span>
+      <button id="pop-section-off" class="sb-mini-btn" type="button">关闭</button>
+    </div>
+
+    <!-- Contextual Micro-Hint for 6-DoF / Direct Part Drag -->
+    <div id="popover-hint" class="sb-hint-pill hidden"></div>
+
+    <!-- Zone [2]: Unified 6-Mode Bar (Exact Order & Labels) -->
+    <div class="ce-mode-bar" role="toolbar" aria-label="三维交互模式">
+      <button class="ce-mode-btn active" data-mode="orbit" aria-pressed="true" type="button">轨道视角</button>
+      <button class="ce-mode-btn" data-mode="dof6" aria-pressed="false" type="button">整机 6-DoF</button>
+      <button class="ce-mode-btn" data-mode="drag" aria-pressed="false" type="button">零件拖拽</button>
+      <button class="ce-mode-btn" data-mode="explode" aria-pressed="false" type="button">爆炸拆解</button>
+      <button class="ce-mode-btn" data-mode="section" aria-pressed="false" type="button">实时剖切</button>
+      <button class="ce-mode-btn" data-mode="avatar" aria-pressed="false" type="button">骨架 Avatar</button>
+    </div>
+
+    <!-- Zone [3]: Chinese Natural Language Bar -->
+    <form id="nl-form" class="ce-nl-bar" autocomplete="off">
+      <input id="nl-input" type="text" placeholder="输入中文指令：如 切换到 12 m/s 强风工况查看曲轴应力云图…" aria-label="自然语言工程指令" />
+      <div class="sb-nl-chips">
+        <button class="sb-chip" type="button" data-cmd="按 6 m/s 海风启动平稳步行">6 m/s 海风步行</button>
+        <button class="sb-chip" type="button" data-cmd="切换到 12 m/s 强风工况查看曲轴应力云图">12 m/s 曲轴云图</button>
+        <button class="sb-chip" type="button" data-cmd="把曲柄半径 m 调大 10% 观察跨步高度变化">曲柄 m +10%</button>
+      </div>
+      <button id="nl-send" class="ce-nl-send" type="submit">执行</button>
+    </form>
+  </section>
+
+  <!-- Zone [4]: Unified Right 352px Collapsible Workbench (Exact 4 Tabs) -->
+  <aside id="workbench-drawer" class="ce-drawer" aria-label="工程参数与仿真工作台">
+    <nav class="ce-tabs" role="tablist" aria-label="工作台面板切换">
+      <button class="ce-tab active" role="tab" aria-selected="true" data-tab="control" type="button">操控与骨架</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="parametric" type="button">参数化建模</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="sim" type="button">多物理仿真</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="mfg" type="button">制造与下载</button>
+    </nav>
+
+    <div class="ce-drawer-body">
+      <!-- ==================== TAB 1: 操控与骨架 ==================== -->
+      <section id="panel-control" class="sb-tab-panel active" role="tabpanel">
+        <div class="ce-card">
+          <div class="sb-row-between">
+            <div class="ce-card-title">风驱步态与曲轴相角</div>
+            <button id="btn-play-walk" class="sb-pill-btn active" type="button">运行中 · 暂停</button>
+          </div>
+          <div class="sb-slider-block">
+            <div class="sb-slider-head">
+              <label for="ctl-wind-speed">海风风速 v_wind (2–14 m/s)</label>
+              <span id="val-ctl-wind" class="ce-num sb-accent-val">6.0 m/s</span>
+            </div>
+            <input id="ctl-wind-speed" type="range" min="2.0" max="14.0" step="0.5" value="6.0" />
+          </div>
+          <div class="sb-slider-block">
+            <div class="sb-slider-head">
+              <label for="ctl-crank-angle">主曲轴相角 θ (0°–360°)</label>
+              <span id="val-crank-angle" class="ce-num sb-accent-val">0.0°</span>
+            </div>
+            <input id="ctl-crank-angle" type="range" min="0" max="360" step="0.5" value="0" />
+          </div>
+          <div class="sb-btn-grid-3">
+            <button class="sb-mini-btn" id="btn-cam-iso" type="button">3/4 展示视角</button>
+            <button class="sb-mini-btn" id="btn-cam-hinge" type="button">左前铰链特写</button>
+            <button class="sb-mini-btn" id="btn-cam-crank" type="button">主曲轴视角</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">步行单元隔离与骨架视图</div>
+          <div class="sb-select-row">
+            <label for="ctl-isolate-unit">单元隔离</label>
+            <select id="ctl-isolate-unit" class="sb-select">
+              <option value="all">全部 6 组步行单元 (12 足)</option>
+              <option value="U01L">U01 左前组 11 杆机构 (0°)</option>
+              <option value="U01">U01 前置对称组 (0°)</option>
+              <option value="U02">U02 第二组 (120°)</option>
+              <option value="U03">U03 第三组 (240°)</option>
+              <option value="U04">U04 第四组 (0°)</option>
+              <option value="U05">U05 第五组 (120°)</option>
+              <option value="U06">U06 尾组 + 单向棘轮 (240°)</option>
+            </select>
+          </div>
+          <div class="sb-toggle-grid">
+            <label class="sb-toggle">
+              <input id="chk-avatar" type="checkbox" />
+              <span>11 杆骨架 Avatar</span>
+            </label>
+            <label class="sb-toggle">
+              <input id="chk-trajectory" type="checkbox" />
+              <span>足端蛋形轨迹</span>
+            </label>
+            <label class="sb-toggle">
+              <input id="chk-stance" type="checkbox" checked />
+              <span>支撑相接地高亮</span>
+            </label>
+            <label class="sb-toggle">
+              <input id="chk-hinge-zoom" type="checkbox" />
+              <span>铰链间隙拆解放大</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="sb-row-between">
+            <div class="ce-card-title">实时 AABB-BVH 碰撞审计</div>
+            <span id="bvh-status-badge" class="sb-badge ok">0 穿模</span>
+          </div>
+          <div class="sb-kv-grid ce-num">
+            <div class="sb-kv"><span>左右腿平面净距</span><strong id="bvh-lr-gap">5.00 mm</strong></div>
+            <div class="sb-kv"><span>相邻工位净距</span><strong id="bvh-st-gap">23.00 mm</strong></div>
+            <div class="sb-kv"><span>三层杆件轴向间隙</span><strong id="bvh-layer-gap">0.20 mm</strong></div>
+            <div class="sb-kv"><span>当前接地足数</span><strong id="bvh-stance-cnt">6 / 12 足</strong></div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="sb-row-between">
+            <div class="ce-card-title">交互零件目录（点击仅描边高亮）</div>
+            <button id="btn-clear-sel" class="sb-text-btn" type="button">清除高亮</button>
+          </div>
+          <div id="parts-list" class="sb-parts-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 参数化建模 ==================== -->
+      <section id="panel-parametric" class="sb-tab-panel" role="tabpanel">
+        <div class="ce-card">
+          <div class="sb-row-between">
+            <div class="ce-card-title">在线参数化几何重建</div>
+            <button id="btn-param-reset" class="sb-pill-btn" type="button">恢复默认尺寸</button>
+          </div>
+          <p class="sb-note">拖动滑块实时重建 11 杆封闭链几何、3D 桁架与风帆模型，并同步重算跨步指标与安全系数。</p>
+
+          <div class="sb-param-list">
+            <div class="sb-slider-block">
+              <div class="sb-slider-head">
+                <label for="param-crank-m">曲柄半径 m</label>
+                <span id="val-crank-m" class="ce-num sb-accent-val">15.0 mm</span>
+              </div>
+              <input id="param-crank-m" type="range" min="12.0" max="18.0" step="0.5" value="15.0" />
+              <div class="sb-cad-var ce-num">build_strandbeest_cad.py::CRANK_M_MM</div>
+            </div>
+
+            <div class="sb-slider-block">
+              <div class="sb-slider-head">
+                <label for="param-tube-wall">杆件壁厚 t_w</label>
+                <span id="val-tube-wall" class="ce-num sb-accent-val">1.2 mm</span>
+              </div>
+              <input id="param-tube-wall" type="range" min="0.8" max="2.0" step="0.1" value="1.2" />
+              <div class="sb-cad-var ce-num">build_strandbeest_cad.py::TUBE_WALL_MM</div>
+            </div>
+
+            <div class="sb-slider-block">
+              <div class="sb-slider-head">
+                <label for="param-truss-w">机身桁架宽度 W_t</label>
+                <span id="val-truss-w" class="ce-num sb-accent-val">76.0 mm</span>
+              </div>
+              <input id="param-truss-w" type="range" min="68.0" max="88.0" step="1.0" value="76.0" />
+              <div class="sb-cad-var ce-num">build_strandbeest_cad.py::TRUSS_WIDTH_MM</div>
+            </div>
+
+            <div class="sb-slider-block">
+              <div class="sb-slider-head">
+                <label for="param-sail-ar">风帆展弦比 AR_s</label>
+                <span id="val-sail-ar" class="ce-num sb-accent-val">1.65</span>
+              </div>
+              <input id="param-sail-ar" type="range" min="1.10" max="2.40" step="0.05" value="1.65" />
+              <div class="sb-cad-var ce-num">build_strandbeest_cad.py::SAIL_ASPECT_RATIO</div>
+            </div>
+
+            <div class="sb-slider-block">
+              <div class="sb-slider-head">
+                <label for="param-unit-scale">步行单元比例 k_s</label>
+                <span id="val-unit-scale" class="ce-num sb-accent-val">1.00 ×</span>
+              </div>
+              <input id="param-unit-scale" type="range" min="0.80" max="1.35" step="0.05" value="1.00" />
+              <div class="sb-cad-var ce-num">build_strandbeest_cad.py::UNIT_SCALE</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时联算指标（含相对基准增量）</div>
+          <div class="sb-kv-grid ce-num">
+            <div class="sb-kv"><span>单步跨距 Stride</span><strong id="pm-stride">67.9 mm</strong><em id="pm-stride-d">0.0%</em></div>
+            <div class="sb-kv"><span>抬足高度 Lift</span><strong id="pm-lift">22.5 mm</strong><em id="pm-lift-d">0.0%</em></div>
+            <div class="sb-kv"><span>支撑相占空比</span><strong id="pm-duty">55.8%</strong><em id="pm-duty-d">0.0%</em></div>
+            <div class="sb-kv"><span>整机质量 Mass</span><strong id="pm-mass">842 g</strong><em id="pm-mass-d">0.0%</em></div>
+            <div class="sb-kv"><span>曲轴疲劳 SF</span><strong id="pm-sf-fat">3.12</strong><em id="pm-sf-fat-d">基准</em></div>
+            <div class="sb-kv"><span>曲轴静强度 SF</span><strong id="pm-sf-stat">8.92</strong><em id="pm-sf-stat-d">基准</em></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 多物理仿真 ==================== -->
+      <section id="panel-sim" class="sb-tab-panel" role="tabpanel">
+        <!-- Red Overload Alert Banner -->
+        <div id="sim-overload-alert" class="sb-alert-danger hidden" role="alert">
+          <strong id="sim-alert-title">超限告警 · 安全裕度不足</strong>
+          <div id="sim-alert-msg">强风或沙地滑移超出安全阈值，请降低风速或增大曲轴截面。</div>
+        </div>
+
+        <div class="ce-card">
+          <div class="sb-row-between">
+            <div class="ce-card-title">风力-沙地多物理场工况</div>
+            <span id="sim-source-badge" class="sb-badge info">sim_bundle</span>
+          </div>
+
+          <div class="sb-slider-block">
+            <div class="sb-slider-head">
+              <label for="sim-wind">海风风速 v_wind (2–14 m/s)</label>
+              <span id="val-sim-wind" class="ce-num sb-accent-val">6.0 m/s</span>
+            </div>
+            <input id="sim-wind" type="range" min="2.0" max="14.0" step="0.5" value="6.0" />
+          </div>
+
+          <div class="sb-slider-block">
+            <div class="sb-slider-head">
+              <label for="sim-mu">沙地摩擦系数 μ (0.20–0.75)</label>
+              <span id="val-sim-mu" class="ce-num sb-accent-val">0.45</span>
+            </div>
+            <input id="sim-mu" type="range" min="0.20" max="0.75" step="0.05" value="0.45" />
+          </div>
+
+          <div class="sb-btn-grid-2">
+            <button id="btn-sim-play" class="sb-pill-btn active" type="button">仿真运行 · 暂停</button>
+            <button id="btn-stress-cloud" class="sb-pill-btn" type="button" aria-pressed="false">3D 应力云图：关</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时求解读数（MuJoCo + CalculiX FEA）</div>
+          <div class="sb-kv-grid ce-num">
+            <div class="sb-kv"><span>风帆气动推力</span><strong id="sim-thrust">3.15 N</strong></div>
+            <div class="sb-kv"><span>曲轴驱动扭矩</span><strong id="sim-torque">0.39 N·m</strong></div>
+            <div class="sb-kv"><span>沙地步行速度</span><strong id="sim-speed">0.046 m/s</strong></div>
+            <div class="sb-kv"><span>步频 / 转速</span><strong id="sim-hz">0.68 Hz · 41 rpm</strong></div>
+            <div class="sb-kv"><span>滑移牵引裕度</span><strong id="sim-slip-margin">+0.21 μ</strong></div>
+            <div class="sb-kv"><span>防倾覆稳定裕度</span><strong id="sim-tip-margin">3.42 ×</strong></div>
+            <div class="sb-kv"><span>曲轴峰值应力</span><strong id="sim-crank-vm">30.9 MPa</strong></div>
+            <div class="sb-kv"><span>曲轴扭转角</span><strong id="sim-crank-twist">0.18°</strong></div>
+            <div class="sb-kv"><span>曲轴疲劳 / 静 SF</span><strong id="sim-crank-sf">3.12 / 8.92</strong></div>
+            <div class="sb-kv"><span>摇杆 PA12-CF SF</span><strong id="sim-rocker-sf">3.85</strong></div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="sb-row-between">
+            <div class="ce-card-title">风速扫描响应曲线 (2–14 m/s)</div>
+            <span class="sb-mini-legend"><i class="dot-teal"></i>步速 <i class="dot-amber"></i>曲轴应力</span>
+          </div>
+          <canvas id="sim-curve-canvas" class="sb-mini-canvas" width="316" height="122"></canvas>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: 制造与下载 ==================== -->
+      <section id="panel-mfg" class="sb-tab-panel" role="tabpanel">
+        <!-- 12-Step 3D Assembly Animation -->
+        <div class="ce-card">
+          <div class="sb-row-between">
+            <div class="ce-card-title">12 步三维装配序列动画</div>
+            <span id="asm-step-badge" class="ce-num sb-badge info">12 / 12</span>
+          </div>
+          <div class="sb-asm-controls">
+            <button id="asm-prev" class="sb-mini-btn" type="button">上一步</button>
+            <button id="asm-play" class="sb-pill-btn" type="button">播放装配</button>
+            <button id="asm-next" class="sb-mini-btn" type="button">下一步</button>
+          </div>
+          <input id="asm-range" type="range" min="1" max="12" step="1" value="12" />
+          <div id="asm-step-title" class="sb-asm-title">Step 12 · 折叠风帆总装与整机试步</div>
+          <p id="asm-step-desc" class="sb-note">完成全部 6 组折叠风帆与防滑足靴装配，整机 360° 零干涉通过。</p>
+        </div>
+
+        <!-- 256 mm 3D Print Layer-Slice Preview -->
+        <div class="ce-card">
+          <div class="sb-row-between">
+            <div class="ce-card-title">256 mm 3D 打印切片层纹预览</div>
+            <select id="print-plate-sel" class="sb-select sb-select-sm"></select>
+          </div>
+          <canvas id="print-slice-canvas" class="sb-mfg-canvas" width="316" height="156"></canvas>
+          <div class="sb-slider-block">
+            <div class="sb-slider-head">
+              <label for="print-layer-range">切片层进度</label>
+              <span id="print-layer-val" class="ce-num sb-accent-val">层 120 / 160</span>
+            </div>
+            <input id="print-layer-range" type="range" min="1" max="160" step="1" value="120" />
+          </div>
+          <div id="print-meta" class="sb-mfg-meta ce-num">PA12-CF15 · 256×256 mm · 0 非流形</div>
+        </div>
+
+        <!-- 3-Axis CNC 6061-T6 Crankshaft Toolpath Preview -->
+        <div class="ce-card">
+          <div class="sb-row-between">
+            <div class="ce-card-title">三轴 CNC 6061-T6 曲轴刀路预览</div>
+            <select id="cnc-op-sel" class="sb-select sb-select-sm"></select>
+          </div>
+          <canvas id="cnc-path-canvas" class="sb-mfg-canvas" width="316" height="148"></canvas>
+          <div class="sb-slider-block">
+            <div class="sb-slider-head">
+              <label for="cnc-prog-range">刀路仿真进度</label>
+              <span id="cnc-prog-val" class="ce-num sb-accent-val">100%</span>
+            </div>
+            <input id="cnc-prog-range" type="range" min="5" max="100" step="1" value="100" />
+          </div>
+          <div id="cnc-meta" class="sb-mfg-meta ce-num">Ø4.0 mm 立铣刀 · 12,000 RPM · F480 mm/min</div>
+        </div>
+
+        <!-- Filterable Multi-Level BOM & Mass Reconciliation -->
+        <div class="ce-card">
+          <div class="sb-row-between">
+            <div class="ce-card-title">多级 BOM 与质量核销</div>
+            <span id="bom-reconcile-badge" class="ce-num sb-badge ok">593.12 g · 100.0%</span>
+          </div>
+          <input id="bom-search" class="sb-search" type="search" placeholder="筛选零件名称、材料或工艺…" />
+          <div class="sb-bom-wrap">
+            <table class="sb-bom-table">
+              <thead>
+                <tr>
+                  <th>部件</th>
+                  <th>材料</th>
+                  <th class="num">数量</th>
+                  <th class="num">总重</th>
+                </tr>
+              </thead>
+              <tbody id="bom-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Engineering Deliverables Downloads -->
+        <div class="ce-card">
+          <div class="ce-card-title">工程数据包与制造交付下载</div>
+          <div id="downloads-list" class="sb-downloads-list"></div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script src="./assets/app.bundle.js"></script>
+</body>
+</html>

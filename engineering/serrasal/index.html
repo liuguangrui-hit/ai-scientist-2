@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Serrasal PX-7 机械食人鱼 · Cantus Engineering 工程工作台</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
+  <link rel="stylesheet" href="./assets/app.css" />
+</head>
+<body class="ce-shell">
+  <!-- Main WebGL2 Viewport -->
+  <canvas id="viewport" aria-label="Serrasal PX-7 机械食人鱼三维工程画布"></canvas>
+
+  <!-- Loading indicator & subtle mode hint -->
+  <div id="loading-badge" class="ce-loading-badge">正在装载 Serrasal PX-7 样机模型…</div>
+  <div id="drag-hint" class="ce-drag-hint" hidden></div>
+
+  <!-- Floating SVG Leader Line & Selected Part Tag (Zero PBR tinting!) -->
+  <svg id="part-tag-svg" class="ce-tag-svg" style="display:none" aria-hidden="true">
+    <path id="part-tag-line" fill="none" stroke="#0fb59b" stroke-width="1.4" />
+    <circle id="part-tag-dot" r="4" fill="#0fb59b" stroke="#ebf4f1" stroke-width="1.5" />
+  </svg>
+  <div id="part-tag-pill" class="ce-tag-pill" hidden></div>
+
+  <!-- Zone [1]: 48px Single-Row Top Bar -->
+  <header class="ce-topbar">
+    <div class="ce-top-left">
+      <a class="ce-back-link" href="../">
+        <span class="ce-back-full">← 工程平台</span>
+        <span class="ce-back-short">← 平台</span>
+      </a>
+      <svg class="ce-brand-diamond" viewBox="0 0 18 18" width="15" height="15" aria-hidden="true">
+        <polygon points="9,1 17,9 9,17 1,9" fill="none" stroke="#0fb59b" stroke-width="1.8" />
+        <polygon points="9,4.5 13.5,9 9,13.5 4.5,9" fill="#0fb59b" opacity="0.88" />
+      </svg>
+      <span class="ce-title">
+        <span class="ce-title-full">Serrasal PX-7 机械食人鱼</span>
+        <span class="ce-title-short">Serrasal PX-7</span>
+      </span>
+      <span class="ce-track-pill">E1 水下仿生</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="实时工程 KPI">
+      <span class="ce-kpi-pill">巡航 <strong id="kpi-speed" class="ce-num">0.96 m/s</strong></span>
+      <span class="ce-kpi-pill">颌部 SF <strong id="kpi-sf" class="ce-num">4.40</strong></span>
+      <span class="ce-kpi-pill">稳心 BG <strong id="kpi-bg" class="ce-num">15.8 mm · 0 穿模</strong></span>
+    </div>
+
+    <div class="ce-top-actions">
+      <a class="ce-back-link ce-report-link" href="./report.html">学术报告</a>
+      <a class="ce-back-link ce-legacy-link" href="https://liuguangrui.top/ai-scientist-2/previews/serrasal/" target="_blank" rel="noopener">原版 3D</a>
+      <button id="btn-reset" class="ce-back-link ce-reset-btn" type="button">重置</button>
+      <button id="btn-toggle-drawer" class="ce-back-link ce-drawer-btn" type="button" aria-expanded="true">工作台</button>
+    </div>
+  </header>
+
+  <!-- Zone [2] & [3]: Bottom 6-Mode Bar + Centered Natural Language Bar -->
+  <section class="ce-bottom-dock" aria-label="交互模式与自然语言指令">
+    <div id="nl-toast" class="ce-nl-toast" role="status" aria-live="polite" hidden>
+      <span id="nl-toast-text"></span>
+      <button id="nl-toast-close" class="ce-toast-close" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <div id="mode-popup" class="ce-mode-popup" hidden></div>
+
+    <nav class="ce-mode-bar" aria-label="交互模式切换">
+      <button class="ce-mode-btn active" type="button" data-mode="orbit" aria-pressed="true">轨道视角</button>
+      <button class="ce-mode-btn" type="button" data-mode="sixdof" aria-pressed="false">整机 6-DoF</button>
+      <button class="ce-mode-btn" type="button" data-mode="partdrag" aria-pressed="false">零件拖拽</button>
+      <button class="ce-mode-btn" type="button" data-mode="explode" aria-pressed="false">爆炸拆解</button>
+      <button class="ce-mode-btn" type="button" data-mode="section" aria-pressed="false">实时剖切</button>
+      <button class="ce-mode-btn" type="button" data-mode="avatar" aria-pressed="false">骨架 Avatar</button>
+    </nav>
+
+    <div class="ce-nl-bar">
+      <input id="nl-input" type="text" autocomplete="off" placeholder="输入中文工程指令，例如：按 3.2 Hz 摆尾频率巡航游动并显示尾涡流线…" />
+      <div class="ce-nl-chips" aria-label="快捷工程指令">
+        <button type="button" class="ce-nl-chip" data-cmd="按 3.2 Hz 摆尾频率巡航游动并显示尾涡流线">3.2Hz 摆尾流线</button>
+        <button type="button" class="ce-nl-chip" data-cmd="执行最大 180 N 咬合力测试并叠加下颌应力云图">180N 咬合应力</button>
+        <button type="button" class="ce-nl-chip" data-cmd="开启透明侧舱盖板并切换到重心浮心稳心遥测与骨架线架模式">开侧舱/骨架稳心</button>
+      </div>
+      <button id="nl-send" class="ce-nl-send" type="button">执行</button>
+    </div>
+  </section>
+
+  <!-- Zone [4]: Right 352px Collapsible Workbench Drawer -->
+  <aside id="ce-drawer" class="ce-drawer" aria-label="工程工作台">
+    <div class="ce-tabs" role="tablist">
+      <button class="ce-tab active" type="button" role="tab" data-tab="control" aria-selected="true">操控与骨架</button>
+      <button class="ce-tab" type="button" role="tab" data-tab="parametric" aria-selected="false">参数化建模</button>
+      <button class="ce-tab" type="button" role="tab" data-tab="sim" aria-selected="false">多物理仿真</button>
+      <button class="ce-tab" type="button" role="tab" data-tab="mfg" aria-selected="false">制造与下载</button>
+    </div>
+    <div class="ce-drawer-body">
+      <div id="panel-control" class="ce-tab-panel" role="tabpanel"></div>
+      <div id="panel-parametric" class="ce-tab-panel" role="tabpanel" hidden></div>
+      <div id="panel-sim" class="ce-tab-panel" role="tabpanel" hidden></div>
+      <div id="panel-mfg" class="ce-tab-panel" role="tabpanel" hidden></div>
+    </div>
+  </aside>
+
+  <script src="./assets/app.js"></script>
+</body>
+</html>

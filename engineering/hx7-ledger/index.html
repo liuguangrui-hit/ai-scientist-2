@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>HX-7 六足扫描机器人 · Cantus Engineering 工程数字孪生工作台</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body class="ce-shell">
+  <!-- Full-Bleed WebGL2 Studio Stage -->
+  <div id="viewport-wrap" aria-label="HX-7 六足扫描机器人 18-DoF 三维工程画布">
+    <canvas id="gl-canvas"></canvas>
+    <svg id="callout-svg" aria-hidden="true"></svg>
+
+    <!-- Compact FEA Von Mises Colorbar (visible only when stress cloud active) -->
+    <div id="fea-legend" class="ce-fea-legend hidden" aria-label="Von Mises 应力云图图例">
+      <div class="ce-fea-legend-head">
+        <span>Von Mises 应力 (MPa)</span>
+        <strong id="fea-legend-max" class="ce-num">24.0 MPa</strong>
+      </div>
+      <div class="ce-fea-grad"></div>
+      <div class="ce-fea-ticks ce-num">
+        <span>0</span>
+        <span>27</span>
+        <span>55</span>
+        <span>82 (屈服)</span>
+      </div>
+    </div>
+
+    <!-- Subtle Interaction Hint Pill (visible in body6dof / partdrag) -->
+    <div id="mode-guide-pill" class="ce-mode-guide hidden" role="status"></div>
+  </div>
+
+  <!-- Zone [1]: Unified 48px Single-Line Top Bar -->
+  <header id="ce-topbar" class="ce-topbar" role="banner">
+    <div class="ce-top-left">
+      <a href="../" class="ce-back-link" title="返回 Cantus Engineering 工程平台">
+        <span class="ce-back-full">← 工程平台</span>
+        <span class="ce-back-short">← 平台</span>
+      </a>
+      <span class="ce-diamond" aria-hidden="true"></span>
+      <span class="ce-brand-title">
+        <span class="ce-title-full">HX-7 六足扫描机器人</span>
+        <span class="ce-title-short">HX-7 六足</span>
+      </span>
+      <span class="ce-track-pill">E1</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="核心实时工程指标">
+      <div class="ce-kpi-pill" title="当前静平衡多边形稳定裕度">
+        <span>稳定裕度</span>
+        <strong id="kpi-margin" class="ce-num">+142 mm</strong>
+      </div>
+      <div class="ce-kpi-pill" title="PA12-CF15 股节 Von Mises 屈服安全系数">
+        <span>股节 SF</span>
+        <strong id="kpi-sf" class="ce-num">3.42</strong>
+      </div>
+      <div class="ce-kpi-pill" title="18-DoF 实时关节限位与肢体间防穿模碰撞检测">
+        <span>BVH</span>
+        <strong id="kpi-bvh" class="ce-num">0 穿模</strong>
+      </div>
+    </div>
+
+    <div class="ce-top-right">
+      <a href="./report.html" class="ce-top-btn ce-hide-sm" title="查看 HX-7 工程学术验证报告">学术报告</a>
+      <a href="https://liuguangrui.top/ai-scientist-2/previews/hx7-ledger/" target="_blank" rel="noopener" class="ce-top-btn ce-hide-sm" title="打开原版 3D 展示预览">原版 3D</a>
+      <button type="button" id="btn-reset" class="ce-top-btn ce-hide-sm" title="复位姿态、参数、剖切与视角">重置</button>
+      <button type="button" id="btn-toggle-drawer" class="ce-top-btn ce-top-btn-accent" aria-expanded="true" title="展开或收起右侧工程工作台">工作台</button>
+    </div>
+  </header>
+
+  <!-- Zone [2] & [3]: Bottom Centered Inline Popovers + 6-Mode Bar + NL Bar -->
+  <div id="ce-bottom-dock" class="ce-bottom-dock">
+    <!-- 1-Line Transient NL Execution Receipt -->
+    <div id="nl-toast" class="ce-nl-toast hidden" role="status" aria-live="polite">
+      <span id="nl-feedback" class="ce-nl-toast-text">就绪</span>
+      <button type="button" id="nl-toast-close" class="ce-toast-x" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- Inline Explode Popover -->
+    <div id="explode-bar" class="ce-inline-pop hidden" role="group" aria-label="爆炸拆解控制">
+      <span class="ce-pop-label">爆炸拆解</span>
+      <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解百分比">
+      <output id="explode-val" class="ce-num">0%</output>
+      <button type="button" id="btn-explode-65" class="ce-pop-btn">顶盖</button>
+      <button type="button" id="btn-explode-100" class="ce-pop-btn">100%</button>
+      <button type="button" id="btn-explode-0" class="ce-pop-btn">0%</button>
+    </div>
+
+    <!-- Inline Section Clipping Popover -->
+    <div id="section-bar" class="ce-inline-pop hidden" role="group" aria-label="实时剖切面控制">
+      <span class="ce-pop-label">实时剖切</span>
+      <div class="ce-axis-seg" role="group" aria-label="剖切轴向">
+        <button type="button" class="ce-axis-btn active" data-clip-axis="x">X</button>
+        <button type="button" class="ce-axis-btn" data-clip-axis="y">Y</button>
+        <button type="button" class="ce-axis-btn" data-clip-axis="z">Z</button>
+      </div>
+      <input id="section-slider" type="range" min="-100" max="100" step="1" value="0" aria-label="剖切面位置">
+      <output id="section-val" class="ce-num">0%</output>
+      <button type="button" id="btn-section-inv" class="ce-pop-btn" aria-pressed="false">反向</button>
+      <button type="button" id="btn-section-off" class="ce-pop-btn">关闭</button>
+    </div>
+
+    <!-- Zone [2]: Unified 6-Mode Bar -->
+    <nav id="ce-mode-bar" class="ce-mode-bar" role="toolbar" aria-label="三维交互模式">
+      <button type="button" class="ce-mode-btn active" data-mode="orbit" aria-pressed="true">轨道视角</button>
+      <button type="button" class="ce-mode-btn" data-mode="body6dof" aria-pressed="false">整机 6-DoF</button>
+      <button type="button" class="ce-mode-btn" data-mode="partdrag" aria-pressed="false">零件拖拽</button>
+      <button type="button" class="ce-mode-btn" data-mode="explode" aria-pressed="false">爆炸拆解</button>
+      <button type="button" class="ce-mode-btn" data-mode="section" aria-pressed="false">实时剖切</button>
+      <button type="button" class="ce-mode-btn" data-mode="avatar" aria-pressed="false">骨架 Avatar</button>
+    </nav>
+
+    <!-- Zone [3]: Unified Bottom Natural Language Bar -->
+    <form id="nl-form" class="ce-nl-bar" autocomplete="off">
+      <input id="nl-input" type="text" placeholder="输入中文指令，如：抬起右前一号腿、展开顶盖查看电池、波浪激光扫描…" aria-label="自然语言控制指令">
+      <div class="ce-nl-chips" aria-label="快捷指令">
+        <button type="button" class="ce-nl-chip" data-nl="切换到三角步态向前越障行进">三角越障</button>
+        <button type="button" class="ce-nl-chip" data-nl="切到波浪高稳定步态并开启顶部激光扫描">波浪激光扫描</button>
+        <button type="button" class="ce-nl-chip" data-nl="展开顶盖与扫描转台查看内部电池与主控布局">展开顶盖</button>
+        <button type="button" class="ce-nl-chip ce-chip-hide-sm" data-nl="恢复默认">恢复默认</button>
+      </div>
+      <button type="submit" id="nl-send" class="ce-nl-send">执行</button>
+    </form>
+  </div>
+
+  <!-- Zone [4]: Collapsible Right 350px Workbench Drawer (4 Exact Tabs) -->
+  <aside id="ce-drawer" class="ce-drawer" aria-label="HX-7 工程工作台">
+    <div class="ce-tabs" role="tablist" aria-label="工程模块">
+      <button type="button" class="ce-tab active" role="tab" data-tab="control" aria-selected="true">操控与骨架</button>
+      <button type="button" class="ce-tab" role="tab" data-tab="parametric" aria-selected="false">参数化建模</button>
+      <button type="button" class="ce-tab" role="tab" data-tab="sim" aria-selected="false">多物理仿真</button>
+      <button type="button" class="ce-tab" role="tab" data-tab="mfg" aria-selected="false">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- TAB 1: 操控与骨架 -->
+      <section id="pane-control" class="tab-pane active" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">步态与光学扫描调度</div>
+            <span id="gait-status-pill" class="ce-badge-ok ce-num">6/6 触地</span>
+          </div>
+          <div class="ce-seg-grid4" role="group" aria-label="步态选择">
+            <button type="button" class="ce-seg-btn active" data-gait="tripod">三角步态</button>
+            <button type="button" class="ce-seg-btn" data-gait="wave">波浪步态</button>
+            <button type="button" class="ce-seg-btn" data-gait="ripple">涟漪步态</button>
+            <button type="button" class="ce-seg-btn" data-gait="fault_5leg">单腿容错</button>
+          </div>
+          <div class="ce-action-row">
+            <button type="button" id="btn-gait-play" class="ce-btn ce-btn-primary">开始行进</button>
+            <button type="button" id="btn-laser-scan" class="ce-btn" aria-pressed="true">激光扫描：开</button>
+            <button type="button" id="btn-obstacle-mode" class="ce-btn" aria-pressed="false">越障模式</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">18-DoF 关节与顶部转台手动操控</div>
+            <span id="active-leg-tag" class="ce-muted-mono ce-num">RF 右前</span>
+          </div>
+          <div class="ce-leg-strip" role="group" aria-label="选择单腿">
+            <button type="button" class="ce-leg-btn" data-leg="LF">LF</button>
+            <button type="button" class="ce-leg-btn" data-leg="LM">LM</button>
+            <button type="button" class="ce-leg-btn" data-leg="LR">LR</button>
+            <button type="button" class="ce-leg-btn active" data-leg="RF">RF</button>
+            <button type="button" class="ce-leg-btn" data-leg="RM">RM</button>
+            <button type="button" class="ce-leg-btn" data-leg="RR">RR</button>
+          </div>
+          <div class="ce-slider-stack">
+            <div class="ce-slider-line">
+              <span>髋部偏航 Yaw</span>
+              <input id="sl-joint-yaw" type="range" min="-45" max="45" step="0.5" value="0">
+              <strong id="val-joint-yaw" class="ce-num">0.0°</strong>
+            </div>
+            <div class="ce-slider-line">
+              <span>股节俯仰 Lift</span>
+              <input id="sl-joint-lift" type="range" min="-55" max="75" step="0.5" value="34">
+              <strong id="val-joint-lift" class="ce-num">34.0°</strong>
+            </div>
+            <div class="ce-slider-line">
+              <span>胫节屈伸 Knee</span>
+              <input id="sl-joint-knee" type="range" min="-135" max="-25" step="0.5" value="-108">
+              <strong id="val-joint-knee" class="ce-num">-108.0°</strong>
+            </div>
+            <div class="ce-slider-line">
+              <span>LiDAR 转台偏航</span>
+              <input id="sl-turret-yaw" type="range" min="-180" max="180" step="1" value="0">
+              <strong id="val-turret-yaw" class="ce-num">0°</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">骨架 Avatar 与静平衡遥测</div>
+            <span id="ctl-bvh-badge" class="ce-badge-ok ce-num">BVH 0 穿模</span>
+          </div>
+          <div class="ce-toggle-row">
+            <label class="ce-check-pill"><input id="chk-avatar" type="checkbox"><span>18-DoF 骨架线架</span></label>
+            <label class="ce-check-pill"><input id="chk-support-poly" type="checkbox"><span>支撑多边形 &amp; CoM</span></label>
+          </div>
+          <div class="ce-kpi-mini-grid">
+            <div><span>质心高度 CoM Z</span><strong id="ctl-com-z" class="ce-num">130.0 mm</strong></div>
+            <div><span>稳定裕度 Margin</span><strong id="ctl-margin" class="ce-num ok">+142.0 mm</strong></div>
+            <div><span>最小腿间距</span><strong id="ctl-clearance" class="ce-num ok">118.4 mm</strong></div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">部件目录（点击描边与引线标注）</div>
+            <span id="sel-part-badge" class="ce-muted-mono">未选中</span>
+          </div>
+          <input id="part-search" type="search" class="ce-search-input" placeholder="检索部件（如 电池、主控、6061、RF、转台）…">
+          <div id="part-catalog-list" class="ce-part-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 参数化建模 -->
+      <section id="pane-parametric" class="tab-pane" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">在线参数化几何重建</div>
+            <button type="button" id="btn-param-reset" class="ce-pop-btn">恢复默认</button>
+          </div>
+          <p class="ce-help-note">拖动滑块实时重建 WebGL2 六足网格与 18-DoF 逆解，同步重算整机质量、稳定裕度、舵机峰值力矩与股节安全系数。</p>
+
+          <div class="ce-param-list">
+            <div class="ce-param-item">
+              <div class="ce-param-head">
+                <span>底盘外接半径 <code>CHASSIS_RADIUS_MM</code></span>
+                <strong id="pval-chassis" class="ce-num">250 mm</strong>
+              </div>
+              <input id="psl-chassis" type="range" min="215" max="285" step="1" value="250">
+            </div>
+
+            <div class="ce-param-item">
+              <div class="ce-param-head">
+                <span>股节桁架长度 <code>FEMUR_LENGTH_MM</code></span>
+                <strong id="pval-femur" class="ce-num">150 mm</strong>
+              </div>
+              <input id="psl-femur" type="range" min="120" max="185" step="1" value="150">
+            </div>
+
+            <div class="ce-param-item">
+              <div class="ce-param-head">
+                <span>胫节小腿长度 <code>TIBIA_LENGTH_MM</code></span>
+                <strong id="pval-tibia" class="ce-num">215 mm</strong>
+              </div>
+              <input id="psl-tibia" type="range" min="175" max="255" step="1" value="215">
+            </div>
+
+            <div class="ce-param-item">
+              <div class="ce-param-head">
+                <span>连杆侧壁厚度 <code>LEG_WALL_MM</code></span>
+                <strong id="pval-wall" class="ce-num">7.0 mm</strong>
+              </div>
+              <input id="psl-wall" type="range" min="4.0" max="10.0" step="0.2" value="7.0">
+            </div>
+
+            <div class="ce-param-item">
+              <div class="ce-param-head">
+                <span>标称站立高度 <code>STAND_HEIGHT_MM</code></span>
+                <strong id="pval-height" class="ce-num">130 mm</strong>
+              </div>
+              <input id="psl-height" type="range" min="95" max="170" step="1" value="130">
+            </div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时耦合力学重算结果</div>
+          <div class="ce-metric-grid2">
+            <div class="ce-metric-box">
+              <span>整机干重 Total Mass</span>
+              <strong id="pm-mass" class="ce-num">7.00 kg</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>静态稳定裕度 Margin</span>
+              <strong id="pm-margin" class="ce-num ok">+142.0 mm</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>峰值舵机力矩 Torque</span>
+              <strong id="pm-torque" class="ce-num">5.48 N·m</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>PA12-CF 股节安全系数</span>
+              <strong id="pm-sf" class="ce-num ok">3.42</strong>
+            </div>
+          </div>
+          <div class="ce-cad-map">
+            <div class="ce-cad-map-title">本地 CadQuery / OpenSCAD 参数映射</div>
+            <div class="ce-cad-tags ce-num">
+              <span>CHASSIS_RADIUS_MM</span>
+              <span>FEMUR_LENGTH_MM</span>
+              <span>TIBIA_LENGTH_MM</span>
+              <span>LEG_WALL_MM</span>
+              <span>STAND_HEIGHT_MM</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 多物理仿真 -->
+      <section id="pane-sim" class="tab-pane" role="tabpanel">
+        <div id="sim-overload-alert" class="ce-overload-alert hidden" role="alert">
+          <strong>⚠ 结构/力矩超限告警：</strong>
+          <span id="sim-overload-text">当前工况超出安全阈值</span>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">多体动力学与 FEA 工况参数</div>
+            <span id="sim-source-pill" class="ce-muted-mono">实时求解</span>
+          </div>
+
+          <div class="ce-seg-grid3" id="sim-gait-group" role="group" aria-label="仿真步态与工况">
+            <button type="button" class="ce-seg-btn active" data-sim-gait="tripod">三角步态</button>
+            <button type="button" class="ce-seg-btn" data-sim-gait="wave">波浪步态</button>
+            <button type="button" class="ce-seg-btn" data-sim-gait="ripple">涟漪步态</button>
+            <button type="button" class="ce-seg-btn" data-sim-gait="fault_5leg">五腿容错</button>
+            <button type="button" class="ce-seg-btn" data-sim-gait="lateral_push">侧向冲击</button>
+          </div>
+
+          <div class="ce-slider-stack" style="margin-top:8px">
+            <div class="ce-slider-line">
+              <span>斜坡倾角 Slope</span>
+              <input id="sim-slope" type="range" min="0" max="25" step="1" value="0">
+              <strong id="sim-slope-val" class="ce-num">0°</strong>
+            </div>
+            <div class="ce-slider-line">
+              <span>额外负载 Payload</span>
+              <input id="sim-payload" type="range" min="0" max="2.5" step="0.05" value="0">
+              <strong id="sim-payload-val" class="ce-num">0.00 kg</strong>
+            </div>
+          </div>
+
+          <div class="ce-action-row" style="margin-top:8px">
+            <button type="button" id="btn-sim-play" class="ce-btn ce-btn-primary">暂停回放</button>
+            <select id="sim-cloud-select" class="ce-select" aria-label="三维物理云图叠加">
+              <option value="off">3D 云图：关闭</option>
+              <option value="vonmises">股节与底盘应力云图 (Von Mises)</option>
+              <option value="support">支撑多边形与重心投影</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">18 关节力矩包线 &amp; 静平衡裕度曲线</div>
+            <span id="sim-chart-legend" class="ce-chart-legend">
+              <i class="lg-tau"></i>力矩 N·m <i class="lg-mar"></i>裕度 mm
+            </span>
+          </div>
+          <canvas id="sim-chart" width="316" height="148" aria-label="实时动力学遥测曲线"></canvas>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">关键结构与光学稳定读数</div>
+          <div class="ce-metric-grid2">
+            <div class="ce-metric-box">
+              <span>峰值舵机力矩 (限 12 N·m)</span>
+              <strong id="sm-peak-tau" class="ce-num">5.48 N·m</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>RMS 静态稳定裕度</span>
+              <strong id="sm-rms-margin" class="ce-num ok">138.4 mm</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>股节峰值 Von Mises</span>
+              <strong id="sm-vm" class="ce-num">24.0 MPa</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>股节安全系数 SF (≥2.0)</span>
+              <strong id="sm-sf" class="ce-num ok">3.42</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>LiDAR 斑点漂移 (0.5m/2m)</span>
+              <strong id="sm-drift" class="ce-num">0.28 / 1.12 mm</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>转台模态隔离比 f₁/f_gait</span>
+              <strong id="sm-modal" class="ce-num ok">31.4×</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 制造与下载 -->
+      <section id="pane-mfg" class="tab-pane" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-title">工艺与 3D 制造视口切换</div>
+          <div class="ce-seg-grid3" id="mfg-view-group" role="group" aria-label="制造视口模式">
+            <button type="button" class="ce-seg-btn active" data-mfg-view="assembly">分步装配</button>
+            <button type="button" class="ce-seg-btn" data-mfg-view="print">3D 打印切片</button>
+            <button type="button" class="ce-seg-btn" data-mfg-view="cnc">6061 CNC 刀路</button>
+          </div>
+
+          <!-- Sub-panel A: 0-8 Step Assembly Scrubber -->
+          <div id="mfg-sub-assembly" class="ce-mfg-sub">
+            <div class="ce-slider-line" style="margin-top:8px">
+              <span>装配步骤</span>
+              <input id="mfg-asm-step" type="range" min="0" max="8" step="1" value="8">
+              <strong id="mfg-asm-val" class="ce-num">8 / 8</strong>
+            </div>
+            <div id="mfg-asm-desc" class="ce-stage-note">阶段 8/8：完整整机总装、18 舵机零点标定与顶部 LiDAR 激光联调。</div>
+            <div class="ce-action-row" style="margin-top:6px">
+              <button type="button" id="btn-asm-play" class="ce-btn ce-btn-primary">播放装配动画</button>
+              <button type="button" id="btn-asm-reset" class="ce-btn">完整装配</button>
+            </div>
+          </div>
+
+          <!-- Sub-panel B: 3D Print Slice Preview -->
+          <div id="mfg-sub-print" class="ce-mfg-sub hidden">
+            <div class="ce-slider-line" style="margin-top:8px">
+              <span>切片层数</span>
+              <input id="mfg-print-layer" type="range" min="1" max="32" step="1" value="18">
+              <strong id="mfg-print-val" class="ce-num">18 / 32</strong>
+            </div>
+            <div class="ce-stage-note">PA12-CF15 碳纤增强尼龙 · 0.20 mm 层高 · 4 周壁 + 35% 蜂窝填充（股节双桁架 + 陶瓷白上壳分块）。</div>
+            <div class="ce-action-row" style="margin-top:6px">
+              <button type="button" id="btn-print-play" class="ce-btn ce-btn-primary">动态切片演示</button>
+            </div>
+          </div>
+
+          <!-- Sub-panel C: 6061-T6 CNC 3-Axis Toolpath Preview -->
+          <div id="mfg-sub-cnc" class="ce-mfg-sub hidden">
+            <div class="ce-slider-line" style="margin-top:8px">
+              <span>刀路进度</span>
+              <input id="mfg-cnc-prog" type="range" min="0" max="100" step="1" value="55">
+              <strong id="mfg-cnc-val" class="ce-num">55%</strong>
+            </div>
+            <div id="mfg-cnc-op" class="ce-stage-note">6061-T6 六边形双层结构甲板 · Ø6 mm 硬质合金立铣刀 · 减重腔开粗 + 6 处髋座安装耳精铣。</div>
+            <div class="ce-action-row" style="margin-top:6px">
+              <button type="button" id="btn-cnc-play" class="ce-btn ce-btn-primary">暂停刀路模拟</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">多级工程 BOM 明细</div>
+            <span id="bom-total-mass" class="ce-muted-mono ce-num">7.00 kg</span>
+          </div>
+          <input id="bom-search" type="search" class="ce-search-input" placeholder="搜索物料号、名称、工艺或材质…">
+          <div class="ce-bom-wrap">
+            <table class="ce-bom-table" aria-label="HX-7 多级 BOM">
+              <thead>
+                <tr><th>部件</th><th>材质/工艺</th><th>数量</th><th>质量</th></tr>
+              </thead>
+              <tbody id="bom-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">工程交付数据包下载</div>
+            <span id="dl-count-badge" class="ce-muted-mono ce-num">准备中</span>
+          </div>
+          <div id="mfg-downloads-list" class="ce-dl-list"></div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>

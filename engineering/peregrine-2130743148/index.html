@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PEREGRINE PG-12 嵌入式机电实验台 · Cantus Engineering</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="assets/cantus_eng_theme.css" />
+  <link rel="stylesheet" href="assets/app.css" />
+</head>
+<body class="ce-shell">
+  <!-- Main 3D WebGL2 Viewport -->
+  <main id="stage" class="pg-stage" aria-label="PEREGRINE PG-12 三维工程实验台">
+    <canvas id="gl"></canvas>
+    <canvas id="ov"></canvas>
+
+    <!-- Subtle Dynamic Viewport Legends (Top-Left, only shown when corresponding overlay is active) -->
+    <div id="vp-legends" class="pg-legends">
+      <div id="legend-thermal" class="pg-legend-card" hidden>
+        <div class="pg-legend-head">
+          <span>L298N 3D 热力场 (°C)</span>
+          <strong id="legend-tj-val" class="ce-num">88.5°C</strong>
+        </div>
+        <div class="pg-thermal-bar"></div>
+        <div class="pg-thermal-ticks ce-num"><span>35°</span><span>65°</span><span>95°</span><span>125°</span></div>
+      </div>
+
+      <div id="legend-avatar" class="pg-legend-card" hidden>
+        <div class="pg-legend-head"><span>电气拓扑骨架</span><span class="ce-num">9V/5V/3.3V</span></div>
+        <div class="pg-topo-dots">
+          <span><i style="background:#ef4444"></i>9V</span>
+          <span><i style="background:#f59e0b"></i>5V</span>
+          <span><i style="background:#38bdf8"></i>3.3V</span>
+          <span><i style="background:#a855f7"></i>SPI</span>
+          <span><i style="background:#22c55e"></i>I2C</span>
+          <span><i style="background:#06b6d4"></i>UART</span>
+          <span><i style="background:#f472b6"></i>PWM</span>
+        </div>
+      </div>
+
+      <div id="legend-print" class="pg-legend-card" hidden>
+        <div class="pg-legend-head">
+          <span>ESD-PETG 3D 打印分层</span>
+          <strong id="legend-print-val" class="ce-num">L 0 / 70</strong>
+        </div>
+        <div class="pg-print-sub ce-num">6块拼接托盘 · 0.20mm 层高 · 640×440×14mm</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Zone [1]: Unified 48px Top Bar -->
+  <header class="ce-topbar">
+    <a class="ce-back-link" href="../">← 工程平台</a>
+    <div class="pg-brand">
+      <svg class="pg-diamond" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 1.2L14.8 8L8 14.8L1.2 8Z" fill="none" stroke="#0fb59b" stroke-width="1.6"/>
+        <path d="M8 4.4L11.6 8L8 11.6L4.4 8Z" fill="#0fb59b"/>
+      </svg>
+      <span class="ce-title">PEREGRINE PG-12 嵌入式机电实验台</span>
+      <span class="ce-track-pill ce-hide-mob">E4 嵌入式机电</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="实时工程指标">
+      <span class="ce-kpi-pill" id="kpi-pill-tj">L298N T<sub>j</sub> <strong id="kpi-tj" class="ce-num">88.5°C</strong></span>
+      <span class="ce-kpi-pill">2.4G S11 <strong id="kpi-s11" class="ce-num">-19.1 dB</strong></span>
+      <span class="ce-kpi-pill">BVH 碰撞 <strong id="kpi-bvh" class="ce-num pg-ok">0 穿模</strong></span>
+    </div>
+
+    <div class="ce-top-actions">
+      <a class="ce-back-link" href="./report.html">学术报告</a>
+      <a class="ce-back-link ce-hide-mob" href="https://liuguangrui.top/ai-scientist-2/previews/peregrine-2130743148/" target="_blank" rel="noopener">原版 3D</a>
+      <button id="btn-reset" class="ce-back-link ce-hide-mob" type="button">重置</button>
+      <button id="btn-drawer" class="ce-back-link pg-btn-drawer" type="button" aria-expanded="true">工作台</button>
+    </div>
+  </header>
+
+  <!-- Zone [2] & [3]: Bottom Dock (Context Popups + 6-Mode Bar + Feedback Toast + Natural Language Bar) -->
+  <div id="bottom-dock" class="ce-bottom-dock">
+    <!-- Context Popup for Explode Mode -->
+    <div id="subbar-explode" class="pg-subbar" hidden>
+      <span class="pg-sub-lbl">爆炸拆解</span>
+      <input id="sl-explode" type="range" min="0" max="100" step="1" value="0" />
+      <strong id="val-explode" class="ce-num pg-sub-val">0%</strong>
+    </div>
+
+    <!-- Context Popup for Section Mode -->
+    <div id="subbar-section" class="pg-subbar" hidden>
+      <div class="pg-axis-pills" role="group" aria-label="剖切轴">
+        <button class="pg-pill active" data-axis="X" type="button">X</button>
+        <button class="pg-pill" data-axis="Y" type="button">Y</button>
+        <button class="pg-pill" data-axis="Z" type="button">Z</button>
+      </div>
+      <input id="sl-section" type="range" min="5" max="95" step="1" value="55" />
+      <strong id="val-section" class="ce-num pg-sub-val">55%</strong>
+    </div>
+
+    <!-- Context Popup for 6-DoF Mode -->
+    <div id="subbar-6dof" class="pg-subbar" hidden>
+      <div class="pg-axis-pills">
+        <button class="pg-pill active" data-6dof="rotate" type="button">旋转</button>
+        <button class="pg-pill" data-6dof="translate" type="button">平移</button>
+      </div>
+      <span id="val-6dof" class="ce-num pg-sub-meta">Δ(0,0,0) mm</span>
+      <button id="btn-6dof-zero" class="pg-pill" type="button">归零</button>
+    </div>
+
+    <!-- Zone [2]: Unified 6-Mode Bar -->
+    <nav class="ce-mode-bar" aria-label="三维交互模式">
+      <button class="ce-mode-btn active" data-mode="orbit" aria-pressed="true" type="button">轨道视角</button>
+      <button class="ce-mode-btn" data-mode="6dof" aria-pressed="false" type="button">整机 6-DoF</button>
+      <button class="ce-mode-btn" data-mode="part-drag" aria-pressed="false" type="button">零件拖拽</button>
+      <button class="ce-mode-btn" data-mode="explode" aria-pressed="false" type="button">爆炸拆解</button>
+      <button class="ce-mode-btn" data-mode="section" aria-pressed="false" type="button">实时剖切</button>
+      <button class="ce-mode-btn" data-mode="avatar" aria-pressed="false" type="button">骨架 Avatar</button>
+    </nav>
+
+    <!-- 1-Line NL Feedback Toast -->
+    <div id="nl-toast" class="pg-toast" hidden>
+      <span id="nl-toast-text"></span>
+      <button id="nl-toast-close" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- Zone [3]: Unified Natural Language Bar -->
+    <form id="nl-form" class="ce-nl-bar" autocomplete="off">
+      <input id="nl-input" type="text" placeholder="输入中文指令，如：开启 L298N 2A 拷机热力场 / 舵机转135度 / 拉高四层母板…" aria-label="自然语言工程指令" />
+      <div class="pg-nl-chips">
+        <button class="pg-chip" type="button" data-cmd="开启 L298N 驱动 NEMA 17 满载 2A 拷机并显示热力场云图">满载热力场</button>
+        <button class="pg-chip" type="button" data-cmd="把 Dial Servo 转到 135 度并点亮 WS2812 彩色灯环">拨动舵机135°</button>
+        <button class="pg-chip" type="button" data-cmd="拉高显示四层定制整合母板与 3D 打印定位托盘">拉高四层母板</button>
+      </div>
+      <button id="nl-send" class="ce-nl-send" type="submit">执行</button>
+    </form>
+  </div>
+
+  <!-- Zone [4]: Unified Right Collapsible Engineering Workbench Drawer (4 Tabs) -->
+  <aside id="drawer" class="ce-drawer" aria-label="工程工作台">
+    <div class="ce-tabs" role="tablist">
+      <button class="ce-tab active" data-tab="control" role="tab" aria-selected="true" type="button">操控与骨架</button>
+      <button class="ce-tab" data-tab="cad" role="tab" aria-selected="false" type="button">参数化建模</button>
+      <button class="ce-tab" data-tab="sim" role="tab" aria-selected="false" type="button">多物理仿真</button>
+      <button class="ce-tab" data-tab="mfg" role="tab" aria-selected="false" type="button">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- TAB 1: 操控与骨架 -->
+      <section class="pg-panel active" data-panel="control">
+        <div class="ce-card">
+          <div class="ce-card-title">机电关节与人机联动</div>
+          <div class="pg-slider-row">
+            <label>Dial Servo 摆角 (D10) <strong id="val-servo" class="ce-num">90°</strong></label>
+            <input id="sl-servo" type="range" min="0" max="180" step="1" value="90" />
+          </div>
+          <div class="pg-slider-row">
+            <label>KY-040 编码器旋钮 <strong id="val-ky040" class="ce-num">0°</strong></label>
+            <input id="sl-ky040" type="range" min="0" max="360" step="1" value="0" />
+          </div>
+          <div class="pg-grid-2">
+            <div class="pg-slider-row">
+              <label>摇杆 X <strong id="val-joyx" class="ce-num">0%</strong></label>
+              <input id="sl-joyx" type="range" min="-100" max="100" step="1" value="0" />
+            </div>
+            <div class="pg-slider-row">
+              <label>摇杆 Y <strong id="val-joyy" class="ce-num">0%</strong></label>
+              <input id="sl-joyy" type="range" min="-100" max="100" step="1" value="0" />
+            </div>
+          </div>
+          <div class="pg-slider-row">
+            <label>NEMA 17 步进转速 <strong id="val-rpm" class="ce-num">160 rpm</strong></label>
+            <input id="sl-rpm" type="range" min="0" max="600" step="5" value="160" />
+          </div>
+          <div class="pg-slider-row">
+            <label>选中模块拔插高度 (<span id="lbl-plug-target">UNO</span>) <strong id="val-plug" class="ce-num">0.0 mm</strong></label>
+            <input id="sl-plug" type="range" min="0" max="35" step="0.5" value="0" />
+          </div>
+          <div class="pg-btn-row">
+            <button id="btn-ws2812" class="pg-toggle-btn" type="button">WS2812 彩虹灯环</button>
+            <button id="btn-plug-zero" class="pg-toggle-btn" type="button">全部插回母板</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">通用骨架 Avatar 与碰撞代理</div>
+          <div class="pg-check-list">
+            <label class="pg-check"><input id="chk-power" type="checkbox" checked /> <span>供电树拓扑 (9V 红 / 5V 琥珀 / 3.3V 蓝)</span></label>
+            <label class="pg-check"><input id="chk-signal" type="checkbox" checked /> <span>信号总线 (SPI / I2C / UART / PWM)</span></label>
+            <label class="pg-check"><input id="chk-joints" type="checkbox" checked /> <span>拔插轴箭头与运动副旋转环</span></label>
+          </div>
+          <div class="pg-bvh-badge">
+            <span class="pg-dot-ok"></span>
+            <span id="bvh-status-text" class="ce-num">65 模块 / 234 导线 · BVH 0 穿模</span>
+          </div>
+        </div>
+
+        <div class="ce-card pg-catalog-card">
+          <div class="ce-card-title">65 模块检索目录（点击描边聚焦）</div>
+          <input id="part-search" class="pg-search" type="search" placeholder="搜索模块名或 ID，如 L298N / ESP32 / OLED…" />
+          <div id="part-list" class="pg-part-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 参数化建模 -->
+      <section class="pg-panel" data-panel="cad">
+        <div class="ce-card">
+          <div class="ce-card-title">在线参数化几何重建 <span class="pg-code-tag">peregrine_cad.py</span></div>
+
+          <div class="pg-slider-row">
+            <label>L298N 铝散热片翅片高度 <strong id="val-finh" class="ce-num">24.0 mm</strong></label>
+            <span class="pg-param-name ce-num">heatsink_fin_h_mm</span>
+            <input id="sl-finh" type="range" min="14" max="36" step="0.5" value="24" />
+          </div>
+
+          <div class="pg-slider-row">
+            <label>定制四层母板铜厚 <strong id="val-cuoz" class="ce-num">2.0 oz</strong></label>
+            <span class="pg-param-name ce-num">pcb_cu_oz</span>
+            <input id="sl-cuoz" type="range" min="1.0" max="3.0" step="0.5" value="2.0" />
+          </div>
+
+          <div class="pg-slider-row">
+            <label>3D打印卡槽底座壁厚 <strong id="val-wall" class="ce-num">3.2 mm</strong></label>
+            <span class="pg-param-name ce-num">tray_wall_mm</span>
+            <input id="sl-wall" type="range" min="2.0" max="5.0" step="0.2" value="3.2" />
+          </div>
+
+          <div class="pg-slider-row">
+            <label>模块定位槽配合间隙 <strong id="val-clear" class="ce-num">0.25 mm</strong></label>
+            <span class="pg-param-name ce-num">slot_clearance_mm</span>
+            <input id="sl-clear" type="range" min="0.15" max="0.50" step="0.05" value="0.25" />
+          </div>
+
+          <div class="pg-slider-row">
+            <label>理线导孔直径 <strong id="val-hole" class="ce-num">12.0 mm</strong></label>
+            <span class="pg-param-name ce-num">cable_hole_d_mm</span>
+            <input id="sl-hole" type="range" min="8" max="18" step="0.5" value="12" />
+          </div>
+
+          <button id="btn-cad-reset" class="pg-full-btn" type="button">恢复默认尺寸</button>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时物理与质量重算</div>
+          <div class="pg-kpi-grid">
+            <div class="pg-stat"><span>L298N 稳态 T<sub>j</sub></span><strong id="cad-tj" class="ce-num">88.5°C</strong></div>
+            <div class="pg-stat"><span>9V 母线 IR 压降</span><strong id="cad-ir" class="ce-num">29.7 mV (0.33%)</strong></div>
+            <div class="pg-stat"><span>50Ω 微带线 Z<sub>0</sub></span><strong id="cad-z0" class="ce-num">50.0 Ω</strong></div>
+            <div class="pg-stat"><span>整机对账总质量</span><strong id="cad-mass" class="ce-num">3454 g</strong></div>
+            <div class="pg-stat"><span>热余量 (vs 110°C)</span><strong id="cad-margin" class="ce-num">+21.5°C</strong></div>
+            <div class="pg-stat"><span>插拔力 / 线孔填充</span><strong id="cad-fit" class="ce-num">6.8 N · 37%</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 多物理仿真 -->
+      <section class="pg-panel" data-panel="sim">
+        <div id="sim-alert-banner" class="pg-alert-pill" hidden>
+          <span id="sim-alert-text">超限告警：L298N 结温超过 110°C 警戒线</span>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">电-热-磁耦合工况参数 <span id="sim-src-tag" class="pg-code-tag">分析求解</span></div>
+          <div class="pg-slider-row">
+            <label>电机相电流 I<sub>phase</sub> <strong id="val-cur" class="ce-num">2.00 A</strong></label>
+            <input id="sl-cur" type="range" min="0.3" max="2.2" step="0.05" value="2.0" />
+          </div>
+          <div class="pg-slider-row">
+            <label>环境温度 T<sub>amb</sub> <strong id="val-amb" class="ce-num">35 °C</strong></label>
+            <input id="sl-amb" type="range" min="20" max="45" step="1" value="35" />
+          </div>
+          <div class="pg-slider-row">
+            <label>PWM 载波频率 f<sub>PWM</sub> <strong id="val-pwm" class="ce-num">20 kHz</strong></label>
+            <input id="sl-pwm" type="range" min="1" max="40" step="1" value="20" />
+          </div>
+
+          <div class="pg-btn-stack">
+            <button id="btn-thermal" class="pg-toggle-btn" type="button">L298N 3D 热力场云图</button>
+            <button id="btn-emi" class="pg-toggle-btn" type="button">2.4 GHz 近场 EMI 云图</button>
+            <button id="btn-burnin" class="pg-toggle-btn" type="button">运行/暂停拷机</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="pg-chart-tabs">
+            <button class="pg-ctab active" data-chart="thermal" type="button">L298N 温升/降额</button>
+            <button class="pg-ctab" data-chart="rf" type="button">2.4G S11 频响</button>
+            <button class="pg-ctab" data-chart="torque" type="button">NEMA 17 转矩</button>
+          </div>
+          <canvas id="sim-chart" class="pg-chart-cv" height="162"></canvas>
+          <div class="pg-kpi-grid pg-kpi-compact">
+            <div class="pg-stat"><span>功耗 P<sub>loss</sub></span><strong id="sim-ploss" class="ce-num">5.60 W</strong></div>
+            <div class="pg-stat"><span>热阻 R<sub>θja</sub></span><strong id="sim-rth" class="ce-num">9.56 K/W</strong></div>
+            <div class="pg-stat"><span>2.4G S11</span><strong id="sim-s11" class="ce-num">-19.1 dB</strong></div>
+            <div class="pg-stat"><span>牵出转矩</span><strong id="sim-tq" class="ce-num">0.37 N·m</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 制造与下载 -->
+      <section class="pg-panel" data-panel="mfg">
+        <div class="ce-card">
+          <div class="ce-card-title">分步装配与通电自检 (Steps 1–7)</div>
+          <div class="pg-asm-row">
+            <button id="btn-asm-play" class="pg-mini-accent" type="button">▶ 播放装配</button>
+            <input id="sl-asm" type="range" min="1" max="7" step="1" value="7" />
+            <strong id="val-asm" class="ce-num">7/7</strong>
+          </div>
+          <div id="asm-step-desc" class="pg-step-desc">7. 通电自检 (POST)：全总线供电，6 块动态屏与 WS2812 自检通过</div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">工艺预演与底层结构透视</div>
+          <div class="pg-btn-stack">
+            <button id="btn-print-prev" class="pg-toggle-btn" type="button">3D 打印分层预览 (ESD-PETG)</button>
+            <button id="btn-gerber-view" class="pg-toggle-btn" type="button">四层母板 Gerber 透视</button>
+            <button id="btn-reveal-carrier" class="pg-toggle-btn" type="button">展开查看母板与托盘</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">65 模块 BOM 与质量拆分</div>
+          <div id="bom-breakdown" class="pg-bom-grid"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">工程交付包下载</div>
+          <div id="downloads-list" class="pg-dl-list">
+            <div class="pg-muted-note">正在读取制造交付清单…</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

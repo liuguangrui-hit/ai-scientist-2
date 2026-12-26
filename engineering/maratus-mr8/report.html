@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>机械孔雀跳蛛 MR-8 的弹射、缓冲与扇屏衍射 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "MARATUS MR-8   /   E1     •     02";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Numerical study    /    Manufacturing review";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+<style>.chapter{scroll-margin-top:70px}
+.leaf{display:flow-root}
+.leaf a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.leaf .eq-row{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.leaf .tbl-wrap{max-width:100%;overflow-x:auto}
+.leaf .booktabs td,.leaf .booktabs th{text-align:right;font-variant-numeric:tabular-nums}
+.leaf .booktabs td:first-child,.leaf .booktabs th:first-child{text-align:left}
+.leaf .fig-frame img{min-width:0;width:100%;height:auto}
+@media screen{
+.paper-sheet{max-width:960px}.leaf{margin-top:18px}.leaf p.body-p{font-size:15px;line-height:1.87}.leaf .booktabs{font-size:12.5px}
+.leaf .tbl-foot,.leaf .sci-fig figcaption,.leaf .ref-list{font-size:12.8px;line-height:1.65}.leaf h2.sec-title{font-size:21px;margin-top:28px}.leaf h3.sub-title{font-size:16px}.leaf .tbl-caption{font-size:14px}.leaf .abstract-sec{font-size:14.5px}
+}
+@media screen and (max-width:760px){
+.rep-toolbar{gap:3px;padding:6px;flex-wrap:nowrap;justify-content:space-between}.rep-tb-left,.rep-tb-right{gap:4px}.rep-toolbar .tb-link,.rep-toolbar .tb-btn{padding:4px;font-size:11px;white-space:nowrap}.rep-tb-right [onclick]{display:none}
+.leaf .booktabs{min-width:630px}.leaf .tbl-wrap{overflow:auto}.leaf .fig-frame{grid-template-columns:1fr!important}.leaf .title-block h1{font-size:23px}.leaf .tb-header-line,.leaf .plat-tier-bar{flex-wrap:wrap}.leaf .plat-head-meta,.leaf .doc-ctrl{white-space:normal}.leaf .eq-row{white-space:normal;overflow-wrap:anywhere}.leaf{overflow-wrap:anywhere}
+}
+@media print{
+.leaf{break-before:page;width:182mm;--fs:10.7px;font-family:"Microsoft YaHei",sans-serif}.leaf:first-child{break-before:auto}
+.leaf .chapter{margin:0}.leaf .chapter h2{margin:0 0 6px;font-size:14px}
+.leaf p.body-p,.leaf .abstract-sec p{font-family:"Microsoft YaHei",sans-serif;font-size:var(--fs);line-height:1.56;margin:4px 0;text-align:justify}
+.leaf h3.sub-title{font-size:calc(var(--fs) * 1.07);margin:7px 0 3px}
+.leaf .tbl-wrap{overflow:visible;margin:5px 0 8px}
+.leaf .tbl-caption{font-size:10px}
+.leaf table.booktabs{font-size:9px;line-height:1.25;width:100%;font-family:"Microsoft YaHei",sans-serif}
+.leaf .booktabs td,.leaf .booktabs th{padding:2.2px 3px;white-space:normal}
+.leaf .tbl-foot,.leaf .sci-fig figcaption,.leaf .ref-list{font-size:9px;line-height:1.42}
+.leaf .eq-row{margin:5px 0;font-size:10.9px}
+.leaf .fig-frame{padding:2px;border:0}.leaf .sci-fig{margin:6px 0}.leaf .sci-fig img{display:block}
+.leaf .ref-list a{color:inherit;text-decoration:none}
+}
+</style></head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./index.html" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#sec-1">边界</a>
+<a class="toc-pill" href="#sec-2">释能</a>
+<a class="toc-pill" href="#sec-3">弹道</a>
+<a class="toc-pill" href="#sec-4">缓冲</a>
+<a class="toc-pill" href="#sec-5">应力</a>
+<a class="toc-pill" href="#sec-6">光学</a>
+<a class="toc-pill" href="#sec-7">质量</a>
+<a class="toc-pill" href="#sec-8">制造</a>
+<a class="toc-pill" href="#sec-9">复算</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="./downloads/maratus-mr8_technical_report.pdf" download="maratus-mr8_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <article class="leaf"><header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E1</span>
+        <span class="doc-ctrl">CE · MR8 · Rev. 02 · 2026.12.26</span>
+      </div>
+      <h1>机械孔雀跳蛛 MR-8 的弹射、缓冲与扇屏衍射</h1>
+      <p class="subtitle">Elastic launch, compliant touchdown and structural colour in a spider-inspired mechanism</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">研究对象</span><span class="mv">Maratus MR-8</span></div>
+<div class="meta-item"><span class="mk">基线</span><span class="mv">110 mm  /  160 g</span></div>
+<div class="meta-item"><span class="mk">参数矩阵</span><span class="mv">9 个方向 × 4 档预紧</span></div>
+<div class="meta-item"><span class="mk">阶段</span><span class="mv">数字样机与制造评审</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>本研究检验双卷簧驱动的第四足能否在 110 mm 体长内实现四倍体长跳跃，并量化着陆时的结构负荷。以 45° 指令、每侧 90° 预紧为基准，八足等效多体模型在 29.4 ms 后离地，质心速度 2.400 m/s，水平腾空距离 599.1 mm。起跳和落地机架峰值比力分别为 16.26 g 和 22.43 g。三档网格和独立的股节瞬态弯曲计算用于区分载荷包络与冲击放大。36 个工况的最小设计安全系数为 2.030，控制因素为卷簧疲劳。</p><p>在另一条展示运动中，腹板立起与双翼折叠改变微光栅的局部法向。对 1 μm 周期的反射结构，观察角保持 25°，入射角从 0° 增至 15°，预测可见峰从 422 nm 移至 682 nm。研究同时给出模型限制、制造输入和可重复的参数对照。</p>
+      <p class="kw-row"><strong>Keywords:</strong> 弹性储能　反作用轮　足端接触　平面应力　反射光栅　结构色</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">3 Executed Solvers · 3 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>Tier I · 开源实跑与同参复算 (Executed Open-Source Solvers)</span>
+        <span class="tier-tag">独立复算最大偏差 0%</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">MuJoCo 4.2.0</td><td class="p-dom">多体弹射与落地接触</td><td class="p-spec">八足降阶模型、俯仰轮、36 个工况与三组对照</td><td class="p-stat"><span class="v-pass">已复算</span></td></tr><tr><td class="p-name">scikit-fem 13.0.0</td><td class="p-dom">应力与冲击弯曲</td><td class="p-spec">三级 Q2 平面应力，另用 Hermite 梁检查瞬态峰值</td><td class="p-stat"><span class="v-pass">已复算</span></td></tr><tr><td class="p-name">NumPy · CIE 1931</td><td class="p-dom">微槽衍射与色度</td><td class="p-spec">七个级次及有限照明孔径，2° 观察者三刺激积分</td><td class="p-stat"><span class="v-pass">已复算</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>Tier II · 商业 CAE 对照平台与边界交接 (Commercial CAE Platform Handoffs)</span>
+        <span class="tier-tag">边界交接，尚未执行商业求解</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">NVIDIA Isaac Sim</td><td class="p-dom">PhysX / articulation</td><td class="p-scope">关节、接触和释放时序</td><td class="p-deck">isaac_<wbr>import.py</td></tr><tr><td class="p-name">ANSYS Mechanical</td><td class="p-dom">MAPDL / Structural</td><td class="p-scope">锁止和着地载荷边界</td><td class="p-deck">mechanical.inp</td></tr><tr><td class="p-name">ANSYS Lumerical / Zemax</td><td class="p-dom">FDTD / OpticStudio</td><td class="p-scope">周期单元与级次角谱</td><td class="p-deck">grating.lsf · zemax_<wbr>orders.csv</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+
+    
+
+    
+
+    <section class="chapter" id="sec-1"><h2 class="sec-title">01　从展示姿态到可检验的工程模型</h2><h3 class="sub-title">形态约束与尺度</h3><p class="body-p">原始 Maratus 的形态线索来自 Kaiven 的 snapfit 工程。其头胸甲由多片曲面包络，主眼位于正前，触肢分列下颌两侧，步足从头胸两侧向外放射。腹部背板兼作视觉展示面，扇形轮廓随俯仰和左右展开而改变。原始参数表给出六个眼位，工程版增加一对侧后视窗，合计八目。对应的电气带宽、视场重叠和标定精度仍需具体传感器选型与成像试验。此处只验证安装层级与载荷预算，不能从外观推断双目测距性能。</p><p class="body-p">为便于不同设计在同一标尺上比较，基准体长取头胸至收拢腹部的纵向设计尺寸 110 mm。步足跨度、伸展中的信号足高度、触肢和扇缘均不计入分母。四倍体长因此固定为 440 mm。质量以装配表逐行数量乘单件值累加，计算中一律换成 kg。主机架与电源的集中质量、分配到足端的运动质量以及转动部件必须合计为同一个总量。将每条腿的完整质量再附加到已含所有零件的根节点会系统性低估起跳速度。</p><h3 class="sub-title">一次跳跃的边界</h3><p class="body-p">蓄能时，棘爪保持卷簧端部相对角位移。解除约束后，第四足通过等效传动把弯曲储能送入地面反力。接触结束后，整机质心主要受重力支配，关节和内部转子可以重新分配角动量。着地由前后两对足承担，传入腿节的最大合力成为后续结构分析的载荷。求偶动作单独检查，在该工况下第三足负责信号表达。把扇屏展开时的转动惯量直接套入收拢起跳模型，会混淆两条运动序列。</p><div class="tbl-wrap"><div class="tbl-caption">表 1　名义工况的设计判据与观测口径</div><table class="booktabs"><thead><tr><th>观察量</th><th>仿真输出</th><th>比较尺度</th><th>适用条件</th></tr></thead><tbody><tr><td>离地速度</td><td>2.4000 m/s</td><td>42.60° 实际方向</td><td>质心速度，末次推蹬离地时刻</td></tr><tr><td>净腾空水平位移</td><td>599.08 mm</td><td>5.446 倍体长</td><td>离地至首次接地，目标至少 4 倍</td></tr><tr><td>释能至离地</td><td>29.40 ms</td><td>约 35 ms 时间尺度</td><td>按接触解除判定，时间零点为解锁</td></tr><tr><td>起跳峰值比力</td><td>16.26 g</td><td>目标至少 12 g</td><td>机架平动加速度扣除重力后的模</td></tr><tr><td>着地峰值比力</td><td>22.43 g</td><td>51.18 N 足力模之和</td><td>含足垫和腿部等效顺应</td></tr><tr><td>结构控制余量</td><td>2.233</td><td>设计目标至少 2.0</td><td>按所列结构模型与材料限值筛查</td></tr></tbody></table><div class="tbl-foot"></div></div><p class="body-p">本研究从三个层次连接数字样机。几何层保存组装、关节与制造坐标。动力学层保留质量、惯量、八个足端、反作用轮和地面约束，在矢状面内描述相对运动。结构层将最不利的单足内力和地面作用力传给有限元。三层的离散自由度不同，依据体长、部件身份、质量预算和载荷方向交换结果。原作外观不能作为力学验证，角度轨迹也不能代替足端受力测量。</p><p class="body-p">从证据类型看，平台展示的曲线由数值模型生成，材料限值来自公开数据和明确列出的设计折减。尚未进行跳跃样机、冲击台、光谱仪或疲劳机试验。可制造文件用于样件评审，商业平台一栏列出待执行的对照接口。受力、寿命及色品结论应在相同的边界条件下使用。</p><p class="body-p">读者可在工作台先复位，在多物理仿真页选择 45° 和名义预紧，暂停于离地、顶点和首次接地附近，再逐一对照时序表。图上的曲线为了浏览进行了抽样，峰值判定应读取求解器保留的极值。即使所有下载文件能够完全复算，同样的模型误差仍会在两次运行中保留。下文把数值重复性、参数敏感性、样件验证分开讨论。</p></section></article><article class="leaf"><section class="chapter" id="sec-2"><h2 class="sec-title">02　释能机制与可达跃距</h2><h3 class="sub-title">弯曲储能与力的传递</h3><p class="body-p">两条钛合金带材预成形为平面卷簧。取相邻圈尚未发生显著摩擦、有效长度内附加曲率近似一致的工作区段。材料中心线的增量曲率等于端部附加转角除以自由展开长度，最外纤维距中性轴为半厚。这里的零位是已成形后的自由状态。若改成把直片强行绕在芯轴上，成形残余应力必须另计，直接使用增量应力会严重低估风险。</p><div class="eq-row"><span>I = b h³ / 12   ·   k = E I / L   ·   M = k θ   ·   U₂ = 2 × ½ k θ²</span><span>(1)</span></div><p class="body-p">名义预紧为每侧 90°，材料弹性模量按 114 GPa 取值。代入矩形带材截面得到每侧刚度 0.236598 N·m/rad，单侧保持力矩 0.37165 N·m。按 10 mm 啮合半径折算，静态切向保持力约 37.165 N。等效传动半径为 31.5 mm，名义推程约 49.48 mm。卷簧完全回到自由角时，储能上界为 0.58378 J。</p><div class="tbl-wrap"><div class="tbl-caption">表 2　固定 45° 指令，逐级增加转角</div><table class="booktabs"><thead><tr><th>预紧倍率</th><th>转角 / °</th><th>双簧能量 / J</th><th>平动动能 / J</th><th>动能比</th><th>离地 / ms</th><th>速度 / m·s⁻¹</th><th>比力峰值 / g</th></tr></thead><tbody><tr><td>80.00%</td><td>72.0</td><td>0.37362</td><td>0.28716</td><td>76.86%</td><td>29.70</td><td>1.8946</td><td>13.006</td></tr><tr><td>90.00%</td><td>81.0</td><td>0.47286</td><td>0.36751</td><td>77.72%</td><td>29.50</td><td>2.1433</td><td>14.632</td></tr><tr><td>100.00%</td><td>90.0</td><td>0.58378</td><td>0.46079</td><td>78.93%</td><td>29.40</td><td>2.4000</td><td>16.258</td></tr><tr><td>110.00%</td><td>99.0</td><td>0.70638</td><td>0.56291</td><td>79.69%</td><td>29.30</td><td>2.6526</td><td>17.884</td></tr></tbody></table><div class="tbl-foot">动能比仅包含离地时整机质心的平动动能。重力势能增量、机架转动、足段相对运动以及耗散应另作能量分解。</div></div><p class="body-p">力矩与角速度的乘积给出机械瞬时功率。以离地时间直接除双簧储能可以得到平均释放功率的尺度，却不能用来给电池和卷簧上弦电机选型。电源承担的主要是较长时间内的回卷、驱动与控制，卷簧承担短时峰值。合理的选型试验应记录每次上弦的输入电能、时间和末端温升，同时检查保持机构断电后的锁止可靠性。</p><p class="body-p">增加厚度对刚度有三次影响，但若维持目标刚度同时增加厚度和长度，表面应力反而可以下降。按相同力矩计算，带材的最大名义弯曲应力随厚度平方的倒数变化。原候选带材长 182 mm、厚 0.60 mm，修订件长 277 mm、厚 0.69 mm，宽度均为 21 mm。这样调整把质量和卷绕空间的代价留在物料表中，同时避免用削弱预紧来取得疲劳余量。卷绕节距、锚固槽圆角和转轴刚性决定有效长度是否等于展开长度。</p><p class="body-p">从传动链另一端看，小半径凸轮在同一卷簧力矩下可以提高足端力并缩短推蹬行程。大半径使作用时间延长，也会增加足端扫过的空间。仅比较初始力不足以判断跃距，因为力要对位移积分才能得到功，接地过程还会将一部分功分给足段和机身转动。两侧预紧角若相差一个小量，较强的一侧更早进入高速区间，对称仿真将低估横摆。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig1.webp" alt="45° 释放过程的速度与比力，以及各档仰角下的跃距。颜色在三幅图中表示相同预紧倍率。右图虚线为四倍体长，折线只用于连接离散工况。"/></div><figcaption><strong>图 1　</strong>45° 释放过程的速度与比力，以及各档仰角下的跃距。颜色在三幅图中表示相同预紧倍率。右图虚线为四倍体长，折线只用于连接离散工况。</figcaption></figure><h3 class="sub-title">从释放角到离地速度</h3><p class="body-p">离地时取水平和竖直速度分量。若起落质心等高、飞行期间忽略空气阻力，水平位移由速度平方乘两倍速度仰角的正弦后除以重力加速度给出。以这一关系倒推，45° 理想抛射跨越 440 mm 需要约 2.077 m/s，160 g 机体的平动动能约为 0.345 J。这个数值提供了独立的能量下界检查。若某个解在等高前提下给出更小的速度却宣称越过这一距离，就要重新核对距离的起点、落点和单位。</p><div class="eq-row"><span>Δx = vₓ [ v_z + √(v_z² + 2g ΔH) ] / g   ·   ΔH = H_off − H_hit</span><span>(2)</span></div><p class="body-p">实际释放方向取决于足地约束和接触力历史。上式采用离地高度减接地高度的符号约定。较早展开的足会提前触地，改变有效落差。若把整个仿真时段的根节点前移都记作腾空距离，推蹬前移和着地滑行会被重复计入。对大仰角工况，竖直速度提高了腾空时间，水平速度却同时降低。逐个比较相邻五度档可以找到采样点中的最远一档，不能由此推断连续角度上的精确最优值。</p></section></article><article class="leaf"><section class="chapter" id="sec-3"><h2 class="sec-title">03　多工况弹道与反作用控制</h2><h3 class="sub-title">对照算例的组织</h3><p class="body-p">起跳机构的指令仰角按 5° 步长覆盖 25° 到 65°，每档叠加四个预紧倍率。倍率乘在转角上，同一卷簧的势能因此随倍率平方变化。若将八成预紧解释成八成能量，预测值就会偏高四分之一。下表完整保留每组边界，不剔除低预紧下未达到设计目标的短跳。读表时可沿一列固定能量比较方向，也可沿一行固定仰角比较增量效果。</p><div class="tbl-wrap"><div class="tbl-caption">表 3　36 组独立工况的跃距与过载</div><table class="booktabs"><thead><tr><th>指令</th><th>80% 预紧</th><th>90% 预紧</th><th>100% 预紧</th><th>110% 预紧</th></tr></thead><tbody><tr><td>25°</td><td>223.6 / 13.01 / 11.06</td><td>308.2 / 14.63 / 13.14</td><td>399.5 / 16.26 / 15.19</td><td>499.6 / 17.88 / 17.28</td></tr><tr><td>30°</td><td>285.8 / 13.01 / 12.85</td><td>375.4 / 14.63 / 15.01</td><td>480.7 / 16.26 / 17.19</td><td>593.9 / 17.88 / 19.15</td></tr><tr><td>35°</td><td>326.6 / 13.01 / 14.53</td><td>426.0 / 14.63 / 16.83</td><td>540.5 / 16.26 / 18.98</td><td>664.0 / 17.88 / 21.13</td></tr><tr><td>40°</td><td>356.9 / 13.01 / 16.07</td><td>462.0 / 14.63 / 18.62</td><td>579.8 / 16.26 / 20.89</td><td>707.0 / 17.88 / 23.03</td></tr><tr><td>45°</td><td>370.9 / 13.01 / 17.50</td><td>476.6 / 14.63 / 19.83</td><td>599.1 / 16.26 / 22.43</td><td>732.8 / 17.88 / 24.95</td></tr><tr><td>50°</td><td>370.8 / 13.01 / 18.77</td><td>477.2 / 14.63 / 21.57</td><td>596.3 / 16.26 / 24.23</td><td>728.9 / 17.88 / 26.56</td></tr><tr><td>55°</td><td>360.3 / 13.01 / 20.12</td><td>462.2 / 14.63 / 22.78</td><td>577.3 / 16.26 / 25.25</td><td>706.4 / 17.88 / 28.66</td></tr><tr><td>60°</td><td>336.5 / 13.01 / 20.89</td><td>432.4 / 14.63 / 24.11</td><td>540.5 / 16.26 / 27.02</td><td>658.9 / 17.88 / 29.95</td></tr><tr><td>65°</td><td>302.7 / 13.01 / 22.03</td><td>388.8 / 14.63 / 24.99</td><td>485.7 / 16.26 / 27.80</td><td>592.4 / 17.88 / 31.53</td></tr></tbody></table><div class="tbl-foot">各单元格依次列出净跃距（mm）、起跳峰值（g）、着地峰值（g）。角度是机构的指令值，百分数是相对名义转角的倍率。</div></div><p class="body-p">矩阵中 21 组满足位移判据，36 组满足起跳过载判据，21 组同时通过位移、起跳峰值与所列安全系数判据。最远采样点为 45° / 110%，达到 732.77 mm。最短工况为 25° / 80%，仅 223.58 mm。固定名义预紧后，优先比较以下出射方向与飞行高度。</p><div class="tbl-wrap"><div class="tbl-caption">表 4　名义预紧下的飞行状态</div><table class="booktabs"><thead><tr><th>指令</th><th>实际出射角</th><th>水平 m/s</th><th>竖直 m/s</th><th>离地高 mm</th><th>最高点 mm</th><th>接地高 mm</th><th>腾空 ms</th><th>跃距 mm</th></tr></thead><tbody><tr><td>25°</td><td>21.481°</td><td>2.2429</td><td>0.8827</td><td>41.46</td><td>81.14</td><td>43.04</td><td>178.10</td><td>399.46</td></tr><tr><td>30°</td><td>26.813°</td><td>2.1487</td><td>1.0860</td><td>45.43</td><td>105.51</td><td>42.89</td><td>223.70</td><td>480.67</td></tr><tr><td>35°</td><td>32.132°</td><td>2.0359</td><td>1.2787</td><td>49.18</td><td>132.48</td><td>42.91</td><td>265.50</td><td>540.54</td></tr><tr><td>40°</td><td>37.384°</td><td>1.9079</td><td>1.4579</td><td>52.82</td><td>161.12</td><td>42.88</td><td>303.90</td><td>579.83</td></tr><tr><td>45°</td><td>42.597°</td><td>1.7667</td><td>1.6244</td><td>56.08</td><td>190.53</td><td>42.91</td><td>339.10</td><td>599.08</td></tr><tr><td>50°</td><td>47.749°</td><td>1.6100</td><td>1.7724</td><td>59.18</td><td>219.26</td><td>42.78</td><td>370.40</td><td>596.34</td></tr><tr><td>55°</td><td>52.859°</td><td>1.4465</td><td>1.9097</td><td>61.90</td><td>247.75</td><td>42.87</td><td>399.10</td><td>577.29</td></tr><tr><td>60°</td><td>57.994°</td><td>1.2715</td><td>2.0344</td><td>64.36</td><td>275.28</td><td>42.90</td><td>425.10</td><td>540.53</td></tr><tr><td>65°</td><td>63.073°</td><td>1.0867</td><td>2.1395</td><td>66.47</td><td>299.74</td><td>42.86</td><td>447.00</td><td>485.75</td></tr></tbody></table><div class="tbl-foot"></div></div><h3 class="sub-title">摩擦条件为何影响发射方向</h3><p class="body-p">理想化的斜向推蹬需要地面提供水平反力。在忽略重力修正、足尖不滑的极简模型里，切向与法向反力之比约为仰角余切。25° 时该比值约为 2.14，45° 时降至 1，65° 时降至 0.47。低角度的远距离预测最依赖界面性能。实际地面的颗粒、污染、表面粗糙度和足垫配方均可能使可用静摩擦低于计算设定。若初次试跳只能布置一组对照，应把同一预紧下的低角和中角共同放在目标地面上测试。</p><p class="body-p">主矩阵采用摩擦系数 2.30 的高抓地界面。这是规定边界，尚无该配方与目标地面的实测支持。横向接触采用椭圆摩擦锥，积分步长 0.100 ms。传动以足端等效滑动坐标表示，腿部的具体三转轴、滚动摩擦和棘爪碰撞没有逐件进入方程。释放事件等价于去除保持约束，不能由此求得电磁脱扣延迟。</p><h3 class="sub-title">俯仰角动量的分配</h3><p class="body-p">飞行期把机架和内部运动件视为一个系统。以系统质心取矩，忽略空气作用时重力没有外力矩，改变内部角动量只会在部件之间重新分配旋转。控制器若沿俯仰误差的反方向施加力矩，转子就要接受相反的反作用。即使机身俯仰曲线变平，也不能推断整机总角动量已经消失。核验时需要同时观察控制输入是否饱和、转子可用转速以及着地后能否卸载积累的角动量。</p><div class="eq-row"><span>H_pitch = I_body ω_body + I_rotor ω_abs + Σ H_leg    ·    dH_pitch / dt = Σ M_external</span><span>(3)</span></div><p class="body-p">名义工况的最大腾空俯仰绝对值为 1.5727°，接地时为 -0.0382°。内部转子峰值相对转速为 8219.2 r/min，腾空角动量极差为 1.000e-07 N·m·s。转子质量 4 g，半径 14 mm，扭矩限幅 12.0 mN·m。实际驱动需要在该转速附近验证可用扭矩、轴承损耗和供电能力。</p><p class="body-p">式中各部件的角动量均相对整机质心表示。转子项使用绝对角速度，不能把编码器相对速度直接代入而忽略机架转速。每个足段还包含质心平动对总角动量的贡献。求解器以系统子树计算总角动量，表中俯仰则取机架姿态。二者的差别在收腿和展开制动足的过渡阶段最明显。</p><p class="body-p">剩余不确定性集中在起跳瞬间的不对称扰动。单侧棘爪延迟会改变接触反力作用线，带来滚转和偏航。轴向单自由度的反作用控制对这些分量没有独立控制权。可证伪的试验是固定总储能，依次改变左右释放时差、重心偏置和落地支撑宽度，记录首次接地角及任一足提前接地的概率。以最差误差和角速度为指标，才可以评价落地姿态的鲁棒性。</p></section></article><article class="leaf"><section class="chapter" id="sec-4"><h2 class="sec-title">04　触地冲量与缓冲行程</h2><h3 class="sub-title">把冲击分解为可测量的事件</h3><p class="body-p">接地判据优先使用足垫与平面的法向接触，重心高度最低点只表明压缩速度换向。两者之间通常有一段非零时间。若以最低点作为碰撞起点，最陡的一段力上升沿就会被切掉。分别跟踪前足和后足，还能分辨俯仰带来的先后接触，以及卸载阶段的二次接触。首次力峰、最大压缩和恢复静止对应三个不同的设计问题。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig2.webp" alt="名义工况的腾空俯仰、前后足垫反力和机身制动比力。左图以解锁为零，中、右图以首次接地为零。足垫曲线取每对足中较大的单侧力，机架比力包含重力修正。"/></div><figcaption><strong>图 2　</strong>名义工况的腾空俯仰、前后足垫反力和机身制动比力。左图以解锁为零，中、右图以首次接地为零。足垫曲线取每对足中较大的单侧力，机架比力包含重力修正。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption">表 5　45° 发射后的着陆载荷</div><table class="booktabs"><thead><tr><th>预紧</th><th>接地 ms</th><th>速度 m/s</th><th>前垫 N</th><th>后垫 N</th><th>足力和 N</th><th>IV 内力 N</th><th>行程 mm</th><th>机身 g</th></tr></thead><tbody><tr><td>80.00%</td><td>292.700</td><td>1.928</td><td>10.624</td><td>10.793</td><td>42.833</td><td>6.619</td><td>6.657</td><td>17.502</td></tr><tr><td>90.00%</td><td>329.900</td><td>2.187</td><td>12.095</td><td>11.943</td><td>45.487</td><td>7.390</td><td>7.552</td><td>19.828</td></tr><tr><td>100.00%</td><td>368.500</td><td>2.452</td><td>13.656</td><td>13.366</td><td>51.182</td><td>8.340</td><td>8.474</td><td>22.432</td></tr><tr><td>110.00%</td><td>406.100</td><td>2.713</td><td>14.930</td><td>15.012</td><td>59.884</td><td>9.423</td><td>9.351</td><td>24.951</td></tr></tbody></table><div class="tbl-foot">接地时间自棘爪释放起算。载荷列均为各自时间窗的峰值。IV 内力取第四足等效弹阻元件合力，足垫力取接触求解器输出。</div></div><p class="body-p">冲量检查用法向力减去重量，再沿时间积分，与整机竖直动量变化相对照。若读取的是足端合力模，横向摩擦会混入，四个力模之和只能给出合力模的上界。各足峰值发生的时刻也未必一致。因此结构强度计算采用对应构件的峰值包络，机体过载直接取系统时序，不能把几条曲线的独立最大值当作同一瞬时的合力。</p><div class="eq-row"><span>∫(ΣF_z − m g) dt = m (v_z,end − v_z,start)    ·    a_specific = |a − g| / g</span><span>(4)</span></div><p class="body-p">名义接触时刻为 368.50 ms。最大压缩行程为 8.474 mm，足力模之和峰值对应约 32.62 倍整机重量。矩阵中最大着地比力出现在 65° / 110%，数值为 31.528 g。最大单侧第四足内部载荷为 11.790 N，对应 65° / 110%。比较两个峰的位置，可检查机架控制工况是否也控制后足。</p><p class="body-p">着地前后支点半跨 58 mm，足端向下展开 42 mm。切向与法向等效刚度分别为 160 和 430 N/m，等效阻尼分别为 1.8 和 4.2 N·s/m。切向顺应允许着地后短程让位，从而限制水平制动力造成的俯仰力矩。观察窗在接触后延续 60 ms，不能据此评价长时静稳。</p><div class="tbl-wrap"><div class="tbl-caption">着地包络　沿名义预紧一列展开</div><table class="booktabs"><thead><tr><th>角度</th><th>接地 ms</th><th>速度 m/s</th><th>前垫 N</th><th>后垫 N</th><th>足力和 N</th><th>IV 内力 N</th><th>行程 mm</th><th>机身 g</th></tr></thead><tbody><tr><td>25°</td><td>207.000</td><td>2.404</td><td>13.203</td><td>13.138</td><td>43.117</td><td>5.300</td><td>2.706</td><td>15.192</td></tr><tr><td>30°</td><td>252.700</td><td>2.417</td><td>13.289</td><td>13.220</td><td>49.015</td><td>6.101</td><td>4.181</td><td>17.189</td></tr><tr><td>35°</td><td>294.600</td><td>2.429</td><td>13.323</td><td>13.278</td><td>49.575</td><td>6.868</td><td>5.637</td><td>18.979</td></tr><tr><td>40°</td><td>333.200</td><td>2.441</td><td>13.559</td><td>13.405</td><td>50.706</td><td>7.675</td><td>7.091</td><td>20.889</td></tr><tr><td>45°</td><td>368.500</td><td>2.452</td><td>13.656</td><td>13.366</td><td>51.182</td><td>8.340</td><td>8.474</td><td>22.432</td></tr><tr><td>50°</td><td>400.000</td><td>2.460</td><td>13.656</td><td>13.814</td><td>54.940</td><td>9.147</td><td>9.286</td><td>24.233</td></tr><tr><td>55°</td><td>428.800</td><td>2.472</td><td>13.484</td><td>13.577</td><td>54.123</td><td>9.497</td><td>9.987</td><td>25.252</td></tr><tr><td>60°</td><td>454.900</td><td>2.484</td><td>14.226</td><td>13.552</td><td>53.768</td><td>9.918</td><td>10.683</td><td>27.020</td></tr><tr><td>65°</td><td>476.900</td><td>2.493</td><td>13.679</td><td>13.721</td><td>54.798</td><td>10.405</td><td>11.256</td><td>27.798</td></tr></tbody></table><div class="tbl-foot"></div></div><h3 class="sub-title">足垫与腿节分担的功</h3><p class="body-p">将前后支承视为并联，单腿内部的软足垫、转轴顺应和杆件柔度则近似串联。提高足垫硬度可以减小静态下沉，却可能把制动前移到很短的时间内。对近似相同的冲量，峰值会随有效作用时间缩短而上升。阻尼越大也未必越好，高速接触的第一瞬间，速度项可能先于弹性项产生大的反力。设计上应同时约束最大行程、回弹高度和峰值载荷。</p><p class="body-p">可先在刚性基座上做单足压入试验，记录不同压入速度下的力与位移，再对四足机构做有限高度落锤。加载支路的面积近似给出压入功，两支路闭合面积给出一轮耗散。拟合参数要保留压入速度与温度区间。若用静态斜率解释冲击过程，或者把接触求解器的数值软化当成硅胶的材料常数，模型在更硬的地面上将失去外推依据。</p><h3 class="sub-title">数据采集与比较</h3><p class="body-p">试验中应在机身质心附近测量三轴比力，给出传感器量程、采样率与滤波带宽。若传感器离开质心，测得的信号还包含角加速度项和向心项。用高帧率侧视影像独立确定离地与触地时刻，并与同一硬件触发信号对齐。对接触峰至少保留未滤波、带宽匹配和时间积分三组结果，先用冲量排查零偏和饱和，再判断力峰是否需要更高的接触刚度或更细的时间离散。</p></section></article><article class="leaf"><section class="chapter" id="sec-5"><h2 class="sec-title">05　第四足、棘爪与卷簧的承载边界</h2><h3 class="sub-title">从时序提取结构载荷</h3><p class="body-p">对每一个工况分别搜索起跳与硬着陆窗口中的单侧第四足合力最大值。根部弯矩的包络取完整合力乘股节力臂，相当于把作用方向旋到与股节正交。与按竖直方向投影相比，这保留了由水平制动引起的最不利弯曲。棘爪在蓄能时直接承受卷簧力矩除以啮合半径得到的切向力。若离合在落地时没有脱开，则还要检查从足端逆传至爪根的故障载荷。</p><div class="tbl-wrap"><div class="tbl-caption">表 6　结构包络与细网格结果</div><table class="booktabs"><thead><tr><th>部位</th><th>载荷输入</th><th>峰值 MPa</th><th>外纤维 MPa</th><th>限值 MPa</th><th>安全系数</th><th>末两级变化</th></tr></thead><tbody><tr><td>IV 股节</td><td>15.622 N</td><td>6.6823</td><td>6.7111</td><td>60.0</td><td>8.9404</td><td>0.5003%</td></tr><tr><td>锁止棘爪</td><td>49.209 N</td><td>27.4209</td><td>27.6802</td><td>503.0</td><td>18.1718</td><td>0.9493%</td></tr><tr><td>钛卷簧</td><td>408.811 N·mm</td><td>238.4227</td><td>245.3334</td><td>828.0</td><td>3.3750</td><td>2.9865%</td></tr></tbody></table><div class="tbl-foot">静强度分母取细网格积分点峰值与外纤维弯曲应力的较大者。PA12-CF15 的 60 MPa 是按材料拉断强度折半选用的设计假设，尚无本件打印方向的试片数据。</div></div><p class="body-p">用独立的悬臂梁瞬态有限元核查冲击放大。以第四足接触力时序激励，采用一致质量、三次 Hermite 插值、前五阶模态与每阶 1.5% 的假设阻尼。8、16、32 单元下最不利弯曲应力为 13.0503、13.0531、13.0533 MPa，出现在 65°、110% 预紧，安全系数约 4.60。名义工况在 4 μs 与 2 μs 推进间隔下分别为 10.669 和 10.671 MPa。模态筛查保留了峰间相位，输入仍受接触采样带宽限制。工作台颜色采用平面应力等效静载场。</p><p class="body-p">名义股节起跳与落地包络依次为 5.0685、5.7421 MPa。正常锁止棘爪为 20.9051 MPa，卡滞逆传为 23.6835 MPa。载荷变化按线性单位响应缩放，接触根部的局部压痕不在这个近似内。</p><h3 class="sub-title">网格细化与应力解释</h3><p class="body-p">线弹性计算采用一致单位。以毫米、牛顿和兆帕为例，弯矩单位为 N·mm，惯性矩单位为 mm⁴，二者相除后还要乘到中性轴的距离。对于中空股节，外轮廓和内孔对惯性矩的贡献相减。错把截面面积折算成等面积实心杆会改变材料相对中性轴的位置，尤其容易高估薄壁件的挠度。按长向、截面高度和壁厚分别记录几何量，可以独立复核端部载荷下的弯曲级别。</p><div class="eq-row"><span>Iₓ = [ B H³ − (B − 2t)(H − 2t)³ ] / 12    ·    σ_b = F ℓ H / (2 Iₓ)</span><span>(5)</span></div><div class="tbl-wrap"><div class="tbl-caption">表 7　平面应力二次四边形单元的三级收敛</div><table class="booktabs"><thead><tr><th>构件</th><th>网格</th><th>单元数</th><th>自由度</th><th>等效应力 MPa</th><th>端位移 μm</th><th>应变能 N·mm</th><th>残差 N</th></tr></thead><tbody><tr><td>股节</td><td>36 × 20</td><td>720</td><td>5986</td><td>6.58320</td><td>131.8423</td><td>1.04066</td><td>0.0e+00</td></tr><tr><td>股节</td><td>72 × 40</td><td>2880</td><td>23490</td><td>6.64899</td><td>131.8448</td><td>1.04066</td><td>1.0e-08</td></tr><tr><td>股节</td><td>144 × 80</td><td>11520</td><td>93058</td><td>6.68226</td><td>131.8460</td><td>1.04066</td><td>4.0e-08</td></tr><tr><td>棘爪</td><td>12 × 8</td><td>96</td><td>850</td><td>26.65190</td><td>3.0433</td><td>0.07721</td><td>0.0e+00</td></tr><tr><td>棘爪</td><td>24 × 16</td><td>384</td><td>3234</td><td>27.16307</td><td>3.0434</td><td>0.07721</td><td>0.0e+00</td></tr><tr><td>棘爪</td><td>48 × 32</td><td>1536</td><td>12610</td><td>27.42093</td><td>3.0434</td><td>0.07721</td><td>0.0e+00</td></tr><tr><td>卷簧</td><td>80 × 2</td><td>160</td><td>1610</td><td>217.68395</td><td>239,297.3326</td><td>353.17395</td><td>5.9e-02</td></tr><tr><td>卷簧</td><td>160 × 4</td><td>640</td><td>5778</td><td>231.50869</td><td>239,253.5134</td><td>353.12919</td><td>2.4e-01</td></tr><tr><td>卷簧</td><td>320 × 8</td><td>2560</td><td>21794</td><td>238.42265</td><td>239,244.6247</td><td>353.12435</td><td>3.2e-01</td></tr></tbody></table><div class="tbl-foot">截面宽度按高度加权。两端施加自平衡分布载荷，用最少约束消除刚体模态。端位移是该边界下的相对响应，卷簧展开体只用于小变形截面筛查。</div></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig3.webp" alt="左图将各构件的积分点峰值相对细网格归一化。中图为同一棘爪载荷下的绝对应力。右图固定观察角 25°，改变入射角，比较各波段的相对功率。"/></div><figcaption><strong>图 3　</strong>左图将各构件的积分点峰值相对细网格归一化。中图为同一棘爪载荷下的绝对应力。右图固定观察角 25°，改变入射角，比较各波段的相对功率。</figcaption></figure><p class="body-p">名义等效应力与锚固孔、接触边缘的局部应力有不同含义。尖角和理想固支会引入强梯度，点最大值可能随网格加密不断上升。应分别报告截面恢复值、取样位置和网格变化，若需要讨论缺口起裂，则应加入真实圆角、表面状态和接触压力。静力峰值等效计算只回答峰值外载作用下的弹性响应，尚不能辨认应力波传播或与局部模态共振导致的动态放大。</p><h3 class="sub-title">周期载荷与疲劳筛查</h3><p class="body-p">按零至峰值脉动弯曲，平均应力与应力幅均取包络值的一半。用 10⁷ 次反复弯曲基准 345 MPa 和极限抗拉强度 895 MPa 作线性 Goodman 筛查，得到 1 / n = σₐ / Sₑ + σₘ / Sᵤ。包络峰值 245.333 MPa 对应 n = 2.0300。该结论仅对应给定循环数的设计点，不给出实际卷簧断裂周期。</p><p class="body-p">一次储能循环的名义应力由低值升至高值再回到低值。胀紧预载会改变平均值，直接把脉动应力幅作为完全反复强度检查会漏掉这部分影响。对卷簧尤其要记录表面划痕、锚固方式、预弯工艺与回火状态。公开光滑试片的基准只能用于设计筛查。需要比较寿命分布时，应在同批带材上按实际弯曲比做分级循环，保留未断裂样本的删失信息，并单独记载夹持端破坏。</p></section></article><article class="leaf"><section class="chapter" id="sec-6"><h2 class="sec-title">06　扇屏传动和结构色的角度响应</h2><h3 class="sub-title">两级开合的几何关系</h3><p class="body-p">腹部的一级动作是中央背板绕横轴俯仰，二级动作是两枚侧翼相对于中央板折叠。前者改变整块屏幕相对光源的方向，后者改变局部法向分布。驱动横滑块经短连杆推转翼根曲柄。设计中曲柄的两个坐标分量为 9 和 1.8 mm，连杆长 13 mm。单翼从收拢转到 85°，滑块离中面约由 7.25 mm 增至 15.00 mm。左右翼共享几何参数，实装应分别检查销孔间距与极限行程。</p><p class="body-p">若在连杆平面中把转动销写成点 P，滑块沿单位向量 e 的位置写成 S₀＋s e，则定长约束为两点距离等于杆长。解二次方程得到两条装配分支，必须沿初始装配连续选根。接近切点时所需推力与反向间隙的影响可能被放大。几何行程单调只是避免翻支的条件，无法替代带膜负载、转轴摩擦和线束弯曲下的堵转测试。</p><h3 class="sub-title">微槽光程差与可见级次</h3><p class="body-p">反射膜采用局部平面模型。以光栅法线为零，光源方向和观察方向同侧取同号，角度均在垂直槽向的入射面内读取。相邻槽的两段光程差相加，等于整数个波长时形成主峰。零级只要求观察角和入射角互为相反数，不发生按波长分离。对非零级，先判定传播方向可行，再判定波长是否进入 380 到 780 nm 的计算窗口。越界峰不应被硬裁成边界颜色。</p><div class="eq-row"><span>m λ = d (sin α + sin β)    ·    ∂λ / ∂β = (d / m) cos β     [ β in radians ]</span><span>(6)</span></div><div class="tbl-wrap"><div class="tbl-caption">表 8　固定观察方向 25° 时的可见峰迁移</div><table class="booktabs"><thead><tr><th>入射角</th><th>一级中心 nm</th><th>一级效率</th><th>可见峰 nm</th><th>所属级次</th><th>相对功率</th><th>色度 x</th><th>色度 y</th><th>相对亮度 Y</th></tr></thead><tbody><tr><td>0°</td><td>422.618</td><td>31.53%</td><td>422</td><td>1</td><td>0.31366</td><td>0.1707</td><td>0.0146</td><td>0.00068</td></tr><tr><td>5°</td><td>509.774</td><td>29.22%</td><td>510</td><td>1</td><td>0.29188</td><td>0.0585</td><td>0.6848</td><td>0.02492</td></tr><tr><td>10°</td><td>596.266</td><td>25.33%</td><td>596</td><td>1</td><td>0.25333</td><td>0.5960</td><td>0.3993</td><td>0.03302</td></tr><tr><td>15°</td><td>681.437</td><td>21.58%</td><td>682</td><td>1</td><td>0.21510</td><td>0.6670</td><td>0.3102</td><td>0.00151</td></tr><tr><td>20°</td><td>764.638</td><td>18.42%</td><td>764</td><td>1</td><td>0.18417</td><td>0.5247</td><td>0.4451</td><td>0.00025</td></tr><tr><td>25°</td><td>845.237</td><td>0.00%</td><td>422</td><td>2</td><td>0.00827</td><td>0.2955</td><td>0.1190</td><td>0.00010</td></tr><tr><td>30°</td><td>922.618</td><td>0.00%</td><td>462</td><td>2</td><td>0.00819</td><td>0.1703</td><td>0.0497</td><td>0.00006</td></tr></tbody></table><div class="tbl-foot">强度在 2 nm 步长上搜索，一级中心按几何条件连续计算。主峰偏移可能来自波长采样或不同级次占优。一级在窗外时该列效率按窗口内贡献记零。</div></div><p class="body-p">结构采用周期 1000 nm、深度 110 nm、占空比 0.45 的二元相位屏。把两种高度的复振幅做傅里叶分解，计算 −3 至 +3 级，将法向能流比乘入各阶的强度。传播角正弦绝对值超过 1 的分量没有远场法向功率。取铝膜反射率 0.88 为能量上界，若原始近似超过上界则按比例缩放。以 28 个受照周期的归一化阵列因子表示有限主瓣。该标量近似没有实验校准的绝对辐射单位。</p><div class="tbl-wrap"><div class="tbl-caption">固定波长 550 nm 的反射级次效率</div><table class="booktabs"><thead><tr><th>入射角</th><th>−3 级</th><th>−2 级</th><th>−1 级</th><th>镜面级</th><th>+1 级</th><th>+2 级</th><th>+3 级</th><th>总和</th></tr></thead><tbody><tr><td>0°</td><td>0.00%</td><td>0.00%</td><td>24.27%</td><td>9.20%</td><td>24.27%</td><td>0.00%</td><td>0.00%</td><td>57.75%</td></tr><tr><td>5°</td><td>0.00%</td><td>0.00%</td><td>21.60%</td><td>9.45%</td><td>26.53%</td><td>0.00%</td><td>0.00%</td><td>57.58%</td></tr><tr><td>10°</td><td>0.00%</td><td>0.00%</td><td>18.40%</td><td>10.20%</td><td>28.45%</td><td>0.19%</td><td>0.00%</td><td>57.24%</td></tr><tr><td>15°</td><td>0.00%</td><td>0.00%</td><td>14.54%</td><td>11.52%</td><td>30.12%</td><td>0.31%</td><td>0.00%</td><td>56.49%</td></tr><tr><td>20°</td><td>0.00%</td><td>0.00%</td><td>9.85%</td><td>13.47%</td><td>31.58%</td><td>0.42%</td><td>0.00%</td><td>55.32%</td></tr><tr><td>25°</td><td>0.00%</td><td>0.00%</td><td>3.84%</td><td>16.15%</td><td>32.89%</td><td>0.51%</td><td>0.00%</td><td>53.38%</td></tr><tr><td>30°</td><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>19.64%</td><td>34.06%</td><td>0.59%</td><td>0.00%</td><td>54.29%</td></tr></tbody></table><div class="tbl-foot">各列按入射功率归一化，表内采用材料反射率上界。该表与观察方向上的有限孔径相对光谱分别给出能量分配与方向选择。</div></div><h3 class="sub-title">从功率谱到观察者色度</h3><p class="body-p">铝膜反射率、占空比和槽深影响各级次分到的功率。有限照明周期数决定主瓣宽度和旁瓣，几何方程本身不能预测亮度。按各波长的反射功率乘标准观察者的三条配色函数并分别积分，得到三刺激值。把前两项除以三者之和得到色度坐标。能量接近零的方向对应低可信色度，即使显示器将其归一化成饱和颜色，也不表示肉眼能够清晰分辨。</p><div class="tbl-wrap"><div class="tbl-caption">表 9　局部法向改变时的可混合色域上限</div><table class="booktabs"><thead><tr><th>入射角</th><th>有效方向数</th><th>sRGB 交集</th><th>一级中心 β=15°</th><th>β=20°</th><th>β=25°</th><th>β=30°</th></tr></thead><tbody><tr><td>0°</td><td>22</td><td>100.000%</td><td>258.82</td><td>342.02</td><td>422.62</td><td>500.00</td></tr><tr><td>5°</td><td>17</td><td>100.000%</td><td>345.97</td><td>429.18</td><td>509.77</td><td>587.16</td></tr><tr><td>10°</td><td>17</td><td>100.000%</td><td>432.47</td><td>515.67</td><td>596.27</td><td>673.65</td></tr><tr><td>15°</td><td>16</td><td>100.000%</td><td>517.64</td><td>600.84</td><td>681.44</td><td>758.82</td></tr><tr><td>20°</td><td>16</td><td>100.000%</td><td>600.84</td><td>684.04</td><td>764.64</td><td>842.02</td></tr><tr><td>25°</td><td>15</td><td>100.000%</td><td>681.44</td><td>764.64</td><td>845.24</td><td>922.62</td></tr><tr><td>30°</td><td>12</td><td>33.076%</td><td>758.82</td><td>842.02</td><td>922.62</td><td>1,000.00</td></tr></tbody></table><div class="tbl-foot">中心波长以 nm 计。等能照明，观察角从 0° 至 60° 每 1° 取样，归一化 Y 至少 0.001。取有效色度点凸包与 sRGB 三角形在 xy 平面的交集面积，除以三角形面积。</div></div><p class="body-p">凸包覆盖整个三角形意味着在理想混合下可包围这些色度，并不意味着单一扇屏姿态能同时呈现所有颜色。以 10° 入射、25° 观察为例，一级中心约 596.27 nm。若扇屏在入射面内转动 5° 使两角同时减小，局部变为 5° 和 20°，中心约 429.18 nm。固定观察角时单独改入射角会得到另一条轨迹。要复测这种差异，应使用固定光谱的光源和带角度刻度的样件台。</p><p class="body-p">工作台允许独立修改入射角和观察角，用来隔离光路参数。实验若固定光源与相机，转动样件会同时改变两个局部角，不能只沿一个滑块读取结果。对于弯曲膜面，还需按每个测点的实际法向重建角度。标量衍射的效率与色域只在给出的截面、照明和接收假设下成立。比较偏振分裂、金属复折射率或薄膜多次反射时，应在电磁求解器中按同一入射方向分别施加两种正交偏振。</p></section></article><article class="leaf"><section class="chapter" id="sec-7"><h2 class="sec-title">07　质量分配、参数灵敏度与机构干涉</h2><h3 class="sub-title">整机质量的可追溯性</h3><p class="body-p">原始 GLB 包含 2,680 个节点，1,913 个网格实例共享部分几何，共有 1,874 个独立网格及五幅纹理。外观模型中的刷毛、涂层和分片不能逐一视为需要采购的零件。工程清单按功能定义组件，以数量和单件质量建立层级。相同材料的两个部件若分别按体积计算和按采购件称量，应保留各自口径，不能为了让总数相合而改动密度。安装余量须在实物称量后按所在部位更新。</p><div class="tbl-wrap"><div class="tbl-caption">表 10　按组质量排序的装配清单</div><table class="booktabs"><thead><tr><th>序</th><th>组件</th><th>条目</th><th>件数</th><th>质量 g</th><th>占比</th><th>累计</th><th>组内最重项</th></tr></thead><tbody><tr><td>1</td><td>双卷簧与棘爪释放</td><td>10</td><td>17</td><td>68.9218</td><td>43.08%</td><td>43.08%</td><td>预成形平面卷簧</td></tr><tr><td>2</td><td>主控与能源</td><td>6</td><td>11</td><td>41.7247</td><td>26.08%</td><td>69.15%</td><td>高倍率 LiPo 电池仓</td></tr><tr><td>3</td><td>头胸碳纤框架</td><td>4</td><td>12</td><td>12.5654</td><td>7.85%</td><td>77.01%</td><td>髋悬臂与紧固包</td></tr><tr><td>4</td><td>双折翼衍射扇屏</td><td>8</td><td>14</td><td>9.3618</td><td>5.85%</td><td>82.86%</td><td>俯仰与双翼微驱动</td></tr><tr><td>5</td><td>第 IV 对 · 弹跳主足</td><td>6</td><td>14</td><td>9.1395</td><td>5.71%</td><td>88.57%</td><td>IV 股节</td></tr><tr><td>6</td><td>第 III 对 · 信号举升</td><td>6</td><td>14</td><td>5.8665</td><td>3.67%</td><td>92.24%</td><td>III 股节</td></tr><tr><td>7</td><td>第 II 对 · 支撑</td><td>6</td><td>14</td><td>4.5094</td><td>2.82%</td><td>95.06%</td><td>II 驱动索与端头衬套</td></tr><tr><td>8</td><td>第 I 对 · 探测与落地</td><td>6</td><td>14</td><td>4.4709</td><td>2.79%</td><td>97.85%</td><td>I 驱动索与端头衬套</td></tr><tr><td>9</td><td>八目光学模组</td><td>4</td><td>8</td><td>3.4400</td><td>2.15%</td><td>100.00%</td><td>前主眼</td></tr></tbody></table><div class="tbl-foot">质量列在显示时独立舍入，对账基于未舍入的分项记录。部件名称、采购数量、材料、制造工艺与几何来源见物料表。</div></div><p class="body-p">分组共 9 项，包含 56 条物料记录。配平前设计值 152.7753 g，余量 7.2247 g 由指定配平件承担。其中 48.4 g 的采购组件按安装位置分配质量，未逐件建实体。闭合质量 160.0000 g 是带配平的设计预算。装配后的称重值如果超过预算，应回查各组，而不能通过负配平修正。改变配平位置还会改变转动惯量，须同时更新多体模型。</p><div class="tbl-wrap"><div class="tbl-caption">基准构型　四对足的节段长度与侧向分布</div><table class="booktabs"><thead><tr><th>足对</th><th>髋部 x mm</th><th>髋部 y 幅值 mm</th><th>髋偏角</th><th>基节 mm</th><th>股节 mm</th><th>胫节 mm</th><th>端节 mm</th><th>股节宽 × 高 mm</th></tr></thead><tbody><tr><td>I</td><td>49</td><td>23</td><td>38°</td><td>9</td><td>32</td><td>38</td><td>6</td><td>5 × 6</td></tr><tr><td>II</td><td>35</td><td>23</td><td>72°</td><td>9</td><td>33</td><td>38</td><td>6</td><td>5 × 6</td></tr><tr><td>III</td><td>21</td><td>23</td><td>108°</td><td>10</td><td>42</td><td>44</td><td>6</td><td>6 × 7</td></tr><tr><td>IV</td><td>7</td><td>23</td><td>142°</td><td>12</td><td>45.0</td><td>50</td><td>6</td><td>8 × 10</td></tr></tbody></table><div class="tbl-foot"></div></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig4.webp" alt="各组件质量、质量累计分数和局部灵敏度。组序沿用表 10。右图将每个因素独立改变 ±5%，用等高、同效率模型估计相对于名义跃距的变化，未将这些估计计入 36 个求解工况。"/></div><figcaption><strong>图 4　</strong>各组件质量、质量累计分数和局部灵敏度。组序沿用表 10。右图将每个因素独立改变 ±5%，用等高、同效率模型估计相对于名义跃距的变化，未将这些估计计入 36 个求解工况。</figcaption></figure><p class="body-p">等高抛射中，保持材料模量、转化效率与实际出射方向不变，理想跃距正比于带宽、厚度三次方及预紧角平方，反比于带长和总质量。带厚增加 5% 对应约 15.76% 的理想增益，减小 5% 对应约 14.26% 的理想损失。若考虑带材本身的质量变化和允许曲率，这两个数字都需重算。</p><h3 class="sub-title">刚度和有效载荷之间的权衡</h3><p class="body-p">若仅增加腿壁厚，截面模量上升且质量增加。前者降低相同外力下的名义静应力，后者增加达到同样速度需要的能量。若把质量视为集中在机架，附加质量对足端摆动惯量的影响会被遗漏。因此单参数图使用固定其他输入的局部扰动，回答的是附近哪个量更敏感。局部排序无法给出同时改变杆长、材料、预紧和运动时序后的最优组合。</p><h3 class="sub-title">拆装状态与运动空间</h3><p class="body-p">将同一刚体的外观零件作为整体，足段与翼缘用细长碰撞代理表示。包围盒层级先剔除空间分离的对象，再计算候选段之间的最短距离。相邻关节的同轴套合与共用铰座应在定义中明确排除。早期展屏路径上，第四足股节侵入翼根区域。调整铰轴高度并让后髋随展开向外转动后，重新对同一动作区间采样。</p><div class="tbl-wrap"><div class="tbl-caption">表 11　组装态的碰撞代理采样</div><table class="booktabs"><thead><tr><th>路径</th><th>区间</th><th>姿态数</th><th>新增互穿</th><th>最大深度 mm</th></tr></thead><tbody><tr><td>压缩</td><td>下沉 0 至 8 mm</td><td>241</td><td>0</td><td>0</td></tr><tr><td>求偶</td><td>俯仰 0 至 90°，翼展 0 至 85°</td><td>241</td><td>0</td><td>0</td></tr><tr><td>步态</td><td>交替摆动 ±7 mm，抬脚 7 mm</td><td>241</td><td>0</td><td>0</td></tr></tbody></table><div class="tbl-foot"></div></div><p class="body-p">人工拖拽允许比标准动作更多的组合，碰撞采样的结论只对应表中路径及规定代理。间隙接近制造公差时需进一步检查网格表面和运动中间时刻。特别要在腹部尚未完全立起且信号足已经抬高的交叉状态检查翼缘。爆炸视图沿预设方向移开组件便于观察，它不定义装配工具的可达方向，也不能证明实体可以按反序无干涉装入。</p></section></article><article class="leaf"><section class="chapter" id="sec-8"><h2 class="sec-title">08　图纸判读与样件制造</h2><h3 class="sub-title">先建立装配基准</h3><p class="body-p">对弹射机构，先确定机架安装平面、卷簧轴线和啮合位置，由此建立凸轮力臂与足段作用线之间的关系。若只核对零件外形尺寸，装配孔位置偏差仍可能使棘爪提前脱开或出现局部咬合。对扇屏机构，先固定中央板的基准面和翼根轴，再沿滑块方向测量连杆两端销的相对位置。两侧分开测量后还要检查完全收拢时的高度差，防止膜层被夹入铰链间隙。</p><figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1.473fr 1.473fr;gap:8px;align-items:center;">
+    <img class="fig-img" src="report_assets/dwg_02.webp" alt="launch.svg" />
+    <img class="fig-img" src="report_assets/dwg_01.webp" alt="fan.svg" />
+  </div>
+  <figcaption><strong>图 5</strong> 二维工程设计图纸与制造公差蓝图（源自本工程原生 CAD 导出）。左图：<code>launch.svg</code>，右图：<code>fan.svg</code>。全套可编辑 DXF/SVG 工程图纸（共 4 份）随站内制造交付包一并归档。</figcaption>
+</figure><p class="body-p">图纸中的线性尺寸按毫米解释，角度按度解释。打印缩放不会改变标称值，检验时以原始矢量标注和受控 CAD 参数为准。形位框格把被测要素与基准关联。对孔位，先由多截面拟合孔轴，再计算相对基准的位置误差。对薄板，需区分自由状态和平放夹持后的平面度，尤其要记录夹持力，以免把装夹校直后的结果误写成自由状态精度。</p><h3 class="sub-title">交换、切片与刀路</h3><div class="tbl-wrap"><div class="tbl-caption">表 12　Open CASCADE 交换前后逐项检查</div><table class="booktabs"><thead><tr><th>AP242 模型</th><th>实体数</th><th>面数</th><th>原体积 mm³</th><th>回读体积 mm³</th><th>相对差</th><th>有效性</th></tr></thead><tbody><tr><td>pawl</td><td>1</td><td>8</td><td>120.705576</td><td>120.705576</td><td>5.11e-15</td><td>通过</td></tr><tr><td>seat</td><td>1</td><td>5</td><td>445.308978</td><td>445.308978</td><td>2.15e-14</td><td>通过</td></tr><tr><td>maratus_mr8</td><td>85</td><td>641</td><td>47,078.328080</td><td>47,078.328080</td><td>7.88e-13</td><td>通过</td></tr></tbody></table><div class="tbl-foot"></div></div><div class="tbl-wrap"><div class="tbl-caption">表 13　增材文件与试切片</div><table class="booktabs"><thead><tr><th>零件</th><th>外包尺寸 mm</th><th>STL 面数</th><th>3MF 面数</th><th>闭合</th><th>层数</th><th>挤出段</th></tr></thead><tbody><tr><td>carapace</td><td>60.0 × 50.0 × 7.0</td><td>1332</td><td>1332</td><td>是</td><td>35</td><td>9213</td></tr><tr><td>femur_I</td><td>32.0 × 5.0 × 6.0</td><td>608</td><td>608</td><td>是</td><td>—</td><td>—</td></tr><tr><td>femur_II</td><td>33.0 × 5.0 × 6.0</td><td>608</td><td>608</td><td>是</td><td>—</td><td>—</td></tr><tr><td>femur_III</td><td>42.0 × 6.0 × 7.0</td><td>608</td><td>608</td><td>是</td><td>—</td><td>—</td></tr><tr><td>jump_femur</td><td>45.0 × 8.0 × 10.0</td><td>608</td><td>608</td><td>是</td><td>50</td><td>2721</td></tr><tr><td>tibia_I</td><td>32.0 × 4.1 × 4.5</td><td>32</td><td>32</td><td>是</td><td>—</td><td>—</td></tr><tr><td>tibia_II</td><td>32.0 × 4.1 × 4.5</td><td>32</td><td>32</td><td>是</td><td>—</td><td>—</td></tr><tr><td>tibia_III</td><td>38.0 × 4.9 × 5.2</td><td>32</td><td>32</td><td>是</td><td>—</td><td>—</td></tr><tr><td>tibia_IV</td><td>44.0 × 6.6 × 7.5</td><td>32</td><td>32</td><td>是</td><td>—</td><td>—</td></tr></tbody></table><div class="tbl-foot">打印舱按 256 mm 检查。只对列出层数的试件生成示范 G-code。尺寸检查与三角网格闭合不等于打印过程资格确认。</div></div><p class="body-p">本套件中弹簧座与棘爪的刀具中心轨迹分开提供。对棘爪应重点检查刀具半径造成的内角余量以及小孔与外边缘之间的剩余截面。对薄座应检查贯穿时的支撑和翘曲。所有刀路的坐标依附于各自毛坯，不能直接用总装坐标系替换。下载包中同时保留原始指令和供预览的抽样轨迹。</p><p class="body-p">AP242 交换回读的意义在于检查实体数量、几何体积和有效性。拓扑编号、特征树和历史约束不保证在中间格式中保留，换尺寸应回到参数源。增材文件的水密性要求每条边界正确闭合，仍需在切片层面检查薄壁连续性、悬垂、支撑可移除性和孔的实际收缩。对第四足，建议将根部受拉方向与主要连续铺丝路径对齐，用相同方向的试片标定弹性与破坏阈值。</p><p class="body-p">金属件刀路作为工艺交接草案。工艺人员必须逐项核对设备轴向、工件零点、毛坯余量、刀具有效刃长、夹具空间和安全退刀高度。将刀路送入对应控制器的仿真器，确认无撞夹、无过切，先在无能量装配状态下做空运行和首件尺寸复检。钛材与铝材的温升和排屑条件不同，不能在两种材料之间直接复制切削参数。控制器能读入文件并不能替代工艺签核。</p><h3 class="sub-title">分阶段组装</h3><p class="body-p">ROS 2 包的 URDF 含 37 个链接、36 个关节和 27 个可驱动自由度，已核对树结构、质量与接口名。运行环境未安装 ROS 2，模拟硬件与实机控制均待联调。在卸能状态检查轴销配合、棘爪回位和足垫接触，再安装线束和保护罩。按各支路独立供电测试零位与极限，记录实际关节正方向和编码器偏移。合并控制后优先做无储能的运动检查，用低能量夹具验证触发和防误释逻辑。只有防护与远程急停能独立工作，才进入受控试验。电池仓和扇屏的装配顺序应保留检查锁止状态的视线。</p></section></article><article class="leaf"><section class="chapter" id="sec-9"><h2 class="sec-title">09　复算协议、证据边界与下一轮试验</h2><h3 class="sub-title">可复算的最小记录</h3><p class="body-p">工程交付将几何、动力学输入、制造清单和网页数据分层保存。复算时先从工况清单恢复单位、质量、接触与积分参数，再由同一脚本生成或加载运动学文件。保持求解器版本与浮点精度一致，用独立输出路径生成第二份结果。以角度和预紧倍率联合匹配算例，核对全部峰值和事件时刻。接近零的量同时核查绝对误差，避免舍入噪声在很小的分母上产生没有意义的大百分比。</p><p class="body-p">同参独立执行对照了 133,274 个数值项。最大相对偏差为 0%，阈值为 2%。数值包摘要为 <code>885f4eb0d99f461edcd43c50</code>（SHA-256 前 24 位）。以下三组单因素对照改变了输入，因此与重复性检查分别报告。</p><div class="tbl-wrap"><div class="tbl-caption">表 14　同一名义动作的敏感性对照</div><table class="booktabs"><thead><tr><th>设置</th><th>跃距 mm</th><th>初速 m/s</th><th>起跳 g</th><th>落地 g</th><th>足力和 N</th><th>俯仰峰 °</th><th>接地俯仰 °</th></tr></thead><tbody><tr><td>基准</td><td>599.0824</td><td>2.4000</td><td>16.2580</td><td>22.4317</td><td>51.1823</td><td>1.5727</td><td>-0.0382</td></tr><tr><td>步长减半</td><td>599.1424</td><td>2.3999</td><td>16.2580</td><td>22.5262</td><td>52.3507</td><td>1.5742</td><td>-0.0384</td></tr><tr><td>摩擦 1.0</td><td>596.8185</td><td>2.3953</td><td>16.2580</td><td>22.3897</td><td>51.1256</td><td>1.5895</td><td>-0.0367</td></tr><tr><td>关闭姿态轮</td><td>579.5582</td><td>2.4003</td><td>16.2580</td><td>14.0747</td><td>28.6660</td><td>13.2319</td><td>13.2359</td></tr></tbody></table><div class="tbl-foot"></div></div><p class="body-p">步长减半后跃距变化 0.01%，足力和峰值变化 2.28%。接触峰值对时间离散更敏感，不宜按表中小数位数承诺物理精度。关闭姿态轮后俯仰峰值为有控制时的 8.41 倍。该对照将名义俯仰变化与控制力矩联系起来，仍没有测量实际电机的延迟和扭矩衰减。</p><p class="body-p">数值复现回答同一组方程能否产生同一份结果。时间步长和空间网格必须另做敏感性分析，材料强度与足垫接触则需要独立实测。模型还存在跨求解器的传递误差，例如在载荷峰时刻将复杂足端力转成股节的包络弯矩，已不再保留完整相位关系。若落地故障由几毫秒内的重复冲击主导，应交付力时程而非单一最大值。</p><h3 class="sub-title">商业平台对照的验收量</h3><p class="body-p">移入 Isaac Sim 时应先对齐坐标、重力、关节零位、阻尼与接触面，再用无驱动自由落体验证时间单位。随后比较离地、触地的事件时差和速度分量，最后检查角色动作。移入 Mechanical 时先对比相同边界下的线弹性端位移和截面应力，再增加真实圆角、单边接触和材料方向。移入 Lumerical 时先对齐传播级次、能量归一化和偏振，再用 Zemax 按照明孔径、观察孔径和接收面方向积分。对照分层后，误差才能归因于几何、材料、采样或求解方法。</p><div class="tbl-wrap"><div class="tbl-caption">表 15　进入样件试验前的辨识安排</div><table class="booktabs"><thead><tr><th>待检假设</th><th>控制量</th><th>独立观测</th><th>可区分的原因</th></tr></thead><tbody><tr><td>卷簧力矩近似线性</td><td>固定带材批次，逐次改变预紧角</td><td>扭矩与角度加载、卸载曲线</td><td>刚度偏差、圈间摩擦、成形回差</td></tr><tr><td>弹道由离地状态主导</td><td>同预紧，改变接地表面</td><td>足尖滑移、质心速度分量、飞行时间</td><td>地面摩擦及释放偏差</td></tr><tr><td>反作用轮能限制俯仰</td><td>同质量和初始扰动，交替开关控制</td><td>角速度、轮速、电流和饱和时间</td><td>控制收益、执行器限制</td></tr><tr><td>四足分担冲击</td><td>固定落高，改变接触垫与地面</td><td>四路同步力和机身比力</td><td>足垫滞回、先后触地及支点偏移</td></tr><tr><td>股节名义应力可预测</td><td>固定夹具，改变铺丝与湿度</td><td>挠度、表面应变和破坏模式</td><td>材料折减、根部缺口与局部屈曲</td></tr><tr><td>扇屏角度决定峰位</td><td>固定准直光，扫描法向及偏振</td><td>带宽、一级效率与色品坐标</td><td>节距误差、膜面形变及偏振差异</td></tr></tbody></table><div class="tbl-foot"></div></div><p class="body-p">把接触试验与光谱试验分开还有一个理由。足垫与地面的状态随循环和污染变化，光谱测量则对样件方向和照明几何极其敏感。在同一轮改型中同时改变足垫、带材与镀膜，会使落地冲击导致的膜面永久变形难以辨认。建议先记录初始面形与光谱，再施加给定次数的等能冲击，随后复测同一组角度并估计漂移。</p><h3 class="sub-title">何种结果会改变设计判断</h3><p class="body-p">若实测可用摩擦低于斜向发射所需水平，应优先修改足端抓地和发射几何，而非继续加大预紧。若足够抓地但离地速度偏低，应检查轴摩擦、带材有效长度和足段残余动能。若速度达到目标而落地应力偏大，先确定是提前接地导致单支路过载，还是缓冲行程不足。若衍射峰位置稳定而亮度明显偏低，则先测槽形、镀层与照明孔径。每一条判断都对应一项能把竞争解释分开的测量。</p><h3 class="sub-title">材料、数据与方法来源</h3><ol class="ref-list"><li><a href="https://github.com/Kaivenofficial/snapfit/tree/76b0cf1fdba44448e34d3ccd779d17b6ac102b45">Kaiven · snapfit / spider</a>　原作几何与展示语言，许可见工作台资源。</li><li><a href="https://fiberlogy.com/en/product/pa12cf-nylon-filament/">Fiberlogy · Nylon PA12+CF</a>　材料数据表给出的密度为 1.07 g/cm³，拉伸模量 7.3 GPa，拉断强度 120 MPa。</li><li><a href="https://online.kaiseraluminum.com/depot/PublicProductInformation/Document/1017/Kaiser_Aluminum_7075_Sheet_Coil_and_Plate.pdf">Kaiser Aluminum · Alloy 7075</a>　板材典型值，需按采购态与厚度复核。</li><li><a href="https://ntrs.nasa.gov/citations/19910002469">Choi et al. · SKITTER foot design, NASA CR, 1987</a>　附录 E 的钛合金材料与弯曲疲劳基准。</li><li><a href="https://www.newport.com/n/the-grating-equation">Newport · The Grating Equation</a>　反射光栅角度和级次的符号约定。</li><li><a href="https://cie.co.at/datatable/cie-1931-colour-matching-functions-2-degree-observer">CIE 1931 2° · DOI 10.25039/CIE.DS.xvudnb9b</a>　原始配色函数按 1 nm 提供，求积在 2 nm 间隔取样。</li><li><a href="https://mujoco.readthedocs.io/en/stable/computation/index.html">MuJoCo · Computation</a>　多体、接触约束与时间积分。</li><li><a href="https://doi.org/10.21105/joss.02369">Gustafsson & McBain · scikit-fem, JOSS 5, 2369</a>　有限元弱式与离散实现。</li></ol></section>
+
+    <footer class="rep-footer">
+      <span>Cantus Engineering　·　机械系统 / E1</span>
+      <span>MR-8　·　计算验证与样件评审</span>
+    </footer></article>
+  </main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+</body>
+</html>

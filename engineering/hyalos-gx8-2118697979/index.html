@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hyalos GX-8 深海玻璃机械章鱼 · Cantus Engineering</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
+  <link rel="stylesheet" href="./assets/app.css" />
+</head>
+<body class="ce-shell">
+  <!-- Main 3D WebGL2 Viewport Stage -->
+  <main id="ce-stage" class="ce-stage" aria-label="Hyalos GX-8 三维深海工程工作台">
+    <canvas id="viewport-canvas" aria-label="Hyalos GX-8 深海玻璃机械章鱼三维交互视口"></canvas>
+
+    <!-- Non-tinting Crisp SVG Leader Callout Layer -->
+    <svg id="ce-leader-svg" class="ce-leader-svg" aria-hidden="true">
+      <line id="ce-leader-line" x1="0" y1="0" x2="0" y2="0" />
+      <circle id="ce-leader-dot" cx="0" cy="0" r="4" />
+    </svg>
+    <div id="ce-callout" class="ce-callout" hidden>
+      <div class="ce-callout-head">
+        <span id="ce-callout-code" class="ce-callout-code ce-num">DOME-01</span>
+        <strong id="ce-callout-name">耐压玻璃穹顶</strong>
+        <button id="ce-callout-close" class="ce-callout-close" type="button" aria-label="关闭标注">×</button>
+      </div>
+      <div id="ce-callout-meta" class="ce-callout-meta">Schott BOROFLOAT 33 · 1.42 kg</div>
+      <div id="ce-callout-metric" class="ce-callout-metric ce-num">壁厚 6.5 mm · BLF 6.4×</div>
+    </div>
+
+    <!-- Compact Mode Hint Badge -->
+    <div id="ce-mode-hint" class="ce-mode-hint" hidden></div>
+
+    <!-- Compact Physics Colorbar Legend (visible when FEA Stress Cloud active) -->
+    <div id="ce-colorbar" class="ce-colorbar" hidden>
+      <div class="ce-cb-head">
+        <span id="ce-cb-title">穹顶外压 von Mises 应力</span>
+        <span id="ce-cb-peak" class="ce-num">72.1 MPa</span>
+      </div>
+      <div class="ce-cb-bar"></div>
+      <div class="ce-cb-ticks ce-num">
+        <span>0</span>
+        <span id="ce-cb-mid">45</span>
+        <span id="ce-cb-max">90 MPa</span>
+      </div>
+      <div id="ce-cb-status" class="ce-cb-status">300 m · 屈曲安全系数 BLF 6.4×</div>
+    </div>
+  </main>
+
+  <!-- Zone [1]: Unified 48px Single-Row Top Bar -->
+  <header class="ce-topbar" role="banner">
+    <div class="ce-top-left">
+      <a class="ce-back-link" href="../" title="返回 Cantus 工程平台">
+        <span class="ce-desk-only">← 工程平台</span>
+        <span class="ce-mob-only">← 平台</span>
+      </a>
+      <span class="ce-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 18 18" width="16" height="16">
+          <polygon points="9,1 17,9 9,17 1,9" fill="none" stroke="#0fb59b" stroke-width="1.8" />
+          <polygon points="9,5 13,9 9,13 5,9" fill="#0fb59b" />
+        </svg>
+      </span>
+      <h1 class="ce-work-title">
+        <span class="ce-desk-only">Hyalos GX-8 深海玻璃机械章鱼</span>
+        <span class="ce-mob-only">Hyalos GX-8</span>
+      </h1>
+      <span class="ce-track-pill">E1</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="核心实时工程指标">
+      <div class="ce-kpi-pill" id="kpi-blf-pill">
+        <span>屈曲安全系数</span>
+        <strong id="kpi-blf" class="ce-num">BLF 6.4×</strong>
+      </div>
+      <div class="ce-kpi-pill" id="kpi-depth-pill">
+        <span>水深 / 虹膜</span>
+        <strong id="kpi-depth-iris" class="ce-num">300 m · f/4.0</strong>
+      </div>
+      <div class="ce-kpi-pill" id="kpi-bvh-pill">
+        <span>BVH 碰撞</span>
+        <strong id="kpi-bvh" class="ce-num">0 穿模</strong>
+      </div>
+    </div>
+
+    <div class="ce-top-actions">
+      <a class="ce-back-link ce-hide-mob" href="./report.html">学术报告</a>
+      <a class="ce-back-link ce-hide-mob" href="https://liuguangrui.top/ai-scientist-2/previews/hyalos-gx8-2118697979/" target="_blank" rel="noopener">原版 3D</a>
+      <button id="btn-reset" class="ce-back-link ce-hide-mob" type="button">重置</button>
+      <button id="btn-toggle-drawer" class="ce-back-link" type="button" aria-expanded="true">工作台</button>
+    </div>
+  </header>
+
+  <!-- Zone [2] & [3]: Bottom 6-Mode Dock + Natural Language Bar -->
+  <section class="ce-bottom-dock" aria-label="交互模式与自然语言操控台">
+    <!-- Single-line Non-blocking Status Toast -->
+    <div id="nl-toast" class="ce-nl-toast" role="status" aria-live="polite" hidden>
+      <span id="nl-toast-text"></span>
+      <button id="nl-toast-close" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- Inline Explode Strip (active in explode mode) -->
+    <div id="ce-explode-strip" class="ce-inline-strip" hidden>
+      <div class="ce-chip-group" role="group" aria-label="拆解子系统">
+        <button class="ce-mini-chip active" data-explode-scope="all" type="button">整机</button>
+        <button class="ce-mini-chip" data-explode-scope="dome" type="button">穹顶</button>
+        <button class="ce-mini-chip" data-explode-scope="optics" type="button">镜组</button>
+        <button class="ce-mini-chip" data-explode-scope="core" type="button">核心</button>
+        <button class="ce-mini-chip" data-explode-scope="arm" type="button">单臂</button>
+      </div>
+      <div class="ce-inline-slider">
+        <span>拆解</span>
+        <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解比例" />
+        <strong id="explode-val" class="ce-num">0%</strong>
+      </div>
+    </div>
+
+    <!-- Inline Section Plane Strip (active in section mode) -->
+    <div id="ce-section-strip" class="ce-inline-strip" hidden>
+      <div class="ce-chip-group" role="group" aria-label="剖切轴向">
+        <button class="ce-mini-chip active" data-section-axis="x" type="button">X 轴</button>
+        <button class="ce-mini-chip" data-section-axis="y" type="button">Y 轴</button>
+        <button class="ce-mini-chip" data-section-axis="z" type="button">Z 轴</button>
+        <button id="btn-section-flip" class="ce-mini-chip" type="button">反向</button>
+      </div>
+      <div class="ce-inline-slider">
+        <span>位置</span>
+        <input id="section-slider" type="range" min="-100" max="100" step="1" value="0" aria-label="剖切面位置" />
+        <strong id="section-val" class="ce-num">0%</strong>
+      </div>
+    </div>
+
+    <!-- Zone [2]: Unified 6-Mode Dock -->
+    <nav class="ce-mode-bar" aria-label="交互模式切换">
+      <button class="ce-mode-btn active" data-mode="orbit" type="button">轨道视角</button>
+      <button class="ce-mode-btn" data-mode="body6dof" type="button">整机 6-DoF</button>
+      <button class="ce-mode-btn" data-mode="drag" type="button">零件拖拽</button>
+      <button class="ce-mode-btn" data-mode="explode" type="button">爆炸拆解</button>
+      <button class="ce-mode-btn" data-mode="section" type="button">实时剖切</button>
+      <button class="ce-mode-btn" data-mode="avatar" aria-pressed="false" type="button">骨架 Avatar</button>
+    </nav>
+
+    <!-- Zone [3]: Quick Chips + Natural Language Input Bar -->
+    <div class="ce-nl-chips" aria-label="快捷中文指令">
+      <button class="ce-nl-chip" data-nl="下潜至 300 米水深并显示玻璃穹顶外压应力云图" type="button">300m 应力云图</button>
+      <button class="ce-nl-chip" data-nl="将十叶片虹膜收缩至 f/8 观察光路通光口径变化" type="button">虹膜 f/8 光路</button>
+      <button class="ce-nl-chip" data-nl="驱动八条触手执行深海喷射推进与抓取姿态" type="button">喷射推进</button>
+    </div>
+    <form id="nl-form" class="ce-nl-bar" autocomplete="off">
+      <input id="nl-input" type="text" placeholder="输入中文指令：如“下潜至 300 米显示应力云图”“开启 X 轴剖切”…" aria-label="中文自然语言指令输入框" />
+      <button id="nl-send" class="ce-nl-send" type="submit">执行</button>
+    </form>
+  </section>
+
+  <!-- Zone [4]: Right Collapsible 352px Workbench Drawer -->
+  <aside id="ce-drawer" class="ce-drawer" aria-label="工程参数与仿真工作台">
+    <div class="ce-tabs" role="tablist">
+      <button class="ce-tab active" data-tab="control" role="tab" aria-selected="true" type="button">操控与骨架</button>
+      <button class="ce-tab" data-tab="cad" role="tab" aria-selected="false" type="button">参数化建模</button>
+      <button class="ce-tab" data-tab="sim" role="tab" aria-selected="false" type="button">多物理仿真</button>
+      <button class="ce-tab" data-tab="mfg" role="tab" aria-selected="false" type="button">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- TAB 1: 操控与骨架 -->
+      <div id="panel-control" class="ce-tab-panel active" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">深海推进步态与腕足操控</span>
+            <button id="btn-gait-play" class="ce-small-btn active" type="button">运行中</button>
+          </div>
+          <div class="ce-seg-grid" role="group" aria-label="游动步态">
+            <button class="ce-seg-btn active" data-gait="hover" type="button">悬停呼吸</button>
+            <button class="ce-seg-btn" data-gait="jet" type="button">喷射推进</button>
+            <button class="ce-seg-btn" data-gait="grasp" type="button">深海抓取</button>
+            <button class="ce-seg-btn" data-gait="current" type="button">洋流抗扰</button>
+          </div>
+          <div class="ce-field-row" style="margin-top:10px">
+            <label for="arm-select">目标腕足</label>
+            <div class="ce-inline-controls">
+              <select id="arm-select" class="ce-select">
+                <option value="all">全 8 腕 (A01–A08)</option>
+                <option value="0">A01 腕足</option>
+                <option value="1">A02 腕足</option>
+                <option value="2">A03 腕足</option>
+                <option value="3">A04 腕足</option>
+                <option value="4">A05 腕足</option>
+                <option value="5">A06 腕足</option>
+                <option value="6">A07 腕足</option>
+                <option value="7">A08 腕足</option>
+              </select>
+              <button id="btn-arm-solo" class="ce-small-btn" type="button" aria-pressed="false">单臂隔离</button>
+            </div>
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>腕足绳驱卷曲偏置</span>
+              <strong id="val-arm-curl" class="ce-num">0°</strong>
+            </div>
+            <input id="ctrl-arm-curl" type="range" min="-32" max="32" step="1" value="0" />
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>十叶虹膜通光光圈</span>
+              <strong id="val-ctrl-iris" class="ce-num">f/4.0 · Ø16.0 mm</strong>
+            </div>
+            <input id="ctrl-iris" type="range" min="2.0" max="11.0" step="0.1" value="4.0" />
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">通用骨架 Avatar 与碰撞代理</div>
+          <div class="ce-toggle-list">
+            <label class="ce-toggle-row">
+              <span>运动学骨架线架 (8×23 关节)</span>
+              <input id="tog-avatar-skel" type="checkbox" />
+            </label>
+            <label class="ce-toggle-row">
+              <span>Dyneema SK78 绳驱拉索</span>
+              <input id="tog-avatar-tendon" type="checkbox" />
+            </label>
+            <label class="ce-toggle-row">
+              <span>水下光学主轴与视场锥</span>
+              <input id="tog-avatar-optics" type="checkbox" />
+            </label>
+            <label class="ce-toggle-row">
+              <span>BVH 碰撞代理胶囊包络</span>
+              <input id="tog-avatar-proxy" type="checkbox" />
+            </label>
+          </div>
+          <div class="ce-stat-strip">
+            <div class="ce-stat-box">
+              <span>BVH 互穿</span>
+              <strong id="stat-bvh-clash" class="ce-num ce-ok">0 穿模</strong>
+            </div>
+            <div class="ce-stat-box">
+              <span>最小净距</span>
+              <strong id="stat-bvh-clear" class="ce-num">9.4 mm</strong>
+            </div>
+            <div class="ce-stat-box">
+              <span>节段限位</span>
+              <strong id="stat-bvh-limit" class="ce-num">±32°</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">零件目录（点选描边引线）</span>
+            <span class="ce-badge-muted">无 PBR 染色</span>
+          </div>
+          <div id="part-catalog" class="ce-part-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: 参数化建模 -->
+      <div id="panel-cad" class="ce-tab-panel" role="tabpanel" hidden>
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">在线参数化 CAD 重建</span>
+            <button id="btn-cad-reset" class="ce-small-btn" type="button">恢复默认工程尺寸</button>
+          </div>
+          <p class="ce-card-sub">联动 <code>build_hyalos_cad.py</code> 参数定义，实时更新 WebGL2 实体网格并重算物理安全系数。</p>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>玻璃穹顶壁厚 <code>dome_thickness_mm</code></span>
+              <strong id="val-dome-t" class="ce-num">6.5 mm</strong>
+            </div>
+            <input id="cad-dome-t" type="range" min="4.0" max="10.0" step="0.1" value="6.5" />
+          </div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>虹膜光圈 f 数 <code>iris_f_number</code></span>
+              <strong id="val-iris-f" class="ce-num">f/4.0</strong>
+            </div>
+            <input id="cad-iris-f" type="range" min="2.0" max="11.0" step="0.1" value="4.0" />
+          </div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>腕足节段长度系数 <code>arm_seg_scale</code></span>
+              <strong id="val-arm-scale" class="ce-num">1.00× (L0 98 mm)</strong>
+            </div>
+            <input id="cad-arm-scale" type="range" min="0.80" max="1.20" step="0.01" value="1.00" />
+          </div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>密封法兰槽宽 <code>flange_groove_w_mm</code></span>
+              <strong id="val-flange-w" class="ce-num">4.70 mm</strong>
+            </div>
+            <input id="cad-flange-w" type="range" min="4.20" max="5.40" step="0.05" value="4.70" />
+          </div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>镜组焦距偏移 <code>lens_focus_offset_mm</code></span>
+              <strong id="val-lens-focus" class="ce-num">+1.2 mm</strong>
+            </div>
+            <input id="cad-lens-focus" type="range" min="-4.0" max="4.0" step="0.1" value="1.2" />
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时质量、浮力与安全校核</div>
+          <div class="ce-metrics-grid">
+            <div class="ce-metric-tile">
+              <span>穹顶质量</span>
+              <strong id="cad-m-dome" class="ce-num">1.42 kg</strong>
+            </div>
+            <div class="ce-metric-tile">
+              <span>整机干重</span>
+              <strong id="cad-m-total" class="ce-num">10.48 kg</strong>
+            </div>
+            <div class="ce-metric-tile">
+              <span>临界屈曲深度</span>
+              <strong id="cad-m-critd" class="ce-num">1926 m</strong>
+            </div>
+            <div class="ce-metric-tile">
+              <span>300m 屈曲 BLF</span>
+              <strong id="cad-m-blf" class="ce-num ce-ok">6.42×</strong>
+            </div>
+            <div class="ce-metric-tile">
+              <span>ISO 3601 槽填充</span>
+              <strong id="cad-m-gland" class="ce-num ce-ok">75.7% 合格</strong>
+            </div>
+            <div class="ce-metric-tile">
+              <span>单腕展长</span>
+              <strong id="cad-m-reach" class="ce-num">666 mm</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: 多物理仿真 -->
+      <div id="panel-sim" class="ce-tab-panel" role="tabpanel" hidden>
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">深海多物理工况</span>
+            <button id="btn-sim-play" class="ce-small-btn active" type="button">回放中</button>
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>下潜水深 (静水外压)</span>
+              <strong id="val-sim-depth" class="ce-num">300 m · 3.02 MPa</strong>
+            </div>
+            <input id="sim-depth" type="range" min="0" max="500" step="5" value="300" />
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>深海洋流流速</span>
+              <strong id="val-sim-current" class="ce-num">0.80 m/s</strong>
+            </div>
+            <input id="sim-current" type="range" min="0.0" max="2.5" step="0.05" value="0.80" />
+          </div>
+          <div class="ce-field-row">
+            <span>光学环境介质</span>
+            <div class="ce-chip-group">
+              <button class="ce-mini-chip active" data-medium="seawater" type="button">海水 n=1.339</button>
+              <button class="ce-mini-chip" data-medium="air" type="button">空气 n=1.000</button>
+            </div>
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>光学虹膜光圈</span>
+              <strong id="val-sim-iris" class="ce-num">f/4.0</strong>
+            </div>
+            <input id="sim-iris" type="range" min="2.0" max="11.0" step="0.1" value="4.0" />
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">三维物理场云图与追迹叠加</div>
+          <div class="ce-toggle-list">
+            <label class="ce-toggle-row">
+              <span>玻璃穹顶外压应力云图 (FEA)</span>
+              <input id="tog-ov-fea" type="checkbox" />
+            </label>
+            <label class="ce-toggle-row">
+              <span>8 腕水动力流线与推力矢量</span>
+              <input id="tog-ov-hydro" type="checkbox" />
+            </label>
+            <label class="ce-toggle-row">
+              <span>水下光学 Snell 追迹光路</span>
+              <input id="tog-ov-optics" type="checkbox" />
+            </label>
+          </div>
+          <div id="sim-alert" class="ce-alert-banner" hidden></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">真实求解指标与扫频曲线</span>
+            <span id="sim-source-badge" class="ce-badge-muted">300m 锁定基线</span>
+          </div>
+          <div class="ce-metrics-grid">
+            <div class="ce-metric-tile">
+              <span>穹顶峰值应力</span>
+              <strong id="sim-k-vm" class="ce-num">72.1 MPa</strong>
+            </div>
+            <div class="ce-metric-tile">
+              <span>屈曲安全系数</span>
+              <strong id="sim-k-blf" class="ce-num ce-ok">6.42×</strong>
+            </div>
+            <div class="ce-metric-tile">
+              <span>巡航速度</span>
+              <strong id="sim-k-speed" class="ce-num">1.18 m/s</strong>
+            </div>
+            <div class="ce-metric-tile">
+              <span>峰值肌腱拉力</span>
+              <strong id="sim-k-tendon" class="ce-num">48.6 N</strong>
+            </div>
+            <div class="ce-metric-tile">
+              <span>RMS 弥散斑</span>
+              <strong id="sim-k-rms" class="ce-num">4.8 μm</strong>
+            </div>
+            <div class="ce-metric-tile">
+              <span>光学 MTF50</span>
+              <strong id="sim-k-mtf" class="ce-num">86 lp/mm</strong>
+            </div>
+          </div>
+          <div class="ce-chart-tabs">
+            <button class="ce-mini-chip active" data-chart="fea" type="button">外压屈曲</button>
+            <button class="ce-mini-chip" data-chart="hydro" type="button">水动力/肌腱</button>
+            <button class="ce-mini-chip" data-chart="optics" type="button">光学 MTF</button>
+          </div>
+          <canvas id="sim-sparkline" class="ce-canvas-box" width="316" height="128"></canvas>
+        </div>
+      </div>
+
+      <!-- TAB 4: 制造与下载 -->
+      <div id="panel-mfg" class="ce-tab-panel" role="tabpanel" hidden>
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">分步三维装配预演 (6 阶段)</span>
+            <button id="btn-asm-play" class="ce-small-btn" type="button">播放</button>
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span id="asm-stage-label">阶段 6/6 · 耐压玻璃穹顶总装锁紧</span>
+              <strong id="val-asm-pct" class="ce-num">100%</strong>
+            </div>
+            <input id="asm-slider" type="range" min="0" max="100" step="1" value="100" />
+          </div>
+          <div id="asm-stages" class="ce-stage-pills"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">增材切片与三轴 CNC 刀路预览</span>
+            <div class="ce-chip-group">
+              <button class="ce-mini-chip active" data-cam-view="print" type="button">切片层纹</button>
+              <button class="ce-mini-chip" data-cam-view="cnc" type="button">CNC 刀路</button>
+            </div>
+          </div>
+          <canvas id="mfg-preview-canvas" class="ce-canvas-box" width="316" height="164"></canvas>
+          <div class="ce-slider-row" style="margin-top:8px">
+            <div class="ce-slider-head">
+              <span id="mfg-cam-label">腕足陶瓷壳体切片层</span>
+              <strong id="mfg-cam-val" class="ce-num">L 64 / 180</strong>
+            </div>
+            <input id="mfg-cam-slider" type="range" min="1" max="180" step="1" value="64" />
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">多级 BOM 质量清单</span>
+            <strong id="bom-total-mass" class="ce-num ce-accent-text">10.48 kg</strong>
+          </div>
+          <input id="bom-search" class="ce-search-input" type="search" placeholder="筛选编码、零件名或材质…" aria-label="筛选 BOM" />
+          <div class="ce-bom-wrap">
+            <table class="ce-bom-table">
+              <thead>
+                <tr><th>部件</th><th>材质</th><th>数</th><th>质量</th></tr>
+              </thead>
+              <tbody id="bom-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">工程交付包与图纸下载</span>
+            <span id="dl-count-badge" class="ce-badge-muted">加载中…</span>
+          </div>
+          <div id="mfg-downloads" class="ce-dl-list"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="./assets/app.js"></script>
+</body>
+</html>
