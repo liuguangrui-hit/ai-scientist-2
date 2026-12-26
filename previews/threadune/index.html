@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-version="2026.12.23-r3"><head>
+<html lang="zh-CN" data-version="2026.12.26-r5"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f4ec"><meta name="description" content="转动 Threadline 微缩城市，沿环形高架线游览车站、钟楼、喷泉广场与湖畔木亭和飞行俱乐部。">
 <title>Threadline · 环线微缩城 | AI Scientist</title>
-<link rel="icon" href="./assets/symbol.svg?v=a176115755"><link rel="stylesheet" href="./assets/threadline-1cd45d1be1.css">
-<link rel="preload" href="./assets/lite.glb.gz?v=7279ce3d46" as="fetch" crossorigin>
-<link rel="preload" href="./assets/threadline-8b2817b62e.js.gz" as="fetch" crossorigin></head><body class="loading">
+<link rel="icon" href="./assets/symbol.svg?v=a176115755"><link rel="stylesheet" href="./assets/threadline-76f51d5133.css">
+<link rel="preload" href="./assets/threadline-11d01522ec.js" as="script">
+<link rel="preload" href="./assets/base-430018898d.glb.gz" as="fetch" crossorigin>
+<link rel="preload" href="./assets/meadow-63d9aa8823.webp" as="fetch" crossorigin>
+<link rel="preload" href="./assets/apron-4a1e59f9a5.webp" as="fetch" crossorigin>
+</head><body class="loading">
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
 <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3.7v16.6a1 1 0 0 0 1.55.85l13-8.3a1 1 0 0 0 0-1.7l-13-8.3A1 1 0 0 0 6 3.7Z"/></symbol>
@@ -57,29 +60,55 @@
 </nav>
 <div id="note" aria-live="polite"><div class="counter"><b id="num">01</b> / 07</div><div><strong id="place">城市全景</strong><p id="detail">一条高架环线串起白色街区。沿着轨道走一圈，再到广场看看。</p></div><button id="nextView" title="下一站" aria-label="下一站"><svg><use href="#next"/></svg></button></div>
 </main>
-<footer><span class="credit">原作 <a href="https://x.com/zavrenn/status/2116564845860360225" target="_blank" rel="noopener noreferrer">@zavrenn ↗</a></span>
+<footer><span class="credit">原作 <a href="https://x.com/zavrenn/status/2116564845860360225" target="_blank" rel="noopener noreferrer">@zavrenn ↗</a><span class="ver">r5</span></span>
 <div class="hints"><span><svg><use href="#orbit"/></svg>拖拽旋转</span><span><svg><use href="#mouse"/></svg>滚轮缩放</span><span>双击聚焦</span></div>
-<span class="model" id="quality">WEBGL　/　3D</span>
+<span class="model" id="quality">WEBGL　/　3D · r5</span>
 </footer>
-<script>const retry=document.getElementById('retry'),loadingText=document.getElementById('progress')
+<script>
+const retry=document.getElementById('retry'),loadingText=document.getElementById('progress')
 retry.onclick=()=>location.reload()
 window.fail=err=>{
  console.error(err)
  loadingText.textContent='载入失败，请检查网络或 WebGL 支持'
  retry.hidden=false
 }
-window.unpack=async url=>{
- const response=await fetch(url)
- if(!response.ok)throw new Error('HTTP '+response.status)
- const data=await response.blob(),sig=new Uint8Array(await data.slice(0,2).arrayBuffer())
- if(sig[0]===31&&sig[1]===139)return new Response(data.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
- if(sig[0]===60)throw new Error('Unexpected HTML')
- return data.arrayBuffer()
+window.ASSETS={
+ base:'./assets/base-430018898d.glb.gz',
+ detail:'./assets/detail-8f5d5a2876.glb.gz',
+ meadow:'./assets/meadow-63d9aa8823.webp',
+ apron:'./assets/apron-4a1e59f9a5.webp'
 }
-window.initialModel=unpack('./assets/lite.glb.gz?v=7279ce3d46').catch(e=>{fail(e);return null})
-unpack('./assets/threadline-8b2817b62e.js.gz').then(async bytes=>{
- const src=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}))
- try{await import(src)}finally{URL.revokeObjectURL(src)}
-}).catch(fail)
+window.unpack=async url=>{
+ const response=await fetch(url,{credentials:'same-origin'})
+ if(!response.ok)throw new Error('HTTP '+response.status)
+ const buf=await response.arrayBuffer()
+ const sig=new Uint8Array(buf,0,Math.min(2,buf.byteLength))
+ if(sig[0]===31&&sig[1]===139){
+  if(typeof DecompressionStream!=='function')throw new Error('Gzip unsupported')
+  return new Response(new Response(buf).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ }
+ if(sig[0]===60)throw new Error('Unexpected HTML')
+ return buf
+}
+window.loadBitmap=async url=>{
+ const response=await fetch(url,{credentials:'same-origin'})
+ if(!response.ok)throw new Error('HTTP '+response.status)
+ const blob=await response.blob()
+ if(typeof createImageBitmap==='function'){
+  try{return await createImageBitmap(blob)}catch{}
+ }
+ return await new Promise((res,rej)=>{
+  const img=new Image(),u=URL.createObjectURL(blob)
+  img.onload=()=>{URL.revokeObjectURL(u);res(img)}
+  img.onerror=e=>{URL.revokeObjectURL(u);rej(e)}
+  img.src=u
+ })
+}
+window.initialModel=window.unpack(window.ASSETS.base).catch(e=>{window.fail(e);return null})
+window.initialTextures=Promise.all([
+ window.loadBitmap(window.ASSETS.meadow).catch(()=>null),
+ window.loadBitmap(window.ASSETS.apron).catch(()=>null)
+])
 </script>
+<script defer src="./assets/threadline-11d01522ec.js"></script>
 </body></html>
