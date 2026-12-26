@@ -1,15 +1,14 @@
 /**
- * Centarion CX-9 — Natural Language Engineering Command Compiler
+ * Centarion CX-9 — Natural Language Engineering Command Compiler v2.0
  *
  * Compiles Chinese / English natural language commands into deterministic structured
- * actions anchored STRICTLY to the current `liveState` (zero jump-back after manual IK
- * dragging or incremental adjustments!).
+ * actions anchored STRICTLY to the current `liveState` (ZERO jump-back after manual
+ * IK dragging, relative degree/cm lifts, or incremental explode/feed adjustments!).
  */
 
-import { LEG_IDS, RIG_SPEC, clamp } from './ik_solver.js';
+import { RIG_SPEC, clamp } from './ik_solver.js';
 
 function parseDistanceMeters(text, defaultMeters = 0.20) {
-  // Match number + optional unit (厘米/cm, 毫米/mm, 米/m)
   const m = text.match(/(-?\d+(?:\.\d+)?)\s*(毫米|mm|厘米|公分|cm|米|m)?/i);
   if (!m) return defaultMeters;
   const val = parseFloat(m[1]);
@@ -18,8 +17,14 @@ function parseDistanceMeters(text, defaultMeters = 0.20) {
   if (unit === '毫米' || unit === 'mm') return val / 1000;
   if (unit === '厘米' || unit === '公分' || unit === 'cm') return val / 100;
   if (unit === '米' || unit === 'm') return val;
-  // Heuristic when unit omitted: values >= 5 likely centimeters
   return Math.abs(val) >= 5 ? val / 100 : val;
+}
+
+function parseAngleDegrees(text) {
+  const m = text.match(/(-?\d+(?:\.\d+)?)\s*(度|deg|°)/i);
+  if (!m) return null;
+  const v = parseFloat(m[1]);
+  return Number.isFinite(v) ? v : null;
 }
 
 function parseLegId(text) {
@@ -53,7 +58,7 @@ export function compileNaturalLanguage(rawText, liveState) {
   const lower = text.toLowerCase();
 
   if (!text) {
-    return { ok: false, intent: 'empty', summary: '请输入控制指令', patch: {} };
+    return { ok: false, intent: 'empty', summary: '请输入中文工程控制指令', patch: {} };
   }
 
   // 1) Reset whole rig
@@ -61,20 +66,157 @@ export function compileNaturalLanguage(rawText, liveState) {
     return {
       ok: true,
       intent: 'reset_pose',
-      summary: '已复位 Centarion CX-9 整机姿态、相机与叠加层',
+      summary: '已复位 Centarion CX-9 整机姿态、CAD 参数、剖切面与叠加层',
       patch: { reset: true },
     };
   }
 
-  // 2) Relative / Incremental Single-Leg IK Adjustment (strictly anchored to liveState!)
-  const legId = parseLegId(text);
+  // 2) Real-Time Section Cut (X / Y / Z axis or close)
+  if (/剖切|截面|切面|切开|section|clip/.test(lower)) {
+    if (/关闭|取消|退出|隐藏|off|close|disable/.test(lower)) {
+      return {
+        ok: true,
+        intent: 'section_off',
+        summary: '已关闭实时剖切平面，恢复完整实体视图',
+        patch: {
+          mode: 'orbit',
+          section: { enabled: false },
+        },
+      };
+    }
+    let axis = liveState?.section?.axis || 'x';
+    if (/z轴|z\s*轴|\bz\b|纵剖|纵向/i.test(text)) axis = 'z';
+    else if (/y轴|y\s*轴|\by\b|水平|横剖/i.test(text)) axis = 'y';
+    else if (/x轴|x\s*轴|\bx\b|侧剖|中线/i.test(text)) axis = 'x';
+
+    const distMatch = text.match(/(-?\d+(?:\.\d+)?)\s*(米|m|厘米|cm)/i);
+    let offset = axis === 'y' ? 1.55 : axis === 'z' ? 1.2 : 0.0;
+    if (distMatch) {
+      offset = parseDistanceMeters(distMatch[0], offset);
+    }
+    return {
+      ok: true,
+      intent: 'section_on',
+      summary: `已开启 ${axis.toUpperCase()} 轴实时剖切平面 (偏移 ${offset.toFixed(2)} m)，切开外甲、主轴与动力脊柱`,
+      patch: {
+        mode: 'section',
+        section: { enabled: true, axis, offset },
+      },
+    };
+  }
+
+  // 3) Manufacturing Previews (Assembly / 1:20 Slice / CNC Toolpath)
+  if (/分步装配|装配动画|播放装配|assembly/.test(lower)) {
+    const off = /关闭|退出|停止|off/.test(lower);
+    return {
+      ok: true,
+      intent: 'mfg_assembly',
+      summary: off ? '已退出分步装配预演' : '已切换至「制造与下载」工作台并启动 6 步三维分步装配动画',
+      patch: {
+        tab: 'mfg',
+        drawerOpen: true,
+        mfgMode: off ? 'none' : 'assembly',
+        mfgAutoPlay: !off,
+      },
+    };
+  }
+  if (/切片|层纹|打印预览|prusaslicer|slice/.test(lower)) {
+    const off = /关闭|退出|停止|off/.test(lower);
+    return {
+      ok: true,
+      intent: 'mfg_slice',
+      summary: off ? '已退出 1:20 切片层纹预览' : '已开启 1:20 PrusaSlicer 切片层纹预览 (256×256 平台 · 598 层 · 20% Gyroid)',
+      patch: {
+        tab: 'mfg',
+        drawerOpen: true,
+        mfgMode: off ? 'none' : 'slice',
+        mfgAutoPlay: !off,
+      },
+    };
+  }
+  if (/cnc|刀路|加工轨迹|数控|铣削/.test(lower)) {
+    const off = /关闭|退出|停止|off/.test(lower);
+    return {
+      ok: true,
+      intent: 'mfg_cnc',
+      summary: off ? '已退出 CNC 刀路预览' : '已开启三轴 CNC 加工刀路预览 (42CrMo 主轴键槽 + Q345D 箱梁 Ø95 H7 铰孔)',
+      patch: {
+        tab: 'mfg',
+        drawerOpen: true,
+        mfgMode: off ? 'none' : 'cnc',
+        mfgAutoPlay: !off,
+      },
+    };
+  }
+
+  // 4) Multiphysics Load Presets (1.5x Hard-Rock Impact / Rated Full-Load Simulation)
+  if (/1\.5\s*倍|冲击仿真|硬岩冲击|满载冲击|过载仿真|impact/.test(lower)) {
+    return {
+      ok: true,
+      intent: 'sim_impact_1p5x',
+      summary: '已加载 1.5× 硬岩冲击仿真工况 (270 kN 推力 / 142.5 kN·m 扭矩)，联动刷新 FEA/DEM 云图与安全系数',
+      patch: {
+        tab: 'sim',
+        drawerOpen: true,
+        action: 'excavate',
+        paused: false,
+        simInputs: {
+          thrustKn: 270,
+          torqueKnm: 142.5,
+          advanceMms: 32,
+          preloadKn: 48,
+          overburdenM: 5.5,
+        },
+        overlays: { fea: true, dem: true },
+        cutterRpm: 18,
+      },
+    };
+  }
+  if (/满载仿真|额定仿真|全载仿真|仿真工况/.test(lower)) {
+    return {
+      ok: true,
+      intent: 'sim_full_load',
+      summary: '已切换额定满载多物理仿真工况 (180 kN 推力 / 95 kN·m 扭矩 / 25 mm/s)，同步叠加 FEA+DEM 物理云图',
+      patch: {
+        tab: 'sim',
+        drawerOpen: true,
+        action: 'excavate',
+        paused: false,
+        simInputs: {
+          thrustKn: 180,
+          torqueKnm: 95,
+          advanceMms: 25,
+          preloadKn: 48,
+          overburdenM: 4.5,
+        },
+        overlays: { fea: true, dem: true },
+        cutterRpm: 18,
+      },
+    };
+  }
+
+  // 5) Relative / Incremental Single-Leg IK Adjustment (cm/m OR degrees! Strictly anchored to liveState!)
+  const explicitLegId = parseLegId(text);
+  const activeSelectedLeg = liveState?.selectedPart && String(liveState.selectedPart).startsWith('leg_')
+    ? liveState.selectedPart
+    : null;
+  const isRelativeLiftCmd = /再抬|再升|再降|再放|抬高|降低/.test(text);
+  const legId = explicitLegId || (isRelativeLiftCmd && (activeSelectedLeg || /步足|支腿|足/.test(text)) ? (activeSelectedLeg || 'leg_L1') : null);
+
   if (legId && /抬|升|提|高|降|放|落|低|伸|收|移|推|拉|外|内|前|后|lift|raise|lower|move/.test(lower)) {
-    const dist = Math.abs(parseDistanceMeters(text, 0.20));
+    const degVal = parseAngleDegrees(text);
+    // Convert angular lift delta (e.g. "再抬高10度") on L1=1.35m upper boom into exact vertical foot rise
+    const dist = degVal !== null
+      ? Math.abs(Math.sin((degVal * Math.PI) / 180) * RIG_SPEC.leg.L1)
+      : Math.abs(parseDistanceMeters(text, 0.20));
+
     const currentLeg = liveState?.legs?.[legId];
     const basePos = currentLeg?.footWorld || { x: legId.startsWith('leg_R') ? 2.52 : -2.52, y: 0.0, z: 3.2 };
     const side = legId.startsWith('leg_R') ? 1 : -1;
 
-    let dx = 0, dy = 0, dz = 0;
+    let dx = 0;
+    let dy = 0;
+    let dz = 0;
     let dirZh = '抬高';
     if (/降|放低|向下|下移|压低|lower|down/.test(lower)) {
       dy = -dist; dirZh = '降低';
@@ -98,13 +240,17 @@ export function compileNaturalLanguage(rawText, liveState) {
       z: Number((basePos.z + dz).toFixed(4)),
     };
 
+    const unitDesc = degVal !== null
+      ? `${Math.abs(degVal).toFixed(0)}° (ΔY=${(dist * 100).toFixed(1)} cm)`
+      : `${(dist * 100).toFixed(0)} cm`;
+
     return {
       ok: true,
       intent: 'relative_leg_ik',
       legId,
       delta: { dx, dy, dz },
       targetWorld: nextTarget,
-      summary: `已基于当前实时姿态将 ${legId} ${dirZh} ${(dist * 100).toFixed(0)} cm (Y=${nextTarget.y.toFixed(2)} m)`,
+      summary: `已基于当前实时姿态将 ${legId} ${dirZh} ${unitDesc}，当前足端 Y=${nextTarget.y.toFixed(2)} m`,
       patch: {
         mode: 'drag_part_ik',
         selectedPart: legId,
@@ -113,26 +259,23 @@ export function compileNaturalLanguage(rawText, liveState) {
     };
   }
 
-  // 3) Relative / Absolute Cutterhead Axial Feed (strictly anchored to liveState.cutterFeed!)
+  // 6) Relative / Absolute Cutterhead Axial Feed (strictly anchored to liveState.cutterFeed!)
   if (/刀盘/.test(text) && /推进|前推|伸出|收回|后退|退回|缩回|进给|feed|advance|retract/.test(lower) && !/全部步足|锚固|全扭矩/.test(text)) {
-    const dist = Math.abs(parseDistanceMeters(text, 0.30));
+    const dist = Math.abs(parseDistanceMeters(text, 0.25));
     const curFeed = Number(liveState?.cutterFeed ?? 0);
     const isRetract = /收回|后退|退回|缩回|retract|back/.test(lower);
-    const isAbsolute = /推进到|推到|设为|调到|set\s*to/.test(lower);
+    const isAbsolute = /推进到|推到|设为|调到|set\s*to/.test(lower) && !/再/.test(text);
 
-    let nextFeed;
-    if (isAbsolute) {
-      nextFeed = clamp(dist, RIG_SPEC.cutter.feedMin, RIG_SPEC.cutter.feedMax);
-    } else {
-      nextFeed = clamp(curFeed + (isRetract ? -dist : dist), RIG_SPEC.cutter.feedMin, RIG_SPEC.cutter.feedMax);
-    }
+    const nextFeed = isAbsolute
+      ? clamp(dist, RIG_SPEC.cutter.feedMin, RIG_SPEC.cutter.feedMax)
+      : clamp(curFeed + (isRetract ? -dist : dist), RIG_SPEC.cutter.feedMin, RIG_SPEC.cutter.feedMax);
 
     return {
       ok: true,
       intent: 'cutter_feed_adjust',
       deltaFeed: Number((nextFeed - curFeed).toFixed(4)),
       targetFeed: Number(nextFeed.toFixed(4)),
-      summary: `刀盘已从 ${curFeed.toFixed(2)} m ${isRetract ? '收回' : '推进'}至 ${nextFeed.toFixed(2)} m (联动排渣螺旋)`,
+      summary: `刀盘已基于当前位姿从 ${curFeed.toFixed(2)} m ${isRetract ? '收回' : '推进'}至 ${nextFeed.toFixed(2)} m (联动排渣螺旋)`,
       patch: {
         mode: 'drag_part_ik',
         selectedPart: 'cutterhead',
@@ -142,26 +285,62 @@ export function compileNaturalLanguage(rawText, liveState) {
     };
   }
 
-  // 4) Subterranean Burrowing Dive Mode
+  // 7) Exploded View Assembly / Relative Increment / Collapse
+  if (/爆炸|拆解|分解|展开整机|再展开|explode/.test(lower) && !/头盔|步足/.test(text)) {
+    const pctMatch = text.match(/(\d{1,3})\s*%/);
+    const isRelative = /再展开|增加|加|多拆|再拆/.test(text);
+    const isReduce = /收拢|减少|收回/.test(text);
+    const curExp = Number(liveState?.explodeRatio ?? 0);
+    let ratio;
+    if (isRelative && pctMatch) {
+      ratio = clamp(curExp + parseInt(pctMatch[1], 10) / 100, 0, 1);
+    } else if (isReduce && pctMatch) {
+      ratio = clamp(curExp - parseInt(pctMatch[1], 10) / 100, 0, 1);
+    } else if (pctMatch) {
+      ratio = clamp(parseInt(pctMatch[1], 10) / 100, 0, 1);
+    } else {
+      ratio = isRelative ? clamp(curExp + 0.20, 0, 1) : 0.72;
+    }
+    return {
+      ok: true,
+      intent: isRelative ? 'explode_relative' : 'explode_view',
+      summary: `已沿工程装配轴线${isRelative ? '增量' : ''}爆炸拆解整机至 ${Math.round(ratio * 100)}%`,
+      patch: {
+        mode: 'explode',
+        explodeRatio: ratio,
+        diveProgress: 0,
+        action: 'idle',
+      },
+    };
+  }
+  if (/合并|组装|合拢|收起拆解|collapse/.test(lower)) {
+    return {
+      ok: true,
+      intent: 'collapse_explode',
+      summary: '已合拢整机至标准装配状态 (0%)',
+      patch: { mode: 'orbit', explodeRatio: 0 },
+    };
+  }
+
+  // 8) Subterranean Burrowing Dive Mode
   if (/下潜|钻入地下|钻地|入沙|潜行|burrow|dive|subterranean/.test(lower)) {
     return {
       ok: true,
       intent: 'burrowing_dive',
-      summary: '启动头部 -28° 下潜掘进：18叶刀盘全速破沙、机身逐节入地与实时地下剖面监控',
+      summary: '启动头部 -28° 下潜钻地：18叶刀盘全速破沙、机身逐节入地与地下剖面实时联动',
       patch: {
         action: 'dive',
         paused: false,
         clearManualLegs: true,
         explodeRatio: 0,
         cutterRpm: 18,
-        cutterThrustKn: 180,
-        cutterTorqueKnm: 95,
+        simInputs: { thrustKn: 180, torqueKnm: 95 },
         cameraView: 'burrow',
       },
     };
   }
 
-  // 5) Metachronal Sand Walking Gait
+  // 9) Metachronal Sand Walking Gait
   if (/沙地|步态|行走|行进|前进|步行|walk|gait|metachronal/.test(lower) && !/钻|下潜/.test(lower)) {
     return {
       ok: true,
@@ -174,14 +353,12 @@ export function compileNaturalLanguage(rawText, liveState) {
         diveProgress: 0,
         explodeRatio: 0,
         cutterRpm: 6,
-        cutterThrustKn: 32,
-        cutterTorqueKnm: 18,
         cameraView: 'side',
       },
     };
   }
 
-  // 6) Full-Torque Braced Excavation (all 12 legs anchor + 18 rpm cutterhead)
+  // 10) Full-Torque Braced Excavation
   if (/锚固|全扭矩|掘进|展开全部步足|启动刀盘|excavat|anchor|brace/.test(lower)) {
     return {
       ok: true,
@@ -194,15 +371,14 @@ export function compileNaturalLanguage(rawText, liveState) {
         diveProgress: 0,
         explodeRatio: 0,
         cutterRpm: 18,
-        cutterThrustKn: 180,
-        cutterTorqueKnm: 95,
+        simInputs: { thrustKn: 180, torqueKnm: 95 },
         cutterFeed: Math.max(liveState?.cutterFeed || 0, 0.36),
         cameraView: 'hero',
       },
     };
   }
 
-  // 7) X-Ray Perspective Showing Continuous 7-Node Glowing Power Spine + Helical Auger
+  // 11) X-Ray Perspective Showing Continuous 7-Node Glowing Power Spine + Helical Auger
   if (/透视|脊柱|排渣螺旋|反应堆|内部|剖视|xray|x-ray|spine|auger/.test(lower)) {
     const turnOff = /关闭透视|退出透视|取消透视|实体/.test(lower);
     return {
@@ -210,7 +386,7 @@ export function compileNaturalLanguage(rawText, liveState) {
       intent: 'toggle_xray_spine',
       summary: turnOff
         ? '已恢复工业奶白实体装甲视图'
-        : '已切换机身结构透视：完整呈现 7 节点无断点橙色动力脊柱与联动排渣螺旋',
+        : '已切换机身结构透视：完整呈现 7 节点无断点橙色动力脊柱与 1.25:1 排渣螺旋',
       patch: {
         xray: !turnOff,
         dorsalOpen: turnOff ? 0 : 0.65,
@@ -221,7 +397,7 @@ export function compileNaturalLanguage(rawText, liveState) {
     };
   }
 
-  // 8) Multiphysics FEA Impact Stress + DEM Granular Particle Force Overlay
+  // 12) Multiphysics FEA Impact Stress + DEM Granular Particle Force Overlay
   if (/应力|云图|颗粒|岩土|多物理场|fea|dem|stress|granular|calculix/.test(lower)) {
     const turnOff = /关闭|隐藏|取消|清除|hide|off/.test(lower);
     const onlyFea = (/应力|fea|stress/.test(lower)) && !(/颗粒|岩土|dem|granular|云图/.test(lower));
@@ -240,8 +416,9 @@ export function compileNaturalLanguage(rawText, liveState) {
       intent: 'multiphysics_overlays',
       summary: turnOff
         ? '已关闭 FEA 应力与 DEM 颗粒云图叠加层'
-        : '已叠加 CalculiX 刀盘/大臂冲击应力云图与 DEM 岩土颗粒受力矢量场',
+        : '已叠加 CalculiX FEA 应力云图 (720点) 与 Hertz-Mindlin DEM 颗粒场 (500颗)',
       patch: {
+        tab: 'sim',
         overlays,
         cutterRpm: turnOff ? liveState?.cutterRpm : Math.max(liveState?.cutterRpm || 0, 15),
         cameraView: turnOff ? undefined : 'cutter',
@@ -249,32 +426,7 @@ export function compileNaturalLanguage(rawText, liveState) {
     };
   }
 
-  // 9) Exploded View Assembly / Collapse
-  if (/爆炸|拆解|分解|展开整机|explode/.test(lower)) {
-    const pctMatch = text.match(/(\d{1,3})\s*%/);
-    const ratio = pctMatch ? clamp(parseInt(pctMatch[1], 10) / 100, 0, 1) : 0.85;
-    return {
-      ok: true,
-      intent: 'explode_view',
-      summary: `已沿工程装配轴线多级爆炸拆解整机 (${Math.round(ratio * 100)}%)`,
-      patch: {
-        mode: 'explode',
-        explodeRatio: ratio,
-        diveProgress: 0,
-        action: 'idle',
-      },
-    };
-  }
-  if (/合并|组装|收起拆解|collapse/.test(lower)) {
-    return {
-      ok: true,
-      intent: 'collapse_explode',
-      summary: '已合拢整机至标准装配状态',
-      patch: { mode: 'orbit', explodeRatio: 0 },
-    };
-  }
-
-  // 10) Foot End-Effector Toggle: Pointed Claws vs Tracked Pads
+  // 13) Foot End-Effector Toggle
   if (/履带足|履带|track/.test(lower)) {
     return {
       ok: true,
@@ -287,23 +439,23 @@ export function compileNaturalLanguage(rawText, liveState) {
     return {
       ok: true,
       intent: 'set_foot_mode',
-      summary: '已切换 12 支步足为多齿钨钢尖锐抓地锚固爪',
+      summary: '已切换 12 支步足为 Hardox-500 多齿尖锐抓地锚固爪',
       patch: { footMode: 'claw' },
     };
   }
 
-  // 11) Skeleton Avatar Toggle
-  if (/骨架|avatar|支撑多边形|skeleton/.test(lower)) {
+  // 14) Skeleton Avatar Toggle
+  if (/骨架|avatar|线架|支撑多边形|skeleton/.test(lower)) {
     const off = /关闭|隐藏|取消|off/.test(lower);
     return {
       ok: true,
       intent: 'toggle_skeleton',
-      summary: off ? '已关闭三维工程骨架 Avatar' : '已开启三维工程骨架 Avatar、液压合力矢量与实时接地支撑多边形',
+      summary: off ? '已关闭三维工程骨架 Avatar' : '已开启三维工程骨架 Avatar、液压合力矢量与 12 足支撑多边形',
       patch: { skeleton: !off },
     };
   }
 
-  // 12) Dorsal Hatches / Helmet Spread
+  // 15) Dorsal Hatches / Helmet Spread
   if (/背甲|检修舱|舱盖/.test(lower)) {
     const close = /关闭|合上|收起/.test(lower);
     return {
@@ -323,7 +475,7 @@ export function compileNaturalLanguage(rawText, liveState) {
     };
   }
 
-  // 13) Whole Chassis Relative Translation
+  // 16) Whole Chassis Relative Translation
   if (/机身|整机/.test(text) && /抬|升|降|前|后|左|右/.test(text)) {
     const dist = Math.abs(parseDistanceMeters(text, 0.30));
     const cur = liveState?.chassisOffset || { x: 0, y: 0, z: 0 };
@@ -340,7 +492,7 @@ export function compileNaturalLanguage(rawText, liveState) {
     };
   }
 
-  // 14) Pause / Play / RPM adjustment
+  // 17) Pause / Play / RPM adjustment
   if (/暂停|停止|pause|stop/.test(lower)) {
     return { ok: true, intent: 'pause', summary: '已暂停仿真与地下剖面动画', patch: { paused: true } };
   }
@@ -356,7 +508,7 @@ export function compileNaturalLanguage(rawText, liveState) {
   return {
     ok: false,
     intent: 'unrecognized',
-    summary: `未能解析指令「${text}」，请尝试如：展开全部步足抓地锚固并启动刀盘全扭矩掘进 / 沙地钻地 / 把左前步足再抬高20厘米`,
+    summary: `未能解析指令「${text}」，请尝试：把左前步足再抬高20厘米 / 展开爆炸40% / 开启X轴剖切 / 满载仿真`,
     patch: {},
   };
 }

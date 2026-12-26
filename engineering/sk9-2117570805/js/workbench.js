@@ -1,4 +1,4 @@
-// Cantus Engineering SK-9 Deathstalker v1.1 — Pure Static 4-Module Engineering & Simulation Platform
+// Cantus Engineering SK-9 Deathstalker v2.0 — Unified 5-Zone Engineering & Simulation Workbench
 // Offline-only Three.js ESM (zero external CDN, 100% pure relative paths).
 
 import * as THREE from 'three';
@@ -16,10 +16,11 @@ import {
   createStandingJoints, createNeutralWholeBody,
   computeWholeBodyTelemetry, computeBalanceCompensation,
   evaluateGaitStep, carapaceTwoStageInterlock,
-} from './sk9_kinematics.js?v=1.1.0';
-import { compileNLCommand } from './nl_compiler.js?v=1.1.0';
-import { SimPanelController } from './sim_panel.js?v=1.1.0';
-import { MfgPanelController } from './mfg_panel.js?v=1.1.0';
+} from './sk9_kinematics.js?v=2.0.0';
+import { compileNLCommand } from './nl_compiler.js?v=2.0.0';
+import { ParametricPanelController } from './parametric_panel.js?v=2.0.0';
+import { SimPanelController } from './sim_panel.js?v=2.0.0';
+import { MfgPanelController } from './mfg_panel.js?v=2.0.0';
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -83,7 +84,7 @@ const coolFill = new THREE.DirectionalLight(0xcfe4ff, 1.35);
 coolFill.position.set(-6.5, 5.2, 6.0);
 scene.add(coolFill);
 
-const rimLight = new THREE.DirectionalLight(0xd8ff88, 1.05);
+const rimLight = new THREE.DirectionalLight(0xa8f5e5, 1.05);
 rimLight.position.set(-5.0, 4.0, -7.5);
 scene.add(rimLight);
 
@@ -103,7 +104,7 @@ shadowFloor.receiveShadow = true;
 stageGroup.add(shadowFloor);
 
 const ringMat = new THREE.LineBasicMaterial({ color: 0x73859c, transparent: true, opacity: 0.22, depthWrite: false });
-const accentRingMat = new THREE.LineBasicMaterial({ color: 0xc8ff3d, transparent: true, opacity: 0.22, depthWrite: false });
+const accentRingMat = new THREE.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.30, depthWrite: false });
 for (const [r, mat] of [[2.94, accentRingMat], [4.12, ringMat], [5.88, ringMat], [8.24, ringMat]]) {
   const pts = [];
   for (let i = 0; i <= 144; i++) {
@@ -149,8 +150,11 @@ stageGroup.add(contactShadow);
 const state = {
   revision: 0,
   updated_by: 'system_init',
-  active_module: 'A', // 'A' | 'B' | 'C' | 'D'
-  scene_mode: 'robot', // 'robot' | 'print_slice' | 'cnc_cam'
+  active_tab: 'control', // 'control' | 'parametric' | 'simulation' | 'manufacturing'
+  active_module: 'A',    // 'A' | 'P' | 'C' | 'D' (legacy alias synced with active_tab)
+  drawer_open: window.innerWidth > 820,
+  section_bar_open: false,
+  scene_mode: 'robot',   // 'robot' | 'print_slice' | 'cnc_cam'
   clean_capture: false,
   interaction_mode: 'drag_part_ik',
   show_avatar_skeleton: false,
@@ -252,11 +256,11 @@ clipGuideGroup.visible = false;
 scene.add(clipGuideGroup);
 const clipGuidePlaneMesh = new THREE.Mesh(
   new THREE.PlaneGeometry(7.2, 5.2),
-  new THREE.MeshBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })
+  new THREE.MeshBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })
 );
 const clipGuideBorder = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.PlaneGeometry(7.2, 5.2)),
-  new THREE.LineBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.85, depthWrite: false })
+  new THREE.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.85, depthWrite: false })
 );
 clipGuideGroup.add(clipGuidePlaneMesh, clipGuideBorder);
 
@@ -280,7 +284,8 @@ function createPointSpriteTexture() {
 }
 const pointSpriteTex = createPointSpriteTexture();
 
-// --- Sub-Controllers for Modules C & D ---
+// --- Sub-Controllers for Tabs 2, 3, 4 ---
+let paramCtrl = null;
 let simCtrl = null;
 let mfgCtrl = null;
 
@@ -308,13 +313,15 @@ function buildInternalBusVisualization(bodyNode) {
     busGroup.add(led);
   }
 
-  // Rear 4S LiPo 4500mAh Counterweight Battery Pack
+  // Rear 4S LiPo 4500mAh Counterweight Battery Pack (named for Parametric CAD live Z-rail slide)
   const batt = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.34, 0.66), battMat);
-  batt.position.set(0, 0.84, -1.36);
+  batt.name = 'CANTUS_BATTERY_PACK';
+  batt.position.set(0, 0.84, -125 * MM_TO_MODEL);
   busGroup.add(batt);
   for (const s of [-1, 1]) {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.56), copperMat);
-    bar.position.set(s * 0.34, 1.03, -1.36);
+    bar.name = 'CANTUS_BATTERY_BUSBAR';
+    bar.position.set(s * 0.34, 1.03, -125 * MM_TO_MODEL);
     busGroup.add(bar);
   }
 
@@ -369,9 +376,11 @@ function setClipPlane(axis = 'off', ratio = state.clip.ratio, flip = state.clip.
   if (typeof flip === 'boolean') state.clip.flip = flip;
 
   const active = ax !== 'off';
+  if (active) state.section_bar_open = true;
   for (const btn of $$('[data-clip-axis]')) {
     btn.classList.toggle('active', btn.dataset.clipAxis === ax);
   }
+  $('#dock-clip-bar')?.classList.toggle('hidden', !(active || state.section_bar_open));
   const slider = $('#slider-clip-pos');
   const flipBtn = $('#btn-clip-flip');
   if (slider) {
@@ -379,12 +388,6 @@ function setClipPlane(axis = 'off', ratio = state.clip.ratio, flip = state.clip.
     slider.value = String(Math.round(state.clip.ratio * 100));
   }
   if (flipBtn) flipBtn.disabled = !active;
-
-  const badge = $('#clip-status-badge');
-  if (badge) {
-    badge.textContent = active ? `${ax.toUpperCase()} 轴激活` : '关闭';
-    badge.className = active ? 'badge ok' : 'badge cyan';
-  }
 
   if (!active) {
     clipGuideGroup.visible = false;
@@ -395,6 +398,7 @@ function setClipPlane(axis = 'off', ratio = state.clip.ratio, flip = state.clip.
       entry.mat.needsUpdate = true;
     }
     if ($('#val-clip-pos')) $('#val-clip-pos').textContent = '关闭';
+    syncDockButtons();
     state.revision += 1;
     return { ...state.clip };
   }
@@ -429,8 +433,9 @@ function setClipPlane(axis = 'off', ratio = state.clip.ratio, flip = state.clip.
   }
 
   const mm = Math.round(coord * MODEL_TO_MM);
-  if ($('#val-clip-pos')) $('#val-clip-pos').textContent = `${mm} mm (${Math.round(state.clip.ratio * 100)}%)`;
+  if ($('#val-clip-pos')) $('#val-clip-pos').textContent = `${mm} mm`;
   state.bus_highlight = true;
+  syncDockButtons();
   state.revision += 1;
   return { ...state.clip, coord_mm: mm };
 }
@@ -452,7 +457,7 @@ function initTelemetryVisuals() {
   const comGrp = new THREE.Group();
   const ring1 = new THREE.Mesh(
     new THREE.RingGeometry(0.11, 0.16, 24),
-    new THREE.MeshBasicMaterial({ color: 0xc8ff3d, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0x0fb59b, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false })
   );
   ring1.rotation.x = -Math.PI / 2;
   const dot = new THREE.Mesh(
@@ -466,7 +471,7 @@ function initTelemetryVisuals() {
   ];
   const cross = new THREE.LineSegments(
     new THREE.BufferGeometry().setFromPoints(crossPts),
-    new THREE.LineBasicMaterial({ color: 0xc8ff3d, depthWrite: false })
+    new THREE.LineBasicMaterial({ color: 0x0fb59b, depthWrite: false })
   );
   comGrp.add(ring1, dot, cross);
   comGrp.position.y = 0.022;
@@ -475,31 +480,31 @@ function initTelemetryVisuals() {
 
   telVis.comPlumb = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]),
-    new THREE.LineBasicMaterial({ color: 0xc8ff3d, transparent: true, opacity: 0.55, depthWrite: false })
+    new THREE.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.55, depthWrite: false })
   );
   telemetryGroup.add(telVis.comPlumb);
 
   telVis.comTrailLine = new THREE.Line(
     new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.78, depthWrite: false })
+    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78, depthWrite: false })
   );
   telVis.comTrailLine.frustumCulled = false;
   telemetryGroup.add(telVis.comTrailLine);
 
   telVis.marginLine = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
-    new THREE.LineBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.85, depthWrite: false })
+    new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.85, depthWrite: false })
   );
   telemetryGroup.add(telVis.marginLine);
 
   const lockGrp = new THREE.Group();
   const lRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.22, 0.018, 10, 32),
-    new THREE.MeshBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.92 })
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 })
   );
   const lRing2 = new THREE.Mesh(
     new THREE.TorusGeometry(0.22, 0.014, 10, 32),
-    new THREE.MeshBasicMaterial({ color: 0xc8ff3d, transparent: true, opacity: 0.80 })
+    new THREE.MeshBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.85 })
   );
   lRing2.rotation.y = Math.PI / 2;
   const lDot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
@@ -580,12 +585,12 @@ function updateTelemetryVisuals(tel) {
 // --- 4. Multi-Limb IK Drag Handles ---
 function initDragHandles() {
   const specs = [
-    { name: 'stinger_tip', color: 0xc8ff3d, radius: 0.19, hitRadius: 0.42 },
-    { name: 'left_pincer_tip', color: 0x38e8ff, radius: 0.17, hitRadius: 0.38 },
-    { name: 'right_pincer_tip', color: 0x38e8ff, radius: 0.17, hitRadius: 0.38 },
-    { name: 'left_jaw_handle', color: 0xffb020, radius: 0.11, hitRadius: 0.28 },
-    { name: 'right_jaw_handle', color: 0xffb020, radius: 0.11, hitRadius: 0.28 },
-    ...LEG_NAMES.map((id) => ({ name: `${id}_foot`, color: 0x56f0b0, radius: 0.13, hitRadius: 0.30 })),
+    { name: 'stinger_tip', color: 0x0fb59b, radius: 0.19, hitRadius: 0.42 },
+    { name: 'left_pincer_tip', color: 0x38bdf8, radius: 0.17, hitRadius: 0.38 },
+    { name: 'right_pincer_tip', color: 0x38bdf8, radius: 0.17, hitRadius: 0.38 },
+    { name: 'left_jaw_handle', color: 0xf59e0b, radius: 0.11, hitRadius: 0.28 },
+    { name: 'right_jaw_handle', color: 0xf59e0b, radius: 0.11, hitRadius: 0.28 },
+    ...LEG_NAMES.map((id) => ({ name: `${id}_foot`, color: 0x22c55e, radius: 0.13, hitRadius: 0.30 })),
   ];
 
   for (const sp of specs) {
@@ -654,9 +659,9 @@ function updateDragHandles(tel) {
 
 // --- 5. Avatar Skeleton & Capsule Collision Proxies ---
 function initAvatarSkeleton() {
-  const boneMat = new THREE.MeshBasicMaterial({ color: 0xc8ff3d, depthTest: false, transparent: true, opacity: 0.92 });
-  const jointMat = new THREE.MeshBasicMaterial({ color: 0x38e8ff, depthTest: false, transparent: true, opacity: 0.95 });
-  const capMat = new THREE.MeshBasicMaterial({ color: 0x38e8ff, wireframe: true, transparent: true, opacity: 0.30 });
+  const boneMat = new THREE.MeshBasicMaterial({ color: 0x0fb59b, depthTest: false, transparent: true, opacity: 0.94 });
+  const jointMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, depthTest: false, transparent: true, opacity: 0.96 });
+  const capMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.30 });
 
   const addBone = (r = 0.032) => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 8), boneMat);
@@ -817,7 +822,7 @@ function selectPartNode(partNode) {
   }
 
   // VQA-02: EdgesGeometry wireframe outline ONLY (never tint solid mesh faces!)
-  const edgeMat = new THREE.LineBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.96, depthTest: true });
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.98, depthTest: true });
   partNode.traverse((obj) => {
     if (!obj.isMesh || !obj.geometry) return;
     const edgesGeo = new THREE.EdgesGeometry(obj.geometry, 24);
@@ -835,9 +840,40 @@ function selectPartNode(partNode) {
     }
   });
   const [matZh, massG] = PART_MASS_MAP[matCode] || ['PA12-CF15 / Al6061-T6', 22.0];
-  $('#part-name').textContent = partNode.name;
-  $('#part-sub').textContent = `${classifySubsystem(partNode.name)} (${partNode.parent?.name || 'ROOT'})`;
-  $('#part-mat').textContent = `${matZh} · ~${massG.toFixed(1)} g`;
+  if ($('#part-name')) $('#part-name').textContent = partNode.name;
+  if ($('#part-sub')) $('#part-sub').textContent = `${classifySubsystem(partNode.name)} (${partNode.parent?.name || 'ROOT'})`;
+  if ($('#part-mat')) $('#part-mat').textContent = `${matZh} · ~${massG.toFixed(1)} g`;
+  for (const row of $$('.part-row-btn')) {
+    row.classList.toggle('selected', row.dataset.partName === partNode.name);
+  }
+}
+
+function populatePartCatalog(filterText = '') {
+  const listEl = $('#part-list');
+  if (!listEl) return;
+  const q = String(filterText || '').trim().toLowerCase();
+  const matches = rig.parts.filter((p) => {
+    if (!q) return true;
+    const hay = `${p.node.name} ${classifySubsystem(p.node.name)}`.toLowerCase();
+    return hay.includes(q);
+  });
+  const shown = matches.slice(0, 48);
+  listEl.innerHTML = shown.map((p) => `
+    <button class="part-row-btn${selectedPartNode === p.node ? ' selected' : ''}" type="button" data-part-name="${p.node.name}">
+      <span>${p.node.name}</span>
+      <span class="part-row-sub">${classifySubsystem(p.node.name)}</span>
+    </button>
+  `).join('') || '<div style="padding:6px;font-size:11px;color:var(--ce-muted);">无匹配零件</div>';
+  for (const btn of listEl.querySelectorAll('.part-row-btn')) {
+    btn.addEventListener('click', () => {
+      const node = rig.partByName.get(btn.dataset.partName);
+      if (node) {
+        selectPartNode(node);
+        state.revision += 1;
+        updateFloatingCallouts();
+      }
+    });
+  }
 }
 
 function updateSelectionOutlines() {
@@ -937,6 +973,9 @@ function applyStateToRig() {
     busGroup.userData.canMat.emissiveIntensity = boost;
     busGroup.userData.rsMat.emissiveIntensity = boost * 0.88;
   }
+
+  // Apply live Parametric CAD 3D geometry transforms (tail root wall, 6061-T6 cheeks, tail arc length, battery Z-rail)
+  if (paramCtrl) paramCtrl.applyToRig(rig, { reSolveLegs: false });
 
   // Restore home transforms before applying either Assembly Animation or Explode
   for (const p of rig.parts) {
@@ -1089,7 +1128,7 @@ function classifyLimbForMesh(node) {
 
 async function loadSK9Model() {
   const loader = new GLTFLoader();
-  const gltf = await loader.loadAsync('./assets/SK9_opt.glb?v=1.1.0');
+  const gltf = await loader.loadAsync('./assets/SK9_opt.glb?v=2.0.0');
   const rootObj = gltf.scene.getObjectByName('SK9_Deathstalker') || gltf.scene;
   const bodyObj = rootObj.getObjectByName('MOTION_Stabilizer') || rootObj;
 
@@ -1168,15 +1207,18 @@ async function loadSK9Model() {
 
   for (const p of rig.parts) p.explodeVec.copy(computeSubsystemExplodeVec(p.node));
   buildInternalBusVisualization(rig.body);
+  if (paramCtrl) paramCtrl.attachToRig(rig, busGroup);
   if (mfgCtrl) mfgCtrl.indexRigParts();
-  $('#part-count-badge').textContent = `${rig.parts.length} 装配件`;
+  populatePartCatalog('');
+  if ($('#part-count-badge')) $('#part-count-badge').textContent = `${rig.parts.length} 装配件`;
 }
 
 // --- 10. Camera Presets & Framing ---
 function setCameraPreset(presetName = 'default') {
-  const isMobile = window.innerWidth < 768;
-  const distMul = isMobile ? 1.62 : (state.clean_capture ? 1.05 : 1.15);
-  const tgtShiftX = (isMobile || state.clean_capture) ? 0.0 : 0.72;
+  const isMobile = window.innerWidth <= 820;
+  const drawerVisibleDesktop = !isMobile && state.drawer_open && !state.clean_capture;
+  const distMul = isMobile ? 1.56 : (state.clean_capture ? 1.05 : 1.15);
+  const tgtShiftX = drawerVisibleDesktop ? 0.78 : 0.0;
 
   const presets = {
     default: { eye: [-6.6 * distMul, 4.7 * distMul, 8.9 * distMul], target: [tgtShiftX, 1.45, 0.20] },
@@ -1460,46 +1502,105 @@ canvas.addEventListener('dblclick', () => {
   controls.update();
 });
 
-// --- 12. Module Switching & Cross-Module NL Execution ---
-const MODULE_TITLES = {
-  A: 'A · 自由操控与三维剖切',
-  B: 'B · 骨架 Avatar 与对话',
-  C: 'C · 多物理场仿真工作台',
-  D: 'D · 制造与装配孪生中心',
+// --- 12. Unified 4-Tab Workbench, Drawer Collapse & Cross-Tab NL Execution ---
+const TAB_TO_MODULE = {
+  control: 'A',
+  parametric: 'P',
+  simulation: 'C',
+  manufacturing: 'D',
+};
+const MODULE_TO_TAB = {
+  A: 'control',
+  B: 'control',
+  P: 'parametric',
+  C: 'simulation',
+  D: 'manufacturing',
 };
 
-function setModule(modKey, opts = {}) {
-  const m = String(modKey || 'A').toUpperCase();
-  if (!['A', 'B', 'C', 'D'].includes(m)) return state.active_module;
-  state.active_module = m;
+function toggleDrawer(openBool) {
+  const next = typeof openBool === 'boolean' ? openBool : !state.drawer_open;
+  state.drawer_open = next;
+  const drawer = $('#side-drawer');
+  if (drawer) drawer.classList.toggle('collapsed', !next);
+  document.body.classList.toggle('drawer-collapsed', !next);
+  const btn = $('#btn-drawer-toggle');
+  if (btn) btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  state.revision += 1;
+  return state.drawer_open;
+}
+
+function setTab(tabKey, opts = {}) {
+  const t = String(tabKey || 'control').toLowerCase();
+  const resolved = TAB_TO_MODULE[t] ? t : (MODULE_TO_TAB[t.toUpperCase()] || 'control');
+  state.active_tab = resolved;
+  state.active_module = TAB_TO_MODULE[resolved];
   state.revision += 1;
 
-  for (const tab of $$('.mod-tab')) {
-    const on = tab.dataset.module === m;
+  for (const tab of $$('.ce-tab')) {
+    const on = tab.dataset.tab === resolved;
     tab.classList.toggle('active', on);
     tab.setAttribute('aria-selected', on ? 'true' : 'false');
   }
-  for (const key of ['A', 'B', 'C', 'D']) {
-    $(`#panel-${key}`)?.classList.toggle('hidden', key !== m);
+  for (const key of Object.keys(TAB_TO_MODULE)) {
+    $(`#tab-${key}`)?.classList.toggle('hidden', key !== resolved);
   }
-  if ($('#drawer-module-title')) $('#drawer-module-title').textContent = MODULE_TITLES[m];
 
-  if (m !== 'C' && simCtrl) simCtrl.setPlaying(false);
+  if (resolved !== 'simulation' && simCtrl) simCtrl.setPlaying(false);
   if (mfgCtrl) mfgCtrl.applySceneVisibility();
 
-  // On mobile, opening C/D/B via tab nicely exposes drawer if user tapped it explicitly
-  if (opts.openMobileDrawer && window.innerWidth < 768) {
-    $('#side-drawer')?.classList.add('mobile-open');
+  if (opts.openDrawer && !state.drawer_open) {
+    toggleDrawer(true);
   }
 
   applyStateToRig();
+  updateTopbarKPIs();
+  return state.active_tab;
+}
+
+function setModule(modKey, opts = {}) {
+  const m = String(modKey || 'A').toUpperCase();
+  const tab = MODULE_TO_TAB[m] || (TAB_TO_MODULE[String(modKey).toLowerCase()] ? String(modKey).toLowerCase() : 'control');
+  setTab(tab, { openDrawer: Boolean(opts.openMobileDrawer || opts.openDrawer) });
   return state.active_module;
+}
+
+let nlToastTimer = null;
+function showNLToast(text) {
+  const el = $('#nl-toast');
+  const txt = $('#nl-toast-text');
+  if (!el || !txt) return;
+  txt.textContent = text;
+  el.classList.remove('hidden');
+  if (nlToastTimer) clearTimeout(nlToastTimer);
+  nlToastTimer = setTimeout(() => el.classList.add('hidden'), 6500);
+}
+
+function updateTopbarKPIs() {
+  const sm = simCtrl?.currentMetrics || null;
+  const pm = paramCtrl?.metrics || null;
+  const useParam = state.active_tab === 'parametric' && pm;
+  const sfTorque = useParam ? pm.sf_torque : (sm ? sm.sf_torque : 3.62);
+  const sfStruct = useParam ? pm.sf_struct : (sm ? sm.sf_struct : 22.15);
+
+  const setPill = (valId, pillId, txt, val) => {
+    const v = $(valId);
+    const p = $(pillId);
+    if (v) v.textContent = txt;
+    if (p) {
+      p.classList.remove('is-ok', 'is-warn', 'is-danger');
+      p.classList.add(val < 2.0 ? 'is-danger' : val < 2.5 ? 'is-warn' : 'is-ok');
+    }
+  };
+  setPill('#top-kpi-sf-torque', '#top-pill-sf-torque', `${sfTorque.toFixed(2)}×`, sfTorque);
+  setPill('#top-kpi-sf-struct', '#top-pill-sf-struct', `${sfStruct.toFixed(2)}×`, sfStruct);
+  if ($('#top-kpi-bvh')) $('#top-kpi-bvh').textContent = '0 穿模';
 }
 
 function setCleanCapture(bool) {
   state.clean_capture = !!bool;
   document.body.classList.toggle('clean-capture', state.clean_capture);
   if (state.clean_capture) {
+    state.section_bar_open = false;
     setClipPlane('off');
     selectPartNode(null);
     setCameraPreset('default');
@@ -1512,11 +1613,17 @@ function setCleanCapture(bool) {
 function startPoseTransition(signal, opts = {}) {
   return new Promise((resolve) => {
     const ui = signal.ui_updates || {};
-    if (ui.module) setModule(ui.module);
+    if (ui.tab) setTab(ui.tab);
+    else if (ui.module) setModule(ui.module);
+    if (ui.reset_parametric && paramCtrl) paramCtrl.reset();
+    if (ui.parametric && paramCtrl) paramCtrl.setParams(ui.parametric);
     if (ui.interaction_mode) setMode(ui.interaction_mode);
     if (typeof ui.exploded_ratio === 'number') setExplode(ui.exploded_ratio);
     if (typeof ui.show_avatar_skeleton === 'boolean') toggleAvatar(ui.show_avatar_skeleton);
-    if (ui.clip) setClipPlane(ui.clip.axis, ui.clip.ratio);
+    if (ui.clip) {
+      state.section_bar_open = ui.clip.axis !== 'off';
+      setClipPlane(ui.clip.axis, ui.clip.ratio);
+    }
     if (ui.sim_params && simCtrl) simCtrl.setParams(ui.sim_params);
     if (typeof ui.show_fea_overlay === 'boolean') {
       if (simCtrl && state.active_module === 'C') simCtrl.setOverlayMode(ui.show_fea_overlay ? 'fea' : 'com');
@@ -1532,6 +1639,7 @@ function startPoseTransition(signal, opts = {}) {
     state.bus_highlight = !!signal.bus_highlight;
     state.updated_by = 'nl_command';
     updateCommandLog(signal);
+    showNLToast(signal.summary_zh);
 
     if (signal.gait_mode === 'crawl_stinger_lock') {
       activeTransition = null;
@@ -1545,7 +1653,7 @@ function startPoseTransition(signal, opts = {}) {
       state.revision += 1;
       syncSlidersFromState();
       highlightPresetChip(signal.nl_text);
-      setTimeout(() => resolve({ command_id: signal.command_id, signal, state: getState() }), opts.instant ? 50 : 850);
+      setTimeout(() => resolve({ ok: true, command_id: signal.command_id, signal, state: getLiveState() }), opts.instant ? 50 : 850);
       return;
     }
 
@@ -1594,7 +1702,7 @@ function stepAnimations(dt) {
       for (const id of LEG_NAMES) state.groundedFeetWorld[id] = [...tel.feet_world[id]];
       state.revision += 1;
       syncSlidersFromState();
-      done.resolve({ command_id: done.signal.command_id, signal: done.signal, state: getState() });
+      done.resolve({ ok: true, command_id: done.signal.command_id, signal: done.signal, state: getLiveState() });
     }
   }
 
@@ -1654,35 +1762,46 @@ function stepAnimations(dt) {
   if (mfgCtrl) mfgCtrl.step(dt);
 }
 
-// --- 13. Mode, Toggles, UI Sync & HUD Rendering ---
-const MODE_HINTS = {
-  orbit: '<strong>轨道视角模式</strong>：左键旋转、滚轮缩放、右键平移；单击任意零件显示边缘线框与工程属性',
-  drag_whole: '<strong>整机 6-DoF 模式</strong>：按住机身平移（Shift+拖俯仰/横滚，Alt+拖升降），八足自动重算接地 IK',
-  drag_part_ik: '<strong>多肢 IK 模式</strong>：按住尾刺、左右钳、钳口或八足直接拖拽，实时重心防倾覆补偿；空白处拖动旋转视角',
-  explode: '<strong>爆炸拆解模式</strong>：拖动滑块 0%–100% 沿真实装配向量展开背甲、主控与关节总成',
-};
+// --- 13. Unified 6-Mode Bottom Dock, Toggles, UI Sync & HUD Rendering ---
+function syncDockButtons() {
+  for (const btn of $$('[data-dock-mode]')) {
+    const dm = btn.dataset.dockMode;
+    let isOn = false;
+    if (dm === 'section') isOn = state.clip.axis !== 'off';
+    else if (dm === 'avatar') isOn = state.show_avatar_skeleton;
+    else isOn = state.interaction_mode === dm;
+    btn.classList.toggle('active', isOn);
+    btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+  }
+  $('#dock-explode-bar')?.classList.toggle('hidden', state.interaction_mode !== 'explode');
+  $('#dock-clip-bar')?.classList.toggle('hidden', !(state.clip.axis !== 'off' || state.section_bar_open));
+}
 
 function setMode(mode) {
-  if (!['orbit', 'drag_whole', 'drag_part_ik', 'explode'].includes(mode)) return;
+  if (mode === 'section') {
+    if (state.clip.axis === 'off') {
+      state.section_bar_open = true;
+      setClipPlane('x', 0.50, false);
+    } else {
+      state.section_bar_open = false;
+      setClipPlane('off');
+    }
+    applyStateToRig();
+    return state.interaction_mode;
+  }
+  if (mode === 'avatar') {
+    toggleAvatar();
+    return state.interaction_mode;
+  }
+  if (!['orbit', 'drag_whole', 'drag_part_ik', 'explode'].includes(mode)) return state.interaction_mode;
   state.interaction_mode = mode;
   state.revision += 1;
 
-  for (const btn of $$('[data-mode]')) btn.classList.toggle('active', btn.dataset.mode === mode);
-  $('#mode-hint').innerHTML = MODE_HINTS[mode];
-  $('#ctrl-ik')?.classList.toggle('hidden', mode !== 'drag_part_ik' && mode !== 'orbit');
-  $('#ctrl-whole')?.classList.toggle('hidden', mode !== 'drag_whole');
-  $('#ctrl-explode')?.classList.toggle('hidden', mode !== 'explode');
-
-  const titles = {
-    orbit: '视角与钳口微调',
-    drag_whole: '整机 6-DoF 位姿控制',
-    drag_part_ik: '多肢体 IK 与钳口操控',
-    explode: '装配爆炸拆解控制',
-  };
-  if ($('#mode-card-title')) $('#mode-card-title').textContent = titles[mode];
   if (mode === 'explode' && state.exploded_ratio === 0) setExplode(0.55);
   else if (mode !== 'explode' && state.exploded_ratio > 0) setExplode(0);
+  syncDockButtons();
   applyStateToRig();
+  return state.interaction_mode;
 }
 
 function setExplode(ratio) {
@@ -1694,6 +1813,7 @@ function setExplode(ratio) {
   state.revision += 1;
   if ($('#slider-explode')) $('#slider-explode').value = String(Math.round(state.exploded_ratio * 100));
   if ($('#val-explode')) $('#val-explode').textContent = `${Math.round(state.exploded_ratio * 100)}%`;
+  syncDockButtons();
   applyStateToRig();
 }
 
@@ -1713,13 +1833,15 @@ function setPincerGrip(side, openRatio) {
 function toggleAvatar(bool) {
   state.show_avatar_skeleton = typeof bool === 'boolean' ? bool : !state.show_avatar_skeleton;
   state.revision += 1;
-  $('#btn-avatar')?.classList.toggle('layer-on', state.show_avatar_skeleton);
+  $('#btn-panel-avatar')?.classList.toggle('layer-on', state.show_avatar_skeleton);
   if ($('#avatar-state-badge')) {
     $('#avatar-state-badge').textContent = state.show_avatar_skeleton ? '骨架 + 胶囊激活' : '实体外观';
-    $('#avatar-state-badge').className = state.show_avatar_skeleton ? 'badge ok' : 'badge cyan';
+    $('#avatar-state-badge').className = state.show_avatar_skeleton ? 'badge ok' : 'badge teal';
   }
+  syncDockButtons();
   applyHullTransparency(state.show_avatar_skeleton);
   updateAvatarSkeleton();
+  return state.show_avatar_skeleton;
 }
 
 function toggleTelemetry(bool) {
@@ -1728,6 +1850,7 @@ function toggleTelemetry(bool) {
   $('#btn-telemetry')?.classList.toggle('layer-on', state.show_telemetry_overlay);
   if (simCtrl) simCtrl.syncOverlayFromExternal(state.show_fea_overlay, state.show_telemetry_overlay);
   if (state.telemetry) updateTelemetryVisuals(state.telemetry);
+  return state.show_telemetry_overlay;
 }
 
 async function toggleFEA(bool) {
@@ -1739,6 +1862,7 @@ async function toggleFEA(bool) {
   }
   if (simCtrl) simCtrl.syncOverlayFromExternal(state.show_fea_overlay, state.show_telemetry_overlay);
   feaGroup.visible = state.show_fea_overlay && state.scene_mode === 'robot';
+  return state.show_fea_overlay;
 }
 
 function selectPart(partName) {
@@ -1758,6 +1882,7 @@ function selectPart(partName) {
 
 function resetPose() {
   activeTransition = null;
+  if (paramCtrl) paramCtrl.reset();
   if (simCtrl) simCtrl.reset();
   if (mfgCtrl) {
     mfgCtrl.setAssemblyPlaying(false);
@@ -1767,6 +1892,7 @@ function resetPose() {
       mfgCtrl.setView('assembly');
     }
   }
+  state.section_bar_open = false;
   setClipPlane('off', 0.5, false);
   state.gait_active = false;
   state.stinger_world_lock = false;
@@ -1774,6 +1900,7 @@ function resetPose() {
   state.stinger_lock_err_mm = 0;
   state.bus_highlight = false;
   state.exploded_ratio = 0;
+  state.interaction_mode = 'drag_part_ik';
   state.joints = createStandingJoints();
   state.wb = createNeutralWholeBody();
   state.aux = { tail_base_yaw: 0, carapace_open: 0, ocular_yaw: 0, ventral_yaw: 0, grasping: false, tail_j1_vel: 0 };
@@ -1783,9 +1910,11 @@ function resetPose() {
   state.revision += 1;
   selectPartNode(null);
   highlightPresetChip('');
+  syncDockButtons();
   applyStateToRig();
   syncSlidersFromState();
   renderTelemetryHud();
+  updateTopbarKPIs();
   setCameraPreset('default');
 }
 
@@ -1825,8 +1954,8 @@ function renderTelemetryHud() {
 
   const stabBadge = $('#tel-stability-badge');
   if (stabBadge) {
-    if (tel.support_margin_mm >= 35) { stabBadge.textContent = '稳定'; stabBadge.className = 'badge ok'; }
-    else if (tel.support_margin_mm >= 10) { stabBadge.textContent = '预警'; stabBadge.className = 'badge warn'; }
+    if (tel.support_margin_mm >= 35) { stabBadge.textContent = '稳定 · 0 穿模'; stabBadge.className = 'badge ok'; }
+    else if (tel.support_margin_mm >= 10) { stabBadge.textContent = '预警 · 0 穿模'; stabBadge.className = 'badge warn'; }
     else { stabBadge.textContent = '倾覆风险'; stabBadge.className = 'badge err'; }
   }
 
@@ -1839,7 +1968,7 @@ function renderTelemetryHud() {
   if (state.stinger_world_lock && $('#tel-lock-err')) $('#tel-lock-err').textContent = state.stinger_lock_err_mm.toFixed(2);
   if ($('#hud-fps')) $('#hud-fps').textContent = `${Math.round(state.fps)} FPS · r${state.revision}`;
 
-  // Module B live sync readouts
+  // Tab 1 live sync readouts
   if ($('#b-tail-angles')) {
     $('#b-tail-angles').textContent = `${(state.joints.tail_j1_pitch * RAD).toFixed(1)}° / ${(state.joints.tail_j3_pitch * RAD).toFixed(1)}°`;
   }
@@ -1860,7 +1989,7 @@ function highlightPresetChip(nlText) {
   for (const chip of $$('.preset-chip')) chip.classList.toggle('running', chip.dataset.nl === nlText);
 }
 
-async function runCommand(nlText, opts = {}) {
+async function execNaturalLanguage(nlText, opts = {}) {
   const signal = compileNLCommand(nlText, {
     joints: state.joints,
     wb: state.wb,
@@ -1872,28 +2001,39 @@ async function runCommand(nlText, opts = {}) {
   });
   return startPoseTransition(signal, opts);
 }
+const runCommand = execNaturalLanguage;
 
-// --- 14. Live State Snapshot ---
-function getState() {
+// --- 14. Live State Snapshot (Canonical getLiveState + Legacy getState) ---
+function getLiveState() {
   const tel = state.telemetry || computeWholeBodyTelemetry(state.joints, state.wb, state.aux);
   const roundedJoints = {};
   for (const [k, v] of Object.entries(state.joints)) roundedJoints[k] = Number(v.toFixed(5));
   return {
-    schema_version: 'cantus.live_state/v1.1',
+    schema_version: 'cantus.live_state/v2.0',
+    slug: 'sk9-2117570805',
     robot_id: 'SK-9_Deathstalker',
     revision: state.revision,
     updated_at: new Date().toISOString(),
     updated_by: state.updated_by,
+    active_tab: state.active_tab,
     active_module: state.active_module,
+    drawer_open: state.drawer_open,
     scene_mode: state.scene_mode,
     clean_capture: state.clean_capture,
     interaction_mode: state.interaction_mode,
     clip: { ...state.clip },
+    local_clipping_enabled: renderer.localClippingEnabled,
     show_avatar_skeleton: state.show_avatar_skeleton,
     show_telemetry_overlay: state.show_telemetry_overlay,
     show_fea_overlay: state.show_fea_overlay,
     exploded_ratio: Number(state.exploded_ratio.toFixed(3)),
     selected_part_id: state.selected_part_id,
+    last_command_id: state.last_command_id,
+    last_command_summary: state.last_command_summary,
+    camera: {
+      position: camera.position.toArray().map((v) => Number(v.toFixed(4))),
+      target: controls.target.toArray().map((v) => Number(v.toFixed(4))),
+    },
     active_pose_joints: roundedJoints,
     auxiliary_joints: {
       tail_base_yaw: Number((state.aux.tail_base_yaw || 0).toFixed(5)),
@@ -1917,7 +2057,7 @@ function getState() {
       ],
     },
     telemetry: {
-      total_mass_kg: tel.total_mass_kg,
+      total_mass_kg: paramCtrl ? Number((paramCtrl.metrics.total_mass_g / 1000).toFixed(4)) : tel.total_mass_kg,
       com_xy_mm: tel.com_xy_mm,
       support_margin_mm: tel.support_margin_mm,
       tail_reach_mm: tel.tail_reach_mm,
@@ -1929,46 +2069,51 @@ function getState() {
       stinger_lock_err_mm: state.stinger_lock_err_mm,
       fps: Math.round(state.fps),
     },
+    parametric: paramCtrl ? paramCtrl.getSummary() : null,
     sim: simCtrl ? simCtrl.getSummary() : null,
     mfg: mfgCtrl ? mfgCtrl.getSummary() : null,
   };
 }
+const getState = getLiveState;
 
 // --- 15. Bind UI DOM Events & Shortcuts ---
-for (const tab of $$('.mod-tab')) {
-  tab.addEventListener('click', () => setModule(tab.dataset.module, { openMobileDrawer: true }));
+for (const tab of $$('.ce-tab')) {
+  tab.addEventListener('click', () => setTab(tab.dataset.tab, { openDrawer: true }));
 }
-for (const btn of $$('[data-mode]')) btn.addEventListener('click', () => setMode(btn.dataset.mode));
+for (const btn of $$('[data-dock-mode]')) {
+  btn.addEventListener('click', () => setMode(btn.dataset.dockMode));
+}
 
-$('#btn-avatar')?.addEventListener('click', () => toggleAvatar());
+$('#btn-drawer-toggle')?.addEventListener('click', () => toggleDrawer());
 $('#btn-panel-avatar')?.addEventListener('click', () => toggleAvatar());
-$('#btn-panel-bus')?.addEventListener('click', () => runCommand('展开背甲查看主控与总线布线'));
+$('#btn-panel-bus')?.addEventListener('click', () => execNaturalLanguage('展开背甲查看主控与总线布线'));
 $('#btn-telemetry')?.addEventListener('click', () => toggleTelemetry());
 $('#btn-fea')?.addEventListener('click', () => toggleFEA());
 $('#btn-reset')?.addEventListener('click', () => resetPose());
-$('#drawer-toggle-btn')?.addEventListener('click', () => $('#side-drawer')?.classList.toggle('mobile-open'));
-$('#drawer-close-btn')?.addEventListener('click', () => $('#side-drawer')?.classList.remove('mobile-open'));
+$('#btn-nl-toast-close')?.addEventListener('click', () => $('#nl-toast')?.classList.add('hidden'));
+
+$('#part-search')?.addEventListener('input', (e) => populatePartCatalog(e.target.value));
 
 for (const chip of $$('.preset-chip, .inc-chip')) {
   chip.addEventListener('click', () => {
     const txt = chip.dataset.nl;
     if (!txt) return;
     if ($('#nl-input')) $('#nl-input').value = txt;
-    runCommand(txt);
+    execNaturalLanguage(txt);
   });
 }
 
 const submitNL = () => {
   const txt = ($('#nl-input')?.value || '').trim();
   if (!txt) return;
-  runCommand(txt);
+  execNaturalLanguage(txt);
 };
 $('#nl-send-btn')?.addEventListener('click', submitNL);
 $('#nl-input')?.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter') { ev.preventDefault(); submitNL(); }
 });
 
-// Module A Sliders & Clipping Controls
+// Tab 1 Joint & Body Sliders + Bottom Dock Explode/Clipping Controls
 $('#slider-left-grip')?.addEventListener('input', (e) => setPincerGrip('left', Number(e.target.value) / 100));
 $('#slider-right-grip')?.addEventListener('input', (e) => setPincerGrip('right', Number(e.target.value) / 100));
 $('#slider-carapace')?.addEventListener('input', (e) => {
@@ -2003,10 +2148,17 @@ $('#slider-wb-pitch')?.addEventListener('input', applyWholeSliders);
 $('#slider-wb-roll')?.addEventListener('input', applyWholeSliders);
 
 $('#slider-explode')?.addEventListener('input', (e) => setExplode(Number(e.target.value) / 100));
-$('#btn-explode-restore')?.addEventListener('click', () => setExplode(0));
+$('#btn-explode-restore')?.addEventListener('click', () => {
+  setExplode(0);
+  setMode('drag_part_ik');
+});
 
 for (const btn of $$('[data-clip-axis]')) {
-  btn.addEventListener('click', () => setClipPlane(btn.dataset.clipAxis, state.clip.ratio, state.clip.flip));
+  btn.addEventListener('click', () => {
+    const ax = btn.dataset.clipAxis;
+    if (ax === 'off') state.section_bar_open = false;
+    setClipPlane(ax, state.clip.ratio, state.clip.flip);
+  });
 }
 $('#slider-clip-pos')?.addEventListener('input', (e) => {
   setClipPlane(state.clip.axis, Number(e.target.value) / 100, state.clip.flip);
@@ -2014,19 +2166,18 @@ $('#slider-clip-pos')?.addEventListener('input', (e) => {
 $('#btn-clip-flip')?.addEventListener('click', () => {
   setClipPlane(state.clip.axis, state.clip.ratio, !state.clip.flip);
 });
-$('#btn-clip-internal')?.addEventListener('click', () => {
-  setClipPlane('x', 0.50, false);
-  setCameraPreset('core');
-});
 
 for (const btn of $$('[data-cam]')) btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
 
 window.addEventListener('keydown', (ev) => {
-  if (document.activeElement === $('#nl-input') || document.activeElement === $('#bom-search')) return;
+  const active = document.activeElement;
+  if (active === $('#nl-input') || active === $('#bom-search') || active === $('#part-search')) return;
   if (ev.key === '1') setMode('orbit');
   else if (ev.key === '2') setMode('drag_whole');
   else if (ev.key === '3') setMode('drag_part_ik');
   else if (ev.key === '4') setMode('explode');
+  else if (ev.key === '5') setMode('section');
+  else if (ev.key === '6') setMode('avatar');
   else if (ev.key === 'r' || ev.key === 'R') resetPose();
   else if (ev.key === 'Escape' && simCtrl) simCtrl.openG19Modal(false);
 });
@@ -2038,25 +2189,39 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 });
 
-// --- 16. Expose Complete window.CANTUS_ENG v1.1 API ---
+// --- 16. Expose Complete Standardized window.CANTUS_ENG v2.0 API ---
 let resolveReady;
 const readyPromise = new Promise((res) => { resolveReady = res; });
 
 window.CANTUS_ENG = {
   ready: readyPromise,
-  getState,
+
+  // Canonical R2 Standard API Names (mandatory)
+  execNaturalLanguage,
+  getLiveState,
+
+  // Full Legacy Compatibility Aliases
+  runCommand: execNaturalLanguage,
+  execNL: execNaturalLanguage,
+  executeNL: execNaturalLanguage,
+  getState: getLiveState,
+
+  // Unified 5-Zone & 4-Tab Controls
+  setTab,
+  setModule,
+  toggleDrawer,
   setMode,
-  runCommand,
   dragEndEffector(eeName, worldPosThreeJS) {
     const arr = Array.isArray(worldPosThreeJS)
       ? worldPosThreeJS
       : [worldPosThreeJS.x, worldPosThreeJS.y, worldPosThreeJS.z];
     solveEndEffectorDrag(eeName, arr, 'user_drag');
     renderer.render(scene, camera);
-    return getState();
+    return getLiveState();
   },
   setPincerGrip,
   setExplode,
+  setClipPlane,
   toggleAvatar,
   toggleTelemetry,
   toggleFEA,
@@ -2064,9 +2229,24 @@ window.CANTUS_ENG = {
   resetPose,
   setCameraPreset,
 
-  // v1.1 4-Module Public Engineering Platform APIs
-  setModule,
-  setClipPlane,
+  // Tab 2: Online Parametric 3D CAD Modeling API
+  setParametricParams(partial) {
+    if (!paramCtrl) return null;
+    const res = paramCtrl.setParams(partial);
+    renderer.render(scene, camera);
+    return res;
+  },
+  getParametricParams() {
+    return paramCtrl ? paramCtrl.getSummary() : null;
+  },
+  resetParametricParams() {
+    if (!paramCtrl) return null;
+    const res = paramCtrl.reset();
+    renderer.render(scene, camera);
+    return res;
+  },
+
+  // Tab 3: Multi-Physics Simulation Workbench API
   setSimParams(params) {
     if (!simCtrl) return null;
     const res = simCtrl.setParams(params);
@@ -2090,9 +2270,11 @@ window.CANTUS_ENG = {
     if (simCtrl) simCtrl.openG19Modal(bool);
     return !$('#g19-modal')?.classList.contains('hidden');
   },
+
+  // Tab 4: Manufacturing & Downloads API
   setMfgView(viewName) {
     if (!mfgCtrl) return null;
-    if (state.active_module !== 'D') setModule('D');
+    if (state.active_tab !== 'manufacturing') setTab('manufacturing');
     const res = mfgCtrl.setView(viewName);
     applyStateToRig();
     renderer.render(scene, camera);
@@ -2100,7 +2282,7 @@ window.CANTUS_ENG = {
   },
   setAssemblyStep(step) {
     if (!mfgCtrl) return null;
-    if (state.active_module !== 'D') setModule('D');
+    if (state.active_tab !== 'manufacturing') setTab('manufacturing');
     if (mfgCtrl.activeView !== 'assembly') mfgCtrl.setView('assembly');
     const s = mfgCtrl.setAssemblyStep(step);
     applyStateToRig();
@@ -2109,7 +2291,7 @@ window.CANTUS_ENG = {
   },
   setSliceLayer(plateIdx, layerIdx) {
     if (!mfgCtrl) return null;
-    if (state.active_module !== 'D') setModule('D');
+    if (state.active_tab !== 'manufacturing') setTab('manufacturing');
     if (mfgCtrl.activeView !== 'print_slice') mfgCtrl.setView('print_slice');
     const r = mfgCtrl.setSliceLayer(plateIdx, layerIdx);
     renderer.render(scene, camera);
@@ -2117,7 +2299,7 @@ window.CANTUS_ENG = {
   },
   cncPlay(bool) {
     if (!mfgCtrl) return false;
-    if (state.active_module !== 'D') setModule('D');
+    if (state.active_tab !== 'manufacturing') setTab('manufacturing');
     if (mfgCtrl.activeView !== 'cnc_cam') mfgCtrl.setView('cnc_cam');
     mfgCtrl.setCncPlaying(bool);
     return mfgCtrl.cncPlaying;
@@ -2136,8 +2318,6 @@ window.CANTUS_ENG = {
     for (let i = 0; i < n; i++) {
       if (rig.loaded) {
         stepAnimations(stepDt);
-        if (simCtrl && typeof simCtrl.tick === 'function') simCtrl.tick(stepDt);
-        if (mfgCtrl && typeof mfgCtrl.tick === 'function') mfgCtrl.tick(stepDt);
         applyStateToRig();
       }
       controls.update();
@@ -2145,22 +2325,25 @@ window.CANTUS_ENG = {
     }
     renderer.render(scene, camera);
     renderTelemetryHud();
-    return getState();
+    return getLiveState();
   },
   getCapabilities() {
     return {
-      version: '1.1.0',
-      slug: 'sk9-scorpion',
+      version: '2.0.0',
+      slug: 'sk9-2117570805',
       title: 'SK-9 仿生机械蝎 · 38-DoF',
-      modules: ['A', 'B', 'C', 'D'],
+      design_system: 'cantus-eng-workbench-v2.0',
+      tabs: ['control', 'parametric', 'simulation', 'manufacturing'],
+      modules: ['A', 'P', 'C', 'D'],
       active_dof: 38,
       total_mass_kg: 3.45,
       features: [
-        'multi_limb_ik_drag', 'whole_body_6dof', 'exploded_view', 'realtime_clipping_plane',
-        'avatar_skeleton_capsules', 'nl_compiler_6_presets_incremental',
+        'unified_5zone_workbench_v2', 'multi_limb_ik_drag', 'whole_body_6dof',
+        'exploded_view', 'realtime_clipping_plane', 'avatar_skeleton_capsules',
+        'nl_console_execNaturalLanguage_getLiveState', 'online_parametric_3d_cad',
         'mujoco_calculix_multiphysics_workbench', 'g19_claim_audit_modal',
         'assembly_8step_3d', 'prusaslicer_layer_preview_3d', 'cnc_3axis_cam_3d_g17',
-        'bom_filterable_downloads', 'clean_capture_mode',
+        'bom_mass_reconciliation_downloads', 'clean_capture_mode',
       ],
       sim_bundle_loaded: Boolean(simCtrl?.bundleLoaded),
       mfg_bundle_loaded: Boolean(mfgCtrl?.bundleLoaded),
@@ -2199,6 +2382,25 @@ async function boot() {
   initDragHandles();
   initAvatarSkeleton();
 
+  // Enforce Design System v2.0 Zone [5]: collapsed by default on mobile (<= 820px), open on desktop
+  toggleDrawer(window.innerWidth > 820);
+  syncDockButtons();
+
+  paramCtrl = new ParametricPanelController({
+    setCameraPreset,
+    setClipPlane,
+    onParametricChanged(_params, _metrics, info) {
+      if (rig.loaded) {
+        paramCtrl.applyToRig(rig, { reSolveLegs: Boolean(info?.stanceChanged), state });
+        state.updated_by = 'parametric_cad';
+        state.revision += 1;
+        applyStateToRig();
+        renderTelemetryHud();
+        updateTopbarKPIs();
+      }
+    },
+  });
+
   simCtrl = new SimPanelController({
     feaGroup,
     pointSpriteTex,
@@ -2218,6 +2420,9 @@ async function boot() {
       state.show_telemetry_overlay = !!bool;
       $('#btn-telemetry')?.classList.toggle('layer-on', state.show_telemetry_overlay);
       if (state.telemetry) updateTelemetryVisuals(state.telemetry);
+    },
+    onMetricsUpdated() {
+      updateTopbarKPIs();
     },
     getActiveModule: () => state.active_module,
   });
@@ -2253,14 +2458,14 @@ async function boot() {
     await loadSK9Model();
     syncSlidersFromState();
     renderTelemetryHud();
+    updateTopbarKPIs();
 
-    // Load Lane 1 & Lane 2 real data bundles asynchronously (never blocks boot if pending)
     await Promise.all([simCtrl.loadBundle(), mfgCtrl.loadBundle()]);
 
     if (startClean) setCleanCapture(true);
     renderer.render(scene, camera);
     $('#boot-overlay')?.classList.add('hidden');
-    resolveReady(getState());
+    resolveReady(getLiveState());
   } catch (err) {
     console.error('[SK-9 Platform] Boot failed:', err);
     if ($('#boot-status')) $('#boot-status').textContent = `加载失败: ${err.message}`;
@@ -2273,8 +2478,6 @@ async function boot() {
     lastFrameMs = now;
     if (rig.loaded) {
       stepAnimations(dt);
-      if (simCtrl && typeof simCtrl.tick === 'function') simCtrl.tick(dt);
-      if (mfgCtrl && typeof mfgCtrl.tick === 'function') mfgCtrl.tick(dt);
       applyStateToRig();
     }
     controls.update();

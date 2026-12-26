@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light">
-  <title>AR-8 Weaver · Cantus 24-DoF 工程交互与多物理场仿真平台</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231f47b8'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fbfaf4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./assets/styles.css?v=1.1.0">
+  <meta name="color-scheme" content="dark">
+  <title>AR-8 Weaver 八足机械蜘蛛 · Cantus Engineering 工程数字孪生平台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1519'/%3E%3Cpath d='M16 5l11 11-11 11L5 16z' fill='%230fb59b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css?v=2.0.0">
+  <link rel="stylesheet" href="./assets/styles.css?v=2.0.0">
 </head>
-<body>
-  <!-- Full-bleed WebGL2 3D Canvas -->
+<body class="ce-shell">
+  <!-- Full-bleed Dark-Slate WebGL2 3D Canvas -->
   <div id="viewport-wrap" aria-label="AR-8 Weaver 24-DoF 三维工程与仿真画布">
     <canvas id="gl-canvas"></canvas>
     <svg id="callout-svg" aria-hidden="true"></svg>
@@ -22,243 +23,226 @@
     </div>
   </div>
 
-  <!-- Clean Restrained Top Bar -->
-  <header id="top-bar" role="banner">
-    <div class="top-left">
-      <a href="../" class="back-link">← 工程平台</a>
-      <span class="divider-v" aria-hidden="true"></span>
-      <span class="brand-dot" aria-hidden="true"></span>
-      <span class="brand-name">AR-8 WEAVER · E1</span>
-      <span id="state-pill" class="state-pill">STANDBY</span>
+  <!-- Zone [1]: Unified 48px Single-Line Top Bar -->
+  <header id="ce-topbar" class="ce-topbar" role="banner">
+    <div class="ce-top-left">
+      <a href="../" class="ce-back-link" title="返回 Cantus Engineering 工程平台总览">
+        <span class="ce-back-full">← 工程平台</span>
+        <span class="ce-back-short">← 平台</span>
+      </a>
+      <span class="ce-diamond" aria-hidden="true"></span>
+      <span class="ce-brand-title">
+        <span class="ce-title-full">AR-8 Weaver 八足机械蜘蛛</span>
+        <span class="ce-title-short">AR-8 Weaver</span>
+      </span>
+      <span class="ce-track-pill">E1</span>
     </div>
 
-    <nav class="module-tabs" role="tablist" aria-label="工程平台四大模块">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="manip">A · 3D 操控</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="skeleton_nl">B · 骨架与指令</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sim">C · 多物理场仿真</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="mfg">D · 制造与装配</button>
-    </nav>
+    <div class="ce-kpi-bar" aria-label="核心实时工程指标">
+      <div class="ce-kpi-pill" title="CalculiX C3D20R 胫节一阶屈曲安全系数 (门槛 ≥ 2.0)">
+        <span>屈曲 SF</span>
+        <strong id="top-kpi-buckle" class="ce-num">118.1</strong>
+      </div>
+      <div class="ce-kpi-pill" title="PA12-CF15 19.4 N 单腿冲击 Von Mises 应力安全系数 (门槛 ≥ 2.0)">
+        <span>应力 SF</span>
+        <strong id="top-kpi-stress" class="ce-num">13.9</strong>
+      </div>
+      <div class="ce-kpi-pill" title="全步态 250,424 三角面精确 BVH 碰撞审计结果">
+        <span>BVH</span>
+        <strong id="top-kpi-bvh" class="ce-num">0 穿模</strong>
+      </div>
+    </div>
 
-    <div class="top-right">
-      <a href="https://x.com/mojunel/status/2117663845107875944" target="_blank" rel="noopener" class="ext-link">原 X 帖 ↗</a>
-      <button type="button" id="btn-reset" class="reset-btn" title="复位全部关节、机身、剖切面与相机">复位</button>
+    <div class="ce-top-right">
+      <a href="https://liuguangrui.top/ai-scientist-2/previews/ar8-weaver/" target="_blank" rel="noopener" class="ce-top-btn ce-hide-sm" title="打开原版 3D 展示预览">原版 3D</a>
+      <button type="button" id="btn-reset" class="ce-top-btn ce-hide-sm" title="复位全部关节、参数、剖切面与相机">重置</button>
+      <button type="button" id="btn-toggle-drawer" class="ce-top-btn ce-top-btn-accent" aria-expanded="true" title="展开或收起右侧工程工作台">工作台</button>
     </div>
   </header>
 
-  <!-- Floating Explode Slider Subbar (visible when explode mode or exploded_ratio > 0) -->
-  <div id="explode-bar" class="floating-subbar hidden" role="group" aria-label="爆炸拆解比例控制">
-    <span class="subbar-label">装配爆炸拆解</span>
-    <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解百分比">
-    <output id="explode-val">0%</output>
-    <button type="button" id="btn-explode-full" class="mini-btn">全拆 100%</button>
-    <button type="button" id="btn-explode-zero" class="mini-btn">合拢 0%</button>
+  <!-- Zone [2] & [3]: Bottom Centered Inline Sliders + 6-Mode Bar + NL Bar -->
+  <div id="ce-bottom-dock" class="ce-bottom-dock">
+    <!-- 1-Line Transient NL Execution Receipt -->
+    <div id="nl-toast" class="ce-nl-toast hidden" role="status" aria-live="polite">
+      <span id="nl-feedback" class="ce-nl-toast-text">就绪</span>
+      <button type="button" id="nl-toast-close" class="ce-toast-x" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- Inline Explode Slider Popover (visible when 爆炸拆解 active or ratio > 0) -->
+    <div id="explode-bar" class="ce-inline-pop hidden" role="group" aria-label="爆炸拆解比例控制">
+      <span class="ce-pop-label">爆炸拆解</span>
+      <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解百分比">
+      <output id="explode-val" class="ce-num">0%</output>
+      <button type="button" id="btn-explode-full" class="ce-pop-btn">100%</button>
+      <button type="button" id="btn-explode-zero" class="ce-pop-btn">0%</button>
+    </div>
+
+    <!-- Inline Section Plane Popover (visible when 实时剖切 active) -->
+    <div id="clip-bar" class="ce-inline-pop hidden" role="group" aria-label="实时剖切面控制">
+      <span class="ce-pop-label">实时剖切</span>
+      <div class="ce-axis-seg" role="group" aria-label="剖切轴向">
+        <button type="button" class="ce-axis-btn active" data-clip-axis="x">X</button>
+        <button type="button" class="ce-axis-btn" data-clip-axis="y">Y</button>
+        <button type="button" class="ce-axis-btn" data-clip-axis="z">Z</button>
+      </div>
+      <input id="clip-slider" type="range" min="-100" max="100" step="1" value="0" aria-label="剖切面位置">
+      <output id="clip-val-readout" class="ce-num">0%</output>
+      <button type="button" id="btn-clip-invert" class="ce-pop-btn" title="翻转剖切保留侧">翻转</button>
+      <button type="button" id="btn-clip-close" class="ce-pop-btn" title="关闭剖切面">关闭</button>
+    </div>
+
+    <!-- Zone [2]: Unified 6-Mode Bar (Exact Order & Labels) -->
+    <div class="ce-mode-bar" role="toolbar" aria-label="三维交互模式">
+      <button type="button" class="ce-mode-btn active" data-mode="orbit" aria-pressed="true">轨道视角</button>
+      <button type="button" class="ce-mode-btn" data-mode="drag_whole" aria-pressed="false">整机 6-DoF</button>
+      <button type="button" class="ce-mode-btn" data-mode="drag_part_ik" aria-pressed="false">零件拖拽</button>
+      <button type="button" class="ce-mode-btn" data-mode="explode" aria-pressed="false">爆炸拆解</button>
+      <button type="button" class="ce-mode-btn" id="btn-mode-section" data-mode="section" aria-pressed="false">实时剖切</button>
+      <button type="button" class="ce-mode-btn" id="btn-mode-avatar" data-mode="avatar" aria-pressed="false">骨架 Avatar</button>
+    </div>
+
+    <!-- Zone [3]: Unified Bottom Centered Natural Language Bar -->
+    <form id="nl-form" class="ce-nl-bar" autocomplete="off">
+      <input id="nl-input" type="text" placeholder="输入中文指令：展开爆炸 40% / 再把腿抬高 10 度 / 满载仿真 / 恢复默认…" aria-label="自然语言控制指令">
+      <div id="dock-quick-chips" class="ce-nl-chips" aria-label="快捷指令"></div>
+      <button type="submit" id="nl-submit" class="ce-nl-send">执行</button>
+    </form>
   </div>
 
-  <!-- Bottom Center Mode Hint Toast -->
-  <div id="mode-hint" class="mode-hint" aria-live="polite">左键拖动旋转 · 滚轮缩放 · 右键平移 · 点击任意部位查看遥测</div>
+  <!-- Zone [4]: Unified 352px Collapsible Right Engineering Workbench Drawer -->
+  <aside id="control-panel" class="ce-drawer" aria-label="Cantus 工程工作台">
+    <nav class="ce-tabs" role="tablist" aria-label="工程工作台四大模块">
+      <button type="button" class="ce-tab active" role="tab" aria-selected="true" data-tab="manip">操控与骨架</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="parametric">参数化建模</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="sim">多物理仿真</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="mfg">制造与下载</button>
+    </nav>
 
-  <!-- Bottom-Left Live 24-DoF Telemetry HUD -->
-  <aside id="telemetry-hud" class="hud-card" aria-label="实时工程遥测仪表">
-    <div class="card-head">
-      <div class="card-title">
-        <span class="live-dot"></span>
-        <span>LIVE TELEMETRY · 24-DoF</span>
-      </div>
-      <button type="button" id="btn-collapse-tel" class="icon-toggle" aria-label="收起或展开遥测面板" title="收起/展开">−</button>
-    </div>
-
-    <div class="card-body">
-      <div class="kpi-grid">
-        <div class="kpi-box">
-          <div class="kpi-label">机身高度</div>
-          <div id="kpi-height" class="kpi-val">106.1 <small>mm</small></div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">稳定裕度</div>
-          <div id="kpi-margin" class="kpi-val ok">+105.1 <small>mm</small></div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">舵机余量</div>
-          <div id="kpi-servo" class="kpi-val ok">77.2 <small>%</small></div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">8眼阵列</div>
-          <div id="kpi-optics" class="kpi-val">8/8 <small>LOCK</small></div>
-        </div>
-      </div>
-
-      <div class="section-label">
-        <span>8-LEG PHASE &amp; TORQUE LOAD</span>
-        <span id="stance-badge" class="mono-dim">8/8 STANCE</span>
-      </div>
-      <div id="leg-matrix" class="leg-matrix"></div>
-
-      <div class="tel-footer">
-        <div><span class="mono-dim">CoM</span> <span id="kpi-com" class="mono-strong">0.0, -50.9 mm</span></div>
-        <div><span class="mono-dim">BAY</span> <span id="kpi-bay" class="mono-strong">SEALED · 11.8V</span></div>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Right Contextual 4-Module Workbench Drawer -->
-  <aside id="control-panel" class="hud-card" aria-label="工程交互、仿真与制造工作台面板">
-    <div class="card-head">
-      <div class="card-title">
-        <span id="drawer-title">A · 3D 实时操控与剖切</span>
-      </div>
-      <div class="head-actions">
-        <span id="sync-badge" class="mono-dim">rev 0 · init</span>
-        <button type="button" id="btn-collapse-ctrl" class="icon-toggle" aria-label="收起或展开工作台面板" title="收起/展开">−</button>
-      </div>
-    </div>
-
-    <!-- Permanent Natural Language Console Bar (always accessible across all 4 modules) -->
-    <div class="nl-pinned">
-      <form id="nl-form" class="nl-form" autocomplete="off">
-        <input id="nl-input" type="text" placeholder="自然语言指令：20度斜坡仿真 / 打开剖切面 / 拆开腹部背甲…" aria-label="自然语言控制指令">
-        <button type="submit" id="nl-submit" class="primary-btn">执行</button>
-      </form>
-      <div id="nl-feedback" class="nl-feedback">就绪 · 支持自然语言动作编排、拖拽后相对微调与跨模块指令</div>
-    </div>
-
-    <div class="card-body">
-      <!-- TAB A: 3D Manipulation + Draggable Clipping Section Plane -->
+    <div class="ce-drawer-body">
+      <!-- TAB 1: 操控与骨架 -->
       <section id="pane-manip" class="tab-pane active" role="tabpanel">
-        <div class="section-label">
-          <span>三维交互模式</span>
-          <span class="mono-dim">DIRECT MANIP</span>
-        </div>
-        <div class="mode-grid" role="group" aria-label="三维交互模式">
-          <button type="button" class="seg-btn active" data-mode="orbit">旋转观察</button>
-          <button type="button" class="seg-btn" data-mode="drag_whole">整机拖拽</button>
-          <button type="button" class="seg-btn" data-mode="drag_part_ik">足端/螯牙 IK</button>
-          <button type="button" class="seg-btn" data-mode="explode">爆炸拆解</button>
-        </div>
-
-        <div class="section-label">
-          <span>工程相机预设</span>
-          <span class="mono-dim">FLOOR CLAMPED</span>
-        </div>
-        <div class="cam-grid" role="group" aria-label="工程相机视角">
-          <button type="button" class="cam-btn active" data-cam="hero">主视</button>
-          <button type="button" class="cam-btn" data-cam="chelicerae">螯牙特写</button>
-          <button type="button" class="cam-btn" data-cam="top">俯视</button>
-          <button type="button" class="cam-btn" data-cam="side">侧视</button>
-          <button type="button" class="cam-btn" data-cam="abdomen">腹舱</button>
-        </div>
-
-        <!-- Draggable Clipping Section Plane -->
-        <div class="clip-card">
-          <div class="section-label">
-            <span>三维实时剖切面 (SECTION PLANE)</span>
-            <button type="button" id="btn-clip-toggle" class="chip-btn compact-chip" aria-pressed="false">关闭中</button>
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">视图预设与实时状态</div>
+            <span id="state-pill" class="ce-status-pill ok">STANDBY</span>
           </div>
-          <div class="clip-axis-row">
-            <div class="axis-group" role="group" aria-label="剖切轴向">
-              <button type="button" class="axis-btn active" data-clip-axis="x">X 轴</button>
-              <button type="button" class="axis-btn" data-clip-axis="y">Y 轴</button>
-              <button type="button" class="axis-btn" data-clip-axis="z">Z 轴</button>
-            </div>
-            <button type="button" id="btn-clip-invert" class="mini-btn" title="翻转剖切保留侧">翻转方向</button>
-            <strong id="clip-val-readout" class="mono-strong">0%</strong>
+          <div id="mode-hint" class="ce-mode-hint">左键拖拽旋转 · 滚轮缩放 · 切换「零件拖拽」可直接拖动任意腿节/螯牙/机舱</div>
+          <div class="ce-cam-grid" role="group" aria-label="工程相机视角">
+            <button type="button" class="ce-chip-sm active" data-cam="hero">主视</button>
+            <button type="button" class="ce-chip-sm" data-cam="chelicerae">螯牙特写</button>
+            <button type="button" class="ce-chip-sm" data-cam="top">俯视</button>
+            <button type="button" class="ce-chip-sm" data-cam="side">侧视</button>
+            <button type="button" class="ce-chip-sm" data-cam="abdomen">腹舱</button>
           </div>
-          <input id="clip-slider" type="range" min="-100" max="100" step="1" value="0" aria-label="剖切面位置">
-          <div class="muted-note">开启后可直接拖动滑块或在 3D 视口拖拽青色剖切框中心柄扫掠内部壳体与电控舱</div>
-        </div>
-
-        <!-- Quick Overlay Toggles -->
-        <div class="section-label">
-          <span>快捷工程叠加层</span>
-          <span class="mono-dim">NON-TINTING</span>
-        </div>
-        <div class="overlay-row">
-          <button type="button" id="btn-skeleton" class="chip-btn" aria-pressed="false">24-DoF 骨架</button>
-          <button type="button" id="btn-telemetry" class="chip-btn active" aria-pressed="true">遥测覆盖</button>
-          <button type="button" id="btn-stress" class="chip-btn" aria-pressed="false">应力云图</button>
-        </div>
-
-        <!-- Selected Part / Live IK Inspector -->
-        <div class="section-label">
-          <span>选中部件 / 实时 IK 防碰状态</span>
-          <span class="mono-dim">32mm GUARD</span>
-        </div>
-        <div id="part-inspector" class="inspector-box">
-          <div class="inspector-row">
-            <span class="mono-dim">部件</span>
-            <span id="sel-part-name" class="mono-strong">AR-8 Chassis</span>
+          <div class="ce-overlay-row">
+            <button type="button" id="btn-skeleton" class="ce-toggle-pill" aria-pressed="false">骨架与碰撞胶囊</button>
+            <button type="button" id="btn-telemetry" class="ce-toggle-pill active" aria-pressed="true">支撑多边形 &amp; CoM</button>
+            <button type="button" id="btn-stress" class="ce-toggle-pill" aria-pressed="false">FEA 应力云图</button>
           </div>
-          <div class="inspector-row">
-            <span class="mono-dim">足端/坐标</span>
-            <span id="sel-part-xyz" class="mono-strong">—</span>
-          </div>
-          <div class="inspector-row">
-            <span class="mono-dim">限位/避碰</span>
-            <span id="sel-part-guard" class="guard-ok">NOMINAL · 32mm CLEAR</span>
+          <div class="ce-bvh-strip">
+            <span>BVH 250,424 tris · 47 帧</span>
+            <strong id="sel-part-guard" class="ce-num ok">0 穿模 · 32mm CLEAR</strong>
           </div>
         </div>
 
-        <!-- Compact FEA Card in Tab A when Stress Overlay toggled -->
-        <div id="fea-card" class="fea-card hidden">
-          <div class="section-label">
-            <span>FEA VON MISES 应力云图</span>
-            <span id="fea-source" class="fea-badge">CALCULIX</span>
+        <!-- Compact FEA Card in Tab 1 when Stress Overlay active -->
+        <div id="fea-card" class="ce-card ce-fea-card hidden">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">FEA VON MISES 应力云图</div>
+            <span id="fea-source" class="ce-tag">CALCULIX</span>
           </div>
           <div class="fea-colorbar"></div>
-          <div class="fea-ticks">
+          <div class="fea-ticks ce-num">
             <span>0 MPa</span>
-            <span id="fea-mid-tick">2.4 MPa</span>
-            <span id="fea-max-tick">Peak 4.9 MPa</span>
+            <span id="fea-mid-tick">2.45 MPa</span>
+            <span id="fea-max-tick">Peak 4.89 MPa</span>
           </div>
-          <div id="fea-scale-note" class="fea-scale-note">0 MPa → Peak (4.9 MPa) | Allowable 34.0 MPa</div>
-          <div class="fea-stats">
-            <div><span class="mono-dim">峰值应力</span><strong id="fea-peak-val">4.9 MPa</strong></div>
-            <div><span class="mono-dim">屈曲安全系数</span><strong id="fea-sf-val">SF 118.1</strong></div>
-            <div><span class="mono-dim">热点位置</span><strong id="fea-hotspot-val">Femur x=16.3mm</strong></div>
+          <div id="fea-scale-note" class="ce-muted-note">PA12-CF15 Allowable 34.0 MPa · Yield 68.0 MPa</div>
+          <div class="ce-fea-stats">
+            <div><span>峰值应力</span><strong id="fea-peak-val" class="ce-num">4.89 MPa</strong></div>
+            <div><span>屈曲系数</span><strong id="fea-sf-val" class="ce-num">SF 118.1</strong></div>
+            <div><span>热点</span><strong id="fea-hotspot-val" class="ce-num">Femur 16.3mm</strong></div>
           </div>
+        </div>
+
+        <!-- Manual 24-DoF Joint & Actuator Sliders -->
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">关键关节手动调节 (24-DoF)</div>
+            <span id="sync-badge" class="ce-muted-mono ce-num">rev 0 · init</span>
+          </div>
+          <div id="leg-select-bar" class="ce-leg-sel-bar" role="group" aria-label="选择单腿"></div>
+          <div class="ce-joint-sliders">
+            <div class="ce-slider-line">
+              <span>基节偏航 Coxa</span>
+              <input id="j-sl-coxa" type="range" min="-28" max="28" step="1" value="0" aria-label="基节偏航角">
+              <strong id="j-val-coxa" class="ce-num">0°</strong>
+            </div>
+            <div class="ce-slider-line">
+              <span>股节俯仰 Femur</span>
+              <input id="j-sl-femur" type="range" min="-25" max="68" step="1" value="32" aria-label="股节俯仰角">
+              <strong id="j-val-femur" class="ce-num">32°</strong>
+            </div>
+            <div class="ce-slider-line">
+              <span>胫节屈伸 Tibia</span>
+              <input id="j-sl-tibia" type="range" min="-135" max="-28" step="1" value="-93" aria-label="胫节屈伸角">
+              <strong id="j-val-tibia" class="ce-num">-93°</strong>
+            </div>
+            <div class="ce-slider-line">
+              <span>螯牙展开 Fang</span>
+              <input id="j-sl-fang" type="range" min="-55" max="100" step="1" value="0" aria-label="双螯牙展开度">
+              <strong id="j-val-fang" class="ce-num">0%</strong>
+            </div>
+            <div class="ce-slider-line">
+              <span>腹舱背甲 Bay</span>
+              <input id="j-sl-bay" type="range" min="0" max="100" step="1" value="0" aria-label="腹部背甲开合度">
+              <strong id="j-val-bay" class="ce-num">0%</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Canonical Maneuver Presets -->
+        <div class="ce-card">
+          <div class="ce-card-title">快捷自然语言动作编排</div>
+          <div id="quick-chips" class="ce-quick-grid"></div>
+        </div>
+
+        <!-- Part Directory + Live 8-Leg Telemetry Matrix -->
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title" style="margin:0">零件目录与 8 足实时遥测</div>
+            <span id="stance-badge" class="ce-muted-mono ce-num">8/8 STANCE</span>
+          </div>
+          <div class="ce-inspector-mini">
+            <span>当前选中：<strong id="sel-part-name" class="ce-num">AR-8 Chassis</strong></span>
+            <span id="sel-part-xyz" class="ce-muted-mono ce-num">H 106.1 mm</span>
+          </div>
+          <div class="ce-kpi-mini-strip">
+            <div><span>机身高度</span><strong id="kpi-height" class="ce-num">106.1 mm</strong></div>
+            <div><span>稳定裕度</span><strong id="kpi-margin" class="ce-num ok">+105.1 mm</strong></div>
+            <div><span>舵机余量</span><strong id="kpi-servo" class="ce-num ok">77.2%</strong></div>
+          </div>
+          <input id="part-filter-input" type="search" class="ce-search-input" placeholder="筛选部件 (如 L1, Mandible, Lidar, Battery)…" aria-label="筛选零件目录">
+          <div id="part-dir-list" class="ce-part-dir"></div>
+          <div id="leg-matrix" class="leg-matrix"></div>
+          <details class="ce-json-details">
+            <summary>ControlSignal &amp; LiveState JSON 实时总线</summary>
+            <pre id="json-preview" class="ce-json-pre">{}</pre>
+          </details>
         </div>
       </section>
 
-      <!-- TAB B: Universal 24-DoF Skeleton Avatar + NL Control Console -->
-      <section id="pane-skeleton_nl" class="tab-pane" role="tabpanel">
-        <div class="section-label">
-          <span>24-DoF 通用骨架 Avatar &amp; 碰撞胶囊</span>
-          <span class="mono-dim">IK + BVH</span>
-        </div>
-        <div class="overlay-row">
-          <button type="button" id="btn-skeleton-b" class="chip-btn" aria-pressed="false">骨架线框与胶囊</button>
-          <button type="button" id="btn-telemetry-b" class="chip-btn active" aria-pressed="true">支撑多边形 &amp; CoM</button>
-        </div>
-
-        <div class="section-label">
-          <span>6 类核心动作 &amp; 相对微调快捷指令</span>
-          <span class="mono-dim">MIN-JERK</span>
-        </div>
-        <div id="quick-chips" class="quick-grid"></div>
-
-        <div class="section-label">
-          <span>跨模块工程指令</span>
-          <span class="mono-dim">SIM · FEA · ASM</span>
-        </div>
-        <div id="extra-chips" class="quick-grid"></div>
-
-        <div class="section-label">
-          <span>24 路舵机实时关节角 &amp; 负载概览</span>
-          <span id="b-stance-badge" class="mono-dim">8/8 STANCE</span>
-        </div>
-        <div id="b-servo-summary" class="b-servo-summary"></div>
-
-        <details class="json-details">
-          <summary>ControlSignal &amp; LiveState JSON 实时总线</summary>
-          <pre id="json-preview" class="json-pre">{}</pre>
-        </details>
+      <!-- TAB 2: 参数化建模 (Hydrated by parametric_panel.js) -->
+      <section id="pane-parametric" class="tab-pane" role="tabpanel">
+        <div id="parametric-panel-root"></div>
       </section>
 
-      <!-- TAB C: Interactive Multiphysics Simulation Workbench (hydrated by sim_panel.js) -->
+      <!-- TAB 3: 多物理仿真 (Hydrated by sim_panel.js) -->
       <section id="pane-sim" class="tab-pane" role="tabpanel">
         <div id="sim-panel-root"></div>
       </section>
 
-      <!-- TAB D: Interactive Manufacturing & Assembly Center (hydrated by mfg_panel.js) -->
+      <!-- TAB 4: 制造与下载 (Hydrated by mfg_panel.js) -->
       <section id="pane-mfg" class="tab-pane" role="tabpanel">
         <div id="mfg-panel-root"></div>
       </section>
@@ -268,15 +252,6 @@
   <!-- G19 & Anti-Cheat Audit Modal Root -->
   <div id="audit-modal-root" class="hidden"></div>
 
-  <!-- Mobile Bottom 5-Button Dock (<= 768px only) -->
-  <nav id="mobile-dock" class="mobile-dock" aria-label="移动端模块切换栏">
-    <button type="button" class="mob-btn" data-mob-tab="manip">A 操控</button>
-    <button type="button" class="mob-btn" data-mob-tab="skeleton_nl">B 指令</button>
-    <button type="button" class="mob-btn" data-mob-tab="sim">C 仿真</button>
-    <button type="button" class="mob-btn" data-mob-tab="mfg">D 制造</button>
-    <button type="button" id="mob-btn-reset" class="mob-btn mob-reset">复位</button>
-  </nav>
-
-  <script type="module" src="./assets/app.js?v=1.1.0"></script>
+  <script type="module" src="./assets/app.js?v=2.0.0"></script>
 </body>
 </html>

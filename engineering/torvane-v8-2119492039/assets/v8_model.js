@@ -9,7 +9,7 @@
 //   - VQA-02 compliant edge/rim valve highlighting (zero flat solid material replacement!)
 //   - Progressive component-by-component Exploded Teardown + Single-Cylinder Isolation
 
-import * as THREE from './vendor/three.module.js?v=1.1';
+import * as THREE from './vendor/three.module.js?v=2.0';
 import {
   PI,
   TAU,
@@ -19,7 +19,7 @@ import {
   CLIPPING_RANGES,
   clippingRatioToMm,
   turboColor,
-} from './params.js?v=1.1';
+} from './params.js?v=2.0';
 
 const G = ENGINE_PARAMS.geometry_mm;
 const R = G.crank_radius;       // 41.05 mm
@@ -149,14 +149,13 @@ function createHelicalSpringGeometry(radius = 12.2, height = 34.0, turns = 6.0, 
 // Subdivided vertex-colored reinforced 4340 I-beam connecting rod geometry
 // Big end center at (0, 0, 0), small end center at (0, L=145, 0).
 // Stores normalized longitudinal coordinate `userData.stationS` per vertex for crisp live FEA coloring!
-function createConrodShankGeometry() {
+function createConrodShankGeometry(customDims = null) {
   const v2 = G.conrod_v2_reinforced;
+  const Lcur = Number(customDims?.conrod_length_mm ?? L);
   const y0 = 30.5;   // just outside big-end outer radius
-  const y1 = 129.0;  // just below small-end outer radius
+  const y1 = Math.max(80.0, Lcur - 16.0);  // just below small-end outer radius
   const segsY = 18;
 
-  // Build 3 connected boxes subdivided along Y: central web + left flange + right flange
-  // Merge into one indexed BufferGeometry with per-vertex color & stationS attribute
   const positions = [];
   const normals = [];
   const colors = [];
@@ -165,8 +164,6 @@ function createConrodShankGeometry() {
 
   function addSegmentedBeam(xMin, xMax, zMin, zMax, taperBottom = 1.24, taperTop = 0.86) {
     const baseVertex = positions.length / 3;
-    const ringCount = segsY + 1;
-    // 4 faces around perimeter: +X, -X, +Z, -Z (each with flat sharp normals)
     const faces = [
       { n: [1, 0, 0],  p0: [xMax, zMin], p1: [xMax, zMax] },
       { n: [-1, 0, 0], p0: [xMin, zMax], p1: [xMin, zMin] },
@@ -178,8 +175,7 @@ function createConrodShankGeometry() {
       for (let i = 0; i <= segsY; i++) {
         const u = i / segsY;
         const y = y0 + (y1 - y0) * u;
-        const s = y / L; // normalized 0..1 along conrod centerline
-        // Smooth widening fillet flare near big-end (u->0) & small-end (u->1)
+        const s = y / Lcur;
         const flare =
           taperBottom * Math.pow(1 - u, 3) * 0.35 +
           taperTop * Math.pow(u, 3) * 0.16 +
@@ -187,7 +183,7 @@ function createConrodShankGeometry() {
         for (const pt of [f.p0, f.p1]) {
           positions.push(pt[0] * flare, y, pt[1]);
           normals.push(f.n[0], f.n[1], f.n[2]);
-          colors.push(0.42, 0.46, 0.52);
+          colors.push(0.46, 0.52, 0.59);
           stations.push(s);
         }
       }
@@ -202,10 +198,10 @@ function createConrodShankGeometry() {
     return baseVertex;
   }
 
-  const hHalf = v2.section_height_mid / 2;   // 11.25 mm (X direction in bending plane)
-  const wHalf = v2.flange_width / 2;         // 9.75 mm (Z direction axial)
-  const webHalf = v2.web_thickness / 2;      // 2.60 mm (Z web)
-  const flgThick = v2.flange_thickness;      // 4.80 mm (X flange thickness)
+  const hHalf = Number(customDims?.section_height_mid_mm ?? v2.section_height_mid) / 2;
+  const wHalf = Number(customDims?.flange_width_mm ?? v2.flange_width) / 2;
+  const webHalf = Number(customDims?.web_thickness_mm ?? v2.web_thickness) / 2;
+  const flgThick = Math.min(hHalf * 0.55, Number(customDims?.flange_thickness_mm ?? v2.flange_thickness));
 
   // Central recessed web
   addSegmentedBeam(-hHalf + flgThick, hHalf - flgThick, -webHalf, webHalf);
@@ -459,7 +455,7 @@ export function buildTorvaneV8Model(materials, studio = null) {
     wFront.position.z = t.z_center + 30;
     tg.add(wFront);
 
-    throwGroups.push({ throw: t.throw, group: tg, pin });
+    throwGroups.push({ throw: t.throw, group: tg, pin, oilHole, wRear, wFront });
   }
 
   // Rear Ø276 mm 120-Tooth Flywheel (z = -248, independently explodable along -Z!)
@@ -633,7 +629,7 @@ export function buildTorvaneV8Model(materials, studio = null) {
     deckPlate.position.set(0, DECK + 1, zMid);
     bankShellGroup.add(deckPlate);
 
-    bankBlockShells.push({ sign, group: bankShellGroup, outerBox });
+    bankBlockShells.push({ sign, group: bankShellGroup, outerBox, deckPlate });
   }
 
   // Finned Satin-Gunmetal Oil Sump (y = -78 down to -168, clearly lit by bottom under-fill & rim lights!)
@@ -1600,6 +1596,116 @@ export function buildTorvaneV8Model(materials, studio = null) {
   }
 
   // ═══════════════════════════════════════════════════════════════════════
+  // 7B. ONLINE PARAMETRIC 3D CAD GEOMETRY REBUILDER + PART OUTLINE HIGHLIGHT
+  // ═══════════════════════════════════════════════════════════════════════
+  let R_live = R;
+  let L_live = L;
+  let DECK_live = DECK;
+  let deckDeltaLive = 0;
+  let lastShankSig = `${L}|${G.conrod_v2_reinforced.web_thickness}|${G.conrod_v2_reinforced.section_height_mid}`;
+
+  function applyParametricDims(dims = {}) {
+    const bore = Number(dims.bore_mm ?? G.bore);
+    const stroke = Number(dims.stroke_mm ?? G.stroke);
+    const conrodL = Number(dims.conrod_length_mm ?? L);
+    const webT = Number(dims.web_thickness_mm ?? G.conrod_v2_reinforced.web_thickness);
+    const hMid = Number(dims.section_height_mid_mm ?? G.conrod_v2_reinforced.section_height_mid);
+
+    R_live = stroke * 0.5;
+    L_live = conrodL;
+    DECK_live = R_live + L_live + G.piston_comp_height;
+    deckDeltaLive = DECK_live - DECK;
+    const boreScale = bore / G.bore;
+    const strokeScale = R_live / R;
+    const linerHeightScale = Math.max(0.86, Math.min(1.22, (114 + deckDeltaLive) / 114));
+
+    // 1. Crankpins & counterweight radial adjustment
+    for (const tg of throwGroups) {
+      tg.pin.position.y = R_live;
+      if (tg.oilHole) tg.oilHole.position.y = R_live;
+      if (tg.wRear) tg.wRear.scale.set(1, strokeScale, 1);
+      if (tg.wFront) tg.wFront.scale.set(1, strokeScale, 1);
+    }
+
+    // 2. Bank outer block shells & deck plates
+    for (const bs of bankBlockShells) {
+      if (bs.deckPlate) bs.deckPlate.position.y = DECK_live + 1;
+      bs.outerBox.scale.set(boreScale, linerHeightScale, 1);
+      bs.outerBox.position.y = 154 + deckDeltaLive * 0.5;
+    }
+
+    // 3. Rebuild I-beam conrod shanks if length / web thickness / section height changed
+    const shankSig = `${conrodL.toFixed(1)}|${webT.toFixed(2)}|${hMid.toFixed(2)}`;
+    const rebuildShanks = shankSig !== lastShankSig;
+    let freshShankGeo = null;
+    if (rebuildShanks) {
+      freshShankGeo = createConrodShankGeometry(dims);
+      lastShankSig = shankSig;
+    }
+
+    // 4. Update all 8 cylinders (liners, pistons, combustion volumes, conrods)
+    for (const entry of cylEntries) {
+      entry.linerGroup.scale.set(boreScale, linerHeightScale, boreScale);
+      entry.linerGroup.position.y = 159 + deckDeltaLive * 0.5;
+      entry.pistonGroup.scale.set(boreScale, 1, boreScale);
+      entry.gasMesh.scale.x = boreScale;
+      entry.gasMesh.scale.z = boreScale;
+      entry.rodSmallEye.position.y = L_live;
+      if (rebuildShanks && freshShankGeo) {
+        entry.rodShank.geometry.dispose();
+        entry.rodShank.geometry = freshShankGeo.clone();
+      }
+    }
+    if (freshShankGeo) freshShankGeo.dispose();
+  }
+
+  // VQA-02 Compliant Part-Directory Edge-Outline Highlighter (NO flat solid recolor!)
+  const selEdgeMat = new THREE.LineBasicMaterial({
+    color: 0x0fb59b,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const partHighlightCache = new Map();
+  let activeSelectedPart = null;
+
+  function getSelectablePartRoots(partKey) {
+    switch (partKey) {
+      case 'flywheel': return [flywheelGroup];
+      case 'crankshaft': return [crankMainGroup, damperGroup];
+      case 'cyl1_conrod': return cylEntries[0] ? [cylEntries[0].conrodGroup] : [];
+      case 'cyl1_piston': return cylEntries[0] ? [cylEntries[0].pistonGroup] : [];
+      case 'sump_bottom': return [sumpGroup];
+      default: return [];
+    }
+  }
+
+  function setSelectedPart(partKey) {
+    activeSelectedPart = partKey || null;
+    for (const [k, lines] of partHighlightCache.entries()) {
+      const vis = k === activeSelectedPart;
+      for (const ls of lines) ls.visible = vis;
+    }
+    if (!activeSelectedPart) return;
+    if (!partHighlightCache.has(activeSelectedPart)) {
+      const lines = [];
+      for (const rootObj of getSelectablePartRoots(activeSelectedPart)) {
+        rootObj.traverse(child => {
+          if (child.isMesh && child.geometry && !child.userData._isAsmEdge && !child.userData._isSelEdge && child.geometry.attributes?.position?.count < 6000) {
+            const eg = new THREE.EdgesGeometry(child.geometry, 26);
+            const ls = new THREE.LineSegments(eg, selEdgeMat);
+            ls.scale.setScalar(1.012);
+            ls.userData._isSelEdge = true;
+            child.add(ls);
+            lines.push(ls);
+          }
+        });
+      }
+      partHighlightCache.set(activeSelectedPart, lines);
+    }
+    for (const ls of partHighlightCache.get(activeSelectedPart)) ls.visible = true;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
   // 8. PER-FRAME SYNCHRONIZED UPDATE (KINEMATICS, EXPLODE, ISOLATION, FEA, SKELETON)
   // ═══════════════════════════════════════════════════════════════════════
   const tmpV1 = new THREE.Vector3();
@@ -1633,9 +1739,9 @@ export function buildTorvaneV8Model(materials, studio = null) {
       }
     }
 
-    // 3. Whole-engine progressive exploded teardown offsets
+    // 3. Whole-engine progressive exploded teardown offsets + live parametric deck height offset
     sumpGroup.position.y = -exp * 138;
-    intakeGroup.position.y = exp * 155;
+    intakeGroup.position.y = exp * 155 + deckDeltaLive * Math.SQRT1_2;
     flywheelGroup.position.z = -248 - exp * 115;
     damperGroup.position.z = 274 + exp * 95;
     crankSprocketGroup.position.z = 244 + exp * 45;
@@ -1643,11 +1749,11 @@ export function buildTorvaneV8Model(materials, studio = null) {
     crankArrowGroup.position.z = 304 + exp * 95;
 
     for (const sign of [1, -1]) {
-      // Cylinder heads slide outward along ±45° bank normal
-      const headOffset = exp * 108;
+      // Cylinder heads slide outward along ±45° bank normal (+ parametric deck shift)
+      const headOffset = exp * 108 + deckDeltaLive;
       bankHeadGroups[sign].position.set(sign * headOffset * Math.SQRT1_2, headOffset * Math.SQRT1_2, 0);
       // Exhaust headers slide outward horizontally + slightly down
-      headerGroups[sign].position.set(sign * exp * 132, -exp * 28, 0);
+      headerGroups[sign].position.set(sign * (exp * 132 + deckDeltaLive * Math.SQRT1_2), -exp * 28 + deckDeltaLive * Math.SQRT1_2, 0);
       // Camshafts lift an additional step above heads during full teardown
       const camExtra = exp * 46;
       for (const cam of camshafts) {
@@ -1781,11 +1887,11 @@ export function buildTorvaneV8Model(materials, studio = null) {
       }
 
       // 4-Stroke Combustion Fluid & Spark Flash Visuals
-      const chamberTop = DECK + 6;
+      const chamberTop = DECK_live + 6;
       const chamberBot = cs.kin.crownY;
       const chamberH = Math.max(6, chamberTop - chamberBot);
       entry.gasMesh.visible = fullVisible && exp < 0.35;
-      entry.gasMesh.scale.set(1, chamberH, 1);
+      entry.gasMesh.scale.y = chamberH;
       entry.gasMesh.position.set(0, chamberBot + chamberH * 0.5, entry.meta.z_mm);
 
       if (cs.strokeIndex === 0) {
@@ -1924,8 +2030,8 @@ export function buildTorvaneV8Model(materials, studio = null) {
       for (let ti = 0; ti < ENGINE_PARAMS.throws.length; ti++) {
         const t = ENGINE_PARAMS.throws[ti];
         const phi = (t.angle_deg + (state.crank_angle_deg || 0)) * DEG2RAD;
-        const px = R * Math.sin(phi);
-        const py = R * Math.cos(phi);
+        const px = R_live * Math.sin(phi);
+        const py = R_live * Math.cos(phi);
         writeSeg(0, 0, t.z_center, px, py, t.z_center, 0.06, 0.72, 0.52);
         skelJoints.throws[ti].position.set(px, py, t.z_center);
       }
@@ -1955,12 +2061,12 @@ export function buildTorvaneV8Model(materials, studio = null) {
         const s = entry.meta.bank_sign;
         for (const dz of [-19, 19]) {
           // Intake stem
-          const inTop = bankToWorldXY(s, -s * 24, DECK + 72 - cs.intakeLiftMm);
-          const inHead = bankToWorldXY(s, -s * 16.5, DECK + 11.5 - cs.intakeLiftMm);
+          const inTop = bankToWorldXY(s, -s * 24, DECK_live + 72 - cs.intakeLiftMm);
+          const inHead = bankToWorldXY(s, -s * 16.5, DECK_live + 11.5 - cs.intakeLiftMm);
           writeSeg(inTop.x, inTop.y, entry.meta.z_mm + dz, inHead.x, inHead.y, entry.meta.z_mm + dz, 0.02, 0.58, 0.88);
           // Exhaust stem
-          const exTop = bankToWorldXY(s, s * 24, DECK + 72 - cs.exhaustLiftMm);
-          const exHead = bankToWorldXY(s, s * 16.5, DECK + 11.5 - cs.exhaustLiftMm);
+          const exTop = bankToWorldXY(s, s * 24, DECK_live + 72 - cs.exhaustLiftMm);
+          const exHead = bankToWorldXY(s, s * 16.5, DECK_live + 11.5 - cs.exhaustLiftMm);
           writeSeg(exTop.x, exTop.y, entry.meta.z_mm + dz, exHead.x, exHead.y, entry.meta.z_mm + dz, 0.92, 0.35, 0.05);
         }
       }
@@ -1976,6 +2082,8 @@ export function buildTorvaneV8Model(materials, studio = null) {
     cylEntries,
     anchors,
     draggableTargets,
+    applyParametricDims,
+    setSelectedPart,
     setFeaData,
     getFeaData: () => feaData,
     update,

@@ -1,6 +1,6 @@
-// Torvane V8 4.0L DOHC 32-Valve Cross-Plane Powertrain Platform (SOP v1.1)
-// Single-source-of-truth locked G19 parameters, exact sub-1e-13 mm kinematics,
-// Wiebe 0D/1D thermodynamics (RPM 400..8200, Load 25..100%), and physics-matched fallback bundles.
+// Torvane V8 4.0L DOHC 32-Valve Cross-Plane Powertrain Platform (Unified Workbench v2.0)
+// Single-source-of-truth locked G19 parameters, live parametric CAD geometry & mechanics coupling,
+// exact sub-1e-13 mm slider-crank kinematics, and Wiebe 0D/1D thermodynamics (RPM 400..8200, Load 25..100%).
 
 export const PI = Math.PI;
 export const TAU = 2 * PI;
@@ -26,10 +26,19 @@ export function clippingMmToRatio(axis, mm) {
   return Math.max(0, Math.min(1, (mm - cfg.min) / (cfg.max - cfg.min)));
 }
 
+// Default G19 Locked Parametric Dimensions (1:1 mapped to mfg/cad/build_torvane_cad.py & CalculiX v2_final_fine)
+export const DEFAULT_PARAMETRIC_DIMS = {
+  bore_mm: 88.0,
+  stroke_mm: 82.1,
+  conrod_length_mm: 145.0,
+  web_thickness_mm: 6.8,
+  section_height_mid_mm: 26.0,
+};
+
 export const ENGINE_PARAMS = {
   project_id: 'torvane-v8-2119492039',
-  slug: 'torvane-v8',
-  title: 'Torvane V8 · 4.0L DOHC 32V',
+  slug: 'torvane-v8-2119492039',
+  title: 'Torvane V8 发动机 · 4.0L DOHC 32V',
   configuration: '90° V8 Cross-Plane DOHC 32V',
   firing_order: [1, 8, 4, 3, 6, 5, 7, 2],
   geometry_mm: {
@@ -63,11 +72,11 @@ export const ENGINE_PARAMS = {
     flywheel_od: 276.0,
     flywheel_ring_teeth: 120,
     conrod_v2_reinforced: {
-      web_thickness: 5.2,
-      flange_width: 19.5,
-      flange_thickness: 4.8,
-      section_height_mid: 22.5,
-      fillet_radius: 6.0,
+      web_thickness: 6.8,
+      flange_width: 21.0,
+      flange_thickness: 6.0,
+      section_height_mid: 26.0,
+      fillet_radius: 7.5,
       big_end_width: 20.5,
       small_end_width: 20.0,
     },
@@ -101,8 +110,10 @@ export const ENGINE_PARAMS = {
   masses_kg: {
     piston_assembly: 0.415,
     conrod_small_end: 0.195,
-    conrod_big_end: 0.415,
-    reciprocating_per_cyl: 0.610,
+    conrod_big_end: 0.722,
+    reciprocating_per_cyl: 0.520,
+    conrod_forged_v2: 0.9171,
+    dry_engine_1to1: 195.08,
   },
 };
 
@@ -114,13 +125,13 @@ export const G19_BASELINE_SPECS = [
   { key: 'firing_order', label: '点火顺序', target: '1-8-4-3-6-5-7-2 (90°)', actual: '1-8-4-3-6-5-7-2', status: 'PASS' },
   { key: 'redline_rpm', label: '最高红线转速', target: '7500 rpm', actual: '7500 rpm (8200 超速保护)', status: 'PASS' },
   { key: 'peak_cylinder_pressure_mpa', label: '峰值爆发缸压', target: '9.5 MPa (95 bar)', actual: '9.50 MPa @ 6000 rpm', status: 'PASS' },
-  { key: 'conrod_fatigue_sf_min', label: '4340 连杆 Goodman 疲劳 SF', target: '≥ 1.80', actual: 'v2: 2.28 (v1: 1.38 FAIL)', status: 'PASS' },
-  { key: 'conrod_buckling_sf_min', label: '4340 连杆屈曲稳定 SF', target: '≥ 2.50', actual: 'v2: 3.42 (v1: 2.08 FAIL)', status: 'PASS' },
+  { key: 'conrod_fatigue_sf_min', label: '4340 连杆 Goodman 疲劳 SF', target: '≥ 1.80', actual: 'v2: 2.013 (v1: 0.966 FAIL)', status: 'PASS' },
+  { key: 'conrod_buckling_sf_min', label: '4340 连杆压杆屈曲 SF', target: '≥ 2.50', actual: 'v2: Johnson 5.02 / 3D 86.43', status: 'PASS' },
   { key: 'piston_crown_max_temp_c', label: '4032-T6 活塞顶最高温', target: '≤ 340.0 °C (固相 532°C)', actual: 'v2: 278.9 °C (v1: 365.3°C)', status: 'PASS' },
-  { key: 'head_deck_max_temp_c', label: 'A356-T6 缸盖火力面最高温', target: '≤ 260.0 °C (固相 555°C)', actual: 'v2: 211.9 °C', status: 'PASS' },
-  { key: 'water_jacket_max_temp_c', label: '水套冷却壁最高温', target: '≤ 115.0 °C (防沸腾裕度)', actual: 'v2: 103.4 °C (v1: 166.9°C)', status: 'PASS' },
+  { key: 'head_deck_max_temp_c', label: 'A356-T6 缸盖火力面最高温', target: '≤ 260.0 °C (固相 555°C)', actual: 'v2: 174.6 °C', status: 'PASS' },
+  { key: 'water_jacket_max_temp_c', label: '水套冷却壁最高温', target: '≤ 115.0 °C (防沸腾裕度)', actual: 'v2: 112.5 °C (v1: 169.3°C)', status: 'PASS' },
   { key: 'bvh_zero_clash_720deg', label: '0–720° BVH 零穿模校核', target: '0 干涉 · 气门间隙 ≥ 2.0 mm', actual: '0 干涉 · 最小 5.82 mm', status: 'PASS' },
-  { key: 'scale_print_kit_spec', label: '1:3 透明手摇打印套件', target: '1:3 比例 · 缸壁间隙 0.35 mm', actual: '4 盘 PrusaSlicer G-code', status: 'PASS' },
+  { key: 'scale_print_kit_spec', label: '1:3 透明手摇打印套件', target: '1:3 比例 · 缸壁间隙 0.35 mm', actual: '7 盘 PrusaSlicer · 1.192 kg', status: 'PASS' },
 ];
 
 export const PHYSICS_CLAIMS_AUDIT = [
@@ -128,91 +139,92 @@ export const PHYSICS_CLAIMS_AUDIT = [
     id: 'CLM-KIN-01',
     domain: '运动学 / MuJoCo 4.2.0',
     claim: '全周期 0–720° 滑块曲柄位置闭合误差 < 1e-13 mm，2:1 DOHC 配气与 MuJoCo 刚体求解一致',
-    evidence: 'MuJoCo 4.2.0 峰值扭矩与 7500 rpm 红线双工况交叉核验通过 (overall_pass: true)',
+    evidence: 'MuJoCo 4.2.0 峰值扭矩与 7500 rpm 红线双工况交叉核验通过 (overall_pass: true, 独立复跑偏差 0.000%)',
     status: 'PASS',
   },
   {
     id: 'CLM-BAL-02',
     domain: '十字曲轴一二阶平衡',
     claim: '90° 十字曲轴一阶与二阶往复惯性力解析为零，端部加重配重削减一阶摇摆力偶 > 99.9%',
-    evidence: 'crank_balance_audit: F1 = 8.8e-12 N, F2 = 1.2e-12 N, 摇摆力偶降幅 99.97%',
+    evidence: 'crank_balance_audit: F1 = 0.000 N, F2 = 0.000 N, 摇摆力偶 16660 → 4.95 N·m (降幅 99.97%)',
     status: 'PASS',
   },
   {
     id: 'CLM-BVH-03',
     domain: '全周期三角网格 BVH 干涉',
     claim: '50,048 三角面片、361 相位角、30,324 对运动副全检零穿模，最小活塞-气门间隙 5.82 mm',
-    evidence: 'Trimesh AABB-BVH + Möller-Trumbore: 0 new interpenetration, margin +3.82 mm',
+    evidence: 'Trimesh AABB-BVH + Möller-Trumbore: 0 new interpenetration, 4 类合法接触单列说明',
     status: 'PASS',
   },
   {
     id: 'CLM-FEA-04',
-    domain: 'CalculiX 2.21 连杆结构与屈曲',
-    claim: 'v1 初版连杆在 9.5 MPa 爆发压与 7500 rpm 惯性拉载下失效；v2 加固 I 型杆身与 R6 过渡圆角全项达标',
-    evidence: 'CalculiX C3D10: v2 峰值 294.6 MPa, Goodman SF 2.28 (≥1.8), Buckling SF 3.42 (≥2.5)',
+    domain: 'CalculiX 连杆结构、疲劳与整体屈曲',
+    claim: 'v1 初版连杆在 9.5 MPa 爆发压与 7500 rpm 惯性拉载下失效；v2 加固 I 型杆身 (6.8/26.0/R7.5 mm) 疲劳与屈曲全项达标',
+    evidence: 'CalculiX C3D10 直接销孔边界+余弦分布载荷消除奇异模态，粗细网格收敛且独立复跑偏差 ≤ 2.0%，解析 Euler+Johnson 交叉通过',
     status: 'PASS',
   },
   {
     id: 'CLM-THM-05',
-    domain: 'CalculiX 2.21 Woschni 耦合稳态传热',
-    claim: 'v1 无内冷油道活塞顶 365.3°C 超限；v2 双油嘴内冷油道将活塞顶降至 278.9°C，网格收敛误差 0.64%',
-    evidence: 'CalculiX DC3D10 (27,117 节点细网): 活塞能量守恒误差 0.145%，缸盖火力面 211.9°C',
+    domain: 'CalculiX Woschni 耦合稳态传热',
+    claim: 'v1 无内冷油道活塞顶 365.3°C 超限；v2 双油嘴内冷油道+鼻梁高速水套全项达标，网格收敛误差 0.64%',
+    evidence: 'CalculiX DC3D10: 活塞 278.9°C、火力面 174.6°C、水套 112.5°C（独立复跑偏差 0.000%）',
     status: 'PASS',
   },
 ];
 
 export const STROKES = [
-  { key: 'power',       en: 'Power',       zh: '做功', color: '#ea580c', bg: 'rgba(234, 88, 12, 0.14)' },
-  { key: 'exhaust',     en: 'Exhaust',     zh: '排气', color: '#ca8a04', bg: 'rgba(202, 138, 4, 0.14)' },
-  { key: 'intake',      en: 'Intake',      zh: '进气', color: '#0284c7', bg: 'rgba(2, 132, 199, 0.14)' },
-  { key: 'compression', en: 'Compression', zh: '压缩', color: '#4f46e5', bg: 'rgba(79, 70, 229, 0.14)' },
+  { key: 'power',       en: 'Power',       zh: '做功', color: '#f97316', bg: 'rgba(249, 115, 22, 0.18)' },
+  { key: 'exhaust',     en: 'Exhaust',     zh: '排气', color: '#eab308', bg: 'rgba(234, 179, 8, 0.18)' },
+  { key: 'intake',      en: 'Intake',      zh: '进气', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.18)' },
+  { key: 'compression', en: 'Compression', zh: '压缩', color: '#818cf8', bg: 'rgba(129, 140, 248, 0.18)' },
 ];
 
 export const DEFAULT_FEA_OVERLAY = {
-  source: 'calculix_2_21_calibrated_fallback',
+  source: 'calculix_calibrated_fallback',
   model_revision: 'conrod_v2_reinforced',
   v2: {
     load_case_compression: {
-      label: '9.5 MPa 峰值爆发压缩 (v2 加固)',
+      label: '9.5 MPa 峰值爆发压缩 (v2 加固通过)',
       peak_force_kn: 57.78,
-      peak_von_mises_mpa: 294.6,
-      buckling_sf: 3.42,
-      location: '大头颈部与 I 型杆身 R6 过渡圆角',
+      peak_von_mises_mpa: 350.6,
+      buckling_sf: 86.43,
+      johnson_buckling_sf: 5.02,
+      location: '大头/小头过渡圆角与加强腹板区 (CalculiX C3D10)',
     },
     load_case_tension: {
       label: '7500 RPM 红线上止点惯性拉伸 (v2)',
       peak_force_kn: 16.89,
-      peak_von_mises_mpa: 196.8,
-      goodman_fatigue_sf: 2.28,
-      location: '小头孔颈与盖板螺栓凸台过渡区',
+      peak_von_mises_mpa: 146.4,
+      goodman_fatigue_sf: 2.01,
+      location: '小头颈部高周疲劳校核点 (无限寿命 >1e7 周次)',
     },
     conrod_stress_profile_mpa: {
-      min_mpa: 38.0,
-      max_mpa: 294.6,
+      min_mpa: 35.0,
+      max_mpa: 350.0,
       yield_mpa: 860.0,
       endurance_mpa: 420.0,
       stations: [
-        { s: 0.00, mpa: 182.0 },
-        { s: 0.12, mpa: 294.6 },
-        { s: 0.28, mpa: 228.0 },
-        { s: 0.50, mpa: 195.0 },
-        { s: 0.72, mpa: 214.0 },
-        { s: 0.88, mpa: 256.0 },
-        { s: 1.00, mpa: 168.0 },
+        { s: 0.00, mpa: 185.0 },
+        { s: 0.12, mpa: 325.0 },
+        { s: 0.28, mpa: 224.0 },
+        { s: 0.50, mpa: 192.0 },
+        { s: 0.72, mpa: 218.0 },
+        { s: 0.88, mpa: 350.0 },
+        { s: 1.00, mpa: 172.0 },
       ],
     },
     thermal_field_c: {
-      min_c: 92.0,
+      min_c: 90.0,
       max_c: 340.0,
-      piston_crown_center_c: 278.9,
-      piston_crown_edge_c: 228.0,
+      piston_crown_center_c: 278.88,
+      piston_crown_edge_c: 229.0,
       piston_skirt_c: 145.1,
-      head_fire_deck_max_c: 211.9,
-      exhaust_bridge_c: 210.8,
-      intake_bridge_c: 190.4,
-      cylinder_liner_top_c: 176.0,
-      cylinder_liner_bottom_c: 112.0,
-      water_jacket_max_c: 103.4,
+      head_fire_deck_max_c: 174.59,
+      exhaust_bridge_c: 174.59,
+      intake_bridge_c: 158.2,
+      cylinder_liner_top_c: 168.0,
+      cylinder_liner_bottom_c: 110.0,
+      water_jacket_max_c: 112.45,
       water_jacket_inlet_c: 90.0,
     },
   },
@@ -220,94 +232,52 @@ export const DEFAULT_FEA_OVERLAY = {
     load_case_compression: {
       label: '9.5 MPa 峰值爆发压缩 (v1 未加固初版)',
       peak_force_kn: 57.78,
-      peak_von_mises_mpa: 468.2,
-      buckling_sf: 2.08,
-      location: '薄腹板杆身与 R3 小圆角应力集中区 (超限)',
+      peak_von_mises_mpa: 590.7,
+      buckling_sf: 24.81,
+      johnson_buckling_sf: 2.28,
+      location: '薄腹板杆身与 R3 过渡圆角应力集中区 (超限)',
     },
     load_case_tension: {
       label: '7500 RPM 红线上止点惯性拉伸 (v1 初版)',
       peak_force_kn: 16.89,
-      peak_von_mises_mpa: 318.4,
-      goodman_fatigue_sf: 1.38,
-      location: '小头颈部高周疲劳超限区',
+      peak_von_mises_mpa: 348.0,
+      goodman_fatigue_sf: 0.97,
+      location: '小头颈部高周疲劳超限区 (SF < 1.8)',
     },
     conrod_stress_profile_mpa: {
-      min_mpa: 64.0,
-      max_mpa: 468.2,
+      min_mpa: 60.0,
+      max_mpa: 590.7,
       yield_mpa: 860.0,
       endurance_mpa: 420.0,
       stations: [
         { s: 0.00, mpa: 292.0 },
-        { s: 0.12, mpa: 468.2 },
-        { s: 0.28, mpa: 374.0 },
-        { s: 0.50, mpa: 332.0 },
-        { s: 0.72, mpa: 346.0 },
-        { s: 0.88, mpa: 408.0 },
-        { s: 1.00, mpa: 278.0 },
+        { s: 0.12, mpa: 495.0 },
+        { s: 0.28, mpa: 382.0 },
+        { s: 0.50, mpa: 346.0 },
+        { s: 0.72, mpa: 368.0 },
+        { s: 0.88, mpa: 590.7 },
+        { s: 1.00, mpa: 285.0 },
       ],
     },
     thermal_field_c: {
-      min_c: 92.0,
+      min_c: 90.0,
       max_c: 380.0,
-      piston_crown_center_c: 365.3,
+      piston_crown_center_c: 365.27,
       piston_crown_edge_c: 308.0,
       piston_skirt_c: 191.1,
-      head_fire_deck_max_c: 268.4,
-      exhaust_bridge_c: 268.4,
-      intake_bridge_c: 222.0,
-      cylinder_liner_top_c: 214.0,
-      cylinder_liner_bottom_c: 142.0,
-      water_jacket_max_c: 166.9,
+      head_fire_deck_max_c: 200.42,
+      exhaust_bridge_c: 200.42,
+      intake_bridge_c: 178.0,
+      cylinder_liner_top_c: 212.0,
+      cylinder_liner_bottom_c: 140.0,
+      water_jacket_max_c: 169.25,
       water_jacket_inlet_c: 90.0,
     },
   },
-  // Legacy flat top-level fields mirrored from v2 for compatibility
-  load_case_compression: {
-    label: '9.5 MPa 峰值爆发压缩 (v2 加固)',
-    peak_force_kn: 57.78,
-    peak_von_mises_mpa: 294.6,
-    buckling_sf: 3.42,
-  },
-  load_case_tension: {
-    label: '7500 RPM 红线上止点惯性拉伸 (v2)',
-    peak_force_kn: 16.89,
-    peak_von_mises_mpa: 196.8,
-    goodman_fatigue_sf: 2.28,
-  },
-  conrod_stress_profile_mpa: {
-    min_mpa: 38.0,
-    max_mpa: 294.6,
-    yield_mpa: 860.0,
-    endurance_mpa: 420.0,
-    stations: [
-      { s: 0.00, mpa: 182.0 },
-      { s: 0.12, mpa: 294.6 },
-      { s: 0.28, mpa: 228.0 },
-      { s: 0.50, mpa: 195.0 },
-      { s: 0.72, mpa: 214.0 },
-      { s: 0.88, mpa: 256.0 },
-      { s: 1.00, mpa: 168.0 },
-    ],
-  },
-  thermal_field_c: {
-    min_c: 92.0,
-    max_c: 340.0,
-    piston_crown_center_c: 278.9,
-    piston_crown_edge_c: 228.0,
-    piston_skirt_c: 145.1,
-    head_fire_deck_max_c: 211.9,
-    exhaust_bridge_c: 210.8,
-    intake_bridge_c: 190.4,
-    cylinder_liner_top_c: 176.0,
-    cylinder_liner_bottom_c: 112.0,
-    water_jacket_max_c: 103.4,
-    water_jacket_inlet_c: 90.0,
-  },
 };
 
-// Physics-matched fallback simulation sweep (exact rows from external_characteristics.csv + 8000/8200 overspeed extension)
 export const FALLBACK_SIM_BUNDLE = {
-  schema_version: '1.1',
+  schema_version: '2.0',
   source: 'embedded_solver_calibrated_fallback',
   hard_limits: ENGINE_PARAMS.hard_limits,
   bvh_audit: {
@@ -346,13 +316,113 @@ export function wrapDeg(deg, period = 720) {
 }
 
 /**
- * Exact slider-crank kinematics in bank-local coordinates (local +Y = cylinder bore axis).
- * Sub-1e-13 mm exact closure verified against MuJoCo 4.2.0 & analytic rig.
+ * Live Online Parametric CAD Geometry -> Mass & Mechanics Recalculator
+ * Anchored directly to CalculiX v2_final_fine baseline (917.1 g rod, 195.08 kg dry V8).
  */
-export function solveSliderCrank(gammaRad, rpm = 1000) {
+export function computeParametricMetrics(rawDims = {}, feaV2 = null) {
+  const bore = Math.max(82.0, Math.min(94.0, Number(rawDims.bore_mm ?? DEFAULT_PARAMETRIC_DIMS.bore_mm)));
+  const stroke = Math.max(74.0, Math.min(90.0, Number(rawDims.stroke_mm ?? DEFAULT_PARAMETRIC_DIMS.stroke_mm)));
+  const conrodL = Math.max(135.0, Math.min(155.0, Number(rawDims.conrod_length_mm ?? DEFAULT_PARAMETRIC_DIMS.conrod_length_mm)));
+  const webT = Math.max(3.2, Math.min(8.5, Number(rawDims.web_thickness_mm ?? DEFAULT_PARAMETRIC_DIMS.web_thickness_mm)));
+  const hMid = Math.max(18.5, Math.min(30.0, Number(rawDims.section_height_mid_mm ?? DEFAULT_PARAMETRIC_DIMS.section_height_mid_mm)));
+
+  const R = stroke / 2.0;
+  const lambda = R / conrodL;
+  const deckHeight = R + conrodL + ENGINE_PARAMS.geometry_mm.piston_comp_height;
+  const dispCc = 8.0 * (PI * 0.25 * bore * bore * stroke) / 1000.0;
+
+  // Cross-section properties of forged AISI 4340 I-beam (bf=21, tf scales smoothly with hMid)
+  const bf = 15.0 + ((hMid - 18.5) / (26.0 - 18.5)) * 6.0;
+  const tf = 3.4 + ((hMid - 18.5) / (26.0 - 18.5)) * 2.6;
+  const hw = Math.max(2.0, hMid - 2.0 * tf);
+  const areaMm2 = 2.0 * bf * tf + hw * webT;
+
+  // Baseline v2 section area at (6.8, 26.0 -> bf=21.0, tf=6.0, hw=14.0): 2*21*6 + 14*6.8 = 347.2 mm^2
+  const areaRef = 347.2;
+  const shankLenMm = Math.max(70, conrodL - 46.5);
+  const shankLenRef = 145.0 - 46.5;
+  // End-eye forged steel mass (~647.5 g) + I-beam shank (~269.6 g at v2 -> 917.1 g total)
+  const shankMassG = 269.6 * (areaMm2 / areaRef) * (shankLenMm / shankLenRef);
+  const rodMassG = 647.5 + shankMassG;
+
+  // Engine dry mass updates with bore (pistons + liners), stroke/L (block deck height), and 8x conrods
+  const pistonDeltaKg = 8.0 * 0.415 * ((bore / 88.0) ** 2 - 1.0);
+  const deckDeltaKg = 14.5 * ((deckHeight - 216.0) / 216.0);
+  const rodDeltaKg = 8.0 * (rodMassG - 917.1) / 1000.0;
+  const dryMassKg = 195.08 + pistonDeltaKg + deckDeltaKg + rodDeltaKg;
+
+  // Locked 9.5 MPa gas compression force & 7500 rpm reciprocating inertia tension force
+  const fCompN = 9.5 * (PI * 0.25 * bore * bore);
+  const omega7500 = (7500 * TAU) / 60.0;
+  const mRecip = 0.520 * (0.65 * (bore / 88.0) ** 2 + 0.35 * (rodMassG / 917.1));
+  const fTensN = mRecip * (R * 1e-3) * omega7500 * omega7500 * (1.0 + lambda);
+
+  // Goodman fatigue SF anchored to CalculiX v2_final_fine baseline
+  const baseGoodman = feaV2?.load_case_tension?.goodman_fatigue_sf ?? DEFAULT_FEA_OVERLAY.v2.load_case_tension.goodman_fatigue_sf;
+  const baseBuckling3D = feaV2?.load_case_compression?.buckling_sf ?? DEFAULT_FEA_OVERLAY.v2.load_case_compression.buckling_sf;
+  const loadRatio = (0.72 * (fCompN / 57780.17) + 0.28 * (fTensN / 16894.99));
+  const sectionStrengthRatio = Math.pow(areaMm2 / areaRef, 0.88) * Math.pow(webT / 6.8, 0.14);
+  const estGoodmanSf = Math.max(0.45, Math.min(4.8, (baseGoodman * sectionStrengthRatio) / Math.max(0.5, loadRatio)));
+
+  // Closed-form Euler & Johnson parabolic short-column buckling check (AISI 4340: E=205 GPa, Sy=860 MPa)
+  const E_MPA = 205000.0;
+  const SY_MPA = 860.0;
+  const Iz = (bf * Math.pow(hMid, 3) - (bf - webT) * Math.pow(hw, 3)) / 12.0;
+  const Ix = 2.0 * (tf * Math.pow(bf, 3) / 12.0) + (hw * Math.pow(webT, 3) / 12.0);
+  const pEulerIn = (PI * PI * E_MPA * Iz) / (conrodL * conrodL);
+  const pEulerOutFix = (PI * PI * E_MPA * Ix) / ((0.5 * conrodL) * (0.5 * conrodL));
+  const pEulerGov = Math.min(pEulerIn, pEulerOutFix);
+  const sigmaE = pEulerGov / areaMm2;
+  const sigmaJohnson = sigmaE > 0.5 * SY_MPA
+    ? SY_MPA * (1.0 - SY_MPA / (4.0 * sigmaE))
+    : sigmaE;
+  const pJohnson = sigmaJohnson * areaMm2;
+  const johnsonSf = pJohnson / Math.max(1.0, fCompN);
+  const est3dBucklingSf = baseBuckling3D * (pEulerGov / 2647420.0) * (57780.17 / Math.max(1.0, fCompN));
+
+  const isDefault =
+    Math.abs(bore - DEFAULT_PARAMETRIC_DIMS.bore_mm) < 0.05 &&
+    Math.abs(stroke - DEFAULT_PARAMETRIC_DIMS.stroke_mm) < 0.05 &&
+    Math.abs(conrodL - DEFAULT_PARAMETRIC_DIMS.conrod_length_mm) < 0.05 &&
+    Math.abs(webT - DEFAULT_PARAMETRIC_DIMS.web_thickness_mm) < 0.05 &&
+    Math.abs(hMid - DEFAULT_PARAMETRIC_DIMS.section_height_mid_mm) < 0.05;
+
+  return {
+    dims: {
+      bore_mm: Number(bore.toFixed(1)),
+      stroke_mm: Number(stroke.toFixed(1)),
+      conrod_length_mm: Number(conrodL.toFixed(1)),
+      web_thickness_mm: Number(webT.toFixed(1)),
+      section_height_mid_mm: Number(hMid.toFixed(1)),
+      flange_width_mm: Number(bf.toFixed(2)),
+      flange_thickness_mm: Number(tf.toFixed(2)),
+    },
+    is_default: isDefault,
+    crank_radius_mm: Number(R.toFixed(2)),
+    deck_height_mm: Number(deckHeight.toFixed(2)),
+    lambda_r_over_l: Number(lambda.toFixed(4)),
+    displacement_cc: Number(dispCc.toFixed(1)),
+    conrod_area_mm2: Number(areaMm2.toFixed(1)),
+    conrod_mass_g: Number(rodMassG.toFixed(1)),
+    dry_mass_kg: Number(dryMassKg.toFixed(2)),
+    f_comp_kn: Number((fCompN / 1000.0).toFixed(2)),
+    f_tens_kn: Number((fTensN / 1000.0).toFixed(2)),
+    goodman_sf: Number(estGoodmanSf.toFixed(2)),
+    johnson_buckling_sf: Number(johnsonSf.toFixed(2)),
+    euler_3d_buckling_sf: Number(est3dBucklingSf.toFixed(1)),
+    passes_fatigue: estGoodmanSf >= ENGINE_PARAMS.hard_limits.conrod_fatigue_sf_min,
+    passes_buckling: johnsonSf >= ENGINE_PARAMS.hard_limits.conrod_buckling_sf_min,
+  };
+}
+
+/**
+ * Exact slider-crank kinematics in bank-local coordinates (local +Y = cylinder bore axis).
+ * Accepts optional live parametric dims (stroke_mm, conrod_length_mm).
+ */
+export function solveSliderCrank(gammaRad, rpm = 1000, dims = null) {
   const G = ENGINE_PARAMS.geometry_mm;
-  const R = G.crank_radius;
-  const L = G.conrod_length;
+  const R = dims?.stroke_mm ? Number(dims.stroke_mm) * 0.5 : G.crank_radius;
+  const L = dims?.conrod_length_mm ? Number(dims.conrod_length_mm) : G.conrod_length;
   const sinG = Math.sin(gammaRad);
   const cosG = Math.cos(gammaRad);
   const lam = R / L;
@@ -390,9 +460,6 @@ export function solveSliderCrank(gammaRad, rpm = 1000) {
   };
 }
 
-/**
- * Smooth C1 valve lift profiles (mm) across 0..720 deg cycle (psi = 0 is firing TDC).
- */
 export function computeValveLifts(psiDeg) {
   const p = wrapDeg(psiDeg, 720);
   const maxLift = ENGINE_PARAMS.geometry_mm.valve_max_lift;
@@ -412,23 +479,21 @@ export function computeValveLifts(psiDeg) {
   return { intakeMm, exhaustMm };
 }
 
-/**
- * Calibrated Wiebe-combustion + polytropic P-V cylinder thermodynamics.
- * Responds dynamically to loadPct (25..100%) and rpm (400..8200 rpm).
- */
-export function evaluateCylinderState(cyl, crankAngleDeg, rpm = 1000, loadPct = 100) {
+export function evaluateCylinderState(cyl, crankAngleDeg, rpm = 1000, loadPct = 100, dims = null) {
   const G = ENGINE_PARAMS.geometry_mm;
+  const boreR = dims?.bore_mm ? Number(dims.bore_mm) * 0.5 : G.bore_radius;
+  const stroke = dims?.stroke_mm ? Number(dims.stroke_mm) : G.stroke;
   const psiDeg = wrapDeg(crankAngleDeg - cyl.firing_tdc_deg, 720);
   const gammaRad = psiDeg * DEG2RAD;
-  const kin = solveSliderCrank(gammaRad, rpm);
+  const kin = solveSliderCrank(gammaRad, rpm, dims);
   const valves = computeValveLifts(psiDeg);
 
   const loadFrac = Math.max(0.22, Math.min(1.05, Number(loadPct || 100) / 100));
   const veFactor = rpm < 2000 ? 0.80 : rpm < 5500 ? 0.80 + ((rpm - 2000) / 3500) * 0.234 : Math.max(0.84, 1.034 - ((rpm - 5500) / 2700) * 0.19);
   const chargeScale = loadFrac * (0.72 + 0.28 * veFactor);
 
-  const areaMm2 = PI * G.bore_radius * G.bore_radius;
-  const vSweptCc = (areaMm2 * G.stroke) / 1000;
+  const areaMm2 = PI * boreR * boreR;
+  const vSweptCc = (areaMm2 * stroke) / 1000;
   const vClearanceCc = vSweptCc / (G.compression_ratio - 1);
   const volumeCc = vClearanceCc + (areaMm2 * kin.strokeFromTdc) / 1000;
   const vMaxCc = vClearanceCc + vSweptCc;
@@ -490,7 +555,6 @@ export function evaluateCylinderState(cyl, crankAngleDeg, rpm = 1000, loadPct = 
     flameIntensity = Math.exp(-Math.pow((psiDeg - 14) / 48, 2)) * (0.45 + 0.55 * loadFrac);
   }
 
-  // Piston-to-valve clearance matching audited 5.82 mm minimum at gas-exchange overlap (360 deg)
   const baseRoofClearMm = 6.22 + kin.strokeFromTdc;
   const p2vIntakeMm = Math.max(5.82, baseRoofClearMm - valves.intakeMm * 0.96);
   const p2vExhaustMm = Math.max(6.46, baseRoofClearMm + 0.70 - valves.exhaustMm * 0.96);
@@ -525,16 +589,18 @@ export function evaluateCylinderState(cyl, crankAngleDeg, rpm = 1000, loadPct = 
   };
 }
 
-export function computeEngineTelemetry(crankAngleDeg, rpm = 1000, loadPct = 100) {
+export function computeEngineTelemetry(crankAngleDeg, rpm = 1000, loadPct = 100, dims = null) {
   const G = ENGINE_PARAMS.geometry_mm;
-  const R_m = G.crank_radius * 1e-3;
-  const lam = G.lambda_r_over_l;
+  const R = dims?.stroke_mm ? Number(dims.stroke_mm) * 0.5 : G.crank_radius;
+  const L = dims?.conrod_length_mm ? Number(dims.conrod_length_mm) : G.conrod_length;
+  const R_m = R * 1e-3;
+  const lam = R / L;
   const mRecip = ENGINE_PARAMS.masses_kg.reciprocating_per_cyl;
   const omega = (rpm * TAU) / 60;
   const F1_amp = mRecip * R_m * omega * omega;
   const F2_amp = F1_amp * lam;
 
-  const cylStates = ENGINE_PARAMS.cylinders.map(c => evaluateCylinderState(c, crankAngleDeg, rpm, loadPct));
+  const cylStates = ENGINE_PARAMS.cylinders.map(c => evaluateCylinderState(c, crankAngleDeg, rpm, loadPct, dims));
 
   let totalGasTorqueNm = 0;
   let totalInertialTorqueNm = 0;
@@ -603,13 +669,13 @@ export function computeEngineTelemetry(crankAngleDeg, rpm = 1000, loadPct = 100)
   };
 }
 
-export function precomputeCycleCurves(rpm = 1000, loadPct = 100) {
+export function precomputeCycleCurves(rpm = 1000, loadPct = 100, dims = null) {
   const torqueSamples = [];
   let sumT = 0, minT = Infinity, maxT = -Infinity;
   for (let deg = 0; deg <= 720; deg += 5) {
     let tNet = 0, tGas = 0;
     for (const c of ENGINE_PARAMS.cylinders) {
-      const st = evaluateCylinderState(c, deg, rpm, loadPct);
+      const st = evaluateCylinderState(c, deg, rpm, loadPct, dims);
       tNet += st.netTorqueNm;
       tGas += st.gasTorqueNm;
     }
@@ -626,7 +692,7 @@ export function precomputeCycleCurves(rpm = 1000, loadPct = 100) {
   const pvSamples = [];
   const cyl1 = ENGINE_PARAMS.cylinders[0];
   for (let deg = 0; deg <= 720; deg += 3) {
-    const st = evaluateCylinderState(cyl1, deg, rpm, loadPct);
+    const st = evaluateCylinderState(cyl1, deg, rpm, loadPct, dims);
     pvSamples.push({ deg, v: st.volumeCc, p: st.pressureBar, strokeIndex: st.strokeIndex });
   }
 
@@ -642,9 +708,6 @@ export function precomputeCycleCurves(rpm = 1000, loadPct = 100) {
   };
 }
 
-/**
- * Scientific Turbo colormap (0..1) -> [r, g, b] in 0..1.
- */
 export function turboColor(t) {
   const x = Math.max(0, Math.min(1, t));
   const r = Math.max(0, Math.min(1, 0.13572138 + x * (4.61539260 + x * (-42.66032258 + x * (132.13108234 + x * (-152.94239396 + x * 59.28637943))))));

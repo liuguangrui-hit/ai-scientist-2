@@ -1,4 +1,4 @@
-import * as T from '../assets/vendor/three.module.js?v=20261225';
+import * as T from '../assets/vendor/three.module.js?v=20261226';
 
 function makeLabelTexture(w, h, bg, drawFn) {
   const c = document.createElement('canvas');
@@ -254,6 +254,13 @@ export function buildPcbStackup() {
     });
     vias.instanceMatrix.needsUpdate = true;
   };
+  group.userData.setCopperOz = (cuOz = 1.0) => {
+    const scale = Math.max(0.5, Math.min(2.4, Number(cuOz) || 1.0));
+    l1.scale.z = scale;
+    l2.scale.z = scale;
+    l3.scale.z = scale;
+    l4.scale.z = scale;
+  };
   return group;
 }
 
@@ -496,12 +503,15 @@ export function buildJumperCaps() {
   };
 }
 
-/** Build pure-procedural 2-piece translucent PETG enclosure matching locked CAD geometry (zero external STL fetch) */
-function buildProceduralEnclosure(isTop, material) {
+/** Build pure-procedural 2-piece translucent PETG enclosure matching locked CAD geometry (supports live parametric rebuild) */
+function buildProceduralEnclosure(isTop, material, wallMm = 2.2, partingGapMm = 0.25) {
   const g = new T.Group();
-  const outerX = 107.0, outerY = 77.5, wall = 2.2;
-  const innerX = outerX - 2 * wall;
-  const innerY = outerY - 2 * wall;
+  const wall = Math.max(1.2, Math.min(3.8, Number(wallMm) || 2.2));
+  const gap = Math.max(0.10, Math.min(0.60, Number(partingGapMm) || 0.25));
+  const outerX = 102.6 + 2 * wall;
+  const outerY = 73.1 + 2 * wall;
+  const innerX = 102.6;
+  const innerY = 73.1;
 
   const addSeg = (x0, x1, y0, y1, z0, z1) => {
     const sx = x1 - x0, sy = y1 - y0, sz = z1 - z0;
@@ -514,8 +524,9 @@ function buildProceduralEnclosure(isTop, material) {
   };
 
   if (!isTop) {
-    // ENCLOSURE_BOTTOM: Z in [-10.00, +1.80]
-    addSeg(-outerX / 2, outerX / 2, -outerY / 2, outerY / 2, -10.0, -7.8);
+    // ENCLOSURE_BOTTOM: floor top fixed at -7.80 so board bosses stay seated; outer wall & floor grow with wall thickness
+    const zFloorBot = -7.80 - wall;
+    addSeg(-outerX / 2, outerX / 2, -outerY / 2, outerY / 2, zFloorBot, -7.8);
     addSeg(-outerX / 2, outerX / 2, innerY / 2, outerY / 2, -7.8, 1.8);
     addSeg(-outerX / 2, outerX / 2, -outerY / 2, -innerY / 2, -7.8, 1.8);
     addSeg(-outerX / 2, -innerX / 2, -innerY / 2, innerY / 2, -7.8, 1.8);
@@ -530,8 +541,8 @@ function buildProceduralEnclosure(isTop, material) {
       g.add(boss);
     }
   } else {
-    // ENCLOSURE_TOP: Z in [+2.05, +14.00]
-    const z0 = 2.05, zRoof0 = 11.80, zRoof1 = 14.00;
+    // ENCLOSURE_TOP: parting rim starts at 1.80 + partingGapMm, roof inner fixed at 11.80, outer roof = 11.80 + wall
+    const z0 = 1.80 + gap, zRoof0 = 11.80, zRoof1 = 11.80 + wall;
     addSeg(-outerX / 2, -7.2, innerY / 2, outerY / 2, z0, zRoof0);
     addSeg(4.3, outerX / 2, innerY / 2, outerY / 2, z0, zRoof0);
     addSeg(-7.2, 4.3, innerY / 2, outerY / 2, 7.6, zRoof0);
@@ -587,17 +598,24 @@ export function buildEnclosurePair() {
   const buildShell = (name, isTop, mat) => {
     const group = new T.Group();
     group.name = name;
-    const proc = buildProceduralEnclosure(isTop, mat);
-    group.add(proc);
-    proc.traverse((m) => {
-      if (m.isMesh) {
-        const e = new T.LineSegments(
-          new T.EdgesGeometry(m.geometry, 25),
-          new T.LineBasicMaterial({ color: isTop ? 0x7dd3fc : 0x64748b, transparent: true, opacity: 0.42 })
-        );
-        m.add(e);
+    const edgeMat = new T.LineBasicMaterial({ color: isTop ? 0x0fb59b : 0x64748b, transparent: true, opacity: 0.42 });
+
+    const populate = (wallMm, gapMm) => {
+      while (group.children.length) {
+        const ch = group.children[0];
+        ch.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+        group.remove(ch);
       }
-    });
+      const proc = buildProceduralEnclosure(isTop, mat, wallMm, gapMm);
+      group.add(proc);
+      proc.traverse((m) => {
+        if (m.isMesh) {
+          m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry, 25), edgeMat));
+        }
+      });
+    };
+    populate(2.2, 0.25);
+
     group.userData = {
       restPos: new T.Vector3(0, 0, 0),
       jointName: name,
@@ -605,6 +623,7 @@ export function buildEnclosurePair() {
       selectable: true,
       source: 'procedural_locked_cad',
       materialRef: mat,
+      rebuildParametric: populate,
       displayName: isTop ? '3D打印防尘百叶上壳 ENCLOSURE_TOP (PETG)' : '3D打印加强筋底壳 ENCLOSURE_BOTTOM (PETG)',
     };
     return group;
@@ -640,8 +659,8 @@ export function buildAl6061HeatsinkBaseplate() {
       }
     }
     ctx.strokeStyle = '#475569'; ctx.lineWidth = 5; ctx.strokeRect(10, 10, w - 20, h - 20);
-    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 22px Consolas, monospace';
-    ctx.fillText('AL 6061-T6 · 12-FIN BAR-COHEN HEATSINK', 28, h - 22);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 20px Consolas, monospace';
+    ctx.fillText('AL 6061-T6 · 12-FIN BAR-COHEN HEATSINK', 22, h - 22);
   });
 
   const alMat = new T.MeshStandardMaterial({
@@ -680,6 +699,7 @@ export function buildAl6061HeatsinkBaseplate() {
   const finLen = H - 3.0;
   const spanX = W - 8.0;
   const finGeo = new T.BoxGeometry(finThick, finLen, finH);
+  const finMeshes = [];
   for (let i = 0; i < finCount; i++) {
     const fx = -spanX / 2 + (i / (finCount - 1)) * spanX;
     const fin = new T.Mesh(finGeo, alMat);
@@ -688,6 +708,7 @@ export function buildAl6061HeatsinkBaseplate() {
     fin.receiveShadow = true;
     fin.add(new T.LineSegments(new T.EdgesGeometry(finGeo, 28), edgeMat));
     group.add(fin);
+    finMeshes.push(fin);
   }
 
   // 3x Silicone TIM thermal interface pads on top surface under MCU, RF SoC, and Buck stage
@@ -717,6 +738,17 @@ export function buildAl6061HeatsinkBaseplate() {
     jointName: 'AL6061_HEATSINK_BASEPLATE',
     draggable: true,
     selectable: true,
+    finHeightMm: 4.0,
+    setFinHeight: (targetH = 4.0) => {
+      const h = Math.max(2.0, Math.min(8.5, Number(targetH) || 4.0));
+      const scaleZ = h / 4.0;
+      const effH = finH * scaleZ;
+      group.userData.finHeightMm = h;
+      for (const fm of finMeshes) {
+        fm.scale.z = scaleZ;
+        fm.position.z = zDeckBot - effH * 0.5;
+      }
+    },
     displayName: 'CNC 6061-T6 阳极氧化铝 12 鳍散热底座 (Bar-Cohen)',
   };
   return group;

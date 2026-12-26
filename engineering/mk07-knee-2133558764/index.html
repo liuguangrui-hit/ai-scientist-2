@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MK.07 仿生膝关节 · Cantus Engineering 多物理场数字孪生平台</title>
-  <link rel="stylesheet" href="./styles.css?v=20261225" />
+  <title>MK.07 仿生膝关节 · Cantus Engineering 工程数字孪生平台</title>
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css?v=20261226" />
+  <link rel="stylesheet" href="./styles.css?v=20261226" />
   <script>
     window.__cantusErrors = [];
     window.ready = false;
@@ -14,306 +15,430 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "./assets/vendor/three.module.js?v=20261225",
+        "three": "./assets/vendor/three.module.js?v=20261226",
         "three/addons/": "./assets/vendor/"
       }
     }
   </script>
 </head>
-<body class="theme-dark">
-  <!-- Clean, Restrained Top Platform Header -->
-  <header id="topbar">
-    <div class="brand">
-      <a class="nav-back" href="../" title="返回 Cantus Engineering 总览">← 工程平台</a>
-      <span class="badge-mk">MK.07</span>
-      <span class="brand-title">仿生膝关节</span>
-      <span class="badge-track">E5</span>
+<body class="ce-shell">
+  <!-- Zone [1]: Unified 48px Single-Row Top Bar -->
+  <header class="ce-topbar" id="ce-topbar">
+    <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台总览">
+      <span class="ce-back-full">← 工程平台</span>
+      <span class="ce-back-short">← 平台</span>
+    </a>
+
+    <div class="ce-brand">
+      <svg class="ce-diamond" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 1L15 8L8 15L1 8Z" fill="#0fb59b" fill-opacity="0.22" stroke="#0fb59b" stroke-width="1.5"/>
+        <circle cx="8" cy="8" r="2.1" fill="#0fb59b"/>
+      </svg>
+      <span class="ce-brand-full">MK.07 仿生膝关节</span>
+      <span class="ce-brand-short">MK.07</span>
+      <span class="ce-track-pill">E5</span>
     </div>
 
-    <div class="compliance-pill" title="研究与教学数字孪生，非临床植入审批医疗器械">
-      <span class="dot-amber"></span>
-      <span>科研教学与外骨骼原型参考 · 非临床植入医疗器械</span>
+    <div class="ce-kpi-bar" aria-label="核心实时工程指标">
+      <span class="ce-kpi-pill">屈膝 <strong id="kpi-flex" class="ce-num">25.0°</strong></span>
+      <span class="ce-kpi-pill">Ti-6Al-4V SF <strong id="kpi-sf" class="ce-num">4.01 / 2.34</strong></span>
+      <span class="ce-kpi-pill">BVH <strong id="kpi-bvh" class="ce-num">0 穿模</strong></span>
     </div>
 
-    <div class="top-actions">
-      <div class="ws-tabs" role="tablist">
-        <button class="ws-tab active" data-tab="interact">活模型</button>
-        <button class="ws-tab" data-tab="sim">多物理场</button>
-        <button class="ws-tab" data-tab="mfg">制造装配</button>
-      </div>
-      <div class="view-pills">
-        <button class="vp active" data-view="iso">斜视</button>
-        <button class="vp" data-view="side">侧视</button>
-        <button class="vp" data-view="front">正视</button>
-        <button class="vp" data-view="rear">后视</button>
-      </div>
-      <button id="btn-theme" class="icon-btn" title="切换展台明暗">展台</button>
-      <a class="ref-link" href="https://x.com/0x_rody/status/2133558764892545521" target="_blank" rel="noopener">原帖 ↗</a>
+    <div class="ce-top-actions">
+      <a class="ce-top-btn ce-hide-sm" href="https://liuguangrui.top/ai-scientist-2/previews/mk07-knee-2133558764/" target="_blank" rel="noopener">原版 3D</a>
+      <button id="btn-reset-all" class="ce-top-btn ce-hide-sm" type="button">重置</button>
+      <button id="btn-toggle-drawer" class="ce-top-btn ce-top-btn-accent" type="button" aria-expanded="true">工作台</button>
     </div>
   </header>
 
-  <!-- Main Workspace -->
-  <main id="workspace">
-    <!-- Full-Bleed WebGL2 3D Viewport -->
-    <section id="stage">
-      <canvas id="webgl-canvas"></canvas>
+  <!-- Main Open WebGL2 3D Viewport (>= 72% desktop, >= 80% mobile) -->
+  <main id="stage" class="ce-stage">
+    <canvas id="webgl-canvas"></canvas>
 
-      <div id="loading-overlay">
-        <div class="loader-card">
-          <div class="spinner"></div>
-          <div id="load-status">加载 MK.07 多中心仿生膝关节数字孪生...</div>
-          <div class="load-bar"><div id="load-fill"></div></div>
-        </div>
+    <div id="loading-overlay">
+      <div class="loader-card">
+        <div class="spinner"></div>
+        <div id="load-status">加载 MK.07 多中心仿生膝关节工程数字孪生…</div>
+        <div class="load-bar"><div id="load-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- 3D Clamped Leader Callouts -->
+    <svg id="callouts-svg" aria-hidden="true"></svg>
+    <div id="callouts-tags"></div>
+
+    <!-- Live Overload Alarm Banner -->
+    <div id="overload-banner" hidden>
+      <span class="ov-icon">⚠</span>
+      <span id="overload-text">过载告警：当前参数超出安全裕度</span>
+    </div>
+
+    <!-- Non-overlapping Top-Left Stage HUD Stack -->
+    <div class="ce-stage-hud-left">
+      <div id="compliance-chip" class="ce-compliance-chip" title="研究教学与外骨骼原型参考，非临床植入审批医疗器械">
+        <span class="ce-dot-warn"></span>
+        <span>科研教学与外骨骼原型参考 · 非临床植入医疗器械</span>
       </div>
 
-      <!-- 3D Clamped Leader Callouts -->
-      <svg id="callouts-svg" aria-hidden="true"></svg>
-      <div id="callouts-tags"></div>
-
-      <!-- Live Overload Alarm Banner (Module C) -->
-      <div id="overload-banner" hidden>
-        <span class="ov-icon">⚠</span>
-        <span id="overload-text">过载告警：当前参数超出安全裕度</span>
-      </div>
-
-      <!-- Selection Pill (Outline-Only Selection VQA-02) -->
       <div id="selection-pill" hidden>
         <span class="sel-dot"></span>
         <span id="sel-name">--</span>
-        <span id="sel-meta" class="mono">--</span>
-        <button id="btn-sel-clear">✕</button>
+        <span id="sel-meta" class="ce-num">--</span>
+        <button id="btn-sel-clear" type="button" aria-label="清除选中">✕</button>
       </div>
 
-      <!-- CalculiX 3D FEA Stress Legend -->
       <div id="stress-legend" hidden>
         <div class="sl-head">
           <span>CalculiX Ti-6Al-4V Von Mises</span>
-          <span id="sl-peak" class="mono">219.6 MPa · SF 4.01</span>
+          <span id="sl-peak" class="ce-num">219.6 MPa · SF 4.01</span>
         </div>
         <div class="sl-bar"></div>
-        <div class="sl-ticks mono"><span>0</span><span>100</span><span>200</span><span>300</span><span>400 MPa</span></div>
+        <div class="sl-ticks ce-num"><span>0</span><span>100</span><span>200</span><span>300</span><span>400 MPa</span></div>
       </div>
 
-      <!-- Toolpath HUD Legend (Module D) -->
       <div id="toolpath-hud" hidden>
         <span id="tp-title">CNC 三轴刀路 (Ti-6Al-4V)</span>
-        <span id="tp-meta" class="mono">S=5800 RPM · F=190 mm/min · 需人工工艺复核</span>
+        <span id="tp-meta" class="ce-num">LinuxCNC / UGS · 未获人工复核严禁上真机</span>
       </div>
-    </section>
+    </div>
+  </main>
 
-    <!-- Left Engineering Dock (Context switches cleanly with Workspace Tab!) -->
-    <aside id="left-dock" class="dock">
-      <!-- TAB 1: MODULE A (Live Model Free Drag + Clip Plane + Layers) -->
-      <div class="tab-pane active" data-pane="interact">
-        <div class="dock-sec">
-          <div class="sec-head"><span>交互模式 MODULE A</span><span id="mode-badge" class="mono tag-cyan">IK</span></div>
-          <div class="mode-grid">
-            <button class="mode-btn active" data-mode="drag_part_ik"><b>小腿直拖 IK</b><small>0–135°·空白转视角</small></button>
-            <button class="mode-btn" data-mode="orbit"><b>轨道视角</b><small>360° 环绕缩放</small></button>
-            <button class="mode-btn" data-mode="drag_whole"><b>整机 6-DoF</b><small>左拖平移·Shift转</small></button>
-            <button class="mode-btn" data-mode="explode"><b>爆炸拆解</b><small>逐层矢量展开</small></button>
-          </div>
-          <div class="btn-row">
-            <button id="btn-reset-pose" class="mini-btn">复位姿态</button>
-            <button id="btn-reset-whole" class="mini-btn">归位 6-DoF</button>
-          </div>
-        </div>
+  <!-- Zone [2] & [3]: Bottom Centered 6-Mode Interaction Bar + Natural Language Bar -->
+  <div class="ce-bottom-dock" id="ce-bottom-dock">
+    <!-- 1-Line Non-Blocking NL Execution Toast -->
+    <div id="nl-toast" class="ce-nl-toast" hidden>
+      <span id="nl-toast-text">就绪</span>
+      <button id="btn-toast-close" type="button" aria-label="关闭提示">✕</button>
+    </div>
 
-        <div class="dock-sec">
-          <div class="sec-head"><span>实时剖切面 CLIP PLANE</span><span id="clip-val" class="mono">关</span></div>
-          <div class="pill-row">
-            <button class="clip-btn active" data-clip="none">关</button>
-            <button class="clip-btn" data-clip="x">X 矢状</button>
-            <button class="clip-btn" data-clip="y">Y 横断</button>
-            <button class="clip-btn" data-clip="z">Z 冠状</button>
-          </div>
-          <input id="clip-slider" type="range" min="-100" max="100" step="1" value="0" disabled />
-        </div>
+    <!-- Compact Explode Popover (shown when 爆炸拆解 is active) -->
+    <div id="explode-pop" class="ce-inline-pop" hidden>
+      <span class="ce-pop-lbl">爆炸拆解</span>
+      <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解比例" />
+      <span id="explode-readout" class="ce-num ce-pop-val">0%</span>
+      <button id="btn-explode-zero" class="ce-mini-pill" type="button">合拢</button>
+    </div>
 
-        <div class="dock-sec">
-          <div class="sec-head"><span>解剖与机械分层</span><button id="btn-layers-all" class="link-btn">全开</button></div>
-          <div class="toggle-grid">
-            <button class="tog-btn on" data-layer="bone">骨骼 Bone</button>
-            <button class="tog-btn on" data-layer="muscle">肌肉 Muscle</button>
-            <button class="tog-btn on" data-layer="ligament">韧带肌腱</button>
-            <button class="tog-btn on" data-layer="frame">四连杆骨架</button>
-            <button class="tog-btn on" data-layer="patella">髌骨护盖</button>
-            <button class="tog-btn on" data-layer="damper">液压阻尼</button>
-            <button class="tog-btn on" data-layer="fasteners">紧固件</button>
-          </div>
-        </div>
-
-        <div class="dock-sec">
-          <div class="sec-head"><span>双骨架与材质近景</span></div>
-          <div class="toggle-grid">
-            <button class="ov-btn" data-overlay="avatar">Avatar 线架</button>
-            <button class="ov-btn" data-overlay="callouts">3D 位移标</button>
-            <button class="ov-btn on" data-overlay="ligaments">交叉韧带</button>
-            <button class="ov-btn" data-overlay="capsules">碰撞胶囊</button>
-          </div>
-          <div class="btn-row" style="margin-top:6px;">
-            <button class="mini-btn vp-direct" data-view="closeup_muscle">肌纤维近景</button>
-            <button class="mini-btn vp-direct" data-view="closeup_patella">护盖近景</button>
-            <button class="mini-btn vp-direct" data-view="closeup_calf">后小腿</button>
-          </div>
-        </div>
+    <!-- Compact Section Clipping Popover (shown when 实时剖切 is active) -->
+    <div id="section-pop" class="ce-inline-pop" hidden>
+      <span class="ce-pop-lbl">剖切轴</span>
+      <div class="ce-axis-group">
+        <button class="ce-mini-pill clip-axis-btn active" data-clip="x" type="button">X</button>
+        <button class="ce-mini-pill clip-axis-btn" data-clip="y" type="button">Y</button>
+        <button class="ce-mini-pill clip-axis-btn" data-clip="z" type="button">Z</button>
       </div>
+      <input id="clip-slider" type="range" min="-100" max="100" step="1" value="8" aria-label="剖切面位置" />
+      <span id="clip-val" class="ce-num ce-pop-val">X 8%</span>
+      <button id="btn-section-off" class="ce-mini-pill" type="button">关</button>
+    </div>
 
-      <!-- TAB 2: MODULE C (Interactive Multi-Physics Simulation Workbench) -->
-      <div class="tab-pane" data-pane="sim">
-        <div class="dock-sec">
-          <div class="sec-head"><span>工况选择 MODULE C</span><button id="btn-sim-play" class="link-btn">播放</button></div>
-          <div class="sc-stack">
-            <button class="sc-btn" data-scenario="level_walking"><span>平地步态 Walking</span><small class="mono">0–62° · 锁紧</small></button>
-            <button class="sc-btn active" data-scenario="stair_ascent"><span>上楼梯 Stair 3×BW</span><small class="mono">2207 N · 高矩</small></button>
-            <button class="sc-btn" data-scenario="deep_squat"><span>深蹲起立 Squat</span><small class="mono">0–135° · 极限</small></button>
+    <!-- Zone [2]: Unified 6-Mode Interaction Bar (exact order & labels!) -->
+    <nav class="ce-mode-bar" aria-label="三维交互模式">
+      <button class="ce-mode-btn" data-mode-btn="orbit" type="button" aria-pressed="false">轨道视角</button>
+      <button class="ce-mode-btn" data-mode-btn="drag_whole" type="button" aria-pressed="false">整机 6-DoF</button>
+      <button class="ce-mode-btn active" data-mode-btn="drag_part_ik" type="button" aria-pressed="true">零件拖拽</button>
+      <button class="ce-mode-btn" id="btn-mode-explode" data-tool-btn="explode" type="button" aria-pressed="false">爆炸拆解</button>
+      <button class="ce-mode-btn" id="btn-mode-section" data-tool-btn="section" type="button" aria-pressed="false">实时剖切</button>
+      <button class="ce-mode-btn" id="btn-mode-avatar" data-tool-btn="avatar" type="button" aria-pressed="false">骨架 Avatar</button>
+    </nav>
+
+    <!-- Zone [3]: Unified Bottom Centered Natural Language Bar -->
+    <form id="nl-form" class="ce-nl-bar">
+      <input id="nl-input" type="text" placeholder="输入中文指令，如：屈膝 90 度坐姿 / 再多屈 20 度 / 上楼应力云图…" autocomplete="off" />
+      <div class="ce-nl-chips">
+        <button class="ce-chip nl-chip" type="button" data-nl="屈膝 90 度坐姿并标出髌骨与液压活塞位移">90°坐姿</button>
+        <button class="ce-chip nl-chip" type="button" data-nl="演示上楼梯高力矩发力并叠加肌肉发力与四连杆应力云图">上楼云图</button>
+        <button class="ce-chip nl-chip" type="button" data-nl="再多屈 20 度">+20°</button>
+      </div>
+      <button type="submit" class="ce-nl-send">执行</button>
+    </form>
+  </div>
+
+  <!-- Zone [4]: Unified Right Collapsible Engineering Workbench (352px desktop, collapsed drawer on mobile) -->
+  <aside id="ce-drawer" class="ce-drawer" aria-label="工程工作台">
+    <div class="ce-tabs" role="tablist">
+      <button class="ce-tab active" role="tab" aria-selected="true" data-tab="control" type="button">操控与骨架</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="parametric" type="button">参数化建模</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="sim" type="button">多物理仿真</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="mfg" type="button">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- ==================== TAB 1: 操控与骨架 ==================== -->
+      <section class="ce-pane active" data-pane="control">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">多中心屈伸姿态与视角</span>
+            <span id="t-phase" class="ce-badge ce-num">MANUAL IK</span>
+          </div>
+          <label class="ce-slider-row">
+            <span>生理屈膝角 θ (0–135°)</span>
+            <strong id="flex-readout" class="ce-num">25.0°</strong>
+            <input id="flex-slider" type="range" min="0" max="135" step="0.5" value="25" />
+          </label>
+          <div class="ce-btn-grid-5">
+            <button class="ce-pill-btn vp active" data-view="iso" type="button">斜视</button>
+            <button class="ce-pill-btn vp" data-view="side" type="button">侧视</button>
+            <button class="ce-pill-btn vp" data-view="front" type="button">正视</button>
+            <button class="ce-pill-btn vp" data-view="rear" type="button">后视</button>
+            <button class="ce-pill-btn vp" data-view="fourbar_clean" type="button">四连杆</button>
+          </div>
+          <div class="ce-btn-grid-3" style="margin-top:6px;">
+            <button class="ce-pill-btn vp-direct" data-view="closeup_muscle" type="button">肌纤维近景</button>
+            <button class="ce-pill-btn vp-direct" data-view="closeup_patella" type="button">护盖近景</button>
+            <button id="btn-reset-whole" class="ce-pill-btn" type="button">归位 6-DoF</button>
           </div>
         </div>
 
-        <div class="dock-sec">
-          <div class="sec-head"><span>真实参数扫描滑块 (120 组求解)</span><button id="btn-sim-reset-params" class="link-btn">基准</button></div>
-          <label class="param-row">
-            <span>人体体重 Mass</span><strong id="val-mass" class="mono">75 kg</strong>
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">实时肌骨与液压遥测</span>
+            <span id="sim-badge" class="ce-badge ce-badge-ok ce-num">SYNCED</span>
+          </div>
+          <div class="ce-telem-grid">
+            <div class="ce-tcell"><small>瞬心 ICR (Δz, Δy)</small><b id="t-icr" class="ce-num">-3.1, -0.3 mm</b></div>
+            <div class="ce-tcell"><small>髌骨滑移 Glide</small><b id="t-patella" class="ce-num">9.8 mm</b></div>
+            <div class="ce-tcell"><small>液压行程 / 阻尼力</small><b id="t-damper" class="ce-num">7.9 mm · 143 N</b></div>
+            <div class="ce-tcell"><small>股四头肌伸长/张力</small><b id="t-quad" class="ce-num">+4.8% · 604 N</b></div>
+            <div class="ce-tcell"><small>ACL / PCL 应变</small><b id="t-lig" class="ce-num">1.8% / 0.7%</b></div>
+            <div class="ce-tcell"><small>静载 / 疲劳 SF</small><b id="t-sf" class="ce-num ok">4.01 / 2.34</b></div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">双骨架 Avatar 与碰撞代理</span>
+            <span class="ce-badge ce-badge-ok ce-num">BVH 0 穿模</span>
+          </div>
+          <div class="ce-btn-grid-2">
+            <button class="ce-toggle-btn ov-btn" data-overlay="avatar" type="button">双骨架线架</button>
+            <button class="ce-toggle-btn ov-btn" data-overlay="callouts" type="button">3D 位移引线</button>
+            <button class="ce-toggle-btn ov-btn on" data-overlay="ligaments" type="button">交叉韧带模型</button>
+            <button class="ce-toggle-btn ov-btn" data-overlay="capsules" type="button">碰撞代理胶囊</button>
+          </div>
+          <div class="ce-hint-line">0–135° 全行程 13 姿态精确 BVH 审计：新增刚体互穿 <b class="ce-num">0</b> 对 · 肌腹体积守恒误差 <b class="ce-num">0.42%</b></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">解剖与仿生机械分层</span>
+            <button id="btn-layers-all" class="ce-link-btn" type="button">全部显示</button>
+          </div>
+          <div class="ce-btn-grid-2">
+            <button class="ce-toggle-btn tog-btn on" data-layer="bone" type="button">骨骼 Bone</button>
+            <button class="ce-toggle-btn tog-btn on" data-layer="muscle" type="button">肌肉 Muscle</button>
+            <button class="ce-toggle-btn tog-btn on" data-layer="ligament" type="button">韧带肌腱</button>
+            <button class="ce-toggle-btn tog-btn on" data-layer="frame" type="button">四连杆骨架</button>
+            <button class="ce-toggle-btn tog-btn on" data-layer="patella" type="button">髌骨护盖</button>
+            <button class="ce-toggle-btn tog-btn on" data-layer="damper" type="button">液压阻尼</button>
+            <button class="ce-toggle-btn tog-btn on" data-layer="fasteners" type="button">紧固件</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">部件目录（点击描边高亮）</span>
+            <span id="part-count-badge" class="ce-num ce-muted">0</span>
+          </div>
+          <input id="part-search" class="ce-search-input" type="text" placeholder="检索部件，如：髌骨、股四头肌、四连杆、液压…" autocomplete="off" />
+          <div id="part-catalog" class="ce-part-list"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">快捷工程对话指令</div>
+          <div class="ce-chip-wrap">
+            <button class="ce-chip nl-chip" type="button" data-nl="演示平地行走完整步态周期含站立相阻尼锁紧">平地步态</button>
+            <button class="ce-chip nl-chip" type="button" data-nl="隐藏人体肌肉层单独检查仿生四连杆机构">藏肌肉查四连杆</button>
+            <button class="ce-chip nl-chip" type="button" data-nl="查看 Ti-6Al-4V CNC 三轴刀路">CNC 刀路</button>
+            <button class="ce-chip nl-chip" type="button" data-nl="展开爆炸 40%">爆炸 40%</button>
+            <button class="ce-chip nl-chip" type="button" data-nl="恢复默认">恢复默认</button>
+          </div>
+          <div id="nl-last-signal" class="ce-code-mini ce-num">{"schema":"cantus.control_signal.v1","status":"ready"}</div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 参数化建模 ==================== -->
+      <section class="ce-pane" data-pane="parametric">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">Ti-6Al-4V 四连杆与阻尼器参数化 3D 建模</span>
+            <button id="btn-param-reset" class="ce-link-btn" type="button">恢复默认</button>
+          </div>
+          <div class="ce-hint-line">源码真源：<code class="ce-num">mfg/cad/mk07_parametric_cad.py</code> (v2_reinforced_t7p6)</div>
+          <div class="ce-btn-grid-2" style="margin-top:8px;">
+            <button id="btn-param-overlay" class="ce-toggle-btn on" type="button">参数化 3D 实体叠加</button>
+            <button id="btn-param-isolate" class="ce-toggle-btn" type="button">聚焦四连杆视角</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">核心几何尺寸参数（拖动实时重建 3D 几何）</div>
+          <label class="ce-slider-row">
+            <span>连杆截面厚 <code class="ce-num">link_beam_thickness_mm</code></span>
+            <strong id="p-val-t" class="ce-num">7.6 mm</strong>
+            <input id="p-sl-t" type="range" min="4.2" max="9.6" step="0.2" value="7.6" />
+          </label>
+          <label class="ce-slider-row">
+            <span>连杆梁宽 <code class="ce-num">link_beam_width_mm</code></span>
+            <strong id="p-val-w" class="ce-num">15.8 mm</strong>
+            <input id="p-sl-w" type="range" min="12.0" max="19.0" step="0.2" value="15.8" />
+          </label>
+          <label class="ce-slider-row">
+            <span>铰耳外径 <code class="ce-num">link_lug_od_mm</code></span>
+            <strong id="p-val-lug" class="ce-num">28.4 mm (e/D 1.28)</strong>
+            <input id="p-sl-lug" type="range" min="22.0" max="31.6" step="0.2" value="28.4" />
+          </label>
+          <label class="ce-slider-row">
+            <span>前连杆中心距 <code class="ce-num">L2_anterior_mm</code></span>
+            <strong id="p-val-l2" class="ce-num">42.0 mm</strong>
+            <input id="p-sl-l2" type="range" min="38.0" max="48.0" step="0.5" value="42.0" />
+          </label>
+          <label class="ce-slider-row">
+            <span>阻尼缸外径 <code class="ce-num">damper_od_mm</code></span>
+            <strong id="p-val-dmp" class="ce-num">26.0 mm</strong>
+            <input id="p-sl-dmp" type="range" min="20.0" max="32.0" step="0.5" value="26.0" />
+          </label>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">实时联动质量与 CalculiX 标定结构校核</span>
+            <span id="p-verdict-badge" class="ce-badge ce-badge-ok ce-num">PASS</span>
+          </div>
+          <div class="ce-telem-grid">
+            <div class="ce-tcell"><small>单根前连杆质量</small><b id="p-link-mass" class="ce-num">29.76 g</b></div>
+            <div class="ce-tcell"><small>外骨骼工作总重</small><b id="p-total-mass" class="ce-num">1660.7 g</b></div>
+            <div class="ce-tcell"><small>3×BW 峰值等效应力</small><b id="p-est-vm" class="ce-num">219.6 MPa</b></div>
+            <div class="ce-tcell"><small>静载 SF (≥2.0)</small><b id="p-est-sf" class="ce-num ok">4.01</b></div>
+            <div class="ce-tcell"><small>Goodman 10⁷ SF</small><b id="p-est-goodman" class="ce-num ok">2.34</b></div>
+            <div class="ce-tcell"><small>孔边距比 e/D (≥1.25)</small><b id="p-est-ed" class="ce-num ok">1.28</b></div>
+          </div>
+          <pre id="p-cad-snippet" class="ce-code-mini ce-num"></pre>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 多物理仿真 ==================== -->
+      <section class="ce-pane" data-pane="sim">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">75 kg 生物力学标准工况</span>
+            <button id="btn-sim-play" class="ce-link-btn" type="button">播放</button>
+          </div>
+          <div class="ce-sc-stack">
+            <button class="ce-sc-btn sc-btn" data-scenario="level_walking" type="button"><span>平地步态 Walking</span><small class="ce-num">0–62° · MR 锁紧</small></button>
+            <button class="ce-sc-btn sc-btn active" data-scenario="stair_ascent" type="button"><span>上楼梯 Stair 3×BW</span><small class="ce-num">2207 N · 高矩</small></button>
+            <button class="ce-sc-btn sc-btn" data-scenario="deep_squat" type="button"><span>深蹲起立 Squat</span><small class="ce-num">0–135° · 极限</small></button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">真实求解扫描滑块 (360 组求解)</span>
+            <button id="btn-sim-reset-params" class="ce-link-btn" type="button">基准 75 kg</button>
+          </div>
+          <label class="ce-slider-row">
+            <span>人体体重 Mass</span>
+            <strong id="val-mass" class="ce-num">75 kg</strong>
             <input id="sl-mass" type="range" min="55" max="105" step="1" value="75" />
           </label>
-          <label class="param-row">
-            <span>步速/载荷强度 Speed</span><strong id="val-speed" class="mono">1.00× (1.35 m/s)</strong>
+          <label class="ce-slider-row">
+            <span>步速 / 载荷强度</span>
+            <strong id="val-speed" class="ce-num">1.00× (1.35 m/s)</strong>
             <input id="sl-speed" type="range" min="0.75" max="1.50" step="0.05" value="1.00" />
           </label>
-          <label class="param-row">
-            <span>MR 支撑阻尼 c_stance</span><strong id="val-damper" class="mono">95 Nms/rad</strong>
+          <label class="ce-slider-row">
+            <span>MR 支撑阻尼 c_stance</span>
+            <strong id="val-damper" class="ce-num">95 Nms/rad</strong>
             <input id="sl-damper" type="range" min="18" max="125" step="1" value="95" />
           </label>
         </div>
 
-        <div class="dock-sec">
-          <div class="sec-head"><span>三维场叠加与实时曲线</span></div>
-          <div class="toggle-grid">
-            <button class="ov-btn" data-overlay="stress">3D FEA 应力云</button>
-            <button class="ov-btn" data-overlay="muscle_activation">肌肉发力热图</button>
-            <button class="ov-btn" data-overlay="avatar">瞬心 J-ICR</button>
-            <button class="ov-btn" data-overlay="callouts">位移引线标</button>
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">三维物理场叠加与安全裕度</span>
+            <span id="sim-status-pill" class="ce-badge ce-badge-ok ce-num">SAFE</span>
+          </div>
+          <div class="ce-btn-grid-2">
+            <button class="ce-toggle-btn ov-btn" data-overlay="stress" type="button">3D FEA 应力云</button>
+            <button class="ce-toggle-btn ov-btn" data-overlay="muscle_activation" type="button">肌肉发力热图</button>
+            <button class="ce-toggle-btn ov-btn" data-overlay="avatar" type="button">瞬心 J-ICR</button>
+            <button class="ce-toggle-btn ov-btn" data-overlay="callouts" type="button">位移引线标</button>
+          </div>
+          <div class="ce-telem-grid" style="margin-top:8px;">
+            <div class="ce-tcell"><small>膝外力矩 / 髌股压</small><b id="t-moment" class="ce-num">34 Nm · 1.5 MPa</b></div>
+            <div class="ce-tcell"><small>Ti-6Al-4V 峰值应力</small><b id="t-stress" class="ce-num">219.6 MPa</b></div>
+            <div class="ce-tcell"><small>静载 / 疲劳 SF</small><b id="t-sf-sim" class="ce-num ok">4.01 / 2.34</b></div>
+            <div class="ce-tcell"><small>支撑相屈曲角 (≤15°)</small><b id="t-yield-deg" class="ce-num ok">11.6°</b></div>
           </div>
           <canvas id="bio-chart" class="bio-chart"></canvas>
-          <button id="btn-open-audit" class="audit-trigger">查看 G19 参数锁与防作弊主张审计 ↗</button>
+          <button id="btn-open-audit" class="ce-audit-btn" type="button">查看 G19 参数锁与防作弊主张核查 ↗</button>
         </div>
-      </div>
+      </section>
 
-      <!-- TAB 3: MODULE D (Interactive Manufacturing & Assembly Center) -->
-      <div class="tab-pane" data-pane="mfg">
-        <div class="dock-sec">
-          <div class="sec-head"><span>10 步三维装配动画 MODULE D</span><button id="btn-asm-play" class="link-btn">播放</button></div>
-          <div class="asm-head">
-            <span id="asm-step-label" class="mono">步骤 10/10</span>
-            <span id="asm-torque" class="mono tag-cyan">--</span>
+      <!-- ==================== TAB 4: 制造与下载 ==================== -->
+      <section class="ce-pane" data-pane="mfg">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">10 步三维分步装配动画</span>
+            <button id="btn-asm-play" class="ce-link-btn" type="button">播放</button>
           </div>
-          <div id="asm-step-title" class="asm-title">完整总装就绪</div>
-          <input id="asm-slider" type="range" min="0" max="10" step="1" value="10" />
-        </div>
-
-        <div class="dock-sec">
-          <div class="sec-head"><span>切片层纹与 CNC 三轴刀路</span><span id="tp-pct" class="mono">0%</span></div>
-          <div class="pill-row">
-            <button class="tp-btn active" data-tp="none">关闭</button>
-            <button class="tp-btn" data-tp="fdm">3D 打印切片</button>
-            <button class="tp-btn" data-tp="cnc">CNC 刀路</button>
+          <div class="ce-asm-meta">
+            <span id="asm-step-label" class="ce-num">步骤 10/10</span>
+            <span id="asm-torque" class="ce-badge ce-num">就绪</span>
           </div>
-          <input id="tp-slider" type="range" min="5" max="100" step="1" value="72" disabled />
-          <div id="dfm-summary" class="dfm-chips"></div>
+          <div id="asm-step-title" class="ce-asm-title">完整总装就绪</div>
+          <input id="asm-slider" type="range" min="0" max="10" step="1" value="10" style="width:100%;" />
         </div>
 
-        <div class="dock-sec">
-          <div class="sec-head"><span>可筛选多级 BOM</span></div>
-          <div class="pill-row">
-            <button class="bom-flt active" data-flt="ALL">全部</button>
-            <button class="bom-flt" data-flt="CNC">CNC</button>
-            <button class="bom-flt" data-flt="PRINT">打印</button>
-            <button class="bom-flt" data-flt="OTS">轴承传感</button>
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">3D 打印切片层纹与 CNC 三轴刀路</span>
+            <span id="tp-pct" class="ce-num ce-muted">0%</span>
           </div>
-          <div id="bom-list" class="bom-list"></div>
+          <div class="ce-btn-grid-3">
+            <button class="ce-pill-btn tp-btn active" data-tp="none" type="button">关闭</button>
+            <button class="ce-pill-btn tp-btn" data-tp="fdm" type="button">3D 打印切片</button>
+            <button class="ce-pill-btn tp-btn" data-tp="cnc" type="button">CNC 刀路</button>
+          </div>
+          <input id="tp-slider" type="range" min="5" max="100" step="1" value="72" disabled style="width:100%;margin-top:8px;" />
+          <div id="dfm-summary" class="ce-dfm-chips"></div>
         </div>
 
-        <div class="dock-sec">
-          <div class="sec-head"><span>一键下载工程制造包</span></div>
-          <div id="downloads-list" class="dl-stack"></div>
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">多级 BOM 与空心/外购质量拆分</span>
+          </div>
+          <div id="mass-recon" class="ce-mass-recon"></div>
+          <div class="ce-btn-grid-4" style="margin-top:8px;">
+            <button class="ce-pill-btn bom-flt active" data-flt="ALL" type="button">全部</button>
+            <button class="ce-pill-btn bom-flt" data-flt="CNC" type="button">CNC</button>
+            <button class="ce-pill-btn bom-flt" data-flt="PRINT" type="button">打印</button>
+            <button class="ce-pill-btn bom-flt" data-flt="OTS" type="button">外购OTS</button>
+          </div>
+          <div id="bom-list" class="ce-bom-list"></div>
         </div>
-      </div>
-    </aside>
 
-    <!-- Right Dock: Module B Natural Language Console + Real-Time Telemetry (always synced!) -->
-    <aside id="right-dock" class="dock">
-      <div class="dock-sec">
-        <div class="sec-head"><span>自然语言操控 MODULE B</span><span class="mono tag-ok">LIVE SYNC</span></div>
-        <form id="nl-form" class="nl-form">
-          <input id="nl-input" type="text" placeholder="如：屈膝 90 度坐姿并标出髌骨位移 / 再多屈 20 度" autocomplete="off" />
-          <button type="submit">执行</button>
-        </form>
-        <div class="nl-chips">
-          <button class="nl-chip" data-nl="屈膝 90 度坐姿并标出髌骨与液压活塞位移">90°坐姿+标</button>
-          <button class="nl-chip" data-nl="演示平地行走完整步态周期含站立相阻尼锁紧">平地步态</button>
-          <button class="nl-chip" data-nl="演示上楼梯高力矩发力并叠加肌肉发力与四连杆应力云图">上楼+应力云</button>
-          <button class="nl-chip" data-nl="隐藏人体肌肉层单独检查仿生四连杆机构">藏肌肉查四连杆</button>
-          <button class="nl-chip" data-nl="再多屈 20 度">+20° 续接</button>
-          <button class="nl-chip" data-nl="查看 Ti-6Al-4V CNC 三轴刀路">CNC 刀路</button>
+        <div class="ce-card">
+          <div class="ce-card-title">工程制造交付包下载（纯静态直连）</div>
+          <div id="downloads-list" class="ce-dl-stack"></div>
+          <div class="ce-hint-line" style="margin-top:8px;">研究教学与外骨骼原型参考 · CNC 刀路未获人工工艺复核严禁直接上真机</div>
         </div>
-        <div id="nl-feedback" class="nl-feedback">就绪：直接拖拽小腿 0–135° 屈伸，并支持增量自然语言指令无缝续接。</div>
-        <pre id="nl-json" class="nl-json">{"schema":"cantus.control_signal.v1","status":"ready"}</pre>
-      </div>
-
-      <div class="dock-sec telem-sec">
-        <div class="sec-head"><span>实时工程遥测</span><span id="sim-badge" class="mono tag-ok">SIM SYNCED</span></div>
-        <div class="phase-bar">
-          <span id="t-phase" class="mono">MANUAL IK</span>
-          <strong id="t-angle" class="mono">25.0°</strong>
-        </div>
-        <div class="t-grid">
-          <div class="t-cell"><small>瞬心 ICR (Δz, Δy)</small><b id="t-icr" class="mono">-3.1, -0.3 mm</b></div>
-          <div class="t-cell"><small>髌骨滑移 Glide</small><b id="t-patella" class="mono">9.8 mm</b></div>
-          <div class="t-cell"><small>液压行程 / 阻尼力</small><b id="t-damper" class="mono">7.9 mm · 143 N</b></div>
-          <div class="t-cell"><small>股四头肌伸长 / 张力</small><b id="t-quad" class="mono">+4.8% · 604 N</b></div>
-          <div class="t-cell"><small>ACL / PCL 应变</small><b id="t-lig" class="mono">1.8% / 0.7%</b></div>
-          <div class="t-cell"><small>膝外力矩 / 髌股压</small><b id="t-moment" class="mono">34 Nm · 1.5 MPa</b></div>
-          <div class="t-cell"><small>Ti-6Al-4V 峰值应力</small><b id="t-stress" class="mono">219.6 MPa</b></div>
-          <div class="t-cell"><small>静载 SF / 疲劳 SF</small><b id="t-sf" class="mono ok">4.01 / 2.34</b></div>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Mobile Quick Switcher (only visible <= 768px) -->
-    <div id="mobile-bar">
-      <button class="mb-btn active" data-mtab="collapsed">全屏 3D</button>
-      <button class="mb-btn" data-mtab="nl">指令与遥测</button>
-      <button class="mb-btn" data-mtab="tools">仿真与制造</button>
+      </section>
     </div>
-  </main>
-
-  <!-- Slim Bottom Scrub Footer -->
-  <footer id="footer-bar">
-    <div class="scrubber">
-      <label for="flex-slider">屈膝 θ</label>
-      <input id="flex-slider" type="range" min="0" max="135" step="0.5" value="25" />
-      <span id="flex-readout" class="mono">25.0°</span>
-    </div>
-    <div class="scrubber">
-      <label for="explode-slider">拆解</label>
-      <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" />
-      <span id="explode-readout" class="mono">0%</span>
-    </div>
-    <button id="btn-gait-quick" class="foot-btn">▶ 步态</button>
-    <span class="foot-hint">拖小腿屈伸 0–135° · 空白处转视角 · 点选仅描边高亮</span>
-  </footer>
+  </aside>
 
   <!-- G19 Parameter Lock & Anti-Cheat Physics Claim Audit Modal -->
-  <div id="audit-modal" class="modal-backdrop" hidden>
-    <div class="modal-card">
-      <div class="modal-head">
+  <div id="audit-modal" class="ce-modal-backdrop" hidden>
+    <div class="ce-modal-card">
+      <div class="ce-modal-head">
         <h3>G19 决定性参数锁 · CalculiX 三维疲劳 FEA 与防作弊主张核查</h3>
-        <button id="btn-close-audit" class="icon-btn">✕ 关闭</button>
+        <button id="btn-close-audit" class="ce-top-btn" type="button">✕ 关闭</button>
       </div>
-      <div id="audit-modal-body" class="modal-body"></div>
+      <div id="audit-modal-body" class="ce-modal-body"></div>
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261225"></script>
+  <script type="module" src="./js/main.js?v=20261226"></script>
 </body>
 </html>

@@ -2,8 +2,8 @@ import * as THREE from './vendor/three.module.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
-import { NLCompiler } from './nl_compiler.js?v=20261225';
-import { MfgViewer, ASSEMBLY_STEP_SPEC } from './mfg_viewer.js?v=20261225';
+import { NLCompiler } from './nl_compiler.js?v=20261226';
+import { MfgViewer, ASSEMBLY_STEP_SPEC } from './mfg_viewer.js?v=20261226';
 
 // ============================================================================
 // Math Helpers & Exact GLB Kinematics Constants (meters, shaft along local +Z)
@@ -104,7 +104,7 @@ const g19Body = $('g19-audit-body');
 // Unified Live State & Bundle Storage
 // ============================================================================
 const state = {
-  active_tab: 'model', // model | avatar | sim | mfg
+  active_tab: 'control', // control | parametric | sim | mfg
   mode: 'orbit', // orbit | drag_whole | drag_part | explode
   clean_cover_mode: false,
   g19_drawer_open: false,
@@ -127,6 +127,26 @@ const state = {
   body_quaternion: [0, 0, 0, 1],
 
   assembly_override: null, // active spec when in Module D assembly view
+  design_params: {
+    comp_exducer_od_mm: 66.64,
+    turb_inducer_od_mm: 57.12,
+    turb_backdisc_mm: 4.20,
+    volute_ar_ratio: 0.68,
+    tip_clearance_mm: 0.60,
+  },
+  parametric_metrics: {
+    mass_kg: 5.358,
+    mass_delta_pct: 0.0,
+    turb_vm_mpa: 427.4,
+    turb_sf: 1.79,
+    comp_vm_mpa: 165.1,
+    comp_sf: 2.09,
+    pr_120k: 2.32,
+    hot_clearance_mm: 0.286,
+    comp_eff_pct: 76.7,
+    passed: true,
+  },
+  drawer_collapsed: false,
 
   overlays: {
     avatar: false,
@@ -189,11 +209,11 @@ const nlCompiler = new NLCompiler();
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: true,
-  alpha: false,
+  alpha: true,
   powerPreference: 'high-performance',
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-renderer.setClearColor(0x070b12, 1);
+renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
@@ -469,7 +489,7 @@ function buildAvatarSkeleton() {
   avatarGroup.visible = false;
   orientationGroup.add(avatarGroup);
 
-  const cyanMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 });
+  const cyanMat = new THREE.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.95 });
   const amberMat = new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.95 });
   const railMat = new THREE.LineDashedMaterial({
     color: 0x60a5fa,
@@ -757,8 +777,8 @@ async function fetchJsonSafe(url) {
 
 async function loadStaticBundles(mfgViewer) {
   const [simData, mfgData] = await Promise.all([
-    fetchJsonSafe('data/sim_bundle.json?v=20261225'),
-    fetchJsonSafe('data/mfg_bundle.json?v=20261225'),
+    fetchJsonSafe('data/sim_bundle.json?v=20261226'),
+    fetchJsonSafe('data/mfg_bundle.json?v=20261226'),
   ]);
 
   if (simData && typeof simData === 'object') {
@@ -773,15 +793,15 @@ async function loadStaticBundles(mfgViewer) {
   }
 
   if (bundles.simLoaded && bundles.mfgLoaded) {
-    solverPill.classList.remove('pending');
-    solverPill.classList.add('loaded');
-    solverPillText.textContent = 'CalculiX · 44P READY';
+    solverPill?.classList.remove('pending');
+    solverPill?.classList.add('loaded');
+    if (solverPillText) solverPillText.textContent = 'CalculiX · 44P READY';
   } else if (bundles.simLoaded || bundles.mfgLoaded) {
-    solverPill.classList.remove('pending');
-    solverPill.classList.add('loaded');
-    solverPillText.textContent = bundles.simLoaded ? 'CalculiX LOADED' : 'MFG LOADED';
+    solverPill?.classList.remove('pending');
+    solverPill?.classList.add('loaded');
+    if (solverPillText) solverPillText.textContent = bundles.simLoaded ? 'CalculiX LOADED' : 'MFG LOADED';
   } else {
-    solverPillText.textContent = 'PREVIEW READY';
+    if (solverPillText) solverPillText.textContent = 'PREVIEW READY';
   }
 
   renderG19AuditModal();
@@ -1076,6 +1096,89 @@ function evaluateStress(rpm, titC) {
   };
 }
 
+
+const DESIGN_DEFAULTS = {
+  comp_exducer_od_mm: 66.64,
+  turb_inducer_od_mm: 57.12,
+  turb_backdisc_mm: 4.20,
+  volute_ar_ratio: 0.68,
+  tip_clearance_mm: 0.60,
+};
+
+function evaluateParametricDesign() {
+  const dp = state.design_params;
+  const rComp = dp.comp_exducer_od_mm / DESIGN_DEFAULTS.comp_exducer_od_mm;
+  const rTurb = dp.turb_inducer_od_mm / DESIGN_DEFAULTS.turb_inducer_od_mm;
+  const rAr = dp.volute_ar_ratio / DESIGN_DEFAULTS.volute_ar_ratio;
+  const bd = dp.turb_backdisc_mm;
+  const cl = dp.tip_clearance_mm;
+
+  const compMass = 0.82205 * Math.pow(rComp, 1.85);
+  const turbHsgMass = 2.25660 * Math.pow(rTurb, 1.45) * Math.pow(rAr, 0.42);
+  const rotorMass = 0.1068 * Math.pow(rComp, 2.2) + 0.26089 * Math.pow(rTurb, 2.1) * (1 + (bd - 4.20) * 0.048);
+  const fixedMass = 1.54157 + 0.36981;
+  const massKg = compMass + turbHsgMass + rotorMass + fixedMass;
+  const massDeltaPct = ((massKg - 5.3577) / 5.3577) * 100;
+
+  const tObj = getActiveTurbineStressObj();
+  const baseTurbVm = tObj.max_vm_mpa || 427.42;
+  const turbYield = tObj.yield_mpa || 765.0;
+  const backdiscFactor = bd <= 4.20
+    ? 1.0 + 0.2837 * Math.pow((4.20 - bd) / 3.0, 1.15)
+    : Math.max(0.88, 1.0 - 0.055 * (bd - 4.20));
+  const turbVm = baseTurbVm * (rTurb * rTurb) * backdiscFactor;
+  const turbSf = turbYield / Math.max(turbVm, 1);
+
+  const compBase = bundles.sim?.stress?.compressor_wheel?.max_vm_mpa || 165.05;
+  const compYield = bundles.sim?.stress?.compressor_wheel?.yield_mpa || 345.0;
+  const compVm = compBase * (rComp * rComp);
+  const compSf = compYield / Math.max(compVm, 1);
+
+  const pr120 = clamp(1.0 + (2.3202 - 1.0) * Math.pow(rComp, 1.75) * Math.pow(1.0 / rAr, 0.14), 1.45, 3.35);
+  const effPct = clamp(76.74 - (cl - 0.60) * 8.0 + (rAr - 1.0) * 2.2, 62.0, 81.5);
+  const tipGrowth = 0.3137 * (rTurb * rTurb);
+  const hotClear = cl - tipGrowth;
+
+  const passed = turbSf >= 1.60 && compSf >= 1.60 && hotClear >= 0.15 && pr120 >= 2.20 && pr120 <= 2.65;
+  return {
+    mass_kg: Number(massKg.toFixed(3)),
+    mass_delta_pct: Number(massDeltaPct.toFixed(1)),
+    turb_vm_mpa: Number(turbVm.toFixed(1)),
+    turb_sf: Number(turbSf.toFixed(2)),
+    comp_vm_mpa: Number(compVm.toFixed(1)),
+    comp_sf: Number(compSf.toFixed(2)),
+    pr_120k: Number(pr120.toFixed(2)),
+    hot_clearance_mm: Number(hotClear.toFixed(3)),
+    comp_eff_pct: Number(effPct.toFixed(1)),
+    passed,
+  };
+}
+
+function setDesignParams(patch = {}) {
+  const dp = state.design_params;
+  if (patch.comp_exducer_od_mm !== undefined) dp.comp_exducer_od_mm = clamp(Number(patch.comp_exducer_od_mm) || 66.64, 58.0, 76.0);
+  if (patch.turb_inducer_od_mm !== undefined) dp.turb_inducer_od_mm = clamp(Number(patch.turb_inducer_od_mm) || 57.12, 50.0, 66.0);
+  if (patch.turb_backdisc_mm !== undefined) dp.turb_backdisc_mm = clamp(Number(patch.turb_backdisc_mm) || 4.20, 1.2, 6.0);
+  if (patch.volute_ar_ratio !== undefined) dp.volute_ar_ratio = clamp(Number(patch.volute_ar_ratio) || 0.68, 0.52, 0.92);
+  if (patch.tip_clearance_mm !== undefined) dp.tip_clearance_mm = clamp(Number(patch.tip_clearance_mm) || 0.60, 0.30, 0.90);
+  updateTelemetryAndFields(true);
+  return getDesignParams();
+}
+
+function getDesignParams() {
+  return {
+    params: { ...state.design_params },
+    defaults: { ...DESIGN_DEFAULTS },
+    metrics: { ...state.parametric_metrics },
+  };
+}
+
+function resetDesignParams() {
+  Object.assign(state.design_params, DESIGN_DEFAULTS);
+  updateTelemetryAndFields(true);
+  return getDesignParams();
+}
+
 function sampleWheelStressMPa(wheelKey, rNorm, zNorm, rpm) {
   const sf = bundles.sim?.stress;
   const scale = Math.pow(Math.max(rpm, 0) / 120000, 2);
@@ -1350,7 +1453,7 @@ function getOrCreateOutline(part) {
   for (const m of part.meshes) {
     const segs = new THREE.LineSegments(
       new THREE.EdgesGeometry(m.geometry, 28),
-      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92, depthTest: true })
+      new THREE.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.95, depthTest: true })
     );
     segs.raycast = () => {};
     segs.visible = false;
@@ -1391,7 +1494,7 @@ function updatePartMaterialsAndClouds(force = false) {
       const outlines = getOrCreateOutline(part);
       for (const seg of outlines) {
         seg.visible = part.node.visible && (isSel || isHov);
-        seg.material.color.setHex(asmHighlightSet && asmHighlightSet.has(id) ? 0x38bdf8 : isSel ? 0x38bdf8 : 0x93c5fd);
+        seg.material.color.setHex(asmHighlightSet && asmHighlightSet.has(id) ? 0x0fb59b : isSel ? 0x0fb59b : 0x7ee8d6);
         seg.material.opacity = isSel ? 0.92 : 0.44;
       }
     }
@@ -1597,6 +1700,28 @@ function applyMechanicalTransforms() {
     node.position.copy(part.explodeVec).multiplyScalar(fExp);
     node.quaternion.identity();
 
+    const dp = state.design_params;
+    const sComp = dp.comp_exducer_od_mm / DESIGN_DEFAULTS.comp_exducer_od_mm;
+    const sTurb = dp.turb_inducer_od_mm / DESIGN_DEFAULTS.turb_inducer_od_mm;
+    const sAr = dp.volute_ar_ratio / DESIGN_DEFAULTS.volute_ar_ratio;
+    const sBd = 1.0 + (dp.turb_backdisc_mm - DESIGN_DEFAULTS.turb_backdisc_mm) * 0.045;
+    const sClBoost = 1.0 + (dp.tip_clearance_mm - DESIGN_DEFAULTS.tip_clearance_mm) * 0.035;
+    if (id === 4) {
+      node.scale.set(sComp, sComp, 1.0 + (sComp - 1.0) * 0.45);
+    } else if (id === 1 || id === 6) {
+      const sh = sComp * sClBoost;
+      node.scale.set(sh, sh, 1.0 + (sComp - 1.0) * 0.35);
+    } else if (id === 5) {
+      node.scale.set(sTurb, sTurb, sBd);
+    } else if (id === 2) {
+      const th = sTurb * sClBoost * (0.86 + 0.14 * sAr);
+      node.scale.set(th, th, 0.90 + 0.10 * sAr);
+    } else if (id === 7 || id === 12) {
+      node.scale.set(sTurb, sTurb, 1.0);
+    } else {
+      node.scale.set(1, 1, 1);
+    }
+
     if (ROTOR_IDS.has(id)) {
       node.rotation.set(0, 0, state.rotor_angle_rad);
     }
@@ -1683,9 +1808,27 @@ function updateClippingPlaneWorld() {
 // ============================================================================
 function updateTelemetryAndFields(forceCloud = false) {
   renderer.shadowMap.needsUpdate = true;
+  const pm = evaluateParametricDesign();
+  state.parametric_metrics = pm;
   const aero = evaluateAero(state.rpm, state.wastegate_open, state.tit_c);
   const thermal = evaluateThermal(state.thermal_time_s, state.wastegate_open, state.tit_c, state.coolant_c, state.rpm);
   const stress = evaluateStress(state.rpm, state.tit_c);
+  const rCompP = state.design_params.comp_exducer_od_mm / DESIGN_DEFAULTS.comp_exducer_od_mm;
+  const rTurbP = state.design_params.turb_inducer_od_mm / DESIGN_DEFAULTS.turb_inducer_od_mm;
+  const rArP = state.design_params.volute_ar_ratio / DESIGN_DEFAULTS.volute_ar_ratio;
+  const bdP = state.design_params.turb_backdisc_mm;
+  const bdFactorP = bdP <= 4.20 ? 1.0 + 0.2837 * Math.pow((4.20 - bdP) / 3.0, 1.15) : Math.max(0.88, 1.0 - 0.055 * (bdP - 4.20));
+  if (Math.abs(rCompP - 1) > 1e-4 || Math.abs(rArP - 1) > 1e-4) {
+    aero.pr = Number(clamp(1.0 + (aero.pr - 1.0) * Math.pow(rCompP, 1.75) * Math.pow(1.0 / rArP, 0.14), 1.0, 3.5).toFixed(3));
+  }
+  if (Math.abs(rTurbP - 1) > 1e-4 || Math.abs(bdFactorP - 1) > 1e-4 || Math.abs(rCompP - 1) > 1e-4 || Math.abs(state.design_params.tip_clearance_mm - 0.60) > 1e-4) {
+    stress.turbine_vm_mpa = Number((stress.turbine_vm_mpa * rTurbP * rTurbP * bdFactorP).toFixed(1));
+    stress.turbine_sf = Number(Math.min(99.9, (getActiveTurbineStressObj().yield_mpa || 765.0) / Math.max(stress.turbine_vm_mpa, 1)).toFixed(2));
+    stress.compressor_vm_mpa = Number((stress.compressor_vm_mpa * rCompP * rCompP).toFixed(1));
+    stress.compressor_sf = Number(Math.min(99.9, 345.0 / Math.max(stress.compressor_vm_mpa, 1)).toFixed(2));
+    stress.min_sf = Number(Math.min(stress.turbine_sf, stress.compressor_sf).toFixed(2));
+    stress.hot_clearance_mm = Number((state.design_params.tip_clearance_mm - stress.tip_expansion_mm * rTurbP * rTurbP).toFixed(3));
+  }
 
   const steadyTHsg = Math.round(
     clamp(210 + (state.tit_c - 210) * (0.35 + 0.65 * clamp(state.rpm / 120000, 0.16, 1.0)) - state.wastegate_open * 155, 95, 920)
@@ -1786,6 +1929,63 @@ function updateTelemetryAndFields(forceCloud = false) {
     statusChip.className = `mini-pill ${bad ? 'warn-pill' : 'ok-pill'}`;
   }
 
+
+  // Unified Top Bar 3 KPIs
+  const displaySf = state.rpm >= 60000 ? stress.turbine_sf : pm.turb_sf;
+  const displayPr = state.rpm >= 60000 ? aero.pr : pm.pr_120k;
+  if ($('top-kpi-sf')) {
+    $('top-kpi-sf').textContent = displaySf.toFixed(2);
+    $('top-kpi-sf').style.color = displaySf < 1.6 ? '#f87171' : '#4ade80';
+  }
+  if ($('top-kpi-pr')) $('top-kpi-pr').textContent = displayPr.toFixed(2);
+  if ($('top-kpi-oil')) {
+    $('top-kpi-oil').textContent = `${oilDisplay}°C`;
+    $('top-kpi-oil').style.color = coking ? '#f87171' : oilDisplay > 180 ? '#fbbf24' : '#ebf4f1';
+  }
+
+  // Contextual bottom dock bars & 6-mode dock toggle states
+  if ($('ctx-explode-bar')) $('ctx-explode-bar').hidden = state.mode !== 'explode';
+  if ($('ctx-sl-explode')) $('ctx-sl-explode').value = String(Math.round(state.explode * 100));
+  if ($('ctx-val-explode')) $('ctx-val-explode').textContent = `${Math.round(state.explode * 100)}%`;
+  if ($('ctx-clip-bar')) $('ctx-clip-bar').hidden = !state.overlays.clip;
+  if ($('ctx-sl-clip')) $('ctx-sl-clip').value = String(Math.round(state.overlays.clip_pos * 100));
+  if ($('ctx-val-clip')) $('ctx-val-clip').textContent = state.overlays.clip_pos.toFixed(2);
+  if ($('dock-tog-clip')) {
+    $('dock-tog-clip').classList.toggle('active', state.overlays.clip);
+    $('dock-tog-clip').setAttribute('aria-pressed', String(state.overlays.clip));
+  }
+  if ($('dock-tog-avatar')) {
+    $('dock-tog-avatar').classList.toggle('active', state.overlays.avatar);
+    $('dock-tog-avatar').setAttribute('aria-pressed', String(state.overlays.avatar));
+  }
+
+  // Tab 2: Parametric 3D Modeling Controls & KPIs
+  const dp2 = state.design_params;
+  if ($('param-comp-od')) $('param-comp-od').value = String(dp2.comp_exducer_od_mm);
+  if ($('val-param-comp-od')) $('val-param-comp-od').textContent = `${dp2.comp_exducer_od_mm.toFixed(2)} mm`;
+  if ($('param-turb-od')) $('param-turb-od').value = String(dp2.turb_inducer_od_mm);
+  if ($('val-param-turb-od')) $('val-param-turb-od').textContent = `${dp2.turb_inducer_od_mm.toFixed(2)} mm`;
+  if ($('param-backdisc')) $('param-backdisc').value = String(dp2.turb_backdisc_mm);
+  if ($('val-param-backdisc')) $('val-param-backdisc').textContent = `${dp2.turb_backdisc_mm.toFixed(2)} mm`;
+  if ($('param-ar')) $('param-ar').value = String(dp2.volute_ar_ratio);
+  if ($('val-param-ar')) $('val-param-ar').textContent = dp2.volute_ar_ratio.toFixed(2);
+  if ($('param-clearance')) $('param-clearance').value = String(dp2.tip_clearance_mm);
+  if ($('val-param-clearance')) $('val-param-clearance').textContent = `${dp2.tip_clearance_mm.toFixed(2)} mm`;
+  if ($('pkpi-mass')) $('pkpi-mass').textContent = pm.mass_kg.toFixed(2);
+  if ($('pkpi-mass-delta')) $('pkpi-mass-delta').textContent = `kg (${pm.mass_delta_pct >= 0 ? '+' : ''}${pm.mass_delta_pct.toFixed(1)}%)`;
+  setKpi('pkpi-sf-turb', pm.turb_sf.toFixed(2), pm.turb_sf < 1.6 ? 'danger' : 'ok');
+  if ($('pkpi-vm-turb')) $('pkpi-vm-turb').textContent = `${pm.turb_vm_mpa} MPa`;
+  setKpi('pkpi-sf-comp', pm.comp_sf.toFixed(2), pm.comp_sf < 1.6 ? 'danger' : 'ok');
+  if ($('pkpi-vm-comp')) $('pkpi-vm-comp').textContent = `${pm.comp_vm_mpa} MPa`;
+  setKpi('pkpi-pr', pm.pr_120k.toFixed(2), pm.pr_120k < 2.2 || pm.pr_120k > 2.65 ? 'warn' : '');
+  setKpi('pkpi-clear', pm.hot_clearance_mm.toFixed(2), pm.hot_clearance_mm < 0.15 ? 'danger' : 'ok');
+  setKpi('pkpi-eff', `${pm.comp_eff_pct.toFixed(1)}%`);
+  const pPill = $('param-status-pill');
+  if (pPill) {
+    pPill.textContent = pm.passed ? 'PASS' : '⚠ 超限';
+    pPill.className = `mini-pill ${pm.passed ? 'ok-pill' : 'warn-pill'}`;
+  }
+
   // Mobile strip
   if ($('m-rpm')) $('m-rpm').textContent = `${(state.rpm / 1000).toFixed(state.rpm >= 100000 ? 0 : 1)}k`;
   if ($('m-pr')) $('m-pr').textContent = aero.pr.toFixed(2);
@@ -1853,6 +2053,31 @@ function updateTelemetryAndFields(forceCloud = false) {
   updateClippingPlaneWorld();
   updatePartMaterialsAndClouds(forceCloud);
   updatePartInspectorCard();
+}
+
+
+function renderPartDirectory(query = '') {
+  const box = $('part-list-box');
+  if (!box) return;
+  const rows = [];
+  for (const part of partsById.values()) {
+    const label = `${String(part.id).padStart(2, '0')} ${part.nameCn}`;
+    if (query && !label.toLowerCase().includes(query) && !part.name.toLowerCase().includes(query)) continue;
+    rows.push(part);
+  }
+  box.innerHTML = '';
+  for (const part of rows.slice(0, 44)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'part-row-btn' + (state.selected_part_id === part.id ? ' active' : '');
+    b.innerHTML = `<span><b class="ce-num">${String(part.id).padStart(2, '0')}</b> ${escHtml(part.nameCn)}</span><span class="muted-sm">${escHtml((PART_MATERIAL_LABELS[part.id] || '').split(' ')[0])}</span>`;
+    b.addEventListener('click', () => {
+      state.selected_part_id = state.selected_part_id === part.id ? null : part.id;
+      updateTelemetryAndFields();
+      renderPartDirectory($('part-filter-input')?.value?.trim().toLowerCase() || '');
+    });
+    box.appendChild(b);
+  }
 }
 
 function updatePartInspectorCard() {
@@ -2042,6 +2267,11 @@ function setMode(m) {
   if (hintPill) hintPill.textContent = MODE_HINTS[m];
   if ($('mode-indicator')) $('mode-indicator').textContent = m.toUpperCase();
   wholeBodyGizmo.visible = m === 'drag_whole';
+  if ($('ctx-explode-bar')) $('ctx-explode-bar').hidden = m !== 'explode';
+  if (m === 'explode' && state.explode < 0.02) {
+    state.explode = 0.40;
+    updateTelemetryAndFields();
+  }
   return state.mode;
 }
 
@@ -2284,12 +2514,12 @@ const mfgViewer = new MfgViewer({
 // 4-Module Tab Switching & Global Public API (window.CANTUS_ENG)
 // ============================================================================
 function setActiveTab(tabName) {
-  let t = String(tabName || 'model').toLowerCase();
-  if (t === 'control' || t === 'a') t = 'model';
-  if (t === 'b' || t === 'nl') t = 'avatar';
+  let t = String(tabName || 'control').toLowerCase();
+  if (t === 'model' || t === 'avatar' || t === 'a' || t === 'b' || t === 'nl') t = 'control';
+  if (t === 'cad' || t === 'param' || t === 'modeling') t = 'parametric';
   if (t === 'c' || t === 'multiphysics') t = 'sim';
   if (t === 'd' || t === 'manufacturing') t = 'mfg';
-  if (!['model', 'avatar', 'sim', 'mfg'].includes(t)) t = 'model';
+  if (!['control', 'parametric', 'sim', 'mfg'].includes(t)) t = 'control';
 
   state.active_tab = t;
   document.body.dataset.tab = t;
@@ -2350,6 +2580,10 @@ function getLiveState() {
   const quatArr = state.body_quaternion.map((v) => Number(v.toFixed(4)));
   return {
     schema_version: 'cantus.engineering.live_state/v1',
+    ui_shell: 'cantus-v2-unified',
+    drawer_collapsed: state.drawer_collapsed,
+    design_params: { ...state.design_params },
+    parametric_metrics: { ...state.parametric_metrics },
     asset_id: 'turbocharger-e3-44p',
     timestamp: new Date().toISOString(),
     active_tab: state.active_tab,
@@ -2458,11 +2692,23 @@ function applyControlSignal(cmd) {
   return waitForIdle().then(() => ({ command: cmd, state: getLiveState() }));
 }
 
+let nlToastTimer = null;
+function showNlToast(msg) {
+  const box = $('nl-toast');
+  const txt = $('nl-toast-text');
+  if (!box || !txt) return;
+  txt.textContent = msg;
+  box.hidden = false;
+  if (nlToastTimer) clearTimeout(nlToastTimer);
+  nlToastTimer = setTimeout(() => { box.hidden = true; }, 5200);
+}
+
 function execNaturalLanguage(text) {
   const clean = String(text || '').trim();
   if (!clean) return Promise.resolve({ command: null, state: getLiveState() });
   const command = nlCompiler.compile(clean, getLiveState());
   appendLog('user', `NL → ${command.intent.toUpperCase()}`, `${clean}\n↳ ${command.summary_zh}`, command);
+  showNlToast(`✓ ${command.summary_zh}`);
   const promise = applyControlSignal(command);
   promise.command = command;
   return promise;
@@ -2524,7 +2770,7 @@ function setCleanCoverMode(enabled) {
     openAuditDrawer(false);
     state.selected_part_id = null;
     state.hovered_part_id = null;
-    if (state.active_tab === 'mfg') setActiveTab('model');
+    if (state.active_tab === 'mfg') setActiveTab('control');
     handleResize();
     applyCameraPreset('cover_hero', true);
     updateTelemetryAndFields(true);
@@ -2575,7 +2821,8 @@ function resetAll() {
   turboBodyGroup.quaternion.identity();
   state.body_position = [0, 0, 0];
   state.body_quaternion = [0, 0, 0, 1];
-  if (state.active_tab !== 'model') setActiveTab('model');
+  Object.assign(state.design_params, DESIGN_DEFAULTS);
+  if (state.active_tab !== 'control') setActiveTab('control');
   setMode('orbit');
   applyCameraPreset('hero_34', true);
   updateTelemetryAndFields(true);
@@ -2662,6 +2909,17 @@ function getSceneDiagnostics() {
     },
     camera_pos: camera.position.toArray().map((v) => Number(v.toFixed(4))),
     camera_dist: Number(camera.position.distanceTo(controls.target).toFixed(4)),
+    view_matrix_0_3: camera.matrixWorldInverse.elements.slice(0, 4).map((v) => Number(v.toFixed(4))),
+    drawer_collapsed: state.drawer_collapsed,
+    design_params: { ...state.design_params },
+    parametric_metrics: { ...state.parametric_metrics },
+    ui_unified_shell: {
+      topbar_h: Math.round($('topbar')?.getBoundingClientRect().height || 0),
+      tabs: $$('.ce-tab').map((b) => b.textContent.trim()),
+      modes: $$('.ce-mode-btn').map((b) => b.textContent.trim()),
+      nl_input_present: Boolean($('nl-input')),
+      parametric_sliders: $$('[data-design-param]').length,
+    },
     sim_loaded: bundles.simLoaded,
     mfg_loaded: bundles.mfgLoaded,
     bundles_loaded: { sim: bundles.simLoaded, mfg: bundles.mfgLoaded },
@@ -2689,6 +2947,10 @@ window.CANTUS_ENG = {
   setModule: setActiveTab,
   setMode,
   setSimParams,
+  setDesignParams,
+  getDesignParams,
+  resetDesignParams,
+  setDrawerCollapsed: (c) => window.__setDrawerCollapsed?.(c),
   setThermalTime,
   setOverlays,
   setExplode,
@@ -2833,36 +3095,59 @@ function bindUIEvents() {
     chip.addEventListener('click', () => execNaturalLanguage(chip.dataset.cmd));
   }
 
-  // Responsive Mobile Bottom Sheet (reparents #side-drawer cleanly without duplicating IDs)
+  // Bottom dock contextual sliders & mode toggles
+  $('ctx-sl-explode')?.addEventListener('input', (e) => { activeTween = null; state.explode = clamp(Number(e.target.value) / 100, 0, 1); updateTelemetryAndFields(); });
+  $('ctx-sl-clip')?.addEventListener('input', (e) => { activeTween = null; state.overlays.clip = true; state.overlays.clip_pos = clamp(Number(e.target.value) / 100, -1, 1); updateTelemetryAndFields(); });
+  $('dock-tog-clip')?.addEventListener('click', () => toggleOverlay('clip'));
+  $('dock-tog-avatar')?.addEventListener('click', () => toggleOverlay('avatar'));
+  $('nl-toast-close')?.addEventListener('click', () => { if ($('nl-toast')) $('nl-toast').hidden = true; });
+
+  // Tab 2: Online Parametric 3D Modeling sliders & reset
+  for (const sl of $$('[data-design-param]')) {
+    sl.addEventListener('input', (e) => {
+      const key = sl.dataset.designParam;
+      setDesignParams({ [key]: Number(e.target.value) });
+    });
+  }
+  $('btn-param-reset')?.addEventListener('click', () => {
+    resetDesignParams();
+    showNlToast('✓ 已恢复默认工程几何尺寸 (GT28/EFR 1:1 基准)');
+  });
+
+  // Tab 1: 44-Part Searchable Directory
+  $('part-filter-input')?.addEventListener('input', (e) => {
+    renderPartDirectory(String(e.target.value || '').trim().toLowerCase());
+  });
+
+  // Unified Collapsible Workbench Drawer (Desktop open by default, Mobile <=820px collapsed by default)
   const sideDrawer = $('side-drawer');
-  const workspace = $('workspace');
-  const mobileBody = $('mobile-sheet-body');
-  const mobileHandle = $('mobile-sheet-handle');
-  const btnMobileDrawer = $('btn-mobile-drawer');
-  const drawerLabel = $('m-drawer-label');
+  const btnToggleDrawer = $('btn-toggle-drawer');
+  const mobileGrip = $('drawer-mobile-grip');
+  let lastMobileState = null;
+
+  function setDrawerCollapsed(collapsed) {
+    const c = Boolean(collapsed);
+    state.drawer_collapsed = c;
+    sideDrawer?.classList.toggle('collapsed', c);
+    document.body.classList.toggle('drawer-collapsed', c);
+    btnToggleDrawer?.setAttribute('aria-expanded', String(!c));
+    handleResize();
+    return c;
+  }
+  window.__setDrawerCollapsed = setDrawerCollapsed;
 
   function syncResponsiveLayout() {
-    const isMobile = window.innerWidth <= 768;
-    if (isMobile) {
-      if (sideDrawer.parentElement !== mobileBody) mobileBody.appendChild(sideDrawer);
+    const isMobile = window.innerWidth <= 820;
+    if (isMobile !== lastMobileState) {
+      lastMobileState = isMobile;
+      setDrawerCollapsed(isMobile);
     } else {
-      document.body.dataset.drawer = 'closed';
-      if (sideDrawer.parentElement !== workspace) workspace.appendChild(sideDrawer);
+      handleResize();
     }
-    handleResize();
   }
 
-  function toggleMobileDrawer(force) {
-    const open = force !== undefined ? force : document.body.dataset.drawer !== 'open';
-    document.body.dataset.drawer = open ? 'open' : 'closed';
-    mobileHandle?.setAttribute('aria-expanded', String(open));
-    btnMobileDrawer?.setAttribute('aria-expanded', String(open));
-    if (drawerLabel) drawerLabel.textContent = open ? '▼ 收起面板' : '▲ 展开面板';
-    handleResize();
-  }
-
-  mobileHandle?.addEventListener('click', () => toggleMobileDrawer());
-  btnMobileDrawer?.addEventListener('click', () => toggleMobileDrawer());
+  btnToggleDrawer?.addEventListener('click', () => setDrawerCollapsed(!state.drawer_collapsed));
+  mobileGrip?.addEventListener('click', () => setDrawerCollapsed(true));
   window.addEventListener('resize', syncResponsiveLayout);
   syncResponsiveLayout();
 }
@@ -2952,7 +3237,7 @@ async function init() {
 
   const loader = new GLTFLoader();
   const bundlePromise = loadStaticBundles(mfgViewer);
-  const gltf = await loader.loadAsync('assets/turbo.glb?v=20261225');
+  const gltf = await loader.loadAsync('assets/turbo.glb?v=20261226');
   const assembly = gltf.scene;
   orientationGroup.add(assembly);
 
@@ -3005,6 +3290,7 @@ async function init() {
   buildInternalWastegateFlapper();
   buildAvatarSkeleton();
   buildStreamlines();
+  renderPartDirectory();
 
   await Promise.race([bundlePromise, new Promise((r) => setTimeout(r, 1500))]);
 

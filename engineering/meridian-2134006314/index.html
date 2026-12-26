@@ -3,278 +3,405 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Meridian No. 7 · 50mm f/1.4 APO-Gauss — Cantus Engineering 光学机械工作台</title>
+  <title>Meridian No. 7 黄铜精密镜头 · Cantus Engineering</title>
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
   <link rel="stylesheet" href="./css/workbench.css" />
 </head>
-<body>
-  <div class="workbench-shell">
-    <!-- Top Studio Header -->
-    <header class="top-bar">
-      <div class="brand-block">
-        <div class="brand-emblem" aria-hidden="true">★</div>
-        <div class="brand-titles">
-          <div class="brand-title">MERIDIAN No. 7 · 50mm 1:1.4 APO-GAUSS</div>
-          <div class="brand-sub">CANTUS ENGINEERING · 36-PART DOUBLE-GAUSS WORKBENCH · C36000 / INVAR-36</div>
+<body class="ce-shell">
+  <!-- Zone [1]: Unified 48px Single-Row Top Bar -->
+  <header class="ce-topbar">
+    <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台">
+      <span>←</span><span class="full-lbl"> 工程平台</span>
+    </a>
+    <div class="ce-brand">
+      <svg class="ce-diamond" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8 1l7 7-7 7-7-7 7-7zm0 3.2L4.2 8 8 11.8 11.8 8 8 4.2z"/>
+      </svg>
+      <span class="ce-title">Meridian No. 7 黄铜精密镜头</span>
+      <span class="ce-track-pill">E4 光学机械</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="核心实时指标">
+      <div class="ce-kpi-pill is-ok" id="kpi-pill-mtf">
+        <span>MTF@30</span><strong class="ce-num" id="kpi-mtf">70.9%</strong>
+      </div>
+      <div class="ce-kpi-pill is-ok" id="kpi-pill-thermal">
+        <span>热离焦</span><strong class="ce-num" id="kpi-thermal">+1.53 μm</strong>
+      </div>
+      <div class="ce-kpi-pill is-ok" id="kpi-pill-bvh">
+        <span>BVH</span><strong class="ce-num" id="kpi-bvh">0 穿模</strong>
+      </div>
+    </div>
+
+    <div class="ce-top-actions">
+      <a class="ce-top-btn hide-mobile" href="https://liuguangrui.top/ai-scientist-2/previews/meridian-2134006314/" target="_blank" rel="noopener noreferrer">原版 3D</a>
+      <button type="button" class="ce-top-btn hide-mobile" id="btn-reset-all">重置</button>
+      <button type="button" class="ce-top-btn is-active" id="btn-toggle-drawer" aria-expanded="true">工作台</button>
+    </div>
+  </header>
+
+  <!-- Main Full-Bleed 3D Viewport (>=72% desktop, >=84% mobile) -->
+  <main class="ce-viewport">
+    <div id="viewport-canvas-host" aria-label="Meridian No. 7 实时三维光机数字孪生视口"></div>
+    <div id="callout-layer" aria-hidden="true"></div>
+  </main>
+
+  <!-- Floating Bottom-Left Selection Card (VQA-02 Edge-Only Highlight) & FEA/Mfg Legend -->
+  <div class="ce-hud-left">
+    <div id="part-info-card" class="ce-part-card hidden" role="status">
+      <div class="ce-part-head">
+        <div>
+          <div id="part-card-title" class="ce-part-title"></div>
+          <div id="part-card-sub" class="ce-part-sub"></div>
         </div>
+        <button type="button" id="btn-close-part-card" class="ce-mini-btn" aria-label="关闭">✕</button>
       </div>
-      <div class="top-actions">
-        <span id="sim-sync-badge" class="status-pill">REAL-TIME SNELL 3D</span>
-        <button id="btn-reset-all" type="button" class="icon-btn">复位</button>
-        <button id="btn-toggle-drawer" type="button" class="icon-btn is-active">控制台</button>
+      <div id="part-card-meta" class="ce-part-meta ce-num"></div>
+      <div id="part-card-desc" class="ce-part-desc"></div>
+    </div>
+
+    <div id="fea-legend-bar" class="ce-fea-legend hidden">
+      <div id="fea-legend-title" style="font-weight:700;color:var(--ce-ink)"></div>
+      <div class="ce-fea-bar"></div>
+      <div class="ce-fea-scale ce-num">
+        <span id="fea-scale-min">Low / Invar-36</span>
+        <span id="fea-scale-mid">Mid</span>
+        <span id="fea-scale-max">Peak</span>
       </div>
-    </header>
+    </div>
+  </div>
 
-    <!-- Main Full-Bleed Workspace -->
-    <main class="workspace-main">
-      <section class="viewport-stage" aria-label="3D Optical-Mechanical Viewport">
-        <div id="viewport-canvas-host"></div>
-        <div id="callout-layer" aria-hidden="true"></div>
+  <!-- Zone [2] & [3]: Bottom-Center Unified 6-Mode Bar + Contextual Sub-Bar + NL Console -->
+  <div class="ce-bottom-dock">
+    <!-- Contextual inline sub-bar (Explode 0-100% OR Section X/Y/Z + Offset) -->
+    <div id="dock-subbar" class="ce-subbar hidden">
+      <div id="subbar-explode" class="hidden" style="display:flex;align-items:center;gap:8px;">
+        <span>爆炸比例</span>
+        <input id="dock-explode-slider" type="range" min="0" max="1" step="0.01" value="0" />
+        <strong class="ce-num" id="dock-explode-val" style="color:var(--ce-accent)">0%</strong>
+      </div>
+      <div id="subbar-section" class="hidden" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span>剖切面</span>
+        <div class="ce-axis-group">
+          <button type="button" class="ce-mini-btn active" data-sec-axis="x">X 纵剖</button>
+          <button type="button" class="ce-mini-btn" data-sec-axis="y">Y 横剖</button>
+          <button type="button" class="ce-mini-btn" data-sec-axis="z">Z 轴剖</button>
+        </div>
+        <input id="dock-section-slider" type="range" min="-35" max="75" step="0.5" value="0" />
+        <strong class="ce-num" id="dock-section-val" style="color:var(--ce-accent)">0.0 mm</strong>
+      </div>
+    </div>
 
-        <!-- Left Mode & Overlay Dock -->
-        <aside class="left-dock">
-          <div class="dock-card">
-            <div class="dock-label">Interaction Mode</div>
-            <div class="dock-stack">
-              <button type="button" class="dock-btn is-active" data-mode="orbit">
-                <span>轨道观察</span><span class="dot"></span>
-              </button>
-              <button type="button" class="dock-btn" data-mode="drag_whole">
-                <span>整机拖拽</span><span class="dot"></span>
-              </button>
-              <button type="button" class="dock-btn" data-mode="drag_mechanism">
-                <span>机构手拧</span><span class="dot"></span>
-              </button>
-              <button type="button" class="dock-btn" data-mode="explode">
-                <span>36件展开</span><span class="dot"></span>
-              </button>
+    <!-- 1-Line NL Execution Toast -->
+    <div id="nl-toast" class="ce-nl-toast hidden" role="status">
+      <span id="nl-toast-text"></span>
+      <button type="button" id="btn-close-nl-toast" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- Zone [2]: Unified 6-Mode Bar (Exact Cantus Order & Names) -->
+    <div class="ce-mode-bar" role="toolbar" aria-label="交互模式">
+      <button type="button" class="ce-mode-btn active" data-mode="orbit" aria-pressed="true">轨道视角</button>
+      <button type="button" class="ce-mode-btn" data-mode="drag_whole" aria-pressed="false">整机 6-DoF</button>
+      <button type="button" class="ce-mode-btn" data-mode="drag_mechanism" aria-pressed="false">零件拖拽</button>
+      <button type="button" class="ce-mode-btn" data-mode="explode" aria-pressed="false">爆炸拆解</button>
+      <button type="button" class="ce-mode-btn" id="btn-mode-section" aria-pressed="false">实时剖切</button>
+      <button type="button" class="ce-mode-btn" id="btn-mode-skeleton" aria-pressed="false">骨架 Avatar</button>
+    </div>
+
+    <!-- Zone [3]: Unified Natural Language Console Bar -->
+    <form id="nl-form" class="ce-nl-bar" autocomplete="off">
+      <input id="nl-input" type="text" placeholder="输入中文指令，如：把光圈收缩到 f/8、拧到 0.45m、展开爆炸 40%、开启剖切、满载仿真…" />
+      <div class="ce-nl-chips">
+        <button type="button" class="ce-nl-chip" data-nl-prompt="把光圈从 f/1.4 缓慢收缩到 f/8 并展示 9 片叶片联动与轴外杂光截断">f/8 截断杂光</button>
+        <button type="button" class="ce-nl-chip" data-nl-prompt="把对焦环拧到 0.45 米最近对焦观察全组镜片前伸与光路变化">0.45m 对焦</button>
+        <button type="button" class="ce-nl-chip" data-nl-prompt="展开爆炸 40% 并标注各片玻璃折射率">展开 40%</button>
+      </div>
+      <button type="submit" id="btn-nl-run" class="ce-nl-send">执行</button>
+    </form>
+  </div>
+
+  <!-- Zone [4]: Unified 352px Right Engineering Workbench Drawer (4 Standardized Tabs) -->
+  <aside id="ce-drawer" class="ce-drawer" aria-label="Cantus 工程工作台">
+    <div id="mobile-sheet-head" class="ce-mobile-sheet-head">
+      <span>Meridian No. 7 工程工作台</span>
+      <span id="mobile-sheet-close">收起 ▼</span>
+    </div>
+
+    <div class="ce-tabs" role="tablist">
+      <button type="button" class="ce-tab active" role="tab" aria-selected="true" data-tab="control">操控与骨架</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="parametric">参数化建模</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="simulation">多物理仿真</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="manufacturing">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- ==================== TAB 1: 操控与骨架 ==================== -->
+      <section class="ce-tab-panel active" data-panel="control">
+        <div class="ce-card">
+          <div class="ce-card-title">光机双联驱动 · 9 片光圈 &amp; Tr54×12 双螺旋</div>
+          <div class="ce-row">
+            <label for="slider-aperture">光圈环联动（f/1.4 – f/16）</label>
+            <span class="val ce-num" id="val-aperture-readout">f/1.4</span>
+          </div>
+          <input id="slider-aperture" class="ce-slider" type="range" min="0" max="1" step="0.002" value="0" />
+          <div id="fstop-quick-bar" class="ce-chip-grid"></div>
+
+          <div class="ce-row">
+            <label for="slider-focus">对焦环双头螺旋前伸</label>
+            <span class="val ce-num" id="val-focus-readout">∞ (+0.00mm)</span>
+          </div>
+          <input id="slider-focus" class="ce-slider" type="range" min="0" max="1" step="0.002" value="0" />
+
+          <div class="ce-row">
+            <label for="slider-explode">整机 36 零件爆炸拆解</label>
+            <span class="val ce-num" id="val-explode-readout">0%</span>
+          </div>
+          <input id="slider-explode" class="ce-slider" type="range" min="0" max="1" step="0.005" value="0" />
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时光学遥测 &amp; 2D 点列图</div>
+          <div class="ce-spot-wrap">
+            <canvas id="spot-diagram-canvas" width="184" height="184"></canvas>
+            <div class="ce-stat-grid ce-num">
+              <div class="ce-stat"><div class="k">RMS 弥散斑</div><div class="v accent" id="tel-rms">9.2 μm</div></div>
+              <div class="ce-stat"><div class="k">MTF @ 30lp</div><div class="v ok" id="tel-mtf">70.9%</div></div>
+              <div class="ce-stat"><div class="k">入瞳通光 Ø</div><div class="v" id="tel-pupil">35.7 mm</div></div>
+              <div class="ce-stat"><div class="k">光线通过率</div><div class="v" id="tel-throughput">83%</div></div>
+              <div class="ce-stat"><div class="k">景深范围</div><div class="v" id="tel-dof">59.6m–∞</div></div>
+              <div class="ce-stat"><div class="k">热胀净焦移</div><div class="v ok" id="tel-thermal">+0.0 μm</div></div>
             </div>
           </div>
-
-          <div class="dock-card">
-            <div class="dock-label">Optical Overlays</div>
-            <div class="dock-stack">
-              <button id="btn-toggle-section" type="button" class="dock-btn">
-                <span>纵剖透视</span><span class="dot"></span>
-              </button>
-              <button id="btn-toggle-rays" type="button" class="dock-btn is-active">
-                <span>3D 折射光路</span><span class="dot"></span>
-              </button>
-              <button id="btn-toggle-skeleton" type="button" class="dock-btn">
-                <span>机械骨架</span><span class="dot"></span>
-              </button>
-              <button id="btn-toggle-callouts" type="button" class="dock-btn">
-                <span>折射率标注</span><span class="dot"></span>
-              </button>
-            </div>
+          <div class="ce-chip-grid ce-chip-grid-3" style="margin-top:8px;margin-bottom:0">
+            <button type="button" class="ce-chip active" id="btn-toggle-rays">3D 折射光路</button>
+            <button type="button" class="ce-chip" id="btn-toggle-callouts">折射率标注</button>
+            <button type="button" class="ce-chip" id="btn-toggle-skeleton-tab">骨架 Avatar</button>
           </div>
+        </div>
 
-          <div class="dock-card camera-card">
-            <div class="dock-label">Camera Presets</div>
-            <div class="camera-grid">
-              <button type="button" class="cam-btn" data-camera="hero">标准展示</button>
-              <button type="button" class="cam-btn" data-camera="front_glass">前镜铭牌</button>
-              <button type="button" class="cam-btn" data-camera="leather_seam">牛皮缝线</button>
-              <button type="button" class="cam-btn" data-camera="section_profile">光轴纵剖</button>
-              <button type="button" class="cam-btn" data-camera="explode_overview">全组展开</button>
-              <button type="button" class="cam-btn" data-camera="rear_mount">不锈钢卡口</button>
-            </div>
+        <div class="ce-card">
+          <div class="ce-card-title">快捷视角与 BVH 碰撞状态</div>
+          <div class="ce-chip-grid ce-chip-grid-3">
+            <button type="button" class="ce-chip" data-camera="hero">标准展示</button>
+            <button type="button" class="ce-chip" data-camera="front_craft">前镜铭牌</button>
+            <button type="button" class="ce-chip" data-camera="leather_seam">牛皮缝线</button>
+            <button type="button" class="ce-chip" data-camera="iris_rays">光圈杂光</button>
+            <button type="button" class="ce-chip" data-camera="section">光轴纵剖</button>
+            <button type="button" class="ce-chip" data-camera="mount_side">不锈钢卡口</button>
           </div>
-        </aside>
-
-        <!-- Bottom Mode Hint, FEA Colorbar & Selected Part Spec Card -->
-        <div class="viewport-bottom-bar">
-          <div id="fea-legend-bar" class="fea-legend hidden">
-            <div id="fea-legend-title" class="fea-legend-title">FEA 云图</div>
-            <div class="fea-gradient-bar"></div>
-            <div class="fea-scale-ticks">
-              <span>Low / Invar-36 Datum</span>
-              <span>Mid</span>
-              <span>Peak Strain / Stress</span>
-            </div>
+          <div class="ce-alert" id="bvh-status-box">
+            <strong>BVH 精确碰撞审计 PASS</strong> · 37 姿态 / 1,315 刚体对 = <strong>0 互穿</strong>（双螺旋最小间隙 0.272 mm，9 片光圈轴隙 0.060 mm）
           </div>
+        </div>
 
-          <div id="selected-part-card" class="part-card hidden">
-            <div class="part-card-head">
-              <div>
-                <div id="part-card-title" class="part-card-title">零件名称</div>
-                <div id="part-card-en" class="part-card-en">part_id</div>
-              </div>
-              <button id="btn-close-part-card" type="button" class="part-card-close" aria-label="关闭">×</button>
-            </div>
-            <div class="part-card-chips">
-              <span id="part-card-mat" class="part-chip brass">Material</span>
-              <span id="part-card-mass" class="part-chip">0.0 g</span>
-              <span id="part-card-od" class="part-chip">Ø 0.0 mm</span>
-            </div>
-            <p id="part-card-desc" class="part-card-desc"></p>
-          </div>
-
-          <div id="mode-hint-banner" class="mode-hint"></div>
+        <div class="ce-card">
+          <div class="ce-card-title">36 零件目录（点击描边高亮，绝不整块染色）</div>
+          <input id="part-search" class="ce-search" type="text" placeholder="搜索零件，如 L1 / N-SF6 / 光圈 / 螺旋 / Invar…" />
+          <div id="part-dir-list" class="ce-list-box"></div>
         </div>
       </section>
 
-      <!-- Collapsible Right Telemetry & NL Control Drawer -->
-      <aside id="inspector-drawer" class="inspector-drawer">
-        <button id="btn-mobile-sheet-toggle" type="button" class="mobile-sheet-handle">
-          <span>光学遥测 · 机构与自然语言控制</span>
-          <span class="mobile-sheet-pill"></span>
-        </button>
-
-        <div class="drawer-scroll">
-          <!-- 1. Live Optical Telemetry HUD + 2D Spot Diagram -->
-          <div class="panel-section">
-            <div class="section-heading">
-              <h3>Optical Telemetry</h3>
-              <span class="section-tag">35mm FF · z=-44mm</span>
-            </div>
-
-            <div class="telemetry-top">
-              <div class="spot-box">
-                <canvas id="spot-diagram-canvas" width="208" height="208"></canvas>
-                <span class="spot-caption">2D SPOT · 0°/12°/21°</span>
-              </div>
-              <div class="telemetry-kpi-col">
-                <div class="kpi-cell">
-                  <div class="kpi-label">Aperture</div>
-                  <div id="tel-fnumber" class="kpi-val brass">f/1.4</div>
-                </div>
-                <div class="kpi-cell">
-                  <div class="kpi-label">Focus Dist</div>
-                  <div id="tel-focus" class="kpi-val brass">∞</div>
-                </div>
-                <div class="kpi-cell">
-                  <div class="kpi-label">Helicoid Δz</div>
-                  <div id="tel-helicoid" class="kpi-val cyan">+0.00 mm</div>
-                </div>
-                <div class="kpi-cell">
-                  <div class="kpi-label">Entrance Ø</div>
-                  <div id="tel-pupil" class="kpi-val">Ø 35.7 mm</div>
-                </div>
-                <div class="kpi-cell">
-                  <div class="kpi-label">RMS Spot</div>
-                  <div id="tel-rms" class="kpi-val green">11.4 μm</div>
-                </div>
-                <div class="kpi-cell">
-                  <div class="kpi-label">MTF @ 30lp</div>
-                  <div id="tel-mtf" class="kpi-val green">62.0%</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="telemetry-grid-bottom">
-              <div class="kpi-cell">
-                <div class="kpi-label">DoF Range</div>
-                <div id="tel-dof" class="kpi-val">59.6m – ∞</div>
-              </div>
-              <div class="kpi-cell">
-                <div class="kpi-label">Thermal Δz</div>
-                <div id="tel-thermal" class="kpi-val cyan">+0.0 μm</div>
-              </div>
-              <div class="kpi-cell">
-                <div class="kpi-label">Ray Thru</div>
-                <div id="tel-throughput" class="kpi-val brass">100%</div>
-              </div>
-            </div>
+      <!-- ==================== TAB 2: 参数化建模 ==================== -->
+      <section class="ce-tab-panel" data-panel="parametric">
+        <div class="ce-card">
+          <div class="ce-card-title">在线参数化 3D 光机建模（拖动实时重建几何）</div>
+          <div class="ce-note" style="margin-bottom:8px">
+            参数与本地 OpenCASCADE CAD (`mfg/cad/build_meridian_cad.py`) 及 CalculiX (`sim/fea_thermo_structural.py`) 源码 1:1 映射。
           </div>
 
-          <!-- 2. Direct Opto-Mechanical Actuators -->
-          <div class="panel-section">
-            <div class="section-heading">
-              <h3>Opto-Mechanical Drive</h3>
-              <span class="section-tag">Tr54×12 · 9-Blade</span>
-            </div>
-
-            <div class="control-row">
-              <div class="control-header">
-                <label for="slider-aperture">光圈环 · 9片叶片联动</label>
-                <span id="val-aperture-readout" class="control-readout">f/1.4</span>
-              </div>
-              <input id="slider-aperture" type="range" min="0" max="1" step="0.002" value="0" />
-              <div id="fstop-quick-bar" class="fstop-bar"></div>
-            </div>
-
-            <div class="control-row">
-              <div class="control-header">
-                <label for="slider-focus">对焦环 · 双头螺旋前伸</label>
-                <span id="val-focus-readout" class="control-readout">∞ (+0.00mm)</span>
-              </div>
-              <input id="slider-focus" type="range" min="0" max="1" step="0.002" value="0" />
-            </div>
-
-            <div class="control-row">
-              <div class="control-header">
-                <label for="slider-explode">轴向爆炸分解 (36 零件)</label>
-                <span id="val-explode-readout" class="control-readout">0%</span>
-              </div>
-              <input id="slider-explode" type="range" min="0" max="1" step="0.005" value="0" />
-            </div>
+          <div class="ce-row">
+            <label for="param-invar">Invar-36 温补芯套长度 <span class="cad-var">invar_core_length_mm</span></label>
+            <span class="val ce-num" id="pval-invar">51.0 mm</span>
           </div>
+          <input id="param-invar" class="ce-slider" type="range" min="0" max="65" step="1" value="51" />
 
-          <!-- 3. FEA Thermal & Structural Cloud Overlays -->
-          <div class="panel-section">
-            <div class="section-heading">
-              <h3>FEA Cloud Overlay</h3>
-              <span class="section-tag">CalculiX / Invar-36</span>
-            </div>
-            <div class="fea-grid">
-              <button type="button" class="fea-btn is-active" data-fea="off">PBR 展台材质</button>
-              <button type="button" class="fea-btn" data-fea="thermal_50c">热变形 +50°C</button>
-              <button type="button" class="fea-btn" data-fea="thermal_neg10c">低温收缩 -10°C</button>
-              <button type="button" class="fea-btn" data-fea="bending_1_2kg">悬臂弯曲 1.2kg</button>
-            </div>
+          <div class="ce-row">
+            <label for="param-wall">C36000 黄铜镜筒壁厚 <span class="cad-var">barrel_wall_mm</span></label>
+            <span class="val ce-num" id="pval-wall">3.5 mm</span>
           </div>
+          <input id="param-wall" class="ce-slider" type="range" min="2.0" max="5.0" step="0.1" value="3.5" />
 
-          <!-- 4. Natural Language Control Console -->
-          <div class="panel-section">
-            <div class="section-heading">
-              <h3>Natural Language Control</h3>
-              <span class="section-tag">Min-Jerk · Live Sync</span>
-            </div>
+          <div class="ce-row">
+            <label for="param-blades">圆弧光圈叶片数量 <span class="cad-var">iris_blade_count</span></label>
+            <span class="val ce-num" id="pval-blades">9 片</span>
+          </div>
+          <input id="param-blades" class="ce-slider" type="range" min="5" max="11" step="2" value="9" />
 
-            <form id="nl-form" class="nl-form" autocomplete="off">
-              <input
-                id="nl-input"
-                class="nl-input"
-                type="text"
-                placeholder="输入指令，如：再收小两档光圈 / 沿中心纵剖开..."
-              />
-              <button type="submit" class="nl-submit">执行</button>
-            </form>
+          <div class="ce-row">
+            <label for="param-lead">双头螺旋导程 <span class="cad-var">helicoid_lead_mm</span></label>
+            <span class="val ce-num" id="pval-lead">12.0 mm/rev</span>
+          </div>
+          <input id="param-lead" class="ce-slider" type="range" min="8.0" max="18.0" step="0.5" value="12.0" />
 
-            <div id="nl-feedback" class="nl-feedback"></div>
+          <div class="ce-row">
+            <label for="param-flange">316L 卡口法兰厚度 <span class="cad-var">z_flange_top</span></label>
+            <span class="val ce-num" id="pval-flange">4.5 mm</span>
+          </div>
+          <input id="param-flange" class="ce-slider" type="range" min="3.0" max="7.0" step="0.25" value="4.5" />
 
-            <div class="nl-chips">
-              <button type="button" class="nl-chip" data-nl-prompt="把光圈从 f/1.4 缓慢收缩到 f/8 并展示 9 片叶片联动与轴外杂光截断">
-                ① 光圈 f/1.4→f/8 · 9片叶片联动与轴外杂光截断
-              </button>
-              <button type="button" class="nl-chip" data-nl-prompt="把对焦环拧到 0.45 米最近对焦观察全组镜片前伸与光路变化">
-                ② 拧至 0.45m 最近对焦 · 观察镜片前伸与光路
-              </button>
-              <button type="button" class="nl-chip" data-nl-prompt="沿中心纵剖开看多层镜片曲率与螺旋导槽">
-                ③ 沿中心纵剖 · 看 7 片曲率与双头螺旋导槽
-              </button>
-              <button type="button" class="nl-chip" data-nl-prompt="展开全部镜片组和压圈标注各片玻璃折射率">
-                ④ 展开全部 36 零件 · 标注各片玻璃折射率 nd
-              </button>
-            </div>
+          <button type="button" id="btn-param-reset" class="ce-btn-ghost" style="width:100%;margin-top:4px">一键恢复默认工程尺寸</button>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">参数联动重算（质量 / 热焦移 / 强度安全系数）</div>
+          <div class="ce-stat-grid ce-num" style="margin-bottom:8px">
+            <div class="ce-stat"><div class="k">估算整机质量</div><div class="v" id="pstat-mass">1200.0 g</div></div>
+            <div class="ce-stat"><div class="k">+50°C 净热焦移</div><div class="v ok" id="pstat-thermal">+1.53 μm</div></div>
+            <div class="ce-stat"><div class="k">2.5G 冲击 SF</div><div class="v ok" id="pstat-sf25">62.1×</div></div>
+            <div class="ce-stat"><div class="k">1G 镜口端垂度</div><div class="v" id="pstat-droop">0.25 μm</div></div>
+            <div class="ce-stat"><div class="k">MFD 对焦转角</div><div class="v accent" id="pstat-throw">205.4°</div></div>
+            <div class="ce-stat"><div class="k">光圈圆度系数</div><div class="v" id="pstat-circ">0.980</div></div>
+          </div>
+          <div class="ce-alert" id="param-alert-box">
+            全部几何参数满足 E4 精密光学机械约束：热焦移 ≤ ±28 μm、冲击安全系数 ≥ 2.0×。
           </div>
         </div>
-      </aside>
-    </main>
-  </div>
+      </section>
+
+      <!-- ==================== TAB 3: 多物理仿真 ==================== -->
+      <section class="ce-tab-panel" data-panel="simulation">
+        <div class="ce-card">
+          <div class="ce-card-title">真实多物理场在线交互台（溯源 sim_bundle.json）</div>
+          <div class="ce-row">
+            <label for="sim-temp-slider">环境温度工况（-10°C ~ +50°C）</label>
+            <span class="val ce-num" id="sim-temp-val">+20.0 °C</span>
+          </div>
+          <input id="sim-temp-slider" class="ce-slider" type="range" min="-10" max="50" step="1" value="20" />
+
+          <div class="ce-row">
+            <label for="sim-load-slider">卡口悬臂冲击载荷（1.20 kg）</label>
+            <span class="val ce-num" id="sim-load-val">1.0 G (11.77 N)</span>
+          </div>
+          <input id="sim-load-slider" class="ce-slider" type="range" min="1.0" max="2.5" step="0.1" value="1.0" />
+
+          <div class="ce-row">
+            <label>视场像高切换（35mm 全画幅）</label>
+            <span class="val ce-num" id="sim-field-val">0 mm (轴上)</span>
+          </div>
+          <div class="ce-chip-grid" id="sim-field-bar">
+            <button type="button" class="ce-chip active" data-sim-field="0mm">0 mm</button>
+            <button type="button" class="ce-chip" data-sim-field="10mm">10 mm</button>
+            <button type="button" class="ce-chip" data-sim-field="15mm">15 mm</button>
+            <button type="button" class="ce-chip" data-sim-field="21mm">21 mm</button>
+          </div>
+
+          <div class="ce-row" style="margin-top:6px">
+            <label>热补偿方案对比</label>
+            <div class="ce-axis-group">
+              <button type="button" class="ce-mini-btn active" data-athermal="comp">Iter2 +Invar-36</button>
+              <button type="button" class="ce-mini-btn" data-athermal="uncomp">Iter1 全黄铜</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-top:8px">
+            <button type="button" id="btn-sim-play" class="ce-btn-primary" style="flex:1">▶ 运行工况扫频</button>
+            <button type="button" id="btn-sim-reset" class="ce-btn-ghost">复原 20°C</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">三维物理云图叠加（CalculiX C3D10 + 3D 光追）</div>
+          <div class="ce-chip-grid ce-chip-grid-2">
+            <button type="button" class="ce-chip active" data-fea="off">PBR 展台材质</button>
+            <button type="button" class="ce-chip" data-fea="thermal_50c">高温热胀 +50°C</button>
+            <button type="button" class="ce-chip" data-fea="thermal_neg10c">低温收缩 -10°C</button>
+            <button type="button" class="ce-chip" data-fea="bending_1_2kg">卡口弯矩 1.2kg</button>
+          </div>
+          <div class="ce-stat-grid ce-num" style="margin-bottom:8px">
+            <div class="ce-stat"><div class="k">净焦面漂移</div><div class="v ok" id="sim-out-drift">+0.00 μm</div></div>
+            <div class="ce-stat"><div class="k">卡口峰值 VM</div><div class="v" id="sim-out-vm">1.57 MPa</div></div>
+            <div class="ce-stat"><div class="k">安全系数 SF</div><div class="v ok" id="sim-out-sf">185.3×</div></div>
+            <div class="ce-stat"><div class="k">所选视场 RMS</div><div class="v accent" id="sim-out-rms">9.24 μm</div></div>
+            <div class="ce-stat"><div class="k">所选视场 MTF30</div><div class="v ok" id="sim-out-mtf">0.709</div></div>
+            <div class="ce-stat"><div class="k">21mm 畸变</div><div class="v" id="sim-out-dist">-1.75%</div></div>
+          </div>
+          <div class="ce-alert" id="sim-alert-box">
+            <strong>全部物理安全判据通过</strong> · 光学 14/14 PASS（EFL 50.000 mm）· FEA 13/13 PASS（0.0000% 独立复现偏差）。
+          </div>
+          <div class="ce-note" style="margin-top:6px">
+            收敛说明：45,170 单元细网格热位移收敛 0.24%、悬臂垂度收敛 1.46%；卡口耳片尖角局部应力 3.91→4.67 MPa（16.15%，SF 仍达 62.1×），加工图纸已加 R0.5 退刀圆角。
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: 制造与下载 ==================== -->
+      <section class="ce-tab-panel" data-panel="manufacturing">
+        <div class="ce-card">
+          <div class="ce-card-title">① 三维分步装配动画（6 步总装工艺）</div>
+          <div class="ce-row">
+            <label id="asm-step-label">第 6 / 6 步：总装完成</label>
+            <span class="val ce-num" id="asm-step-val">100%</span>
+          </div>
+          <input id="slider-assembly" class="ce-slider" type="range" min="1" max="6" step="0.05" value="6" />
+          <div class="ce-note" id="asm-step-desc" style="margin-bottom:7px">全部 36 零件按光学基准 z=0 法兰就位，双头螺旋与 9 片光圈联调完成。</div>
+          <div style="display:flex;gap:6px">
+            <button type="button" id="btn-asm-play" class="ce-btn-primary" style="flex:1">▶ 播放装配动画</button>
+            <button type="button" id="btn-asm-reset" class="ce-btn-ghost">复原整机</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">② 1:1 可拧 3D 打印切片层纹预览（PrusaSlicer）</div>
+          <div class="ce-row">
+            <label for="slider-slice">打印层进度（总计 353 层 · 188.69 g）</label>
+            <span class="val ce-num" id="val-slice-layer">未开启</span>
+          </div>
+          <input id="slider-slice" class="ce-slider" type="range" min="0.02" max="1" step="0.005" value="0.65" />
+          <div style="display:flex;gap:6px;margin-bottom:7px">
+            <button type="button" id="btn-slice-toggle" class="ce-chip" style="flex:1">开启切片层纹预览</button>
+            <button type="button" id="btn-slice-play" class="ce-btn-ghost">▶ 逐层生长</button>
+          </div>
+          <div class="ce-note ce-num" id="print-plates-info">
+            Plate 1 镜筒 65.22g (116层) · Plate 2 螺旋 80.16g (353层) · Plate 3 光圈 43.31g (73层) · 间隙 0.30/0.25 mm
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">③ 黄铜双螺旋 CNC 车铣刀路轨迹预览</div>
+          <div style="display:flex;gap:6px;margin-bottom:7px">
+            <button type="button" id="btn-cnc-toggle" class="ce-chip" style="flex:1">叠加 3D CNC 车铣刀路</button>
+            <button type="button" id="btn-cnc-play" class="ce-btn-ghost">▶ 刀尖仿真</button>
+          </div>
+          <div class="ce-note" id="cnc-op-status">
+            OP20 Tr54×12(P6) 双头梯形螺旋车削 · OP30 M58×0.75 细牙 · OP40 DIN 82 RGE 0.8 菱形滚花 · 同轴度 Ø0.015 A
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">④ 多级 BOM 检索与质量拆分对账</div>
+          <div class="ce-alert" style="margin-bottom:7px;font-size:11px">
+            <strong>CNC 金属+玻璃整机</strong>：<span class="ce-num">1200.00 g</span>（黄铜 743.5g + 肖特玻璃 188.8g + Invar-36 106.4g + 钢件 99.0g + 铝筒 54.6g + 牛皮 7.7g）<br/>
+            <strong>1:1 教学空心 3D 打印版</strong>：<span class="ce-num">188.69 g</span>（20% Gyroid 填充，1.2–1.6 mm 壁厚）+ 标准紧固件 <span class="ce-num">16.8 g</span>
+          </div>
+          <input id="bom-search" class="ce-search" type="text" placeholder="检索 BOM（零件名 / C36000 / N-SF6 / Invar / 316L）…" />
+          <div id="bom-list" class="ce-list-box"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">⑤ 完整工程交付包下载（HTTP 200 实测验证）</div>
+          <div id="downloads-list" class="ce-dl-list">
+            <a class="ce-dl-item" href="./downloads/meridian_cad_step.zip" download>
+              <span><strong>CNC 精密 CAD 总装包</strong><br/><span style="font-size:10px;color:var(--ce-muted)">12 份 OpenCASCADE STEP AP242</span></span>
+              <span class="ce-dl-meta">3.18 MB</span>
+            </a>
+            <a class="ce-dl-item" href="./downloads/meridian_drawings_optics.zip" download>
+              <span><strong>CNC 工程图与光学加工表</strong><br/><span style="font-size:10px;color:var(--ce-muted)">3 DXF + 4 页 PDF + ISO 10110</span></span>
+              <span class="ce-dl-meta">56 KB</span>
+            </a>
+            <a class="ce-dl-item" href="./downloads/meridian_3dprint_3mf_stl.zip" download>
+              <span><strong>1:1 可拧教学 3D 打印包</strong><br/><span style="font-size:10px;color:var(--ce-muted)">PrusaSlicer 3MF + 10 水密 STL</span></span>
+              <span class="ce-dl-meta">1.54 MB</span>
+            </a>
+            <a class="ce-dl-item" href="./downloads/meridian_urdf_bom_sim.zip" download>
+              <span><strong>URDF + BOM + Zemax/ANSYS 包</strong><br/><span style="font-size:10px;color:var(--ce-muted)">26 连杆 URDF + ZMX + APDL</span></span>
+              <span class="ce-dl-meta">21 KB</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
 
   <script type="module" src="./js/main.js"></script>
-<div id="ce-dl-wrap" style="position:fixed;right:14px;bottom:14px;z-index:9999;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif">
-  <button id="ce-dl-fab" type="button" onclick="var p=document.getElementById('ce-dl-pop');p.hidden=!p.hidden" style="height:34px;padding:0 12px;border-radius:99px;border:1px solid rgba(9,104,88,.65);background:rgba(12,24,21,.86);color:#e8f6f1;font-size:12px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.28)">工程包下载 · 平台</button>
-  <div id="ce-dl-pop" hidden style="position:absolute;right:0;bottom:42px;width:270px;padding:12px;border-radius:12px;background:rgba(13,24,21,.95);border:1px solid rgba(255,255,255,.14);color:#eef6f3;box-shadow:0 12px 30px rgba(0,0,0,.45);backdrop-filter:blur(10px)">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;font-weight:700"><span>Meridian No. 7 工程交付包</span><button type="button" onclick="document.getElementById('ce-dl-pop').hidden=true" style="background:none;border:0;color:#9fb6ae;cursor:pointer;font-size:15px;line-height:1">&times;</button></div>
-    <div style="display:flex;flex-direction:column;gap:6px"><a href="./downloads/meridian_cad_step.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>STEP AP242 镜筒与零件</span><span style="opacity:.75;font-size:11px">12 STEP</span></a><a href="./downloads/meridian_drawings_optics.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>CNC 工程图与光学加工表</span><span style="opacity:.75;font-size:11px">DXF/PDF/CSV</span></a><a href="./downloads/meridian_3dprint_3mf_stl.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>1:1 可拧 3D 打印包</span><span style="opacity:.75;font-size:11px">3MF + 10 STL</span></a><a href="./downloads/meridian_urdf_bom_sim.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>URDF + BOM + Zemax/ANSYS</span><span style="opacity:.75;font-size:11px">闭源交接包</span></a></div>
-    <div style="display:flex;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:11.5px">
-      <a href="../" style="color:#69d8c1;text-decoration:none;font-weight:600">&larr; 工程仿真平台</a>
-      <a href="https://liuguangrui.top/ai-scientist-2/previews/meridian-2134006314/" style="color:#b7c9c2;text-decoration:none;margin-left:auto">原版 3D</a>
-      <a href="https://x.com/0xMovez/status/2134006314221416458" target="_blank" rel="noopener noreferrer" style="color:#b7c9c2;text-decoration:none">X 原帖</a>
-    </div>
-  </div>
-</div>
 </body>
 </html>

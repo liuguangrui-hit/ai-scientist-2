@@ -327,9 +327,48 @@ for (const def of LEG_DEFS) {
 // ============================================================================
 
 export function buildCentarionWorld(scene) {
-  // Global local clipping plane for clean subterranean sand burial occlusion (Fix 1)
+  // Global local clipping planes:
+  //   [0] Subterranean sand burial clip plane (Fix 1)
+  //   [1] Interactive Real-Time Section Cut plane (X / Y / Z axis)
+  //   [2] 1:20 Manufacturing Layer-by-Layer Slicing clip plane
   const burialClipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 100);
-  const clipPlanes = [burialClipPlane];
+  const sectionClipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 100);
+  const mfgSlicePlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 100);
+  const clipPlanes = [burialClipPlane, sectionClipPlane, mfgSlicePlane];
+
+  // Subtle translucent Cantus teal section-plane indicator frame in 3D space
+  const sectionHelperGroup = new THREE.Group();
+  sectionHelperGroup.name = 'SectionPlaneVisualFrame';
+  sectionHelperGroup.visible = false;
+  scene.add(sectionHelperGroup);
+  {
+    const frameW = 13.5;
+    const frameH = 5.4;
+    const secFill = new THREE.Mesh(
+      new THREE.PlaneGeometry(frameW, frameH),
+      new THREE.MeshBasicMaterial({
+        color: 0x0fb59b,
+        transparent: true,
+        opacity: 0.10,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    secFill.raycast = () => {};
+    sectionHelperGroup.add(secFill);
+
+    const secBorder = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-frameW * 0.5, -frameH * 0.5, 0),
+        new THREE.Vector3(frameW * 0.5, -frameH * 0.5, 0),
+        new THREE.Vector3(frameW * 0.5, frameH * 0.5, 0),
+        new THREE.Vector3(-frameW * 0.5, frameH * 0.5, 0),
+      ]),
+      new THREE.LineBasicMaterial({ color: 0x15cfa9, transparent: true, opacity: 0.88 })
+    );
+    secBorder.raycast = () => {};
+    sectionHelperGroup.add(secBorder);
+  }
 
   const armorTex = createArmorPanelTexture();
   const sandTex = createSandTextures();
@@ -453,11 +492,11 @@ export function buildCentarionWorld(scene) {
       side: THREE.DoubleSide,
       clippingPlanes: clipPlanes,
     }),
-    // Selection highlight crisp cyan edge material (Fix 3: edge overlay ONLY, zero tint!)
+    // Selection highlight crisp Cantus teal/cyan edge material (Fix 3: edge overlay ONLY, zero tint!)
     selectEdgeMat: new THREE.LineBasicMaterial({
-      color: 0x00e5ff,
+      color: 0x14f1d9,
       transparent: true,
-      opacity: 0.96,
+      opacity: 0.98,
       depthTest: true,
       clippingPlanes: clipPlanes,
     }),
@@ -801,6 +840,37 @@ export function buildCentarionWorld(scene) {
   cutterRotorGroup.name = 'RotaryCutterhead_18Blade';
   cutterFeedGroup.add(cutterRotorGroup);
 
+  // Explicit 42CrMo Hollow Main Drive Shaft (Ø320 m6 / Ø380 collar / Ø90 hollow bore / Ø680 flange)
+  // Scales radially in real time with Parametric CAD SHAFT_OD_MM slider & shows clearly under X-Ray/Section/CNC!
+  const mainShaftGroup = new THREE.Group();
+  mainShaftGroup.name = 'MainDriveShaft_42CrMo';
+  cutterFeedGroup.add(mainShaftGroup);
+  {
+    const frontFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.12, 24), materials.copperRing);
+    frontFlange.rotation.x = Math.PI / 2;
+    frontFlange.position.z = -0.22;
+    registerMesh(frontFlange, 'cutterhead', { addEdgeHighlight: false });
+    mainShaftGroup.add(frontFlange);
+
+    const shaftMain = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.48, 24), materials.chromeRod);
+    shaftMain.rotation.x = Math.PI / 2;
+    shaftMain.position.z = -0.96;
+    registerMesh(shaftMain, 'cutterhead', { isOuterArmor: false });
+    mainShaftGroup.add(shaftMain);
+
+    const thrustCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.22, 24), materials.darkGunmetal);
+    thrustCollar.rotation.x = Math.PI / 2;
+    thrustCollar.position.z = -0.78;
+    registerMesh(thrustCollar, 'cutterhead', { addEdgeHighlight: false });
+    mainShaftGroup.add(thrustCollar);
+
+    const hollowBore = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.54, 14), materials.darkFrame);
+    hollowBore.rotation.x = Math.PI / 2;
+    hollowBore.position.z = -0.96;
+    registerMesh(hollowBore, 'cutterhead', { addEdgeHighlight: false, castShadow: false });
+    mainShaftGroup.add(hollowBore);
+  }
+
   // Heavy machined dark gunmetal rotor drum & deep slag intake backing (Fix 4: clean smooth PBR!)
   const rotorDrum = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 1.12, 0.34, 36), materials.darkGunmetal);
   rotorDrum.rotation.x = Math.PI / 2;
@@ -1143,6 +1213,8 @@ export function buildCentarionWorld(scene) {
   // ============================================================================
   // 8. 12 Heavy Articulated Hydraulic Anchor Legs (leg_L1..L6, leg_R1..R6)
   // ============================================================================
+  const legGrabProxyMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false });
+  const legGrabGeo = new THREE.CylinderGeometry(0.24, 0.28, 1.32, 8);
   const legRigs = {};
   const { L0, L1, L2 } = RIG_SPEC.leg;
 
@@ -1257,6 +1329,13 @@ export function buildCentarionWorld(scene) {
     ankleGroup.name = `Ankle_${def.id}`;
     ankleGroup.position.set(L2, 0, 0);
     lowerPivot.add(ankleGroup);
+    const grabProxy = new THREE.Mesh(legGrabGeo, legGrabProxyMat);
+    grabProxy.rotation.z = Math.PI / 2;
+    grabProxy.position.set(L2 * 0.65, 0, 0);
+    grabProxy.userData.partId = def.id;
+    grabProxy.userData.isGrabProxy = true;
+    lowerPivot.add(grabProxy);
+    registerMesh(grabProxy, def.id, { addEdgeHighlight: false, isOuterArmor: false });
 
     const ankleJoint = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), materials.darkGunmetal);
     registerMesh(ankleJoint, def.id, { addEdgeHighlight: false });
@@ -1325,11 +1404,13 @@ export function buildCentarionWorld(scene) {
       registerMesh(sprocket, def.id, { addEdgeHighlight: false });
       trackGroup.add(sprocket);
     }
+    const grouserMeshes = [];
     for (let g = -3; g <= 3; g++) {
       const grouser = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.03, 0.045), materials.carbideTooth);
       grouser.position.set(0, -0.245, g * 0.105);
       registerMesh(grouser, def.id, { addEdgeHighlight: false });
       trackGroup.add(grouser);
+      grouserMeshes.push(grouser);
     }
 
     // Invisible slightly larger grab sphere around foot tip to make pointer IK dragging effortless!
@@ -1342,10 +1423,13 @@ export function buildCentarionWorld(scene) {
       mount,
       turret,
       boomPivot,
+      boomMain,
+      boomFlange,
       lowerPivot,
       ankleGroup,
       clawGroup,
       trackGroup,
+      grouserMeshes,
       footTipMarker,
       hipCylAnchor,
       boomPitchLug,
@@ -1699,6 +1783,23 @@ export function buildCentarionWorld(scene) {
   function applyPose(kinematics, state) {
     const exp = clamp(state.explodeRatio, 0, 1);
 
+    // Optional 6-step Manufacturing Assembly Animation offsets (when mfgMode === 'assembly')
+    const asmActive = state.mfgPreview?.mode === 'assembly';
+    const asmStep = asmActive ? clamp(Number(state.mfgPreview?.assemblyStep ?? 6), 1, 6) : 6.0;
+    const subProg = (sIdx) => (!asmActive ? 1.0 : clamp(asmStep - (sIdx - 1), 0, 1));
+    const pAuger = subProg(2);
+    const pLegs = subProg(3);
+    const pCutter = subProg(4);
+    const pArmor = subProg(5);
+    const pTail = subProg(6);
+
+    augerMountGroup.visible = !asmActive || pAuger > 0.02;
+    cutterFeedGroup.visible = !asmActive || pCutter > 0.02;
+    tailGroup.visible = !asmActive || pTail > 0.02;
+    for (const tier of helmetTiers) tier.visible = !asmActive || pArmor > 0.02;
+    for (const m of mandibles) m.visible = !asmActive || pArmor > 0.02;
+    for (const lid of dorsalLids) lid.hinge.visible = !asmActive || pArmor > 0.02;
+
     // 1) Update sand clipping plane & burial berm during subterranean dive (Fix 1)
     if (state.diveProgress > 0.015) {
       const entrySandY = terrainHeight(kinematics.head.x, kinematics.entryZ, state.terrainScrollZ);
@@ -1716,9 +1817,10 @@ export function buildCentarionWorld(scene) {
     headGroup.position.set(kinematics.head.x, kinematics.head.y, kinematics.head.z + exp * 0.72);
     headGroup.rotation.set(kinematics.head.pitch, kinematics.head.yaw, kinematics.head.roll);
 
-    // Axial cutterhead feed (0..0.85m) + explode offset + continuous rotation
+    // Axial cutterhead feed (0..0.85m) + explode offset + assembly slide-in + continuous rotation
     const effectiveFeed = clamp(state.cutterFeed, RIG_SPEC.cutter.feedMin, RIG_SPEC.cutter.feedMax);
-    cutterFeedGroup.position.z = 1.08 + effectiveFeed + exp * 1.15;
+    const asmCutterZ = (1 - pCutter) * 2.4;
+    cutterFeedGroup.position.z = 1.08 + effectiveFeed + exp * 1.15 + asmCutterZ;
     cutterRotorGroup.rotation.z = state.cutterAngle;
 
     // Extend twin chrome feed rods accurately with feed stroke
@@ -1727,8 +1829,8 @@ export function buildCentarionWorld(scene) {
       fc.rod.scale.y = 1.0 + (effectiveFeed + exp * 0.65) * 0.75;
     }
 
-    // 3-tier helmet cowls spread open via helmetOpen OR explodeRatio
-    const helmetSpread = Math.max(state.helmetOpen, exp);
+    // 3-tier helmet cowls spread open via helmetOpen OR explodeRatio OR assembly step 5 drop-in
+    const helmetSpread = Math.max(state.helmetOpen, exp, (1 - pArmor) * 1.4);
     helmetTiers.forEach((tier, idx) => {
       const bp = tier.userData.basePos;
       const ev = tier.userData.explodeVec;
@@ -1745,7 +1847,7 @@ export function buildCentarionWorld(scene) {
     for (const m of mandibles) {
       const s = m.userData.side;
       m.position.set(
-        m.userData.basePos.x + s * exp * 0.65,
+        m.userData.basePos.x + s * (exp * 0.65 + (1 - pArmor) * 1.2),
         m.userData.basePos.y,
         m.userData.basePos.z + exp * 0.55
       );
@@ -1756,7 +1858,6 @@ export function buildCentarionWorld(scene) {
     const hatchAngle = Math.max(state.dorsalOpen, exp * 0.95) * 1.32; // up to ~76°
     kinematics.bays.forEach((bayPose, i) => {
       const bay = bayGroups[i];
-      // Slight longitudinal expansion along spine in explode mode
       const expZ = (2.5 - i) * exp * 0.24;
       bay.position.set(bayPose.x, bayPose.y, bayPose.z + expZ);
       bay.rotation.set(bayPose.pitch, bayPose.yaw, bayPose.roll);
@@ -1764,11 +1865,12 @@ export function buildCentarionWorld(scene) {
 
     for (const lid of dorsalLids) {
       lid.hinge.rotation.z = -lid.side * hatchAngle;
-      lid.hinge.position.y = lid.baseY + exp * 0.45;
+      lid.hinge.position.y = lid.baseY + exp * 0.45 + (1 - pArmor) * 1.5;
     }
 
     // 4) Position Tail Power Cabin
-    tailGroup.position.set(kinematics.tail.x, kinematics.tail.y, kinematics.tail.z - exp * 1.18);
+    const asmTailZ = -(1 - pTail) * 2.6;
+    tailGroup.position.set(kinematics.tail.x, kinematics.tail.y, kinematics.tail.z - exp * 1.18 + asmTailZ);
     tailGroup.rotation.set(kinematics.tail.pitch, kinematics.tail.yaw, kinematics.tail.roll);
 
     // 5) Position & Spin Mechanically Coupled Internal Helical Auger Screw (1.25:1!)
@@ -1780,7 +1882,7 @@ export function buildCentarionWorld(scene) {
     const augPitch = Math.atan2(-(bFront.y - bRear.y), Math.max(0.5, bFront.z - bRear.z));
     augerMountGroup.position.set(
       midX,
-      midY - 0.18 + exp * 0.76,
+      midY - 0.18 + exp * 0.76 + (1 - pAuger) * 1.9,
       midZ + 0.65 + effectiveFeed * 0.22 + exp * 0.25
     );
     augerMountGroup.rotation.set(augPitch, bFront.yaw * 0.5, bFront.roll);
@@ -1791,10 +1893,10 @@ export function buildCentarionWorld(scene) {
       const rig = legRigs[def.id];
       const leg = kinematics.legs[def.id];
 
-      // Explode separates legs cleanly laterally outward along ±X
-      rig.mount.position.x = def.hipX + def.side * exp * 0.92;
+      rig.mount.visible = !asmActive || pLegs > 0.02;
+      // Explode + assembly step 3 smoothly translate legs laterally outward along ±X
+      rig.mount.position.x = def.hipX + def.side * (exp * 0.92 + (1 - pLegs) * 2.1);
 
-      // Exact zero-mirroring joint angles verified against analytical FK
       rig.turret.rotation.y = def.side > 0 ? -leg.ik.yaw : leg.ik.yaw;
       rig.boomPivot.rotation.z = leg.ik.hipPitch;
       rig.lowerPivot.rotation.z = leg.ik.kneePitch;
@@ -1904,11 +2006,110 @@ export function buildCentarionWorld(scene) {
 
     const legL1Pos = new THREE.Vector3();
     legRigs.leg_L1.footTipMarker.getWorldPosition(legL1Pos);
+    legL1Pos.y += 0.42;
 
     const legR1Pos = new THREE.Vector3();
     legRigs.leg_R1.footTipMarker.getWorldPosition(legR1Pos);
 
     return { bodyPos, cutterPos, legL1Pos, legR1Pos };
+  }
+
+  // ---- Real-Time 3D Section Clipping Plane Control ----
+  function setSectionPlane({ enabled = false, axis = 'x', offset = 0, flip = false } = {}) {
+    if (!enabled) {
+      sectionClipPlane.normal.set(-1, 0, 0);
+      sectionClipPlane.constant = 100;
+      sectionHelperGroup.visible = false;
+      return;
+    }
+    const sign = flip ? 1 : -1;
+    sectionHelperGroup.visible = true;
+    if (axis === 'y') {
+      sectionClipPlane.normal.set(0, sign, 0);
+      sectionClipPlane.constant = -sign * offset;
+      sectionHelperGroup.rotation.set(-Math.PI / 2, 0, 0);
+      sectionHelperGroup.position.set(0, offset, 0.4);
+      sectionHelperGroup.scale.set(0.65, 2.4, 1);
+    } else if (axis === 'z') {
+      sectionClipPlane.normal.set(0, 0, sign);
+      sectionClipPlane.constant = -sign * offset;
+      sectionHelperGroup.rotation.set(0, 0, 0);
+      sectionHelperGroup.position.set(0, 1.8, offset);
+      sectionHelperGroup.scale.set(0.56, 0.86, 1);
+    } else {
+      // Default X-axis longitudinal slice through centerline
+      sectionClipPlane.normal.set(sign, 0, 0);
+      sectionClipPlane.constant = -sign * offset;
+      sectionHelperGroup.rotation.set(0, Math.PI / 2, 0);
+      sectionHelperGroup.position.set(offset, 1.8, 0.4);
+      sectionHelperGroup.scale.set(1.0, 0.86, 1);
+    }
+  }
+
+  // ---- 1:20 Manufacturing Layer-by-Layer Slicing Plane ----
+  function setMfgSlicePlane(enabled, worldY = 100) {
+    if (!enabled) {
+      mfgSlicePlane.normal.set(0, -1, 0);
+      mfgSlicePlane.constant = 100;
+    } else {
+      mfgSlicePlane.normal.set(0, -1, 0);
+      mfgSlicePlane.constant = worldY;
+    }
+  }
+
+  // ---- Real-Time Online Parametric 3D Geometry Rebuild / Scaling (Workflow 5) ----
+  function applyParametricGeometry(params = {}) {
+    const dCutter = clamp(Number(params.cutterDiameterM ?? 2.40), 2.00, 2.80);
+    const shaftOd = clamp(Number(params.shaftOdMm ?? 320), 240, 380);
+    const boxWallT = clamp(Number(params.boxWallTMm ?? 22), 12, 30);
+    const grouserDepth = clamp(Number(params.grouserDepthMm ?? 220), 80, 260);
+
+    // 1) Cutterhead Diameter D_CUTTER_MM -> visibly scales 18-blade cutterhead & nose cone
+    const cScale = dCutter / 2.40;
+    cutterRotorGroup.scale.set(cScale, cScale, 0.88 + 0.12 * cScale);
+
+    // 2) Main Shaft Outer Diameter SHAFT_OD_MM -> visibly scales 42CrMo drive shaft diameter
+    const sScale = shaftOd / 320.0;
+    mainShaftGroup.scale.set(sScale, sScale, 1.0);
+
+    // 3) Box-Beam Wall Thickness BOX_WALL_T_MM -> visibly beefs up / slims all 12 Q345D upper booms
+    const wScale = 0.64 + 0.36 * (boxWallT / 22.0);
+    const fScale = 0.54 + 0.46 * (boxWallT / 22.0);
+
+    // 4) Anchor Claw Grouser Depth GROUSER_DEPTH_MM -> visibly elongates / shortens all 12 Hardox claws
+    const gScaleY = 0.56 + 0.44 * (grouserDepth / 220.0);
+    const gScaleXZ = 0.84 + 0.16 * (grouserDepth / 220.0);
+
+    for (const rig of Object.values(legRigs)) {
+      rig.boomMain.scale.set(1.0, wScale, wScale);
+      rig.boomFlange.scale.set(1.0, fScale, fScale);
+      rig.clawGroup.scale.set(gScaleXZ, gScaleY, gScaleXZ);
+      for (const gm of rig.grouserMeshes) {
+        gm.scale.set(1.0, gScaleY, 1.0);
+      }
+    }
+  }
+
+  // ---- World Center of Selected Part for Crisp 2D Leader Line ----
+  const _partBox = new THREE.Box3();
+  const _partCenter = new THREE.Vector3();
+  function getPartWorldCenter(partId) {
+    if (!partId) return null;
+    if (legRigs[partId]) {
+      const p = new THREE.Vector3();
+      legRigs[partId].boomPivot.getWorldPosition(p);
+      return p;
+    }
+    const meshes = partMeshes[partId];
+    if (!meshes || meshes.length === 0) return null;
+    _partBox.makeEmpty();
+    for (const m of meshes) {
+      if (!m.visible) continue;
+      _partBox.expandByObject(m);
+    }
+    if (_partBox.isEmpty()) return null;
+    _partBox.getCenter(_partCenter);
+    return _partCenter.clone();
   }
 
   return {
@@ -1917,6 +2118,7 @@ export function buildCentarionWorld(scene) {
     headGroup,
     cutterFeedGroup,
     cutterRotorGroup,
+    mainShaftGroup,
     bayGroups,
     tailGroup,
     legRigs,
@@ -1924,13 +2126,19 @@ export function buildCentarionWorld(scene) {
     skeletonGroup,
     materials,
     burialClipPlane,
+    sectionClipPlane,
+    mfgSlicePlane,
     applyPose,
     updateTerrainSurface,
     updateDustParticles,
     updateSkeletonAvatar,
     setXray,
     setFootMode,
+    setSectionPlane,
+    setMfgSlicePlane,
+    applyParametricGeometry,
     selectPart,
+    getPartWorldCenter,
     verifySelectedPartColorUnchanged,
     setSkeletonVisible,
     getInteractiveMeshes,

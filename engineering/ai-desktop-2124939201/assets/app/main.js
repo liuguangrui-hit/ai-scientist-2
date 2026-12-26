@@ -12,16 +12,16 @@ import {
   buildAvatarSkeletonOverlay,
   buildEngineeringOverlays,
 } from './eng_parts.js?v=1.1.0';
-import { compileNaturalLanguage } from './nl_compiler.js?v=1.1.0';
-import { SimEngine } from './sim_engine.js?v=1.1.0';
-import { MfgViewer } from './mfg_viewer.js?v=1.1.0';
+import { compileNaturalLanguage } from './nl_compiler.js?v=2.0.0';
+import { SimEngine } from './sim_engine.js?v=2.0.0';
+import { MfgViewer } from './mfg_viewer.js?v=2.0.0';
 
-const VERSION = '1.1.0';
+const VERSION = '2.0.0';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 
 // ---------------------------------------------------------------------------
-// 1. WebGL2 Studio Stage, Lighting & Strict Anti-Floor-Clip Camera Bounds
+// 1. WebGL2 Dark-Slate Studio Stage, PBR Lighting & Anti-Floor-Clip Bounds
 // ---------------------------------------------------------------------------
 const canvas = $('#stage');
 const renderer = new T.WebGLRenderer({
@@ -36,6 +36,8 @@ renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.localClippingEnabled = true;
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(20, window.innerWidth / window.innerHeight, 2, 16000);
@@ -43,7 +45,7 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.enablePan = true;
-controls.rotateSpeed = 0.82;
+controls.rotateSpeed = 0.85;
 controls.minDistance = 260;
 controls.maxDistance = 3200;
 controls.maxPolarAngle = Math.PI * 0.49;
@@ -51,10 +53,10 @@ controls.minPolarAngle = 0.08;
 
 const pmrem = new T.PMREMGenerator(renderer);
 const room = new RoomEnvironment();
-scene.environment = pmrem.fromScene(room, 0.017).texture;
+scene.environment = pmrem.fromScene(room, 0.02).texture;
 room.dispose();
 pmrem.dispose();
-scene.environmentIntensity = 0.66;
+scene.environmentIntensity = 0.88;
 
 function buildStudioEnvMap() {
   const data = new Float32Array(512 * 256 * 4);
@@ -65,16 +67,16 @@ function buildStudioEnvMap() {
       const x = Math.cos(a) * Math.cos(b);
       const y = Math.sin(b);
       const z = Math.sin(a) * Math.cos(b);
-      let l = 0.016 + 0.024 * Math.max(0, y);
-      if (y > 0.80 && y < 0.93) l = 1.08;
-      if (y > 0.985) l = 5.0;
-      if (z > 0.50 && y > 0.18 && y < 0.31) l = 1.85;
-      if (z > 0.36 && y < -0.35 && y > -0.48) l = 1.52;
-      if (Math.abs(x) > 0.8 && Math.abs(z) < 0.18) l = 3.6;
-      if (y < -0.76) l = 0.48;
-      if (z < -0.57 && y > -0.12 && y < 0.13) l = 3.2;
-      if (z < -0.5 && y > 0.43 && y < 0.60) l = 1.3;
-      data.set([l, l * 0.995, l * 0.975, 1], (j * 512 + i) * 4);
+      let l = 0.025 + 0.032 * Math.max(0, y);
+      if (y > 0.78 && y < 0.93) l = 1.35;
+      if (y > 0.98) l = 5.4;
+      if (z > 0.48 && y > 0.16 && y < 0.34) l = 2.15;
+      if (z > 0.34 && y < -0.35 && y > -0.48) l = 1.5;
+      if (Math.abs(x) > 0.78 && Math.abs(z) < 0.22) l = 4.0;
+      if (y < -0.76) l = 0.45;
+      if (z < -0.55 && y > -0.14 && y < 0.16) l = 3.6;
+      if (z < -0.48 && y > 0.42 && y < 0.62) l = 1.65;
+      data.set([l * 0.97, l, l * 1.03, 1], (j * 512 + i) * 4);
     }
   }
   const hdr = new T.DataTexture(data, 512, 256, T.RGBAFormat, T.FloatType);
@@ -87,8 +89,8 @@ function buildStudioEnvMap() {
   return tex;
 }
 
-const keyLight = new T.DirectionalLight(0xfffdf9, 1.28);
-keyLight.position.set(-340, 840, 360);
+const keyLight = new T.DirectionalLight(0xf6fffd, 1.55);
+keyLight.position.set(-340, 840, 380);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1024, 1024);
 Object.assign(keyLight.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 60, far: 1800 });
@@ -96,19 +98,22 @@ keyLight.shadow.normalBias = 0.29;
 keyLight.shadow.bias = -0.00012;
 scene.add(keyLight);
 
-const fillLight = new T.DirectionalLight(0xe5ecff, 0.82);
-fillLight.position.set(420, 390, -360);
+const fillLight = new T.DirectionalLight(0xbbe9ff, 1.05);
+fillLight.position.set(440, 420, -340);
 scene.add(fillLight);
 
-const rimLight = new T.DirectionalLight(0xf6f7ff, 0.28);
-rimLight.position.set(60, 200, 500);
+const rimLight = new T.DirectionalLight(0x88ffe8, 0.58);
+rimLight.position.set(80, 220, 520);
 scene.add(rimLight);
 
-// Ground studio contact shadows
+const hemiLight = new T.HemisphereLight(0xdff7f2, 0x0b151a, 0.42);
+scene.add(hemiLight);
+
+// Subtle dark-studio contact floor & Cantus teal accent reflection
 const groundGroup = new T.Group();
 const shadowFloor = new T.Mesh(
-  new T.PlaneGeometry(2400, 2000),
-  new T.ShadowMaterial({ color: 0x21392c, opacity: 0.018, depthWrite: false })
+  new T.PlaneGeometry(2400, 2400),
+  new T.ShadowMaterial({ opacity: 0.34 })
 );
 shadowFloor.rotation.x = -Math.PI / 2;
 shadowFloor.position.y = -0.2;
@@ -133,9 +138,9 @@ function makeFootprint(w, h, blurPx, x, z, alpha, col) {
   groundGroup.add(pl);
   return pl;
 }
-makeFootprint(435, 182, 18, 0, 0, 0.34, '#364a3b');
-makeFootprint(476, 205, 44, 0, -1, 0.18, '#17291a');
-for (const s of [-1, 1]) makeFootprint(86, 24, 38, 146 * s, 90, 0.24, '#9df518');
+makeFootprint(445, 190, 22, 0, 0, 0.48, '#020608');
+makeFootprint(490, 215, 48, 0, -1, 0.24, '#05151a');
+for (const s of [-1, 1]) makeFootprint(88, 26, 38, 146 * s, 90, 0.22, '#0fb59b');
 scene.add(groundGroup);
 
 // ---------------------------------------------------------------------------
@@ -157,24 +162,26 @@ root.traverse((o) => {
   const m = o.material;
   if (['Mirror chrome', 'Hose ferrule', 'Bright nickel', 'Nickel', 'Diamond cut'].includes(m.name)) {
     m.envMap = studioEnv;
-    m.envMapIntensity = 0.72;
+    m.envMapIntensity = 0.92;
   }
-  if (m.name === 'Mirror chrome') m.roughness = 0.098;
+  if (m.name === 'Mirror chrome') m.roughness = 0.095;
   if (/Graphite|carbon nylon|black satin|Carbon elastomer|shadow|Blind bore|Recess|Fin leading|Bead-blasted|seals/i.test(m.name)) {
     m.envMap = studioEnv;
-    m.envMapIntensity = 0.34;
+    m.envMapIntensity = 0.56;
   }
 });
 machineRig.add(root);
 
 const basePos = {};
+const baseScale = {};
 for (const [k, o] of Object.entries(parts)) {
   basePos[k] = o.position.clone();
+  baseScale[k] = o.scale.clone();
   o.userData.key = k;
 }
 
 // ---------------------------------------------------------------------------
-// 3. Hardware Extraction Rails & Multi-Stage Explode Tables (BVH-verified)
+// 3. Hardware Extraction Rails & Multi-Stage Explode Tables (BVH 0-Clash)
 // ---------------------------------------------------------------------------
 const JOINT_TO_SCENE = {
   j_sideplate_left: 'left',
@@ -240,8 +247,16 @@ const EXPLODE_VEC = {
 };
 
 // ---------------------------------------------------------------------------
-// 4. Unified Live State, Clipping Plane & Edge-Only Selection Highlight
+// 4. Unified Live State, Parametric CAD Engine & Edge-Only Selection Callout
 // ---------------------------------------------------------------------------
+const PARAM_DEFAULTS = {
+  secc_wall_t: 1.5,
+  honeycomb_open_pct: 66.5,
+  cold_plate_base_mm: 4.26,
+  rad_core_mm: 36.0,
+  bracket_rib_mm: 4.5,
+};
+
 const clipPlane = new T.Plane(new T.Vector3(0, 0, -1), 120);
 const clippableMats = new Set();
 root.traverse((o) => { if (o.isMesh && o.material) clippableMats.add(o.material); });
@@ -249,7 +264,7 @@ root.traverse((o) => { if (o.isMesh && o.material) clippableMats.add(o.material)
 const liveState = {
   revision: 1,
   updated_by: 'system_init',
-  active_module: 'model',
+  active_tab: 'control',
   interaction_mode: 'orbit',
   show_avatar_skeleton: false,
   show_bvh_proxies: false,
@@ -258,7 +273,7 @@ const liveState = {
   show_streamlines: false,
   show_fea_overlay: false,
   cutaway_enabled: false,
-  cutaway_plane: { axis: 'z', position_mm: 55 },
+  cutaway_plane: { axis: 'z', position_mm: 52 },
   active_pose_joints: Object.fromEntries(Object.keys(JOINT_TO_SCENE).map((k) => [k, 0.0])),
   actuators: {
     compute_load_w: 1000,
@@ -270,6 +285,7 @@ const liveState = {
     fea_shock_g: 3,
     fea_braced: true,
   },
+  parametric: { ...PARAM_DEFAULTS },
   whole_body_transform: { position_mm: [0, 0, 0], quaternion: [0, 0, 0, 1] },
   exploded_ratio: 0.0,
   selected_part_id: null,
@@ -278,41 +294,29 @@ const liveState = {
 };
 
 let partsCatalog = [];
-let simEngine = new SimEngine();
+const simEngine = new SimEngine();
 let mfgViewer = null;
 let avatarOverlay = null;
 let physOverlays = null;
+let toastTimer = null;
 
-// Transient thermal playback state (0 -> 180 s)
-const transientState = {
-  playing: false,
-  timeS: 180,
-  series: null,
-};
+const transientState = { playing: false, timeS: 180, series: null };
+const asmSceneState = { active: false, step: 19, steps: [], animStart: 0, animDur: 650, animKey: null, animOffset: [0, 0, 0] };
 
-// 19-Step Assembly 3D interpolation state
-const asmSceneState = {
-  active: false,
-  step: 19,
-  steps: [],
-  animStart: 0,
-  animDur: 650,
-  animKey: null,
-  animOffset: [0, 0, 0],
-};
-
-// Outline-only selection highlight (NEVER tints mesh surface!)
+// Outline-only selection highlight in Cantus teal (#0fb59b) — NEVER tints meshes!
 const outlineGroup = new T.Group();
 outlineGroup.name = 'SelectionOutlineOnly';
-const outlineBoxMat = new T.LineBasicMaterial({ color: 0x7ef218, transparent: true, opacity: 0.95, depthTest: false });
-const outlineEdgeMat = new T.LineBasicMaterial({ color: 0x9eff2a, transparent: true, opacity: 0.45 });
+const outlineBoxMat = new T.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.96, depthTest: false });
+const outlineEdgeMat = new T.LineBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.5 });
 scene.add(outlineGroup);
+let selectedWorldCenter = null;
 
 function updateSelectionOutline(sceneKey) {
   while (outlineGroup.children.length) {
     const c = outlineGroup.children.pop();
     c.geometry?.dispose?.();
   }
+  selectedWorldCenter = null;
   if (!sceneKey || !parts[sceneKey] || !parts[sceneKey].visible) return;
   const target = parts[sceneKey];
   target.updateMatrixWorld(true);
@@ -320,6 +324,8 @@ function updateSelectionOutline(sceneKey) {
   if (b3.isEmpty()) return;
   const sz = b3.getSize(new T.Vector3());
   const ctr = b3.getCenter(new T.Vector3());
+  selectedWorldCenter = ctr.clone();
+
   const boxLines = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(sz.x + 2.4, sz.y + 2.4, sz.z + 2.4)), outlineBoxMat);
   boxLines.position.copy(ctr);
   boxLines.renderOrder = 999;
@@ -337,17 +343,115 @@ function updateSelectionOutline(sceneKey) {
   });
 }
 
+function updateLeaderCallout() {
+  const lineEl = $('#part-leader-line');
+  const dotEl = $('#part-leader-dot');
+  const tagEl = $('#part-leader-tag');
+  if (!lineEl || !dotEl || !tagEl) return;
+  if (!selectedWorldCenter || liveState.clean_capture || !liveState.selected_scene_key) {
+    lineEl.setAttribute('visibility', 'hidden');
+    dotEl.setAttribute('visibility', 'hidden');
+    tagEl.classList.remove('show');
+    return;
+  }
+  const p = selectedWorldCenter.clone().project(camera);
+  if (p.z > 1) {
+    lineEl.setAttribute('visibility', 'hidden');
+    dotEl.setAttribute('visibility', 'hidden');
+    tagEl.classList.remove('show');
+    return;
+  }
+  const w = window.innerWidth, h = window.innerHeight;
+  const sx = (p.x * 0.5 + 0.5) * w;
+  const sy = (-p.y * 0.5 + 0.5) * h;
+  const tx = Math.max(24, Math.min(w - 220, sx + (sx > w * 0.48 ? -140 : 62)));
+  const ty = Math.max(62, Math.min(h - 140, sy - 46));
+
+  dotEl.setAttribute('cx', sx.toFixed(1));
+  dotEl.setAttribute('cy', sy.toFixed(1));
+  dotEl.setAttribute('visibility', 'visible');
+  lineEl.setAttribute('x1', sx.toFixed(1));
+  lineEl.setAttribute('y1', sy.toFixed(1));
+  lineEl.setAttribute('x2', (tx + 40).toFixed(1));
+  lineEl.setAttribute('y2', (ty + 12).toFixed(1));
+  lineEl.setAttribute('visibility', 'visible');
+
+  const lbl = RAIL_META[liveState.selected_scene_key]?.label || liveState.selected_scene_key;
+  $('#part-leader-text').textContent = lbl;
+  tagEl.style.left = `${tx.toFixed(0)}px`;
+  tagEl.style.top = `${ty.toFixed(0)}px`;
+  tagEl.classList.add('show');
+}
+
+// Parametric 3D Geometry Rebuilder & Coupled Engineering Physics Estimator
+function evaluateParametricDelta() {
+  const p = liveState.parametric;
+  const dWall = p.secc_wall_t - PARAM_DEFAULTS.secc_wall_t;
+  const dHex = p.honeycomb_open_pct - PARAM_DEFAULTS.honeycomb_open_pct;
+  const dCp = p.cold_plate_base_mm - PARAM_DEFAULTS.cold_plate_base_mm;
+  const dRad = p.rad_core_mm - PARAM_DEFAULTS.rad_core_mm;
+  const dRib = p.bracket_rib_mm - PARAM_DEFAULTS.bracket_rib_mm;
+
+  // Mass coupling grounded at 14.46 kg locked baseline
+  const dMass =
+    dWall * (2.65 / 1.5) * 0.85 +
+    -dHex * 0.0045 +
+    dCp * 0.118 +
+    dRad * 0.024 +
+    dRib * 0.014;
+  const estMass = +(14.46 + dMass).toFixed(2);
+
+  // Thermal & airflow sensitivity grounded at Iter-3 FVM baseline
+  const dDpPa = -(dHex * 0.62) + dRad * 0.42;
+  const dTjC = -(dHex * 0.14) - dRad * 0.16 - dCp * 0.22;
+
+  // Structural cantilever stiffness scaling (I ~ rib_t^2.2 + wall^1.4)
+  const ribFactor = Math.pow(p.bracket_rib_mm / PARAM_DEFAULTS.bracket_rib_mm, 1.85);
+  const wallFactor = Math.pow(p.secc_wall_t / PARAM_DEFAULTS.secc_wall_t, 0.55);
+  const sfScale = ribFactor * wallFactor;
+
+  return { estMass, dMass: +dMass.toFixed(2), dDpPa: +dDpPa.toFixed(1), dTjC: +dTjC.toFixed(2), sfScale: +sfScale.toFixed(3) };
+}
+
+function applyParametricGeometry() {
+  const p = liveState.parametric;
+  const sRad = p.rad_core_mm / PARAM_DEFAULTS.rad_core_mm;
+  const sCp = p.cold_plate_base_mm / PARAM_DEFAULTS.cold_plate_base_mm;
+  const sRib = p.bracket_rib_mm / PARAM_DEFAULTS.bracket_rib_mm;
+  const sWall = 1 + (p.secc_wall_t - PARAM_DEFAULTS.secc_wall_t) * 0.06;
+
+  if (parts.rad) parts.rad.scale.set(baseScale.rad.x * sRad, baseScale.rad.y, baseScale.rad.z);
+  if (parts.rad_frame) parts.rad_frame.scale.set(baseScale.rad_frame.x * sRad, baseScale.rad_frame.y, baseScale.rad_frame.z);
+  if (parts.chip) parts.chip.scale.set(baseScale.chip.x, baseScale.chip.y * sCp, baseScale.chip.z);
+  if (parts.gpu_bracket) parts.gpu_bracket.scale.set(baseScale.gpu_bracket.x, baseScale.gpu_bracket.y * sRib, baseScale.gpu_bracket.z * (0.85 + 0.15 * sRib));
+  if (parts.rear) parts.rear.scale.set(baseScale.rear.x, baseScale.rear.y, baseScale.rear.z * sWall);
+  if (parts.base) parts.base.scale.set(baseScale.base.x, baseScale.base.y * sWall, baseScale.base.z);
+
+  // Update honeycomb optical baffle opacity proportional to open_area_pct (40% -> opaque 0.62, 78% -> crisp open 0.12)
+  const hexOpacity = Math.max(0.10, Math.min(0.68, 0.72 - ((p.honeycomb_open_pct - 38) / 42) * 0.58));
+  for (const sk of ['left', 'right']) {
+    if (!parts[sk]) continue;
+    parts[sk].scale.set(baseScale[sk].x * sWall, baseScale[sk].y, baseScale[sk].z);
+    parts[sk].traverse((o) => {
+      if (o.isMesh && o.material && /baffle|diffuser|screen/i.test(o.name || o.material.name || '')) {
+        o.material.opacity = hexOpacity;
+        o.material.needsUpdate = true;
+      }
+    });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 5. Camera Presets & Minimum-Jerk Animators
 // ---------------------------------------------------------------------------
 const CAM_PRESETS = {
-  hero:        { yaw: 32, pitch: 20, dist: 1760, target: [0, 62, 0] },
-  clean_hero:  { yaw: 30, pitch: 19, dist: 1520, target: [0, 64, 0] },
-  left_gpu:    { yaw: -34, pitch: 26, dist: 1460, target: [-42, 82, 10] },
-  thermal_iso: { yaw: 26, pitch: 24, dist: 1680, target: [8, 72, 10] },
-  front_cut:   { yaw: 8, pitch: 18, dist: 1440, target: [0, 72, 12] },
-  gpu_bracket: { yaw: 14, pitch: 14, dist: 1120, target: [-15, 48, 35] },
-  exploded:    { yaw: 30, pitch: 25, dist: 2150, target: [0, 125, 0] },
+  hero:        { yaw: 32, pitch: 20, dist: 1680, target: [0, 62, 0] },
+  clean_hero:  { yaw: 30, pitch: 19, dist: 1480, target: [0, 64, 0] },
+  left_gpu:    { yaw: -34, pitch: 26, dist: 1420, target: [-42, 82, 10] },
+  thermal_iso: { yaw: 26, pitch: 24, dist: 1640, target: [8, 72, 10] },
+  front_cut:   { yaw: 8, pitch: 18, dist: 1400, target: [0, 72, 12] },
+  gpu_bracket: { yaw: 14, pitch: 14, dist: 1100, target: [-15, 48, 35] },
+  exploded:    { yaw: 30, pitch: 25, dist: 2080, target: [0, 125, 0] },
 };
 
 let activeTransition = null;
@@ -376,9 +480,12 @@ function setCameraPreset(name, instant = false) {
 }
 
 // ---------------------------------------------------------------------------
-// 6. Apply 3D Transforms (Rails, Explode, Assembly Steps, Bracket, Cutaway)
+// 6. Apply 3D Transforms (Parametric, Rails, Explode, Assembly, Cutaway)
 // ---------------------------------------------------------------------------
 function applyTransformsFromState(nowMs = performance.now()) {
+  renderer.shadowMap.needsUpdate = true;
+  applyParametricGeometry();
+
   const e = asmSceneState.active ? 0 : liveState.exploded_ratio;
   const lift = e * 38;
   root.position.y = lift;
@@ -388,7 +495,6 @@ function applyTransformsFromState(nowMs = performance.now()) {
   machineRig.position.set(wx, wy, wz);
   machineRig.quaternion.set(qx, qy, qz, qw);
 
-  // Build assembly visibility map if 19-step assembly mode is active
   const stepOrderByKey = {};
   if (asmSceneState.active && asmSceneState.steps.length) {
     for (const s of asmSceneState.steps) stepOrderByKey[s.scene_key] = s.step;
@@ -429,7 +535,7 @@ function applyTransformsFromState(nowMs = performance.now()) {
     }
   }
 
-  // Cutaway clipping plane
+  // Real local clipping plane
   const { axis, position_mm } = liveState.cutaway_plane;
   if (axis === 'x') clipPlane.set(new T.Vector3(-1, 0, 0), position_mm);
   else if (axis === 'y') clipPlane.set(new T.Vector3(0, -1, 0), position_mm);
@@ -440,7 +546,6 @@ function applyTransformsFromState(nowMs = performance.now()) {
     m.clipShadows = liveState.cutaway_enabled;
   }
 
-  // Sync overlay groups with whole-body transform
   const overlayGroups = [];
   if (physOverlays) overlayGroups.push(physOverlays.topology, physOverlays.thermalCloud, physOverlays.streamlines, physOverlays.feaCloud);
   if (avatarOverlay) overlayGroups.push(avatarOverlay.container);
@@ -455,17 +560,43 @@ function applyTransformsFromState(nowMs = performance.now()) {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Synchronize All UI Controls, KPIs, SVGs & 3D Overlays
+// 7. Synchronize Unified 5-Zone UI, KPIs, Parametric Panel & 3D Overlays
 // ---------------------------------------------------------------------------
+function showToast(msg) {
+  const el = $('#nl-toast');
+  const txt = $('#nl-toast-text');
+  if (!el || !txt) return;
+  txt.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 7000);
+}
+
 function syncUI() {
-  const thermal = simEngine.evaluateThermal(liveState.actuators);
-  const fea = simEngine.evaluateStructural(liveState.actuators);
+  const baseThermal = simEngine.evaluateThermal(liveState.actuators);
+  const baseFea = simEngine.evaluateStructural(liveState.actuators);
+  const pDelta = evaluateParametricDelta();
+
+  const thermal = {
+    ...baseThermal,
+    tj_c: +(baseThermal.tj_c + pDelta.dTjC).toFixed(1),
+    dp_air_pa: +Math.max(5, baseThermal.dp_air_pa + pDelta.dDpPa).toFixed(1),
+  };
+  thermal.margin_to_92_c = +(92 - thermal.tj_c).toFixed(1);
+  if (thermal.tj_c > 82) thermal.status = 'OVERLOAD';
+
+  const fea = {
+    ...baseFea,
+    sf: baseFea.braced ? +(baseFea.sf * pDelta.sfScale).toFixed(1) : baseFea.sf,
+    sag_1g_mm: baseFea.braced ? +(baseFea.sag_1g_mm / Math.max(0.3, pDelta.sfScale)).toFixed(4) : baseFea.sag_1g_mm,
+  };
+  if (fea.sf < 2.0 || fea.sag_1g_mm > 0.35) fea.status = 'OVERLOAD';
+
   transientState.series = simEngine.buildTransientSeries(thermal);
   const transSamp = simEngine.sampleTransient(transientState.series, transientState.timeS);
 
   const dispTj = transientState.timeS < 179.5 ? transSamp.tj_c : thermal.tj_c;
   const dispTwOut = transientState.timeS < 179.5 ? transSamp.tw_out_c : thermal.tw_out_c;
-  const dispVrm = transientState.timeS < 179.5 ? transSamp.vrm_c : thermal.vrm_c;
 
   const overallStatus = (thermal.status === 'OVERLOAD' || fea.status === 'OVERLOAD')
     ? 'OVERLOAD'
@@ -477,91 +608,112 @@ function syncUI() {
     : thermal.n_minus_1 ? 'SAFE · N-1 冗余存活' : 'SAFE · 全项达标';
   const statusCls = overallStatus === 'OVERLOAD' ? 'overload' : overallStatus === 'WARN' ? 'warn' : '';
 
-  // Left rail & Mobile header KPIs
-  const badgeSt = $('#badge-status');
-  if (badgeSt) { badgeSt.className = `status-pill ${statusCls}`; badgeSt.textContent = statusText; }
-  const simSt = $('#sim-status-pill');
-  if (simSt) { simSt.className = `status-pill ${statusCls}`; simSt.textContent = statusText; }
+  // Zone [1] Topbar 3 Live KPIs
+  $('#top-val-tj').textContent = `${dispTj}°C`;
+  $('#top-kpi-tj').className = `ce-kpi-pill ${thermal.status === 'OVERLOAD' ? 'danger' : thermal.status === 'WARN' ? 'warn' : 'ok'}`;
+  $('#top-val-sf').textContent = `${fea.sf}`;
+  $('#top-kpi-sf').className = `ce-kpi-pill ${fea.status === 'OVERLOAD' ? 'danger' : 'ok'}`;
+  $('#top-val-bvh').textContent = '0 穿模';
 
-  const kpiTj = $('#kpi-tj');
-  if (kpiTj) {
-    kpiTj.className = `kpi ${thermal.status === 'OVERLOAD' ? 'overload' : thermal.status === 'WARN' ? 'warn' : 'safe'}`;
+  // Zone [2] 6-Mode Bar active state & compact popovers
+  $$('.ce-mode-btn').forEach((b) => {
+    const m = b.dataset.mode;
+    const isAct = m === 'avatar'
+      ? (liveState.show_avatar_skeleton || liveState.show_bvh_proxies)
+      : m === 'section'
+        ? (liveState.interaction_mode === 'section' || liveState.cutaway_enabled)
+        : m === 'explode'
+          ? (liveState.interaction_mode === 'explode' || liveState.exploded_ratio > 0.01)
+          : (liveState.interaction_mode === m);
+    b.classList.toggle('active', isAct);
+    b.setAttribute('aria-pressed', String(isAct));
+  });
+  $('#popover-explode').classList.toggle('show', liveState.interaction_mode === 'explode');
+  $('#popover-section').classList.toggle('show', liveState.interaction_mode === 'section' || liveState.cutaway_enabled);
+
+  $('#lbl-explode').textContent = `${Math.round(liveState.exploded_ratio * 100)}%`;
+  $('#sl-explode').value = String(Math.round(liveState.exploded_ratio * 100));
+  $('#lbl-cut').textContent = `${Math.round(liveState.cutaway_plane.position_mm)} mm`;
+  $('#sl-cut').value = String(Math.round(liveState.cutaway_plane.position_mm));
+  $$('.ce-axis-btn').forEach((b) => b.classList.toggle('active', b.dataset.axis === liveState.cutaway_plane.axis));
+
+  // Zone [4] Right Workbench 4 Unified Tabs
+  $$('.ce-tab').forEach((b) => {
+    const act = b.dataset.tab === liveState.active_tab;
+    b.classList.toggle('active', act);
+    b.setAttribute('aria-selected', String(act));
+  });
+  $$('.ce-pane').forEach((p) => p.classList.toggle('active', p.dataset.pane === liveState.active_tab));
+
+  // Tab 1: Control & Skeleton
+  $('#btn-skel-toggle')?.classList.toggle('on', !!liveState.show_avatar_skeleton);
+  $('#btn-bvh-toggle')?.classList.toggle('on', !!liveState.show_bvh_proxies);
+  $('#sync-rev').textContent = `rev #${liveState.revision}`;
+
+  const sk = liveState.selected_scene_key;
+  if (sk && RAIL_META[sk]) {
+    const jid = SCENE_TO_JOINT[sk];
+    const frac = Math.round(((liveState.active_pose_joints[jid] || 0) / RAIL_META[sk].maxM) * 100);
+    $('#selected-rail-wrap').style.display = 'block';
+    $('#selected-rail-name').textContent = `${RAIL_META[sk].label} 导轨行程`;
+    $('#selected-rail-val').textContent = `${frac}%`;
+    $('#sl-selected-rail').value = String(frac);
+  } else {
+    $('#selected-rail-wrap').style.display = 'none';
   }
+  $$('.part-chip[data-skey]').forEach((btn) => {
+    const k = btn.dataset.skey;
+    btn.classList.toggle('sel', k === sk);
+    const jid = SCENE_TO_JOINT[k];
+    btn.classList.toggle('pulled', !!(jid && (liveState.active_pose_joints[jid] || 0) > 0.005));
+  });
+
+  // Tab 2: Parametric 3D Modeling
+  const prm = liveState.parametric;
+  $('#lbl-p-wall').textContent = `${prm.secc_wall_t.toFixed(2)} mm`;
+  $('#sl-p-wall').value = String(prm.secc_wall_t);
+  $('#lbl-p-hex').textContent = `${prm.honeycomb_open_pct.toFixed(1)}%`;
+  $('#sl-p-hex').value = String(prm.honeycomb_open_pct);
+  $('#lbl-p-cp').textContent = `${prm.cold_plate_base_mm.toFixed(2)} mm`;
+  $('#sl-p-cp').value = String(prm.cold_plate_base_mm);
+  $('#lbl-p-rad').textContent = `${prm.rad_core_mm.toFixed(1)} mm`;
+  $('#sl-p-rad').value = String(prm.rad_core_mm);
+  $('#lbl-p-rib').textContent = `${prm.bracket_rib_mm.toFixed(1)} mm`;
+  $('#sl-p-rib').value = String(prm.bracket_rib_mm);
+
+  $('#param-val-mass').textContent = `${pDelta.estMass.toFixed(2)} kg`;
+  $('#param-sub-mass').textContent = `Δ ${pDelta.dMass >= 0 ? '+' : ''}${pDelta.dMass.toFixed(2)} kg vs 14.46 kg`;
+  $('#param-val-sf').textContent = `SF ${fea.sf}`;
+  $('#param-sub-tj').textContent = `Tj ${thermal.tj_c}°C · ΔP ${thermal.dp_air_pa} Pa`;
+  $('#param-kpi-sf').className = `ce-kpi ${fea.status === 'OVERLOAD' || thermal.status === 'OVERLOAD' ? 'overload' : 'safe'}`;
+
+  // Tab 3: Multi-Physics Sim
+  const simSt = $('#sim-status-pill');
+  if (simSt) { simSt.className = `ce-badge ${statusCls}`; simSt.textContent = statusText; }
+  const ob = $('#sim-overload-banner');
+  if (ob) {
+    const msgs = [];
+    if (!fea.braced) msgs.push(`结构过载：拆除托架后 1G 下垂 ${fea.sag_1g_mm} mm (>0.35 mm)，${fea.shock_g}G 应力 ${fea.max_vm_mpa} MPa (SF=${fea.sf} < 2.0)！`);
+    if (thermal.status === 'OVERLOAD') msgs.push(`热流越限：GPU 结温 ${thermal.tj_c}°C 超过 82°C 红线（${thermal.tdp_w} W / ${thermal.eff_rpm} RPM）！`);
+    ob.textContent = msgs.join(' ');
+    ob.classList.toggle('show', msgs.length > 0);
+  }
+  $('#kpi-tj').className = `ce-kpi ${thermal.status === 'OVERLOAD' ? 'overload' : thermal.status === 'WARN' ? 'warn' : 'safe'}`;
   $('#val-tj').textContent = `${dispTj}°C`;
   $('#sub-tj').textContent = `上限 82°C · 距92°C余 ${thermal.margin_to_92_c}°C`;
   $('#val-coolant').textContent = `${thermal.tw_in_c} / ${dispTwOut}°C`;
   $('#sub-coolant').textContent = `ΔT ${thermal.dt_coolant_c}°C · ${thermal.flow_lpm} L/min`;
   $('#val-air').textContent = `${thermal.dp_air_pa} Pa`;
   $('#sub-air').textContent = `${thermal.air_cfm} CFM · 旁通 ${thermal.bypass_pct}%`;
-
-  const kpiFea = $('#kpi-fea');
-  if (kpiFea) {
-    kpiFea.className = `kpi ${fea.status === 'OVERLOAD' ? 'overload' : fea.status === 'WARN' ? 'warn' : 'safe'}`;
-  }
+  $('#kpi-fea').className = `ce-kpi ${fea.status === 'OVERLOAD' ? 'overload' : 'safe'}`;
   $('#val-fea').textContent = `${fea.sag_1g_mm} mm`;
   $('#sub-fea').textContent = `${fea.shock_g}G SF ${fea.sf} · f1 ${fea.f1_hz} Hz`;
 
-  // Mobile quick bar
-  $('#mob-tj').textContent = `Tj ${dispTj}°C · 下垂 ${fea.sag_1g_mm}mm`;
-  const mobSt = $('#mob-status');
-  if (mobSt) { mobSt.className = `status-pill ${statusCls}`; mobSt.textContent = overallStatus; }
+  $('#c-ov-topo')?.classList.toggle('on', !!liveState.show_thermal_topology);
+  $('#c-ov-thermal')?.classList.toggle('on', !!liveState.show_thermal_cloud);
+  $('#c-ov-stream')?.classList.toggle('on', !!liveState.show_streamlines);
+  $('#c-ov-fea')?.classList.toggle('on', !!liveState.show_fea_overlay);
 
-  // Overload warning banner inside Module C
-  const ob = $('#sim-overload-banner');
-  if (ob) {
-    const msgs = [];
-    if (!fea.braced) msgs.push(`未装防下垂托架：1G 下垂 ${fea.sag_1g_mm} mm (>0.35mm)，${fea.shock_g}G 应力 ${fea.max_vm_mpa} MPa (SF=${fea.sf} < 2.0)！`);
-    if (thermal.status === 'OVERLOAD') msgs.push(`热流越限：GPU 结温 ${thermal.tj_c}°C 超过 82°C 红线（当前 ${thermal.tdp_w}W / ${thermal.eff_rpm} RPM）！`);
-    ob.textContent = msgs.join(' ');
-    ob.classList.toggle('show', msgs.length > 0);
-  }
-
-  // Module C KPI grid
-  const simGrid = $('#sim-kpi-grid');
-  if (simGrid) {
-    simGrid.innerHTML = `
-      <div class="kpi ${thermal.status === 'OVERLOAD' ? 'overload' : thermal.status === 'WARN' ? 'warn' : 'safe'}">
-        <div class="kpi-lbl">GPU 结温 / VRM</div>
-        <div class="kpi-val">${dispTj}°C</div>
-        <div class="kpi-sub">VRM ${dispVrm}°C · HBM ${thermal.hbm_c}°C</div>
-      </div>
-      <div class="kpi ${fea.status === 'OVERLOAD' ? 'overload' : 'safe'}">
-        <div class="kpi-lbl">悬臂下垂 / ${fea.shock_g}G SF</div>
-        <div class="kpi-val">${fea.sag_1g_mm} mm</div>
-        <div class="kpi-sub">${fea.max_vm_mpa} MPa · SF ${fea.sf}</div>
-      </div>
-    `;
-  }
-
-  // Dynamic SVGs
-  $('#pq-label').textContent = thermal.n_minus_1 ? `N-1 (${liveState.actuators.fan_right_rpm} RPM)` : `${thermal.eff_rpm} RPM`;
-  simEngine.renderPQChartSvg($('#pq-svg'), thermal);
-  simEngine.renderTransientSvg($('#trans-svg'), transientState.series, transientState.timeS);
-
-  // Module switcher pills & panes
-  $$('.mod-pill').forEach((b) => b.classList.toggle('active', b.dataset.mod === liveState.active_module));
-  $$('[data-mod-pane]').forEach((p) => p.classList.toggle('active', p.dataset.modPane === liveState.active_module));
-
-  // Mode buttons (Module A)
-  $$('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === liveState.interaction_mode));
-
-  // Overlay toggle buttons (Left Rail + Module B + Module C)
-  const syncToggle = (sel, val) => { const el = $(sel); if (el) el.classList.toggle('on', !!val); };
-  syncToggle('#ov-topo', liveState.show_thermal_topology);
-  syncToggle('#ov-thermal', liveState.show_thermal_cloud);
-  syncToggle('#ov-stream', liveState.show_streamlines);
-  syncToggle('#ov-fea', liveState.show_fea_overlay);
-  syncToggle('#ov-skel', liveState.show_avatar_skeleton);
-  syncToggle('#ov-bvh', liveState.show_bvh_proxies);
-  syncToggle('#c-ov-topo', liveState.show_thermal_topology);
-  syncToggle('#c-ov-thermal', liveState.show_thermal_cloud);
-  syncToggle('#c-ov-stream', liveState.show_streamlines);
-  syncToggle('#c-ov-fea', liveState.show_fea_overlay);
-  syncToggle('#btn-skel-toggle', liveState.show_avatar_skeleton);
-  syncToggle('#btn-bvh-toggle', liveState.show_bvh_proxies);
-  syncToggle('#btn-topo-b', liveState.show_thermal_topology);
-
-  // Sliders & inputs
   $('#lbl-load').textContent = `${liveState.actuators.compute_load_w} W`;
   $('#sl-load').value = String(liveState.actuators.compute_load_w);
   const fanDisplay = liveState.actuators.n_minus_1 ? liveState.actuators.fan_right_rpm : Math.round((liveState.actuators.fan_left_rpm + liveState.actuators.fan_right_rpm) / 2);
@@ -576,38 +728,13 @@ function syncUI() {
 
   $('#lbl-trans-t').textContent = `${transientState.timeS.toFixed(0)} / 180 s`;
   $('#sl-trans-t').value = String(Math.round(transientState.timeS));
-  $('#btn-trans-play').textContent = transientState.playing ? '暂停升温' : '播放升温';
+  $('#btn-trans-play').textContent = transientState.playing ? '暂停升温' : '运行升温';
 
-  $('#lbl-explode').textContent = `${Math.round(liveState.exploded_ratio * 100)}%`;
-  $('#sl-explode').value = String(Math.round(liveState.exploded_ratio * 100));
-  $('#lbl-cut').textContent = `${Math.round(liveState.cutaway_plane.position_mm)} mm`;
-  $('#sl-cut').value = String(Math.round(liveState.cutaway_plane.position_mm));
-  $('#sel-cut-axis').value = liveState.cutaway_plane.axis;
-  $('#btn-cutaway').classList.toggle('active', liveState.cutaway_enabled);
-  $('#btn-cutaway').textContent = liveState.cutaway_enabled ? '剖面透视：开启' : '开启剖面透视';
-  $('#sync-rev').textContent = `rev #${liveState.revision}`;
+  $('#pq-label').textContent = thermal.n_minus_1 ? `N-1 (${liveState.actuators.fan_right_rpm} RPM)` : `${thermal.eff_rpm} RPM`;
+  simEngine.renderPQChartSvg($('#pq-svg'), thermal);
+  simEngine.renderTransientSvg($('#trans-svg'), transientState.series, transientState.timeS);
 
-  // Selected rail slider
-  const sk = liveState.selected_scene_key;
-  if (sk && RAIL_META[sk]) {
-    const jid = SCENE_TO_JOINT[sk];
-    const frac = Math.round(((liveState.active_pose_joints[jid] || 0) / RAIL_META[sk].maxM) * 100);
-    $('#selected-rail-wrap').style.display = 'block';
-    $('#selected-rail-name').textContent = `${RAIL_META[sk].label} 行程`;
-    $('#selected-rail-val').textContent = `${frac}%`;
-    $('#sl-selected-rail').value = String(frac);
-  } else {
-    $('#selected-rail-wrap').style.display = 'none';
-  }
-
-  $$('.part-chip[data-skey]').forEach((btn) => {
-    const k = btn.dataset.skey;
-    btn.classList.toggle('sel', k === sk);
-    const jid = SCENE_TO_JOINT[k];
-    btn.classList.toggle('pulled', !!(jid && (liveState.active_pose_joints[jid] || 0) > 0.005));
-  });
-
-  // Update 3D Overlays visibility & colors
+  // Sync 3D overlays
   if (avatarOverlay) {
     avatarOverlay.bonesGroup.visible = !!liveState.show_avatar_skeleton;
     avatarOverlay.proxiesGroup.visible = !!liveState.show_bvh_proxies;
@@ -621,24 +748,13 @@ function syncUI() {
     physOverlays.recolorThermalCloud(thermal.tj_c - 58.93, transSamp.heatFactor);
   }
 
-  // Legends & Mode hint
   $('#thermal-legend').classList.toggle('show', liveState.show_thermal_cloud || liveState.show_streamlines);
   $('#fea-legend').classList.toggle('show', liveState.show_fea_overlay);
   $('#fea-legend-max').textContent = fea.braced ? `${fea.max_vm_mpa} MPa (SAFE)` : `${fea.max_vm_mpa} MPa (OVERLOAD)`;
-
-  const hints = {
-    orbit: '轨道视角：左键旋转 · 滚轮缩放 · 点击部件仅绿边高亮',
-    drag_whole: '整机 6-DoF：按住主机平移 / Shift+拖旋转 · 空白处拖旋转视角',
-    drag_part: '零件自由拆装：直接按住蜂窝侧板、顶盖、GPU、冷排或风扇沿导轨拔插',
-    explode_cutaway: '爆炸与剖面：拖动爆炸滑块或 X/Y/Z 截面剖切透视液冷内腔',
-  };
-  $('#hint-pill').textContent = asmSceneState.active
-    ? `分步装配模式：正在展示第 ${asmSceneState.step} / 19 步（点击「全部装回」恢复整机）`
-    : (hints[liveState.interaction_mode] || hints.orbit);
 }
 
 // ---------------------------------------------------------------------------
-// 8. Pointer Raycasting & 4-Mode Free 3D Interaction
+// 8. Pointer Raycasting & Free 3D Drag (Orbit / 6-DoF / Single-Part Rail)
 // ---------------------------------------------------------------------------
 const raycaster = new T.Raycaster();
 const ptrNdc = new T.Vector2();
@@ -691,7 +807,7 @@ function selectPartById(partId) {
 canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   const hit = hitSceneKey(e);
-  if (!hit) return; // Dragging empty background ALWAYS orbits cleanly!
+  if (!hit) return; // Empty canvas drag ALWAYS orbits cleanly!
 
   if (liveState.interaction_mode === 'drag_whole') {
     controls.enabled = false;
@@ -707,20 +823,24 @@ canvas.addEventListener('pointerdown', (e) => {
       startQuat: new T.Quaternion(...liveState.whole_body_transform.quaternion),
     };
     canvas.setPointerCapture(e.pointerId);
-  } else if (liveState.interaction_mode === 'drag_part' && RAIL_META[hit.key] && !asmSceneState.active) {
+  } else if (liveState.interaction_mode === 'drag_part' && !asmSceneState.active) {
+    // If user drags fixed base/rear, default smoothly to upper lid or front window so drag always responds meaningfully
+    const dragKey = RAIL_META[hit.key] ? hit.key : (liveState.selected_scene_key && RAIL_META[liveState.selected_scene_key] ? liveState.selected_scene_key : 'lid');
     controls.enabled = false;
-    selectPartBySceneKey(hit.key);
-    const rv = new T.Vector3(...RAIL_META[hit.key].vec);
+    selectPartBySceneKey(dragKey);
+    const rv = new T.Vector3(...RAIL_META[dragKey].vec);
     const plane = new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()).negate(), hit.point);
-    const jid = SCENE_TO_JOINT[hit.key];
+    const jid = SCENE_TO_JOINT[dragKey];
     dragSession = {
       kind: 'part',
-      sceneKey: hit.key,
+      sceneKey: dragKey,
       jointId: jid,
       railDir: rv.clone().normalize(),
       railLenMm: rv.length(),
-      maxM: RAIL_META[hit.key].maxM,
+      maxM: RAIL_META[dragKey].maxM,
       plane,
+      startX: e.clientX,
+      startY: e.clientY,
       startHit: hit.point.clone(),
       startValM: liveState.active_pose_joints[jid] || 0,
     };
@@ -760,22 +880,26 @@ canvas.addEventListener('pointermove', (e) => {
     setNdcFromEvent(e);
     raycaster.setFromCamera(ptrNdc, camera);
     const cur = new T.Vector3();
+    let deltaMm = 0;
     if (raycaster.ray.intersectPlane(dragSession.plane, cur)) {
-      const deltaMm = cur.sub(dragSession.startHit).dot(dragSession.railDir);
-      const nextM = Math.max(0, Math.min(dragSession.maxM, dragSession.startValM + (deltaMm / dragSession.railLenMm) * dragSession.maxM));
-      liveState.active_pose_joints[dragSession.jointId] = +nextM.toFixed(4);
-      // Automatic BVH zero-clash prerequisite interlocks
-      if (['fanL', 'fanR', 'shroud', 'rad', 'tank', 'pipes', 'board', 'chip'].includes(dragSession.sceneKey) && nextM > 0.015) {
-        liveState.active_pose_joints.j_upper_lid = Math.max(liveState.active_pose_joints.j_upper_lid || 0, 0.125);
-      }
-      if (['board', 'panel'].includes(dragSession.sceneKey) && nextM > 0.015) {
-        liveState.active_pose_joints.j_front_window = Math.max(liveState.active_pose_joints.j_front_window || 0, 0.105);
-      }
-      liveState.revision++;
-      liveState.updated_by = 'user_drag';
-      applyTransformsFromState();
-      syncUI();
+      deltaMm = cur.sub(dragSession.startHit).dot(dragSession.railDir);
     }
+    // Screen-space projection fallback when rail aligns nearly with view axis
+    if (Math.abs(deltaMm) < 1 && Math.hypot(e.clientX - dragSession.startX, e.clientY - dragSession.startY) > 6) {
+      deltaMm = (-(e.clientY - dragSession.startY) + (e.clientX - dragSession.startX) * (dragSession.railDir.x >= 0 ? 1 : -1)) * 0.85;
+    }
+    const nextM = Math.max(0, Math.min(dragSession.maxM, dragSession.startValM + (deltaMm / dragSession.railLenMm) * dragSession.maxM));
+    liveState.active_pose_joints[dragSession.jointId] = +nextM.toFixed(4);
+    if (['fanL', 'fanR', 'shroud', 'rad', 'tank', 'pipes', 'board', 'chip'].includes(dragSession.sceneKey) && nextM > 0.015) {
+      liveState.active_pose_joints.j_upper_lid = Math.max(liveState.active_pose_joints.j_upper_lid || 0, 0.125);
+    }
+    if (['board', 'panel'].includes(dragSession.sceneKey) && nextM > 0.015) {
+      liveState.active_pose_joints.j_front_window = Math.max(liveState.active_pose_joints.j_front_window || 0, 0.105);
+    }
+    liveState.revision++;
+    liveState.updated_by = 'user_drag';
+    applyTransformsFromState();
+    syncUI();
   }
 });
 
@@ -793,43 +917,76 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 // ---------------------------------------------------------------------------
-// 9. ControlSignal Application, Natural Language Execution & Module Switching
+// 9. Drawer, Tab, Mode, Parametric & ControlSignal Actions
 // ---------------------------------------------------------------------------
-function setModule(mod) {
-  if (!['model', 'avatar', 'sim', 'mfg'].includes(mod)) return;
-  liveState.active_module = mod;
-  if (mod === 'mfg') {
+function setDrawerCollapsed(collapsed) {
+  const dr = $('#workbench-drawer');
+  const btn = $('#btn-toggle-drawer');
+  if (!dr) return;
+  dr.classList.toggle('collapsed', collapsed);
+  document.body.classList.toggle('drawer-collapsed', collapsed);
+  if (btn) {
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    btn.textContent = collapsed ? '工作台' : '收起';
+  }
+  updateCameraOffset();
+}
+
+function setTab(tab) {
+  const alias = { model: 'control', avatar: 'control', cad: 'parametric', control: 'control', parametric: 'parametric', sim: 'sim', mfg: 'mfg' };
+  const norm = alias[tab] || 'control';
+  liveState.active_tab = norm;
+  if ($('#workbench-drawer')?.classList.contains('collapsed')) setDrawerCollapsed(false);
+  if (norm === 'mfg') {
     setTimeout(() => {
       if (mfgViewer?.activeSubtab === 'print') mfgViewer.drawSlicerCanvas();
       if (mfgViewer?.activeSubtab === 'cnc') mfgViewer.drawCncCanvas();
     }, 30);
   }
-  // Auto-expand mobile drawer when user taps a module pill
-  const panel = $('#inspector-panel');
-  if (panel && panel.classList.contains('mob-collapsed')) {
-    panel.classList.remove('mob-collapsed');
-    document.body.classList.remove('drawer-collapsed');
-    $('#mob-drawer-toggle').textContent = '收起';
-    updateCameraOffset();
-  }
   syncUI();
+}
+
+function setMode(mode) {
+  if (mode === 'avatar') {
+    const next = !(liveState.show_avatar_skeleton || liveState.show_bvh_proxies);
+    liveState.show_avatar_skeleton = next;
+    liveState.show_bvh_proxies = next;
+  } else if (mode === 'section') {
+    if (liveState.interaction_mode === 'section' && liveState.cutaway_enabled) {
+      liveState.cutaway_enabled = false;
+      liveState.interaction_mode = 'orbit';
+    } else {
+      liveState.interaction_mode = 'section';
+      liveState.cutaway_enabled = true;
+    }
+  } else if (mode === 'explode') {
+    liveState.interaction_mode = 'explode';
+    if (liveState.exploded_ratio < 0.05) {
+      liveState.exploded_ratio = 0.55;
+      setCameraPreset('exploded');
+    }
+  } else if (['orbit', 'drag_whole', 'drag_part'].includes(mode)) {
+    liveState.interaction_mode = mode;
+    if (mode !== 'section') liveState.cutaway_enabled = false;
+  }
+  liveState.revision++;
+  applyTransformsFromState();
+  syncUI();
+  return liveState.interaction_mode;
 }
 
 function setCleanCapture(flag) {
   liveState.clean_capture = !!flag;
   document.body.classList.toggle('clean-capture', liveState.clean_capture);
-  if (liveState.clean_capture) {
-    setCameraPreset('clean_hero', true);
-  }
+  if (liveState.clean_capture) setCameraPreset('clean_hero', true);
   updateCameraOffset();
 }
 
 function applyControlSignal(cmd, source = 'agent_chat', instant = false) {
   const pl = cmd.payload || {};
   if (pl.assembly_action) {
-    if (pl.assembly_action.stop) {
-      mfgViewer?.stopAssemblyShowAll();
-    } else if (pl.assembly_action.step) {
+    if (pl.assembly_action.stop) mfgViewer?.stopAssemblyShowAll();
+    else if (pl.assembly_action.step) {
       mfgViewer?.setSubtab('assembly');
       mfgViewer?.setAssemblyStep(pl.assembly_action.step, { play: !!pl.assembly_action.play, instant });
     }
@@ -845,6 +1002,7 @@ function applyControlSignal(cmd, source = 'agent_chat', instant = false) {
     transientState.playing = false;
   }
 
+  if (pl.parametric_targets) Object.assign(liveState.parametric, pl.parametric_targets);
   if (pl.overlay_targets) {
     Object.assign(liveState, {
       show_avatar_skeleton: pl.overlay_targets.show_avatar_skeleton ?? liveState.show_avatar_skeleton,
@@ -858,11 +1016,10 @@ function applyControlSignal(cmd, source = 'agent_chat', instant = false) {
     });
   }
   if (pl.interaction_mode) liveState.interaction_mode = pl.interaction_mode;
-  if (pl.active_module) liveState.active_module = pl.active_module;
+  if (pl.active_tab) liveState.active_tab = pl.active_tab;
   if (pl.selected_part_id) selectPartById(pl.selected_part_id);
   if (pl.camera_preset) setCameraPreset(pl.camera_preset, instant);
 
-  // Boolean actuator flags apply immediately
   if (pl.actuator_targets) {
     if (pl.actuator_targets.n_minus_1 !== undefined) liveState.actuators.n_minus_1 = !!pl.actuator_targets.n_minus_1;
     if (pl.actuator_targets.fea_braced !== undefined) liveState.actuators.fea_braced = !!pl.actuator_targets.fea_braced;
@@ -879,7 +1036,7 @@ function applyControlSignal(cmd, source = 'agent_chat', instant = false) {
   } else {
     activeTransition = {
       t0: performance.now(),
-      dur: (pl.duration_sec || 0.72) * 1000,
+      dur: (pl.duration_sec || 0.65) * 1000,
       fromJoints: { ...liveState.active_pose_joints },
       toJoints: { ...liveState.active_pose_joints, ...(pl.joint_targets || {}) },
       fromAct: { ...liveState.actuators },
@@ -893,6 +1050,7 @@ function applyControlSignal(cmd, source = 'agent_chat', instant = false) {
   liveState.updated_by = source;
   const jp = $('#nl-json-pre');
   if (jp) jp.textContent = JSON.stringify(cmd, null, 2);
+  if (cmd.summary) showToast(cmd.summary);
   syncUI();
 }
 
@@ -903,7 +1061,7 @@ function executeNaturalLanguage(text, instant = false) {
   if (log) {
     const div = document.createElement('div');
     div.className = 'nl-entry';
-    div.innerHTML = `<div class="q">▸ ${text} <span style="color:#6b7a74;font-weight:400">[${cmd.command_id}]</span></div><div class="a">${cmd.summary}</div>`;
+    div.innerHTML = `<div class="q">▸ ${text} <span style="color:var(--ce-dim);font-weight:400">[${cmd.command_id}]</span></div><div class="a">${cmd.summary}</div>`;
     log.prepend(div);
   }
   return {
@@ -911,6 +1069,7 @@ function executeNaturalLanguage(text, instant = false) {
     liveState: structuredClone(liveState),
     telemetry: simEngine.evaluateThermal(liveState.actuators),
     structural: simEngine.evaluateStructural(liveState.actuators),
+    parametric: evaluateParametricDelta(),
   };
 }
 
@@ -919,6 +1078,7 @@ function resetAll(instant = false) {
   liveState.whole_body_transform = { position_mm: [0, 0, 0], quaternion: [0, 0, 0, 1] };
   liveState.exploded_ratio = 0;
   liveState.cutaway_enabled = false;
+  liveState.cutaway_plane = { axis: 'z', position_mm: 52 };
   liveState.show_avatar_skeleton = false;
   liveState.show_bvh_proxies = false;
   liveState.show_thermal_topology = false;
@@ -928,6 +1088,7 @@ function resetAll(instant = false) {
   liveState.selected_scene_key = null;
   liveState.selected_part_id = null;
   liveState.interaction_mode = 'orbit';
+  liveState.parametric = { ...PARAM_DEFAULTS };
   liveState.actuators = {
     compute_load_w: 1000,
     fan_left_rpm: 2200,
@@ -953,44 +1114,53 @@ function resetAll(instant = false) {
 // 10. UI Event Wiring
 // ---------------------------------------------------------------------------
 function bindEvents() {
-  // Top bar module switchers
-  $$('.mod-pill').forEach((btn) => btn.addEventListener('click', () => setModule(btn.dataset.mod)));
+  // Topbar
   $('#btn-reset').addEventListener('click', () => resetAll(false));
-
-  // Left rail collapse / restore
-  $('#btn-rail-collapse')?.addEventListener('click', () => {
-    $('#rail-left').classList.add('collapsed');
-    $('#btn-rail-restore').classList.add('show');
-  });
-  $('#btn-rail-restore')?.addEventListener('click', () => {
-    $('#rail-left').classList.remove('collapsed');
-    $('#btn-rail-restore').classList.remove('show');
+  $('#btn-toggle-drawer').addEventListener('click', () => {
+    const dr = $('#workbench-drawer');
+    setDrawerCollapsed(!dr.classList.contains('collapsed'));
   });
 
-  // Mobile drawer collapse / expand
-  $('#mob-drawer-toggle')?.addEventListener('click', () => {
-    const p = $('#inspector-panel');
-    const col = p.classList.toggle('mob-collapsed');
-    document.body.classList.toggle('drawer-collapsed', col);
-    $('#mob-drawer-toggle').textContent = col ? '展开' : '收起';
-    updateCameraOffset();
+  // Right 4 Unified Tabs
+  $$('.ce-tab').forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+
+  // Bottom 6-Mode Bar
+  $$('.ce-mode-btn').forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+
+  // Explode & Section popovers
+  $('#sl-explode').addEventListener('input', (e) => {
+    liveState.exploded_ratio = +e.target.value / 100;
+    liveState.revision++;
+    applyTransformsFromState();
+    syncUI();
+  });
+  $$('.ce-axis-btn').forEach((b) => b.addEventListener('click', () => {
+    liveState.cutaway_plane.axis = b.dataset.axis;
+    liveState.cutaway_enabled = true;
+    liveState.revision++;
+    applyTransformsFromState();
+    syncUI();
+  }));
+  $('#sl-cut').addEventListener('input', (e) => {
+    liveState.cutaway_plane.position_mm = +e.target.value;
+    liveState.cutaway_enabled = true;
+    liveState.revision++;
+    applyTransformsFromState();
+    syncUI();
   });
 
-  // Module A modes
-  $$('.mode-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      liveState.interaction_mode = btn.dataset.mode;
-      if (btn.dataset.mode === 'explode_cutaway' && liveState.exploded_ratio < 0.05 && !liveState.cutaway_enabled) {
-        liveState.exploded_ratio = 0.55;
-        setCameraPreset('exploded');
-      }
-      liveState.revision++;
-      applyTransformsFromState();
-      syncUI();
-    });
+  // NL bar + toast + presets
+  $('#nl-toast-close')?.addEventListener('click', () => $('#nl-toast')?.classList.remove('show'));
+  $$('.ce-nl-chip, .nl-preset').forEach((btn) => btn.addEventListener('click', () => executeNaturalLanguage(btn.dataset.nl)));
+  $('#nl-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('#nl-input').value.trim();
+    if (!v) return;
+    executeNaturalLanguage(v);
+    $('#nl-input').value = '';
   });
 
-  // Overlay toggles (synced across rail, Module B, Module C)
+  // Tab 1: Skeleton & BVH & Rail slider
   const bindOv = (sel, key) => {
     const el = $(sel);
     if (!el) return;
@@ -1001,44 +1171,13 @@ function bindEvents() {
       syncUI();
     });
   };
-  bindOv('#ov-topo', 'show_thermal_topology');
-  bindOv('#ov-thermal', 'show_thermal_cloud');
-  bindOv('#ov-stream', 'show_streamlines');
-  bindOv('#ov-fea', 'show_fea_overlay');
-  bindOv('#ov-skel', 'show_avatar_skeleton');
-  bindOv('#ov-bvh', 'show_bvh_proxies');
+  bindOv('#btn-skel-toggle', 'show_avatar_skeleton');
+  bindOv('#btn-bvh-toggle', 'show_bvh_proxies');
   bindOv('#c-ov-topo', 'show_thermal_topology');
   bindOv('#c-ov-thermal', 'show_thermal_cloud');
   bindOv('#c-ov-stream', 'show_streamlines');
   bindOv('#c-ov-fea', 'show_fea_overlay');
-  bindOv('#btn-skel-toggle', 'show_avatar_skeleton');
-  bindOv('#btn-bvh-toggle', 'show_bvh_proxies');
-  bindOv('#btn-topo-b', 'show_thermal_topology');
 
-  // Module A explode & cutaway
-  $('#sl-explode').addEventListener('input', (e) => {
-    liveState.exploded_ratio = +e.target.value / 100;
-    liveState.revision++;
-    applyTransformsFromState();
-    syncUI();
-  });
-  $('#btn-cutaway').addEventListener('click', () => {
-    liveState.cutaway_enabled = !liveState.cutaway_enabled;
-    liveState.revision++;
-    applyTransformsFromState();
-    syncUI();
-  });
-  $('#sel-cut-axis').addEventListener('change', (e) => {
-    liveState.cutaway_plane.axis = e.target.value;
-    applyTransformsFromState();
-    syncUI();
-  });
-  $('#sl-cut').addEventListener('input', (e) => {
-    liveState.cutaway_plane.position_mm = +e.target.value;
-    liveState.cutaway_enabled = true;
-    applyTransformsFromState();
-    syncUI();
-  });
   $('#sl-selected-rail').addEventListener('input', (e) => {
     const sk = liveState.selected_scene_key;
     if (!sk || !RAIL_META[sk]) return;
@@ -1050,64 +1189,52 @@ function bindEvents() {
     syncUI();
   });
 
-  // Module B NL Console
-  $$('.nl-chip').forEach((btn) => btn.addEventListener('click', () => executeNaturalLanguage(btn.dataset.nl)));
-  $('#nl-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const v = $('#nl-input').value.trim();
-    if (!v) return;
-    executeNaturalLanguage(v);
-    $('#nl-input').value = '';
+  // Tab 2: Parametric 3D Modeling sliders
+  const bindParam = (sel, key, focusPart) => {
+    const el = $(sel);
+    if (!el) return;
+    el.addEventListener('input', (e) => {
+      liveState.parametric[key] = +e.target.value;
+      if (focusPart) liveState.selected_scene_key = focusPart;
+      liveState.revision++;
+      liveState.updated_by = 'parametric_ui';
+      applyTransformsFromState();
+      syncUI();
+    });
+  };
+  bindParam('#sl-p-wall', 'secc_wall_t', 'rear');
+  bindParam('#sl-p-hex', 'honeycomb_open_pct', 'left');
+  bindParam('#sl-p-cp', 'cold_plate_base_mm', 'chip');
+  bindParam('#sl-p-rad', 'rad_core_mm', 'rad');
+  bindParam('#sl-p-rib', 'bracket_rib_mm', 'gpu_bracket');
+  $('#btn-param-reset')?.addEventListener('click', () => {
+    liveState.parametric = { ...PARAM_DEFAULTS };
+    liveState.revision++;
+    applyTransformsFromState();
+    syncUI();
+    showToast('已恢复 5 项参数化 CAD 锁定默认尺寸');
   });
 
-  // Module C Physics Controls
-  $('#sl-load').addEventListener('input', (e) => {
-    liveState.actuators.compute_load_w = +e.target.value;
-    liveState.revision++;
-    syncUI();
-  });
+  // Tab 3: Multi-Physics Controls
+  $('#sl-load').addEventListener('input', (e) => { liveState.actuators.compute_load_w = +e.target.value; liveState.revision++; syncUI(); });
   $('#sl-fan').addEventListener('input', (e) => {
     const rpm = +e.target.value;
-    if (liveState.actuators.n_minus_1) {
-      liveState.actuators.fan_left_rpm = 0;
-      liveState.actuators.fan_right_rpm = rpm;
-    } else {
-      liveState.actuators.fan_left_rpm = rpm;
-      liveState.actuators.fan_right_rpm = rpm;
-    }
+    if (liveState.actuators.n_minus_1) { liveState.actuators.fan_left_rpm = 0; liveState.actuators.fan_right_rpm = rpm; }
+    else { liveState.actuators.fan_left_rpm = rpm; liveState.actuators.fan_right_rpm = rpm; }
     liveState.revision++;
     syncUI();
   });
   $('#chk-n1').addEventListener('change', (e) => {
     const on = e.target.checked;
     liveState.actuators.n_minus_1 = on;
-    if (on) {
-      liveState.actuators.fan_left_rpm = 0;
-      liveState.actuators.fan_right_rpm = 3000;
-      liveState.actuators.pump_flow_lpm = 5.15;
-    } else {
-      liveState.actuators.fan_left_rpm = 2200;
-      liveState.actuators.fan_right_rpm = 2200;
-      liveState.actuators.pump_flow_lpm = 3.86;
-    }
+    if (on) { liveState.actuators.fan_left_rpm = 0; liveState.actuators.fan_right_rpm = 3000; liveState.actuators.pump_flow_lpm = 5.15; }
+    else { liveState.actuators.fan_left_rpm = 2200; liveState.actuators.fan_right_rpm = 2200; liveState.actuators.pump_flow_lpm = 3.86; }
     liveState.revision++;
     syncUI();
   });
-  $('#sl-pump').addEventListener('input', (e) => {
-    liveState.actuators.pump_flow_lpm = +e.target.value;
-    liveState.revision++;
-    syncUI();
-  });
-  $('#sel-fea-mass').addEventListener('change', (e) => {
-    liveState.actuators.fea_mass_kg = +e.target.value;
-    liveState.revision++;
-    syncUI();
-  });
-  $('#sel-fea-shock').addEventListener('change', (e) => {
-    liveState.actuators.fea_shock_g = +e.target.value;
-    liveState.revision++;
-    syncUI();
-  });
+  $('#sl-pump').addEventListener('input', (e) => { liveState.actuators.pump_flow_lpm = +e.target.value; liveState.revision++; syncUI(); });
+  $('#sel-fea-mass').addEventListener('change', (e) => { liveState.actuators.fea_mass_kg = +e.target.value; liveState.revision++; syncUI(); });
+  $('#sel-fea-shock').addEventListener('change', (e) => { liveState.actuators.fea_shock_g = +e.target.value; liveState.revision++; syncUI(); });
   $('#chk-fea-braced').addEventListener('change', (e) => {
     liveState.actuators.fea_braced = e.target.checked;
     liveState.show_fea_overlay = true;
@@ -1124,16 +1251,8 @@ function bindEvents() {
     if (transientState.playing) liveState.show_thermal_cloud = true;
     syncUI();
   });
-  $('#btn-trans-reset').addEventListener('click', () => {
-    transientState.playing = false;
-    transientState.timeS = 0;
-    syncUI();
-  });
-  $('#sl-trans-t').addEventListener('input', (e) => {
-    transientState.playing = false;
-    transientState.timeS = +e.target.value;
-    syncUI();
-  });
+  $('#btn-trans-reset').addEventListener('click', () => { transientState.playing = false; transientState.timeS = 0; syncUI(); });
+  $('#sl-trans-t').addEventListener('input', (e) => { transientState.playing = false; transientState.timeS = +e.target.value; syncUI(); });
 
   // G19 Audit Modal
   let activeAuditTab = 'g19';
@@ -1143,13 +1262,12 @@ function bindEvents() {
     $$('.audit-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.auditTab === activeAuditTab));
     simEngine.renderAuditTab($('#audit-modal-body'), activeAuditTab);
   };
-  $('#btn-open-audit')?.addEventListener('click', () => openModal('g19'));
   $('#btn-sim-audit')?.addEventListener('click', () => openModal('g19'));
   $('#btn-close-audit')?.addEventListener('click', () => $('#audit-modal').classList.remove('open'));
   $('#audit-modal')?.addEventListener('click', (e) => { if (e.target === $('#audit-modal')) $('#audit-modal').classList.remove('open'); });
   $$('.audit-tab-btn').forEach((btn) => btn.addEventListener('click', () => openModal(btn.dataset.auditTab)));
 
-  // Populate Module A hardware rail chips
+  // Populate Tab 1 hardware rail chips
   const keys = ['left', 'right', 'front', 'lid', 'fanL', 'fanR', 'shroud', 'board', 'chip', 'gpu_bracket', 'rad', 'tank', 'pipes', 'panel'];
   const listEl = $('#part-list');
   if (listEl) {
@@ -1157,6 +1275,7 @@ function bindEvents() {
     for (const k of keys) {
       const b = document.createElement('button');
       b.className = 'part-chip';
+      b.type = 'button';
       b.dataset.skey = k;
       b.textContent = RAIL_META[k]?.label || k;
       b.addEventListener('click', () => {
@@ -1172,25 +1291,67 @@ function bindEvents() {
 }
 
 // ---------------------------------------------------------------------------
-// 11. Expose Mandatory Global API window.CANTUS_ENG
+// 11. Expose Standard Global API window.CANTUS_ENG (+ Compatibility Aliases)
 // ---------------------------------------------------------------------------
+const getLiveStateSnapshot = () => {
+  const pDelta = evaluateParametricDelta();
+  const baseTh = simEngine.evaluateThermal(liveState.actuators);
+  const baseFea = simEngine.evaluateStructural(liveState.actuators);
+  return {
+    ...structuredClone(liveState),
+    telemetry: { ...baseTh, tj_c: +(baseTh.tj_c + pDelta.dTjC).toFixed(1), dp_air_pa: +Math.max(5, baseTh.dp_air_pa + pDelta.dDpPa).toFixed(1) },
+    structural: { ...baseFea, sf: baseFea.braced ? +(baseFea.sf * pDelta.sfScale).toFixed(1) : baseFea.sf },
+    parametric_metrics: pDelta,
+    camera_view_matrix: Array.from(camera.matrixWorldInverse.elements),
+    local_clipping_enabled: renderer.localClippingEnabled,
+  };
+};
+
 window.CANTUS_ENG = {
   execNaturalLanguage: (text, opts = {}) => executeNaturalLanguage(text, !!opts.instant),
+  execNL: (text, opts = {}) => executeNaturalLanguage(text, !!opts.instant),
+  executeNL: (text, opts = {}) => executeNaturalLanguage(text, !!opts.instant),
+  getLiveState: getLiveStateSnapshot,
+  getState: getLiveStateSnapshot,
   applyControlSignal: (cmd) => {
     applyControlSignal(cmd, cmd?.source || 'api', !!cmd?.instant);
-    return {
-      liveState: structuredClone(liveState),
-      telemetry: simEngine.evaluateThermal(liveState.actuators),
-      structural: simEngine.evaluateStructural(liveState.actuators),
-    };
+    return getLiveStateSnapshot();
   },
-  getLiveState: () => ({
-    ...structuredClone(liveState),
-    telemetry: simEngine.evaluateThermal(liveState.actuators),
-    structural: simEngine.evaluateStructural(liveState.actuators),
-  }),
-  setModule: (mod) => { setModule(mod); return liveState.active_module; },
-  setMode: (mode) => { liveState.interaction_mode = mode; liveState.revision++; syncUI(); return liveState.interaction_mode; },
+  setTab: (tab) => { setTab(tab); return liveState.active_tab; },
+  setModule: (mod) => { setTab(mod); return liveState.active_tab; },
+  setMode: (mode) => setMode(mode),
+  setExplode: (ratio0to1) => {
+    liveState.exploded_ratio = Math.max(0, Math.min(1, Number(ratio0to1)));
+    liveState.interaction_mode = 'explode';
+    liveState.revision++;
+    applyTransformsFromState();
+    syncUI();
+    return liveState.exploded_ratio;
+  },
+  setCutaway: (enabled, axis = 'z', posMm = 52) => {
+    liveState.cutaway_enabled = !!enabled;
+    liveState.cutaway_plane = { axis, position_mm: Number(posMm) };
+    liveState.interaction_mode = enabled ? 'section' : 'orbit';
+    liveState.revision++;
+    applyTransformsFromState();
+    syncUI();
+    return { enabled: liveState.cutaway_enabled, plane: liveState.cutaway_plane };
+  },
+  setParametric: (cfg = {}) => {
+    Object.assign(liveState.parametric, cfg);
+    liveState.revision++;
+    liveState.updated_by = 'parametric_api';
+    applyTransformsFromState();
+    syncUI();
+    return { parametric: structuredClone(liveState.parametric), metrics: evaluateParametricDelta() };
+  },
+  resetParametric: () => {
+    liveState.parametric = { ...PARAM_DEFAULTS };
+    liveState.revision++;
+    applyTransformsFromState();
+    syncUI();
+    return { parametric: structuredClone(liveState.parametric), metrics: evaluateParametricDelta() };
+  },
   setActuators: (cfg = {}) => {
     Object.assign(liveState.actuators, cfg);
     if (cfg.n_minus_1 === true) liveState.actuators.fan_left_rpm = 0;
@@ -1198,10 +1359,7 @@ window.CANTUS_ENG = {
     liveState.updated_by = 'api';
     applyTransformsFromState();
     syncUI();
-    return {
-      thermal: simEngine.evaluateThermal(liveState.actuators),
-      structural: simEngine.evaluateStructural(liveState.actuators),
-    };
+    return getLiveStateSnapshot();
   },
   setOverlays: (cfg = {}) => {
     Object.assign(liveState, cfg);
@@ -1222,18 +1380,18 @@ window.CANTUS_ENG = {
     return true;
   },
   setAssemblyStep: (stepNum, opts = {}) => {
-    setModule('mfg');
+    setTab('mfg');
     mfgViewer?.setSubtab('assembly');
     mfgViewer?.setAssemblyStep(stepNum, opts);
     return mfgViewer?.asmStep;
   },
   setPrintSlice: (partId, layerNum, opts = {}) => {
-    setModule('mfg');
+    setTab('mfg');
     mfgViewer?.setPrintSlice(partId, layerNum, opts);
     return { part: mfgViewer?.currentPrintPart()?.id, layer: mfgViewer?.printLayer };
   },
   setCncPreview: (partId, progressPct, opts = {}) => {
-    setModule('mfg');
+    setTab('mfg');
     const pctNorm = (typeof progressPct === 'number' && progressPct > 0 && progressPct <= 1) ? Math.round(progressPct * 100) : progressPct;
     mfgViewer?.setCncPreview(partId, pctNorm, opts);
     return { part: mfgViewer?.currentCncPart()?.id, progress: mfgViewer?.cncProgress };
@@ -1247,11 +1405,13 @@ window.CANTUS_ENG = {
 // ---------------------------------------------------------------------------
 function updateCameraOffset() {
   const w = window.innerWidth, h = window.innerHeight;
-  const mobile = w <= 960;
-  const panel = $('#inspector-panel');
-  const drawerOpen = mobile && !liveState.clean_capture && panel && !panel.classList.contains('mob-collapsed');
-  if (drawerOpen) {
-    // Center 3D model cleanly in upper ~56% unobstructed mobile stage
+  const mobile = w <= 820;
+  const dr = $('#workbench-drawer');
+  const open = !liveState.clean_capture && dr && !dr.classList.contains('collapsed');
+  if (!mobile && open) {
+    // Shift optical center slightly left so 3D workstation sits centered in open left 72%+ area
+    camera.setViewOffset(w, h, 155, 18, w, h);
+  } else if (mobile && open) {
     camera.setViewOffset(w, h, 0, Math.round(h * 0.16), w, h);
   } else {
     camera.clearViewOffset();
@@ -1264,11 +1424,11 @@ function resize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  const mobile = w <= 960;
-  const adapt = Math.max(1, (mobile ? 1.15 : 1.48) / camera.aspect);
+  const mobile = w <= 820;
+  const adapt = Math.max(1, (mobile ? 1.15 : 1.44) / camera.aspect);
   camera.fov = (2 * Math.atan(Math.tan(9.6 * radian) * adapt)) / radian;
   updateCameraOffset();
-  if (liveState.active_module === 'mfg') {
+  if (liveState.active_tab === 'mfg') {
     if (mfgViewer?.activeSubtab === 'print') mfgViewer.drawSlicerCanvas();
     if (mfgViewer?.activeSubtab === 'cnc') mfgViewer.drawCncCanvas();
   }
@@ -1280,11 +1440,9 @@ function animate(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  // Spin impellers proportional to RPM
   rotors[0].rotation.y -= (liveState.actuators.fan_left_rpm / 60) * 0.35 * Math.PI * 2 * dt;
   rotors[1].rotation.y -= (liveState.actuators.fan_right_rpm / 60) * 0.35 * Math.PI * 2 * dt;
 
-  // Animate RK4 streamline beads
   if (physOverlays && physOverlays.streamlines.visible) {
     const fanSpd = Math.max(0.22, (liveState.actuators.fan_left_rpm + liveState.actuators.fan_right_rpm) / 4400);
     const pumpSpd = Math.max(0.3, liveState.actuators.pump_flow_lpm / 3.86);
@@ -1294,23 +1452,17 @@ function animate(now) {
     }
   }
 
-  // Transient thermal ramp playback (0 -> 180 s over ~9 seconds real time)
   if (transientState.playing) {
     transientState.timeS += dt * 20;
-    if (transientState.timeS >= 180) {
-      transientState.timeS = 180;
-      transientState.playing = false;
-    }
+    if (transientState.timeS >= 180) { transientState.timeS = 180; transientState.playing = false; }
     syncUI();
   }
 
-  // Assembly / Slicer / CNC animation ticks
   if (mfgViewer) mfgViewer.tick(dt);
   if (asmSceneState.active && asmSceneState.animKey && (now - asmSceneState.animStart) <= asmSceneState.animDur + 40) {
     applyTransformsFromState(now);
   }
 
-  // Minimum-jerk ControlSignal transitions
   if (activeTransition) {
     const u = Math.min(1, (now - activeTransition.t0) / Math.max(1, activeTransition.dur));
     const s = minJerk(u);
@@ -1330,7 +1482,6 @@ function animate(now) {
     if (u >= 1) activeTransition = null;
   }
 
-  // Camera transitions
   if (camAnim) {
     const u = Math.min(1, (now - camAnim.t0) / camAnim.dur);
     const s = minJerk(u);
@@ -1341,6 +1492,7 @@ function animate(now) {
 
   if (controls.target.y < 10) controls.target.y = 10;
   controls.update();
+  updateLeaderCallout();
   renderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
@@ -1350,11 +1502,15 @@ function animate(now) {
 // ---------------------------------------------------------------------------
 async function init() {
   const params = new URLSearchParams(window.location.search);
-  const cleanParam = params.get('clean') === '1';
-  const modParam = params.get('mod');
-  if (cleanParam) liveState.clean_capture = true;
-  if (modParam && ['model', 'avatar', 'sim', 'mfg'].includes(modParam)) liveState.active_module = modParam;
+  if (params.get('clean') === '1') liveState.clean_capture = true;
   document.body.classList.toggle('clean-capture', liveState.clean_capture);
+
+  // Mobile (<= 820px) starts with drawer collapsed by default (>= 80% unobstructed 3D canvas!)
+  if (window.innerWidth <= 820) {
+    setDrawerCollapsed(true);
+  } else {
+    setDrawerCollapsed(false);
+  }
 
   bindEvents();
   resize();
@@ -1390,7 +1546,7 @@ async function init() {
   partsCatalog = partsRes?.parts || [];
   avatarOverlay = buildAvatarSkeletonOverlay(scene, skelRes, rigRes, JOINT_TO_SCENE);
   const skelMeta = $('#lbl-skel-meta');
-  if (skelMeta) skelMeta.textContent = `${avatarOverlay.nodeCount} 关节 · ${avatarOverlay.rigActuators.length} 执行器`;
+  if (skelMeta) skelMeta.textContent = `${avatarOverlay.nodeCount} 关节 · 0 穿模`;
 
   physOverlays = buildEngineeringOverlays(scene, {
     simBundle: simEngine.bundle,

@@ -1,6 +1,6 @@
-// AR-8 Weaver 24-DoF Analytical Kinematics, Collision Avoidance, Stability & Gait Engine
+// AR-8 Weaver 24-DoF Analytical Kinematics, Parametric Geometry, Collision Avoidance & Gait Engine
 // Coordinate convention: Three.js Y-up right-handed (+X Left, +Y Up, +Z Forward)
-// Physical engineering scale: 1112 mm GLB display span -> 420 mm physical span
+// Physical engineering scale: 1112 mm GLB display span -> 420 mm nominal physical span
 
 export const S_ENG = 420 / 1112;                // GLB meters -> engineering meters (0.37769784)
 export const MM_PER_GLB = S_ENG * 1000;         // 377.6978417 mm per GLB unit
@@ -8,12 +8,45 @@ export const GLB_PER_MM = 1 / MM_PER_GLB;       // 0.002647619 GLB units per eng
 
 export const GEOM = Object.freeze({
   HEIGHT: 0.281,  // Thorax rest Y in GLB units (106.13 mm eng)
-  HIP: 0.156,     // Socket -> Yaw radial offset in GLB units
-  L1: 0.265,      // Femur length in GLB units (100.09 mm eng)
-  L2: 0.365,      // Tibia length in GLB units (137.86 mm eng)
+  HIP: 0.156,     // Socket -> Yaw radial offset in GLB units (58.9 mm eng)
+  L1: 0.265,      // Nominal Femur length in GLB units (100.09 mm eng)
+  L2: 0.365,      // Nominal Tibia length in GLB units (137.86 mm eng)
   FOOT: 0.100,    // Ankle -> Foot tip vertical offset in GLB units (37.77 mm eng)
   SPAN: 0.556,    // Nominal stance radius in GLB units (210.0 mm eng -> 420 mm span)
 });
+
+// Live parametric kinematics lengths (updated in real time by Tab 2 Parametric CAD panel)
+export const ACTIVE_GEOM = {
+  HEIGHT: GEOM.HEIGHT,
+  HIP: GEOM.HIP,
+  L1: GEOM.L1,
+  L2: GEOM.L2,
+  FOOT: GEOM.FOOT,
+  SPAN: GEOM.SPAN,
+};
+
+export function setActiveGeomParams({ spanMm, femurMm, tibiaMm } = {}) {
+  if (Number.isFinite(Number(spanMm))) {
+    ACTIVE_GEOM.SPAN = clamp(Number(spanMm) * 0.5, 160, 260) * GLB_PER_MM;
+  }
+  if (Number.isFinite(Number(femurMm))) {
+    ACTIVE_GEOM.L1 = clamp(Number(femurMm), 80, 125) * GLB_PER_MM;
+  }
+  if (Number.isFinite(Number(tibiaMm))) {
+    ACTIVE_GEOM.L2 = clamp(Number(tibiaMm), 108, 170) * GLB_PER_MM;
+  }
+  return { ...ACTIVE_GEOM };
+}
+
+export function resetActiveGeomParams() {
+  ACTIVE_GEOM.HEIGHT = GEOM.HEIGHT;
+  ACTIVE_GEOM.HIP = GEOM.HIP;
+  ACTIVE_GEOM.L1 = GEOM.L1;
+  ACTIVE_GEOM.L2 = GEOM.L2;
+  ACTIVE_GEOM.FOOT = GEOM.FOOT;
+  ACTIVE_GEOM.SPAN = GEOM.SPAN;
+  return { ...ACTIVE_GEOM };
+}
 
 export const LEG_CODES = Object.freeze(['L1', 'L2', 'L3', 'L4', 'R1', 'R2', 'R3', 'R4']);
 
@@ -111,7 +144,7 @@ function mat3TmulVec(m, v) {
 export function defaultBodyTransform() {
   return {
     x_glb: 0,
-    y_glb: GEOM.HEIGHT,
+    y_glb: ACTIVE_GEOM.HEIGHT,
     z_glb: 0,
     pitch_deg: 0,
     yaw_deg: 0,
@@ -137,7 +170,7 @@ export function bodyTransformToEng(bt) {
 // Nominal neutral foot target in body-local horizontal frame (GLB units)
 export function nominalFootInWorldGLB(legCode, bodyTransform = defaultBodyTransform(), spanScale = 1.0) {
   const az = SOCKET_AZ_DEG[legCode] * DEG2RAD;
-  const r = GEOM.SPAN * spanScale;
+  const r = ACTIVE_GEOM.SPAN * spanScale;
   const lx = r * Math.cos(az);
   const lz = -r * Math.sin(az);
   const cy = Math.cos(bodyTransform.yaw_deg * DEG2RAD);
@@ -159,21 +192,21 @@ export function computeLegFK(legCode, legJointsDeg, bodyTransform = defaultBodyT
     ? legJointsDeg.ankle_pitch * DEG2RAD
     : -(hip + knee);
 
-  const hipInSock = [GEOM.HIP, 0, 0];
+  const hipInSock = [ACTIVE_GEOM.HIP, 0, 0];
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const radialX = cy, radialZ = -sy;
 
-  const fR = GEOM.L1 * Math.cos(hip);
-  const fY = GEOM.L1 * Math.sin(hip);
+  const fR = ACTIVE_GEOM.L1 * Math.cos(hip);
+  const fY = ACTIVE_GEOM.L1 * Math.sin(hip);
   const kneeInSock = [
-    GEOM.HIP + fR * radialX,
+    ACTIVE_GEOM.HIP + fR * radialX,
     fY,
     fR * radialZ,
   ];
 
   const beta = hip + knee;
-  const tR = GEOM.L2 * Math.cos(beta);
-  const tY = GEOM.L2 * Math.sin(beta);
+  const tR = ACTIVE_GEOM.L2 * Math.cos(beta);
+  const tY = ACTIVE_GEOM.L2 * Math.sin(beta);
   const ankleInSock = [
     kneeInSock[0] + tR * radialX,
     kneeInSock[1] + tY,
@@ -181,8 +214,8 @@ export function computeLegFK(legCode, legJointsDeg, bodyTransform = defaultBodyT
   ];
 
   const gamma = hip + knee + ankle;
-  const footR = GEOM.FOOT * Math.sin(gamma);
-  const footY = -GEOM.FOOT * Math.cos(gamma);
+  const footR = ACTIVE_GEOM.FOOT * Math.sin(gamma);
+  const footY = -ACTIVE_GEOM.FOOT * Math.cos(gamma);
   const footInSock = [
     ankleInSock[0] + footR * radialX,
     ankleInSock[1] + footY,
@@ -263,7 +296,7 @@ export function solveLegIK(
     bodyTransform.roll_deg * DEG2RAD
   );
 
-  const ankleWorld = [target[0], target[1] + GEOM.FOOT, target[2]];
+  const ankleWorld = [target[0], target[1] + ACTIVE_GEOM.FOOT, target[2]];
   const relWorld = [
     ankleWorld[0] - bodyTransform.x_glb,
     ankleWorld[1] - bodyTransform.y_glb,
@@ -277,7 +310,7 @@ export function solveLegIK(
   const sy = ankleThorax[1];
   const sz = sa * ankleThorax[0] + ca * ankleThorax[2];
 
-  const dx = sx - GEOM.HIP;
+  const dx = sx - ACTIVE_GEOM.HIP;
   const dz = sz;
 
   const rawYawRad = Math.atan2(-dz, Math.max(0.02, dx));
@@ -292,8 +325,8 @@ export function solveLegIK(
   const radial = Math.max(0.06, dx * Math.cos(yawRad) - dz * Math.sin(yawRad));
   const h = sy;
 
-  const L1 = GEOM.L1;
-  const L2 = GEOM.L2;
+  const L1 = ACTIVE_GEOM.L1;
+  const L2 = ACTIVE_GEOM.L2;
   const minReach = Math.abs(L2 - L1) + 0.015;
   const maxReach = (L1 + L2) - 0.008;
   let d = Math.hypot(radial, h);
@@ -346,7 +379,7 @@ export function solveLegIK(
   };
 }
 
-// Compute neutral standing 24-DoF pose (all 8 feet planted on floor y = 0 at nominal SPAN)
+// Compute neutral standing 24-DoF pose (all 8 feet planted on floor y = 0 at active SPAN)
 export function computeNeutralStance(bodyTransform = defaultBodyTransform(), spanScale = 1.0, socketAzMap = SOCKET_AZ_DEG) {
   const joints = {};
   const feet = {};
@@ -432,17 +465,17 @@ export function computeTelemetryMetrics(
   pedicelPitchDeg = 5,
   groundedOverride = null,
   payloadGrams = 0,
-  slopeDeg = 0
+  slopeDeg = 0,
+  legMassDeltaKg = 0
 ) {
   const fks = {};
   const grounded = {};
   const stancePts = [];
 
-  // Reconciled dry mass (~1.53 kg as-sliced FDM / 1.43 kg nominal) + dorsal payload
   const mPayload = Math.max(0, Number(payloadGrams) || 0) / 1000;
   const mThorax = 0.51 + mPayload;
   const mAbdomen = 0.46;
-  const mLeg = 0.070;
+  const mLeg = Math.max(0.035, 0.070 + (Number(legMassDeltaKg) || 0) / 8);
   const totalMass = mThorax + mAbdomen + 8 * mLeg;
 
   const Rbody = eulerToMat3(
@@ -496,7 +529,6 @@ export function computeTelemetryMetrics(
   }
 
   const comWorldGLB = [cx / totalMass, cy / totalMass, cz / totalMass];
-  // Gravity projection shift on an incline along -Z
   const slopeRad = clamp(Number(slopeDeg) || 0, 0, 35) * DEG2RAD;
   const projZ = comWorldGLB[2] - comWorldGLB[1] * Math.tan(slopeRad);
 
@@ -504,7 +536,6 @@ export function computeTelemetryMetrics(
   const marginInfo = pointToConvexPolygonMargin(comWorldGLB[0], projZ, hull);
   const supportMarginMm = +(marginInfo.margin * MM_PER_GLB).toFixed(1);
 
-  // STS3046-HV continuous RMS rated torque = 0.95 N·m (peak stall 2.15 N·m)
   const RATED_RMS_NM = 0.95;
   const g = 9.81;
   const slopeLoadBoost = 1 + 0.55 * Math.sin(slopeRad);
@@ -572,7 +603,6 @@ export function computeTelemetryMetrics(
 }
 
 // Evaluate continuous procedural gait frame at time tSec
-// mode: 'tetrapod_forward' | 'crab_lateral' | 'step_over_obstacle' | 'slope_climb'
 export function evaluateGaitPose(mode, tSec, baseBodyTransform, opts = {}) {
   const defaultFreq = mode === 'step_over_obstacle' ? 0.72
     : mode === 'crab_lateral' ? 0.85
@@ -591,20 +621,19 @@ export function evaluateGaitPose(mode, tSec, baseBodyTransform, opts = {}) {
   const phase = tSec * freq;
 
   if (mode === 'step_over_obstacle') {
-    bt.y_glb = GEOM.HEIGHT + 30 * GLB_PER_MM + 0.005 * Math.sin(phase * 4 * Math.PI);
+    bt.y_glb = ACTIVE_GEOM.HEIGHT + 30 * GLB_PER_MM + 0.005 * Math.sin(phase * 4 * Math.PI);
     bt.pitch_deg = 2.0 * Math.sin(phase * 2 * Math.PI);
     bt.roll_deg = 1.5 * Math.cos(phase * 2 * Math.PI);
   } else if (mode === 'crab_lateral') {
-    bt.y_glb = GEOM.HEIGHT + 0.004 * Math.sin(phase * 4 * Math.PI);
+    bt.y_glb = ACTIVE_GEOM.HEIGHT + 0.004 * Math.sin(phase * 4 * Math.PI);
     bt.roll_deg = 2.2 * Math.sin(phase * 2 * Math.PI);
     bt.pitch_deg = 0;
   } else if (mode === 'slope_climb') {
-    // Lean slightly forward into slope to maximize uphill CoM stability margin
-    bt.y_glb = GEOM.HEIGHT - 4 * GLB_PER_MM + 0.005 * Math.sin(phase * 4 * Math.PI);
+    bt.y_glb = ACTIVE_GEOM.HEIGHT - 4 * GLB_PER_MM + 0.005 * Math.sin(phase * 4 * Math.PI);
     bt.pitch_deg = clamp(slopeDeg * 0.28, 0, 8) + 1.2 * Math.sin(phase * 2 * Math.PI);
     bt.roll_deg = 1.1 * Math.cos(phase * 2 * Math.PI);
   } else {
-    bt.y_glb = GEOM.HEIGHT + 0.006 * Math.sin(phase * 4 * Math.PI);
+    bt.y_glb = ACTIVE_GEOM.HEIGHT + 0.006 * Math.sin(phase * 4 * Math.PI);
     bt.pitch_deg = 1.4 * Math.sin(phase * 2 * Math.PI);
     bt.roll_deg = 1.2 * Math.cos(phase * 2 * Math.PI);
   }

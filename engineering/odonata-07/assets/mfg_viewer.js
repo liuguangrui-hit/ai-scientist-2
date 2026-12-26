@@ -431,9 +431,9 @@ export class MfgCenterEngine {
     };
 
     const [sl, cam, bom] = await Promise.all([
-      fetchJson('./data/slicer_preview.json?v=20261225'),
-      fetchJson('./data/cam_toolpaths.json?v=20261225'),
-      fetchJson('./data/bom_table.json?v=20261225')
+      fetchJson('./data/slicer_preview.json?v=20261226'),
+      fetchJson('./data/cam_toolpaths.json?v=20261226'),
+      fetchJson('./data/bom_table.json?v=20261226')
     ]);
 
     if (sl && typeof sl === 'object') {

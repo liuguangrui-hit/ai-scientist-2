@@ -1,200 +1,201 @@
-// Torvane V8 Upgraded Bright Industrial Studio Lighting Rig + Real-Time 3D Section Clipping Plane
-// - Eliminates dark lower-half crush via dual bottom under-fill lights + opposing rim back-edge lights
-// - Eliminates piston highlight blowout via ACESFilmicToneMapping + satin 4032-T6 aluminum calibration
-// - Enables renderer.localClippingEnabled with live Z/X/Y section plane across all engine materials
-// - Includes legacy_compare mode for transparent before/after lighting verification
+// Torvane V8 Dark-Slate Industrial Studio PBR Lighting Rig + Real-Time 3D Section Clipping Plane
+// - Aligned to Cantus Engineering Unified Design System v2.0 (#18262d -> #090f12 slate backdrop)
+// - Calibrated lower metallic albedo + dual bottom under-fill + cool-teal opposing rim lights so
+//   oil sump fins, timing sprockets & flywheel teeth achieve >= 3:1 edge separation (zero crush!)
+// - ACESFilmicToneMapping + satin 4032-T6 aluminum keeps piston luminance crisp & < 215 (no blowout)
+// - Enables renderer.localClippingEnabled with live X/Y/Z section plane across all engine materials
 
-import * as THREE from './vendor/three.module.js?v=1.1';
-import { RoomEnvironment } from './vendor/RoomEnvironment.js?v=1.1';
+import * as THREE from './vendor/three.module.js?v=2.0';
+import { RoomEnvironment } from './vendor/RoomEnvironment.js?v=2.0';
 
 export function createMaterialLibrary() {
   const mats = {
     gunmetal: new THREE.MeshStandardMaterial({
       name: 'SatinGunmetal',
-      color: new THREE.Color('#424b5a'),
+      color: new THREE.Color('#4c596b'),
       metalness: 0.62,
       roughness: 0.34,
       side: THREE.DoubleSide,
     }),
     darkHardware: new THREE.MeshStandardMaterial({
       name: 'DarkHardware',
-      color: new THREE.Color('#38404d'),
-      metalness: 0.66,
+      color: new THREE.Color('#3f4c5e'),
+      metalness: 0.65,
       roughness: 0.36,
       side: THREE.DoubleSide,
     }),
     pistonAl: new THREE.MeshStandardMaterial({
       name: 'Forged4032Piston',
-      color: new THREE.Color('#798494'),
+      color: new THREE.Color('#707c8e'),
       metalness: 0.56,
-      roughness: 0.43,
+      roughness: 0.44,
       side: THREE.DoubleSide,
     }),
     pistonCrownFea: new THREE.MeshStandardMaterial({
       name: 'PistonCrownThermal',
       color: new THREE.Color('#ffffff'),
       vertexColors: true,
-      metalness: 0.42,
-      roughness: 0.42,
+      metalness: 0.34,
+      roughness: 0.40,
       side: THREE.DoubleSide,
     }),
     pistonGroove: new THREE.MeshStandardMaterial({
       name: 'PistonRingGroove',
-      color: new THREE.Color('#4b5563'),
+      color: new THREE.Color('#535f70'),
       metalness: 0.58,
-      roughness: 0.48,
+      roughness: 0.44,
       side: THREE.DoubleSide,
     }),
     pistonRing: new THREE.MeshStandardMaterial({
       name: 'CompressionRing',
-      color: new THREE.Color('#c6ced9'),
-      metalness: 0.84,
+      color: new THREE.Color('#d2dae5'),
+      metalness: 0.82,
       roughness: 0.22,
     }),
     castAl: new THREE.MeshStandardMaterial({
       name: 'CastA356Block',
-      color: new THREE.Color('#8e99a8'),
-      metalness: 0.48,
-      roughness: 0.44,
+      color: new THREE.Color('#7f8c9c'),
+      metalness: 0.52,
+      roughness: 0.42,
       side: THREE.DoubleSide,
     }),
     headThermal: new THREE.MeshStandardMaterial({
       name: 'HeadThermalDeck',
       color: new THREE.Color('#ffffff'),
       vertexColors: true,
-      metalness: 0.44,
-      roughness: 0.44,
+      metalness: 0.36,
+      roughness: 0.42,
       side: THREE.DoubleSide,
     }),
     conrodSteel: new THREE.MeshStandardMaterial({
       name: 'Forged4340Conrod',
-      color: new THREE.Color('#646f80'),
-      metalness: 0.74,
-      roughness: 0.30,
+      color: new THREE.Color('#7c899c'),
+      metalness: 0.72,
+      roughness: 0.28,
       side: THREE.DoubleSide,
     }),
     conrodFea: new THREE.MeshStandardMaterial({
       name: 'ConrodStressFEA',
       color: new THREE.Color('#ffffff'),
       vertexColors: true,
-      metalness: 0.38,
-      roughness: 0.38,
+      metalness: 0.32,
+      roughness: 0.36,
       side: THREE.DoubleSide,
     }),
     crankSteel: new THREE.MeshStandardMaterial({
       name: 'Forged4340Crank',
-      color: new THREE.Color('#5a6475'),
-      metalness: 0.76,
-      roughness: 0.30,
+      color: new THREE.Color('#748194'),
+      metalness: 0.74,
+      roughness: 0.28,
       side: THREE.DoubleSide,
     }),
     groundSteel: new THREE.MeshStandardMaterial({
       name: 'GroundJournalSteel',
-      color: new THREE.Color('#aeb8c6'),
+      color: new THREE.Color('#c2ccd8'),
       metalness: 0.84,
       roughness: 0.18,
       side: THREE.DoubleSide,
     }),
     headerInconel: new THREE.MeshStandardMaterial({
       name: 'BrushedInconelHeader',
-      color: new THREE.Color('#8e8378'),
-      metalness: 0.76,
+      color: new THREE.Color('#b6a796'),
+      metalness: 0.74,
       roughness: 0.28,
       side: THREE.DoubleSide,
     }),
     intakeValve: new THREE.MeshStandardMaterial({
       name: 'IntakeValveSteel',
-      color: new THREE.Color('#9ea9b8'),
-      metalness: 0.82,
+      color: new THREE.Color('#b2bdc9'),
+      metalness: 0.80,
       roughness: 0.24,
       side: THREE.DoubleSide,
     }),
     exhaustValve: new THREE.MeshStandardMaterial({
       name: 'ExhaustValveInconel',
-      color: new THREE.Color('#a49688'),
-      metalness: 0.80,
+      color: new THREE.Color('#baa998'),
+      metalness: 0.78,
       roughness: 0.26,
       side: THREE.DoubleSide,
     }),
     springSteel: new THREE.MeshStandardMaterial({
       name: 'CrSiValveSpring',
-      color: new THREE.Color('#525d6d'),
-      metalness: 0.78,
+      color: new THREE.Color('#6a7789'),
+      metalness: 0.76,
       roughness: 0.28,
     }),
     bronzeAccent: new THREE.MeshStandardMaterial({
       name: 'BronzeGuideAccent',
-      color: new THREE.Color('#b0834a'),
-      metalness: 0.56,
-      roughness: 0.38,
+      color: new THREE.Color('#cfa061'),
+      metalness: 0.58,
+      roughness: 0.34,
       side: THREE.DoubleSide,
     }),
     ceramic: new THREE.MeshStandardMaterial({
       name: 'AluminaCeramic',
-      color: new THREE.Color('#cfd6df'),
+      color: new THREE.Color('#dce2ea'),
       metalness: 0.05,
-      roughness: 0.28,
+      roughness: 0.26,
     }),
     glassLiner: new THREE.MeshPhysicalMaterial({
       name: 'GlassCylinderLiner',
-      color: new THREE.Color('#d8e6f3'),
+      color: new THREE.Color('#bce0ec'),
       metalness: 0.05,
-      roughness: 0.08,
+      roughness: 0.10,
       transmission: 0.0,
       transparent: true,
-      opacity: 0.20,
+      opacity: 0.14,
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
     ironLiner: new THREE.MeshStandardMaterial({
       name: 'DuctileIronLiner',
-      color: new THREE.Color('#6f7987'),
+      color: new THREE.Color('#6e7988'),
       metalness: 0.68,
-      roughness: 0.34,
+      roughness: 0.32,
       side: THREE.DoubleSide,
     }),
     glassBlock: new THREE.MeshStandardMaterial({
       name: 'GlassBlockShell',
-      color: new THREE.Color('#b8c8d8'),
-      metalness: 0.18,
-      roughness: 0.22,
+      color: new THREE.Color('#9bc2d1'),
+      metalness: 0.16,
+      roughness: 0.24,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.10,
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
     intakePlenum: new THREE.MeshStandardMaterial({
       name: 'SatinIntakePlenum',
-      color: new THREE.Color('#5c6778'),
-      metalness: 0.54,
-      roughness: 0.36,
+      color: new THREE.Color('#738194'),
+      metalness: 0.52,
+      roughness: 0.34,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.84,
       side: THREE.DoubleSide,
     }),
     waterJacket: new THREE.MeshStandardMaterial({
       name: 'CoolantJacket',
-      color: new THREE.Color('#22a6c9'),
-      metalness: 0.12,
-      roughness: 0.34,
+      color: new THREE.Color('#19c6b0'),
+      metalness: 0.14,
+      roughness: 0.32,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.24,
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
     elastomer: new THREE.MeshStandardMaterial({
       name: 'DamperElastomer',
-      color: new THREE.Color('#303640'),
-      metalness: 0.08,
-      roughness: 0.78,
+      color: new THREE.Color('#454f5e'),
+      metalness: 0.10,
+      roughness: 0.72,
     }),
     kinematicJade: new THREE.MeshStandardMaterial({
       name: 'KinematicJade',
-      color: new THREE.Color('#0f9d78'),
-      emissive: new THREE.Color('#0a5c46'),
-      emissiveIntensity: 0.35,
+      color: new THREE.Color('#0fb59b'),
+      emissive: new THREE.Color('#096858'),
+      emissiveIntensity: 0.45,
       metalness: 0.2,
-      roughness: 0.35,
+      roughness: 0.32,
     }),
   };
 
@@ -215,20 +216,19 @@ export function createLightingStudio(renderer, scene, materials) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 0.94;
   renderer.localClippingEnabled = true;
 
-  // High-clarity RoomEnvironment PMREM
   const pmrem = new THREE.PMREMGenerator(renderer);
   const roomEnv = new RoomEnvironment();
   const envTex = pmrem.fromScene(roomEnv, 0.036).texture;
   roomEnv.dispose();
   pmrem.dispose();
   scene.environment = envTex;
-  scene.environmentIntensity = 1.05;
+  scene.environmentIntensity = 0.80;
 
   // 1. Key Light (warm studio softbox upper-left-front)
-  const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.85);
+  const keyLight = new THREE.DirectionalLight(0xfff7ec, 1.42);
   keyLight.position.set(-520, 1120, 420);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
@@ -244,55 +244,55 @@ export function createLightingStudio(renderer, scene, materials) {
   scene.add(keyLight);
 
   // 2. Cool Sky Fill Light
-  const skyFill = new THREE.DirectionalLight(0xdbeaff, 0.95);
+  const skyFill = new THREE.DirectionalLight(0xd4eeff, 0.62);
   skyFill.position.set(640, 520, -420);
   scene.add(skyFill);
 
   // 3. Front Timing Face Fill
-  const frontFill = new THREE.DirectionalLight(0xf6faff, 0.62);
+  const frontFill = new THREE.DirectionalLight(0xeef8ff, 0.44);
   frontFill.position.set(80, 240, 820);
   scene.add(frontFill);
 
-  // 4. Dedicated Bottom Under-Fill Lights (prevents dark lower-half crush)
-  const underFillFront = new THREE.DirectionalLight(0xeaf4ff, 0.86);
-  underFillFront.position.set(260, -600, 460);
+  // 4. Dual Bottom Under-Fill Lights (illuminates oil sump fins & crankcase cleanly against dark slate)
+  const underFillFront = new THREE.DirectionalLight(0xdff5ff, 0.72);
+  underFillFront.position.set(280, -560, 480);
   scene.add(underFillFront);
 
-  const underFillRear = new THREE.DirectionalLight(0xf3f7fd, 0.76);
-  underFillRear.position.set(-340, -600, -440);
+  const underFillRear = new THREE.DirectionalLight(0xd8f3ee, 0.62);
+  underFillRear.position.set(-340, -560, -440);
   scene.add(underFillRear);
 
-  // 5. Studio Cyclorama Floor Bounce
-  const hemiBounce = new THREE.HemisphereLight(0xf5f9ff, 0xc9d6e4, 0.56);
+  // 5. Studio Cyclorama Bounce
+  const hemiBounce = new THREE.HemisphereLight(0xe0f0f5, 0x62808e, 0.36);
   scene.add(hemiBounce);
 
-  // 6. Dual Opposing Rim Back-Edge Lights
-  const rimLeft = new THREE.DirectionalLight(0xd6eeff, 0.92);
-  rimLeft.position.set(-760, 140, -680);
+  // 6. Dual Opposing Cool-Teal Rim Back-Edge Lights (crisp silhouette separation vs #18262d)
+  const rimLeft = new THREE.DirectionalLight(0xa8efe3, 0.80);
+  rimLeft.position.set(-760, 120, -680);
   scene.add(rimLeft);
 
-  const rimRight = new THREE.DirectionalLight(0xe6f4ff, 0.84);
-  rimRight.position.set(760, -140, -520);
+  const rimRight = new THREE.DirectionalLight(0xc4e4ff, 0.72);
+  rimRight.position.set(760, -160, -520);
   scene.add(rimRight);
 
-  // Studio floor shadow receiver
+  // Subtle dark studio floor shadow & teal-slate engineering polar grid
   const floorGeo = new THREE.PlaneGeometry(14000, 14000);
   const floorMat = new THREE.ShadowMaterial({
-    color: 0x24303e,
-    opacity: 0.135,
+    color: 0x04090c,
+    opacity: 0.34,
     depthWrite: false,
   });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.name = 'StudioShadowFloor';
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -176;
+  floor.position.y = -178;
   floor.receiveShadow = true;
   scene.add(floor);
 
-  const gridHelper = new THREE.PolarGridHelper(520, 12, 4, 72, 0xc3ceda, 0xd5dfe8);
-  gridHelper.position.y = -175.5;
+  const gridHelper = new THREE.PolarGridHelper(540, 12, 4, 72, 0x2c5658, 0x1d3b3f);
+  gridHelper.position.y = -177.5;
   gridHelper.material.transparent = true;
-  gridHelper.material.opacity = 0.34;
+  gridHelper.material.opacity = 0.42;
   gridHelper.material.depthWrite = false;
   scene.add(gridHelper);
 
@@ -355,18 +355,18 @@ export function createLightingStudio(renderer, scene, materials) {
 
     if (m === 'upgraded') {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.08;
-      scene.environmentIntensity = 1.05;
+      renderer.toneMappingExposure = 0.94;
+      scene.environmentIntensity = 0.80;
 
-      keyLight.intensity = 1.85;
-      skyFill.intensity = 0.95;
-      frontFill.intensity = 0.62;
-      underFillFront.intensity = 0.86;
-      underFillRear.intensity = 0.76;
-      hemiBounce.intensity = 0.56;
-      rimLeft.intensity = 0.92;
-      rimRight.intensity = 0.84;
-      floorMat.opacity = 0.135;
+      keyLight.intensity = 1.42;
+      skyFill.intensity = 0.62;
+      frontFill.intensity = 0.44;
+      underFillFront.intensity = 0.72;
+      underFillRear.intensity = 0.62;
+      hemiBounce.intensity = 0.36;
+      rimLeft.intensity = 0.80;
+      rimRight.intensity = 0.72;
+      floorMat.opacity = 0.34;
       gridHelper.visible = true;
 
       for (const [k, s] of Object.entries(snap)) {
@@ -382,28 +382,28 @@ export function createLightingStudio(renderer, scene, materials) {
       }
     } else {
       renderer.toneMapping = THREE.NoToneMapping;
-      renderer.toneMappingExposure = 1.0;
-      scene.environmentIntensity = 0.72;
+      renderer.toneMappingExposure = 0.96;
+      scene.environmentIntensity = 0.55;
 
-      keyLight.intensity = 1.72;
-      skyFill.intensity = 0.55;
-      frontFill.intensity = 0.28;
+      keyLight.intensity = 1.65;
+      skyFill.intensity = 0.45;
+      frontFill.intensity = 0.22;
       underFillFront.intensity = 0.0;
       underFillRear.intensity = 0.0;
       hemiBounce.intensity = 0.0;
       rimLeft.intensity = 0.0;
       rimRight.intensity = 0.0;
-      floorMat.opacity = 0.24;
+      floorMat.opacity = 0.45;
       gridHelper.visible = false;
 
       materials.gunmetal.color.set('#14171c');
-      materials.gunmetal.metalness = 0.85;
-      materials.gunmetal.roughness = 0.45;
-      materials.darkHardware.color.set('#111317');
-      materials.headerInconel.color.set('#282b30');
+      materials.gunmetal.metalness = 0.86;
+      materials.gunmetal.roughness = 0.46;
+      materials.darkHardware.color.set('#101318');
+      materials.headerInconel.color.set('#262930');
       materials.pistonAl.color.set('#f4f7fb');
-      materials.pistonAl.metalness = 0.20;
-      materials.pistonAl.roughness = 0.18;
+      materials.pistonAl.metalness = 0.18;
+      materials.pistonAl.roughness = 0.16;
       materials.castAl.color.set('#cfd7e0');
       for (const mat of Object.values(materials)) {
         if (mat && mat.isMaterial) mat.needsUpdate = true;

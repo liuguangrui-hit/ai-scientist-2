@@ -1,5 +1,5 @@
 // AR-8 Weaver Module C · Interactive Multiphysics Simulation Workbench (SOP v1.1)
-// Hydrates from ./data/sim_bundle.json?v=1.1.0 with physically calibrated fallback.
+// Hydrates from ./data/sim_bundle.json?v=2.0.0 with physically calibrated fallback.
 
 const SCENARIO_META = Object.freeze({
   mc01_flat: {
@@ -462,20 +462,20 @@ export function createSimWorkbench({ container, modalContainer, callbacks = {} }
 
     return `
       <svg class="sim-svg" viewBox="0 0 ${W} ${H}" data-chart="torque" role="img" aria-label="关节峰值与RMS力矩曲线">
-        <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="rgba(255,255,255,0.65)" stroke="rgba(20,24,34,0.10)" rx="4"/>
-        <line x1="${padL}" y1="${yLimPeak}" x2="${W - padR}" y2="${yLimPeak}" stroke="#dc2626" stroke-width="1" stroke-dasharray="4 3" opacity="0.82"/>
-        <text x="${W - padR - 2}" y="${(Number(yLimPeak) - 3).toFixed(1)}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#dc2626">PEAK 2.15 N·m</text>
-        <line x1="${padL}" y1="${yLimRms}" x2="${W - padR}" y2="${yLimRms}" stroke="#d97706" stroke-width="1" stroke-dasharray="3 3" opacity="0.88"/>
-        <text x="${W - padR - 2}" y="${(Number(yLimRms) - 3).toFixed(1)}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#b45309">RATED RMS 0.95 N·m</text>
-        <polyline fill="none" stroke="#1b49b8" stroke-width="1.6" points="${peakPts.trim()}"/>
-        <polyline fill="none" stroke="#0891b2" stroke-width="1.5" points="${rmsPts.trim()}"/>
-        <line class="sim-cursor-line" x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + ph}" stroke="#141822" stroke-width="1.2" opacity="0.78"/>
-        <circle cx="${cx}" cy="${sy(curPeak).toFixed(1)}" r="3.2" fill="#1b49b8" stroke="#fff" stroke-width="1"/>
-        <circle cx="${cx}" cy="${sy(curRms).toFixed(1)}" r="3.0" fill="#0891b2" stroke="#fff" stroke-width="1"/>
-        <text x="${padL - 4}" y="${padT + 8}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#616775">${yMax.toFixed(1)}</text>
-        <text x="${padL - 4}" y="${padT + ph}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#616775">0.0</text>
-        <text x="${padL}" y="${H - 5}" font-size="8.5" font-family="Consolas,monospace" fill="#616775">0s</text>
-        <text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#616775">${tMax.toFixed(1)}s · P:${curPeak.toFixed(2)} R:${curRms.toFixed(2)} N·m</text>
+        <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="rgba(9,15,18,0.72)" stroke="rgba(176,212,204,0.16)" rx="4"/>
+        <line x1="${padL}" y1="${yLimPeak}" x2="${W - padR}" y2="${yLimPeak}" stroke="#ef4444" stroke-width="1" stroke-dasharray="4 3" opacity="0.82"/>
+        <text x="${W - padR - 2}" y="${(Number(yLimPeak) - 3).toFixed(1)}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#f87171">PEAK 2.15 N·m</text>
+        <line x1="${padL}" y1="${yLimRms}" x2="${W - padR}" y2="${yLimRms}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3 3" opacity="0.88"/>
+        <text x="${W - padR - 2}" y="${(Number(yLimRms) - 3).toFixed(1)}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#fbbf24">RATED RMS 0.95 N·m</text>
+        <polyline fill="none" stroke="#38bdf8" stroke-width="1.6" points="${peakPts.trim()}"/>
+        <polyline fill="none" stroke="#0fb59b" stroke-width="1.5" points="${rmsPts.trim()}"/>
+        <line class="sim-cursor-line" x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + ph}" stroke="#ebf4f1" stroke-width="1.2" opacity="0.78"/>
+        <circle cx="${cx}" cy="${sy(curPeak).toFixed(1)}" r="3.2" fill="#38bdf8" stroke="#fff" stroke-width="1"/>
+        <circle cx="${cx}" cy="${sy(curRms).toFixed(1)}" r="3.0" fill="#0fb59b" stroke="#fff" stroke-width="1"/>
+        <text x="${padL - 4}" y="${padT + 8}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#8ea59f">${yMax.toFixed(1)}</text>
+        <text x="${padL - 4}" y="${padT + ph}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#8ea59f">0.0</text>
+        <text x="${padL}" y="${H - 5}" font-size="8.5" font-family="Consolas,monospace" fill="#8ea59f">0s</text>
+        <text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#8ea59f">${tMax.toFixed(1)}s · P:${curPeak.toFixed(2)} R:${curRms.toFixed(2)} N·m</text>
       </svg>
     `;
   }
@@ -508,18 +508,18 @@ export function createSimWorkbench({ container, modalContainer, callbacks = {} }
 
     return `
       <svg class="sim-svg" viewBox="0 0 ${W} ${H}" data-chart="margin" role="img" aria-label="稳定裕度与足端接触力曲线">
-        <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="rgba(255,255,255,0.65)" stroke="rgba(20,24,34,0.10)" rx="4"/>
-        <polyline fill="none" stroke="#0d8a5e" stroke-width="1.6" points="${mPts.trim()}"/>
-        <polyline fill="none" stroke="#d97706" stroke-width="1.4" points="${fPts.trim()}"/>
-        <line class="sim-cursor-line" x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + ph}" stroke="#141822" stroke-width="1.2" opacity="0.78"/>
-        <circle cx="${cx}" cy="${sym(curM).toFixed(1)}" r="3.2" fill="#0d8a5e" stroke="#fff" stroke-width="1"/>
+        <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="rgba(9,15,18,0.72)" stroke="rgba(176,212,204,0.16)" rx="4"/>
+        <polyline fill="none" stroke="#22c55e" stroke-width="1.6" points="${mPts.trim()}"/>
+        <polyline fill="none" stroke="#f59e0b" stroke-width="1.4" points="${fPts.trim()}"/>
+        <line class="sim-cursor-line" x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + ph}" stroke="#ebf4f1" stroke-width="1.2" opacity="0.78"/>
+        <circle cx="${cx}" cy="${sym(curM).toFixed(1)}" r="3.2" fill="#4ade80" stroke="#fff" stroke-width="1"/>
         <circle cx="${cx}" cy="${syf(curF).toFixed(1)}" r="3.0" fill="#d97706" stroke="#fff" stroke-width="1"/>
-        <text x="${padL - 4}" y="${padT + 8}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#0d8a5e">${Math.round(mMax)}</text>
-        <text x="${padL - 4}" y="${padT + ph}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#0d8a5e">0mm</text>
-        <text x="${W - padR + 4}" y="${padT + 8}" font-size="8.5" font-family="Consolas,monospace" fill="#b45309">${Math.round(fMax)}N</text>
-        <text x="${W - padR + 4}" y="${padT + ph}" font-size="8.5" font-family="Consolas,monospace" fill="#b45309">0N</text>
-        <text x="${padL}" y="${H - 5}" font-size="8.5" font-family="Consolas,monospace" fill="#616775">t=${curTime.toFixed(2)}s</text>
-        <text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#616775">Margin:${curM.toFixed(0)}mm · GRF:${curF.toFixed(1)}N</text>
+        <text x="${padL - 4}" y="${padT + 8}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#4ade80">${Math.round(mMax)}</text>
+        <text x="${padL - 4}" y="${padT + ph}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#4ade80">0mm</text>
+        <text x="${W - padR + 4}" y="${padT + 8}" font-size="8.5" font-family="Consolas,monospace" fill="#fbbf24">${Math.round(fMax)}N</text>
+        <text x="${W - padR + 4}" y="${padT + ph}" font-size="8.5" font-family="Consolas,monospace" fill="#fbbf24">0N</text>
+        <text x="${padL}" y="${H - 5}" font-size="8.5" font-family="Consolas,monospace" fill="#8ea59f">t=${curTime.toFixed(2)}s</text>
+        <text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="8.5" font-family="Consolas,monospace" fill="#8ea59f">Margin:${curM.toFixed(0)}mm · GRF:${curF.toFixed(1)}N</text>
       </svg>
     `;
   }
@@ -984,7 +984,7 @@ export function createSimWorkbench({ container, modalContainer, callbacks = {} }
   // --- Public Controller Methods ---
   async function loadBundle() {
     try {
-      const resp = await fetch('./data/sim_bundle.json?v=1.1.0', { cache: 'no-store' });
+      const resp = await fetch('./data/sim_bundle.json?v=2.0.0', { cache: 'no-store' });
       if (!resp.ok) return false;
       const data = await resp.json();
       if (data && data.baselines) {

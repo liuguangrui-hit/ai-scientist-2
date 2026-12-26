@@ -1,5 +1,5 @@
-// Cantus Engineering SK-9 v1.1 — Module C: Multi-Physics Simulation Workbench (MuJoCo + CalculiX)
-// Bound 100% natively to ./data/sim_bundle.json?v=1.1.0 (40 strike_grasp cases + gait_speed +
+// Cantus Engineering SK-9 v2.0 — Tab 3: Multi-Physics Simulation Workbench (MuJoCo + CalculiX)
+// Bound 100% natively to ./data/sim_bundle.json?v=2.0.0 (40 strike_grasp cases + gait_speed +
 // lateral_disturbance + fea_tail_root + fea_chela_finger + 3D CalculiX fields_3d + 32 G19 params).
 
 import * as THREE from 'three';
@@ -7,7 +7,7 @@ import {
   DEG, clamp, smoothstep,
   threeToRep103Meters, rep103MetersToThree, getPresetPose, evaluateGaitStep,
   createNeutralWholeBody, worldToBodyLocal, solveLegIK, LEG_META,
-} from './sk9_kinematics.js?v=1.1.0';
+} from './sk9_kinematics.js?v=2.0.0';
 
 const PAYLOAD_STOPS = [0, 75, 150, 225, 300];
 const REACH_STOPS = [180, 240, 280, 341];
@@ -141,7 +141,7 @@ export class SimPanelController {
   async loadBundle() {
     const badge = document.querySelector('#sim-data-badge');
     try {
-      const resp = await fetch('./data/sim_bundle.json?v=1.1.0', { cache: 'no-store' });
+      const resp = await fetch('./data/sim_bundle.json?v=2.0.0', { cache: 'no-store' });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       this.bundle = data;
@@ -435,6 +435,9 @@ export class SimPanelController {
     this.currentSeries = this._extractTimeSeries(dynCase, this.currentMetrics);
     this._renderKPIs();
     this._drawChart();
+    if (typeof this.ctx.onMetricsUpdated === 'function') {
+      this.ctx.onMetricsUpdated(this.currentMetrics);
+    }
   }
 
   _extractTimeSeries(dynCase, m) {
@@ -567,13 +570,13 @@ export class SimPanelController {
     };
 
     if (!isSlipTrack) {
-      drawHLine(y1Top + h1 * (1 - m.rated_peak_nm / maxTrq), '#ff4d5e', `${m.rated_peak_nm.toFixed(1)}`);
-      drawHLine(y1Top + h1 * (1 - (m.rated_peak_nm * 0.5) / maxTrq), '#ffb020', 'SF2');
+      drawHLine(y1Top + h1 * (1 - m.rated_peak_nm / maxTrq), '#ef4444', `${m.rated_peak_nm.toFixed(1)}`);
+      drawHLine(y1Top + h1 * (1 - (m.rated_peak_nm * 0.5) / maxTrq), '#f59e0b', 'SF2');
     }
     const yMrg25 = y2Top + h1 * (1 - clamp((25 - minMrg) / (maxMrg - minMrg), 0, 1));
-    drawHLine(yMrg25, '#ff4d5e', '25m');
+    drawHLine(yMrg25, '#ef4444', '25m');
 
-    ctx.strokeStyle = (!isSlipTrack && m.sf_torque < 2.0) ? '#ff4d5e' : '#c8ff3d';
+    ctx.strokeStyle = (!isSlipTrack && m.sf_torque < 2.0) ? '#ef4444' : '#0fb59b';
     ctx.lineWidth = 1.7;
     ctx.beginPath();
     for (let i = 0; i < t.length; i++) {
@@ -583,7 +586,7 @@ export class SimPanelController {
     }
     ctx.stroke();
 
-    ctx.strokeStyle = m.min_margin_mm < 25 ? '#ff4d5e' : '#38e8ff';
+    ctx.strokeStyle = m.min_margin_mm < 25 ? '#ef4444' : '#38bdf8';
     ctx.lineWidth = 1.7;
     ctx.beginPath();
     for (let i = 0; i < t.length; i++) {

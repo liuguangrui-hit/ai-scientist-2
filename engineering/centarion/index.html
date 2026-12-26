@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="cantus-workbench" content="Centarion-CX9-WebGL2-Offline" />
-  <title>CENTARION CX-9 · 重型履足隧道掘进机 Cantus Engineering 数字孪生工作台</title>
+  <meta name="cantus-workbench" content="Centarion-CX9-WebGL2-Unified-v2" />
+  <title>Centarion CX-9 重型步足掘进机 · Cantus Engineering 数字孪生工作台</title>
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
   <link rel="stylesheet" href="./style.css" />
   <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
   <script>
@@ -37,243 +38,602 @@
     })();
   </script>
 </head>
-<body data-mode="orbit" data-drawer="open">
+<body class="ce-shell" data-mode="orbit" data-drawer="open">
   <!-- Full-Viewport Immediately Interactive WebGL2 Canvas -->
   <canvas id="viewport-canvas" aria-label="Centarion CX-9 3D 交互工程画布"></canvas>
 
-  <!-- Slim Top Engineering Toolbar -->
-  <header id="topbar">
-    <div class="brand-cluster">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <span class="brand-title">CENTARION CX-9</span>
-      <span class="brand-sub">重型履足隧道掘进机</span>
-      <span class="pill-badge" id="badge-action">全扭矩掘进</span>
+  <!-- Crisp 2D Leader Line SVG Overlay for Selected Part (Zero Tint!) -->
+  <svg id="leader-svg" aria-hidden="true">
+    <line id="leader-line" x1="0" y1="0" x2="0" y2="0" visibility="hidden" />
+    <circle id="leader-dot" cx="0" cy="0" r="4" visibility="hidden" />
+  </svg>
+
+  <!-- ====================================================================== -->
+  <!-- Zone [1]: Unified 48px Single-Row Top Bar                              -->
+  <!-- ====================================================================== -->
+  <header class="ce-topbar" id="ce-topbar">
+    <div class="ce-top-left">
+      <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台">
+        <span class="ce-back-desktop">&larr; 工程平台</span>
+        <span class="ce-back-mobile">&larr; 平台</span>
+      </a>
+      <span class="ce-brand-diamond" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M8 1L14.5 8L8 15L1.5 8L8 1Z" fill="rgba(15,181,155,0.22)" stroke="#0fb59b" stroke-width="1.4" />
+          <path d="M8 4.4L11.2 8L8 11.6L4.8 8L8 4.4Z" fill="#0fb59b" />
+        </svg>
+      </span>
+      <span class="ce-title">
+        <span class="ce-title-full">Centarion CX-9 重型步足掘进机</span>
+        <span class="ce-title-short">Centarion CX-9</span>
+      </span>
+      <span class="ce-track-pill">E3</span>
     </div>
 
-    <div class="toolbar-group" role="toolbar" aria-label="交互模式与视图开关">
-      <button class="tb-btn active" data-mode-btn="orbit" title="自由旋转观察并点击检查零件（仅边缘高亮）">轨道视角</button>
-      <button class="tb-btn" data-mode-btn="drag_whole" title="按住整机拖拽 6-DoF 空间平移；拖拽空白处仍旋转相机">整体拖拽</button>
-      <button class="tb-btn" data-mode-btn="drag_part_ik" title="直接拖拽 12 支步足实时 3-DOF IK、推进刀盘或开合舱盖">IK步足/刀盘</button>
-      <button class="tb-btn" data-mode-btn="explode" title="多级工程爆炸拆解整机">爆炸拆解</button>
+    <div class="ce-kpi-bar" aria-label="核心实时工程 KPI">
+      <span class="ce-kpi-pill" id="kpi-pill-slip">锚固 <strong id="kpi-slip-sf" class="ce-num">SF 2.75</strong></span>
+      <span class="ce-kpi-pill" id="kpi-pill-leg">箱梁 <strong id="kpi-leg-sf" class="ce-num">SF 2.37</strong></span>
+      <span class="ce-kpi-pill" id="kpi-pill-bvh">碰撞 <strong id="kpi-bvh" class="ce-num">BVH 0 穿模</strong></span>
+    </div>
 
-      <span class="tb-divider" aria-hidden="true"></span>
-
-      <button class="tb-btn cyan" id="btn-xray" title="机身装甲透明透视，完整展示 7 节点连续发光脊柱与排渣螺旋 (X)">透视脊柱</button>
-      <button class="tb-btn cyan" id="btn-skeleton" title="三维工程骨架 Avatar + 液压合力矢量 + 接地支撑多边形">骨架 Avatar</button>
-      <button class="tb-btn" id="btn-foot-mode" title="切换默认钨钢尖足抓地爪或重型履带足">尖足 ✓ / 履带</button>
-      <button class="tb-btn cyan" id="btn-fea" title="叠加 CalculiX FEA 刀盘主轴与前步足大臂冲击应力云图">FEA应力</button>
-      <button class="tb-btn cyan" id="btn-dem" title="叠加 DEM 岩土颗粒接触力与流速矢量场">DEM颗粒</button>
-
-      <span class="tb-divider" aria-hidden="true"></span>
-
-      <button class="tb-btn" id="btn-drawer-toggle" title="折叠或展开右侧工程遥测与地下剖面面板">遥测面板</button>
+    <div class="ce-top-right">
+      <a class="ce-top-btn ce-hide-mobile" href="../../previews/centarion/">原版 3D</a>
+      <button id="btn-reset" class="ce-top-btn ce-hide-mobile" type="button" title="复位整机姿态、参数与视角 (R)">重置</button>
+      <button id="btn-drawer-toggle" class="ce-top-btn ce-top-btn-accent" type="button" aria-expanded="true">工作台</button>
     </div>
   </header>
 
-  <!-- Collapsible Right Telemetry, Cross-Section Profile & Mechanical Controls -->
-  <aside id="telemetry-panel" aria-label="工程遥测与地下剖面监控">
-    <!-- Card 1: Grounded Status & Live Animated Subterranean Cross-Section Profile -->
-    <section class="hud-card">
-      <div class="hud-title-row">
-        <span class="hud-title">沙地接触与地下掘进剖面</span>
-        <span class="svg-badge" id="svg-state-badge">LIVE</span>
-      </div>
-      <div class="kpi-grid-2">
-        <div class="kpi-cell">
-          <span class="kpi-label">着地锚固步足</span>
-          <span class="kpi-val" id="val-grounded">12 / 12</span>
-        </div>
-        <div class="kpi-cell">
-          <span class="kpi-label">入地深度 / 埋深率</span>
-          <span class="kpi-val"><span id="val-burial-depth">0.00 m</span> · <span id="val-burial-pct">0%</span></span>
-        </div>
-        <div class="kpi-cell">
-          <span class="kpi-label">地面行进速度</span>
-          <span class="kpi-val" id="val-speed">0.00 m/s</span>
-        </div>
-        <div class="kpi-cell">
-          <span class="kpi-label">防滑安全系数</span>
-          <span class="kpi-val" id="val-sf">SF 1.84</span>
-        </div>
-      </div>
-
-      <!-- Live Animated Underground Cross-Section SVG (freezes when paused) -->
-      <div class="svg-profile-box">
-        <svg id="cross-section-svg" viewBox="0 0 260 104" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="实时地下沙层掘进剖面图">
-          <!-- Sky above horizon Y=44 -->
-          <rect x="0" y="0" width="260" height="44" fill="#1e293b" />
-          <!-- Upper loose desert sand stratum -->
-          <rect x="0" y="44" width="260" height="22" fill="#7c5d36" fill-opacity="0.72" />
-          <!-- Middle compacted sandstone stratum -->
-          <rect x="0" y="66" width="260" height="20" fill="#543e25" fill-opacity="0.82" />
-          <!-- Deep bedrock stratum -->
-          <rect x="0" y="86" width="260" height="18" fill="#2c241b" />
-
-          <!-- Moving sand surface tick marks (synced to walking scroll) -->
-          <g id="svg-ground-scroll" stroke="#e4c28d" stroke-opacity="0.48" stroke-width="1">
-            <line x1="0" y1="44" x2="0" y2="48" /><line x1="26" y1="44" x2="26" y2="48" />
-            <line x1="52" y1="44" x2="52" y2="48" /><line x1="78" y1="44" x2="78" y2="48" />
-            <line x1="104" y1="44" x2="104" y2="48" /><line x1="130" y1="44" x2="130" y2="48" />
-            <line x1="156" y1="44" x2="156" y2="48" /><line x1="182" y1="44" x2="182" y2="48" />
-            <line x1="208" y1="44" x2="208" y2="48" /><line x1="234" y1="44" x2="234" y2="48" />
-            <line x1="260" y1="44" x2="260" y2="48" />
-          </g>
-
-          <!-- Sand Horizon Line Y = 0m -->
-          <line x1="0" y1="44" x2="260" y2="44" stroke="#f0cfa0" stroke-width="1.5" />
-          <text x="5" y="41" fill="#f0cfa0" font-size="8" font-family="monospace">Y = 0.0m 沙面</text>
-          <text x="5" y="99" fill="#9c8a72" font-size="7.5" font-family="monospace">-4.5m 基岩层</text>
-
-          <!-- Dynamic articulated machine spine silhouette -->
-          <polyline id="svg-machine-path" points="60,25 180,25" fill="none" stroke="#f28c28" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-          <!-- Cutterhead glowing face indicator -->
-          <circle id="svg-cutter-dot" cx="195" cy="25" r="5" fill="#e85a1c" stroke="#fff4e0" stroke-width="1.4" />
-
-          <!-- Dynamic burial depth dimension -->
-          <line id="svg-depth-line" x1="195" y1="44" x2="195" y2="44" stroke="#22d3ee" stroke-width="1.2" stroke-dasharray="3,2" style="opacity:0" />
-          <text id="svg-depth-text" x="200" y="56" fill="#22d3ee" font-size="8.5" font-family="monospace" style="opacity:0">-0.00m</text>
-        </svg>
-      </div>
-    </section>
-
-    <!-- Card 2: Operating Actions, Sliders & Camera Presets -->
-    <section class="hud-card">
-      <div class="hud-title-row">
-        <span class="hud-title">工况演示与机构控制</span>
-        <div>
-          <button class="mini-btn" id="btn-pause">⏸ 暂停</button>
-          <button class="mini-btn" id="btn-reset">复位</button>
-        </div>
-      </div>
-
-      <div class="mini-btn-grid">
-        <button class="mini-btn active" data-action-btn="excavate">锚固掘进</button>
-        <button class="mini-btn" data-action-btn="walk">沙地步态</button>
-        <button class="mini-btn" data-action-btn="dive">沙地钻地</button>
-      </div>
-
-      <div class="mini-btn-grid cols-2">
-        <button class="mini-btn" id="btn-dorsal">开合背甲检修盖</button>
-        <button class="mini-btn" id="btn-helmet">展开三段式头盔</button>
-      </div>
-
-      <div class="slider-row">
-        <span>爆炸拆解</span>
-        <input id="slider-explode" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解比例" />
-        <span class="slider-val" id="val-explode">0%</span>
-      </div>
-      <div class="slider-row">
-        <span>刀盘推进</span>
-        <input id="slider-feed" type="range" min="0" max="0.85" step="0.01" value="0.16" aria-label="刀盘轴向推进量" />
-        <span class="slider-val" id="val-feed">0.16 m</span>
-      </div>
-
-      <div class="mini-btn-grid cols-4" style="margin-top:6px;">
-        <button class="mini-btn" data-cam-btn="hero">全景</button>
-        <button class="mini-btn" data-cam-btn="cutter">刀盘</button>
-        <button class="mini-btn" data-cam-btn="side">侧视</button>
-        <button class="mini-btn" data-cam-btn="top">俯视</button>
-      </div>
-    </section>
-
-    <!-- Card 3: Cutterhead & Spoil Auger Telemetry -->
-    <section class="hud-card">
-      <div class="hud-title-row">
-        <span class="hud-title">刀盘推进与螺旋排渣遥测</span>
-      </div>
-      <div class="kpi-grid-2">
-        <div class="kpi-cell">
-          <span class="kpi-label">刀盘轴向推力</span>
-          <span class="kpi-val" id="val-thrust">135 kN</span>
-        </div>
-        <div class="kpi-cell">
-          <span class="kpi-label">切削扭矩</span>
-          <span class="kpi-val" id="val-torque">72 kN·m</span>
-        </div>
-        <div class="kpi-cell">
-          <span class="kpi-label">刀盘转速</span>
-          <span class="kpi-val" id="val-rpm">12.0 rpm</span>
-        </div>
-        <div class="kpi-cell">
-          <span class="kpi-label">排渣流量 (1.25:1)</span>
-          <span class="kpi-val" id="val-spoil" style="font-size:10.5px;">28.0 m³/h</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Card 4: 12-Leg Ground Anchor Reaction Forces (MuJoCo) -->
-    <section class="hud-card">
-      <div class="hud-title-row">
-        <span class="hud-title">12 支步足锚固反力 (kN)</span>
-        <span class="pill-status ok" id="badge-slip">稳定锚固</span>
-      </div>
-      <div id="leg-bars-grid"></div>
-    </section>
-
-    <!-- Card 5: Multiphysics Overlay Legend (Shown when FEA or DEM active) -->
-    <section class="hud-card" id="overlay-legend" hidden>
-      <div class="hud-title-row">
-        <span class="hud-title">多物理场云图色标</span>
-        <span style="font-size:9.5px;color:#93c5fd;" id="legend-source">Track 3</span>
-      </div>
-      <div class="colorbar-grad"></div>
-      <div id="legend-fea-row" class="legend-meta">
-        <span>FEA von Mises</span>
-        <span id="legend-fea-max">368.4 MPa · SF 1.54</span>
-      </div>
-      <div id="legend-dem-row" class="legend-meta" style="margin-top:3px;">
-        <span>DEM 颗粒接触力</span>
-        <span id="legend-dem-max">3450 N · 320 颗粒</span>
-      </div>
-    </section>
-  </aside>
-
-  <!-- Floating Zero-Tint Part Inspector Badge -->
+  <!-- Floating Compact Zero-Tint Part Inspector Badge (Bottom-Left) -->
   <section id="part-inspector" hidden aria-live="polite">
     <div class="insp-head">
       <div>
         <div class="insp-title" id="part-name-zh">—</div>
-        <div class="insp-sub" id="part-name-en">—</div>
+        <div class="insp-sub ce-num" id="part-name-en">—</div>
       </div>
-      <button id="btn-close-inspector" aria-label="关闭零件检查卡片">×</button>
+      <button id="btn-close-inspector" type="button" aria-label="关闭零件检查卡片">&times;</button>
     </div>
     <div class="insp-line" id="part-material"></div>
     <div class="insp-line" id="part-specs"></div>
-    <span class="insp-tag">边缘线框高亮 · 原材质底色零篡改</span>
+    <span class="insp-tag">青绿边缘描边 · 原材质底色零篡改</span>
   </section>
 
-  <!-- Compact Natural Language Control Bar -->
-  <footer id="nl-bar" aria-label="自然语言实时工程控制栏">
-    <div class="nl-chips">
-      <button class="nl-chip" data-nl-chip="展开全部步足抓地锚固并启动刀盘全扭矩掘进">锚固全扭矩掘进</button>
-      <button class="nl-chip" data-nl-chip="演示沙地交替步态向前行进">沙地交替步态</button>
-      <button class="nl-chip" data-nl-chip="演示头部下潜钻入地下">头部下潜钻地</button>
-      <button class="nl-chip" data-nl-chip="切到机身透视展示贯通动力脊柱与排渣螺旋">透视动力脊柱</button>
-      <button class="nl-chip" data-nl-chip="叠加刀盘冲击应力与岩土颗粒受力云图">应力+颗粒云图</button>
-      <button class="nl-chip" data-nl-chip="爆炸拆解整机">爆炸拆解</button>
-      <button class="nl-chip" data-nl-chip="把左前步足再抬高20厘米">左前足+20cm</button>
-      <button class="nl-chip" data-nl-chip="刀盘再向前推进0.4米">刀盘+0.4m</button>
-      <button class="nl-chip" data-nl-chip="复位整机">复位</button>
+  <!-- ====================================================================== -->
+  <!-- Zone [2] & [3]: Bottom-Center Mode Dock + Inline Sub-Bars + NL Bar     -->
+  <!-- ====================================================================== -->
+  <div class="ce-bottom-dock" id="ce-bottom-dock">
+    <!-- Compact 1-Line NL Execution Toast -->
+    <div id="nl-feedback" class="ce-toast" role="status" aria-live="polite">
+      <span id="nl-feedback-text">就绪 · 左键拖拽旋转视角，点击「零件拖拽」可直接拖拽 12 支步足与刀盘，或输入中文指令</span>
+      <button id="btn-toast-close" class="ce-toast-close" type="button" aria-label="隐藏提示">&times;</button>
     </div>
-    <div class="nl-input-row">
-      <input id="nl-input" type="text" autocomplete="off" placeholder="自然语言实时控制，例如：把左前步足再抬高20厘米 / 刀盘再向前推进0.4米 / 演示头部下潜钻入地下" />
-      <button id="nl-run-btn" type="button">执行</button>
+
+    <!-- Inline Floating Explode Control (visible when explode mode active) -->
+    <div id="explode-inline-bar" class="ce-sub-bar" hidden>
+      <span class="ce-sub-label">爆炸拆解</span>
+      <input id="slider-explode-inline" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解比例" />
+      <span id="val-explode-inline" class="ce-num ce-sub-val">0%</span>
+      <button id="btn-explode-collapse" class="ce-mini-chip" type="button">合拢</button>
     </div>
-    <div id="nl-feedback">就绪 · 可直接左键旋转观察、切换 IK 模式拖拽 12 支步足与刀盘，或输入自然语言指令</div>
-  </footer>
+
+    <!-- Inline Floating Real-Time Section Cut Control (visible when section active) -->
+    <div id="section-inline-bar" class="ce-sub-bar" hidden>
+      <span class="ce-sub-label">实时剖切</span>
+      <div class="ce-seg-group" role="group" aria-label="剖切轴向">
+        <button class="ce-seg-btn active" data-sec-axis="x" type="button">X</button>
+        <button class="ce-seg-btn" data-sec-axis="y" type="button">Y</button>
+        <button class="ce-seg-btn" data-sec-axis="z" type="button">Z</button>
+      </div>
+      <input id="slider-section-offset" type="range" min="-5.5" max="5.5" step="0.05" value="0.0" aria-label="剖切平面偏移" />
+      <span id="val-section-offset" class="ce-num ce-sub-val">0.00 m</span>
+      <button id="btn-section-flip" class="ce-mini-chip" type="button" title="翻转剖切方向">翻转</button>
+      <button id="btn-section-close" class="ce-mini-chip" type="button">关闭</button>
+    </div>
+
+    <!-- Zone [2]: Unified 6-Mode Bar (Exact Order & Labels) -->
+    <nav class="ce-mode-bar" role="toolbar" aria-label="三维交互模式切换">
+      <button class="ce-mode-btn active" data-mode-btn="orbit" type="button" title="自由轨道视角观察并点选零件检查">轨道视角</button>
+      <button class="ce-mode-btn" data-mode-btn="drag_whole" type="button" title="拖拽整机进行 6-DoF 空间平移；拖拽空白处旋转视角">整机 6-DoF</button>
+      <button class="ce-mode-btn" data-mode-btn="drag_part_ik" type="button" title="直接拖拽 12 支锚固步足 3-DOF IK、推进刀盘或开合舱盖">零件拖拽</button>
+      <button class="ce-mode-btn" data-mode-btn="explode" type="button" title="多级工程装配轴向爆炸拆解 (E)">爆炸拆解</button>
+      <button class="ce-mode-btn" data-mode-btn="section" type="button" title="WebGL2 本地多平面实时剖切机身、主轴与动力脊柱">实时剖切</button>
+      <button class="ce-mode-btn" id="btn-skeleton" type="button" aria-pressed="false" title="显示/隐藏三维工程骨架 Avatar、关节轴与接地支撑多边形">骨架 Avatar</button>
+    </nav>
+
+    <!-- Zone [3]: Unified Single-Row Natural Language Control Bar -->
+    <form class="ce-nl-bar" id="nl-form" autocomplete="off" aria-label="自然语言实时工程控制栏">
+      <input id="nl-input" type="text" placeholder="输入中文指令，如：把左前步足再抬高20厘米 / 展开爆炸40% / 开启X轴剖切" />
+      <div class="ce-nl-chips-inline">
+        <button class="ce-nl-chip" type="button" data-nl-chip="展开全部步足抓地锚固并启动刀盘全扭矩掘进">锚固全扭矩掘进</button>
+        <button class="ce-nl-chip" type="button" data-nl-chip="切到机身透视展示贯通动力脊柱与排渣螺旋">透视脊柱与螺旋</button>
+        <button class="ce-nl-chip" type="button" data-nl-chip="沙地钻地">沙地钻地</button>
+      </div>
+      <button id="nl-run-btn" class="ce-nl-send" type="submit">执行</button>
+    </form>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- Zone [4]: Unified Right 352px Collapsible Engineering Workbench        -->
+  <!-- ====================================================================== -->
+  <aside class="ce-drawer" id="ce-drawer" aria-label="工程数字孪生工作台">
+    <div class="ce-tabs" role="tablist" aria-label="工作台一级模块">
+      <button class="ce-tab active" data-tab="control" role="tab" aria-selected="true" type="button">操控与骨架</button>
+      <button class="ce-tab" data-tab="cad" role="tab" aria-selected="false" type="button">参数化建模</button>
+      <button class="ce-tab" data-tab="sim" role="tab" aria-selected="false" type="button">多物理仿真</button>
+      <button class="ce-tab" data-tab="mfg" role="tab" aria-selected="false" type="button">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- ================================================================== -->
+      <!-- TAB 1: 操控与骨架                                                   -->
+      <!-- ================================================================== -->
+      <div class="ce-tab-panel active" data-tab-panel="control">
+        <!-- Action Presets & Mechanism Toggles -->
+        <section class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">动作工况与机构开关</span>
+            <button class="ce-mini-btn" id="btn-pause" type="button">暂停</button>
+          </div>
+          <div class="ce-btn-grid cols-3">
+            <button class="ce-btn active" data-action-btn="excavate" type="button">锚固掘进</button>
+            <button class="ce-btn" data-action-btn="walk" type="button">沙地步态</button>
+            <button class="ce-btn" data-action-btn="dive" type="button">沙地钻地</button>
+          </div>
+          <div class="ce-btn-grid cols-2" style="margin-top:6px;">
+            <button class="ce-btn" id="btn-foot-mode" type="button">尖足 &check; / 履带足</button>
+            <button class="ce-btn" id="btn-xray" type="button">透视脊柱</button>
+            <button class="ce-btn" id="btn-dorsal" type="button">背甲检修盖</button>
+            <button class="ce-btn" id="btn-helmet" type="button">三段式头盔</button>
+          </div>
+          <div class="ce-btn-grid cols-2" style="margin-top:6px;">
+            <button class="ce-btn" id="btn-skeleton-drawer" type="button">骨架 Avatar 线架</button>
+            <button class="ce-btn" id="btn-reset-drawer" type="button">一键复位姿态</button>
+          </div>
+          <div class="ce-subhead">视角预设</div>
+          <div class="ce-btn-grid cols-4">
+            <button class="ce-btn" data-cam-btn="hero" type="button">全景</button>
+            <button class="ce-btn" data-cam-btn="cutter" type="button">刀盘</button>
+            <button class="ce-btn" data-cam-btn="side" type="button">侧视</button>
+            <button class="ce-btn" data-cam-btn="top" type="button">俯视</button>
+          </div>
+        </section>
+
+        <!-- Sand-Burial & Live Underground Cross-Section SVG Card -->
+        <section class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">沙地接触与实时地下掘进剖面</span>
+            <span class="ce-live-badge ce-num" id="svg-state-badge">LIVE</span>
+          </div>
+          <div class="ce-stat-grid cols-3">
+            <div class="ce-stat-cell">
+              <span class="ce-stat-label">着地锚固</span>
+              <span class="ce-stat-val ce-num" id="val-grounded">12 / 12</span>
+            </div>
+            <div class="ce-stat-cell">
+              <span class="ce-stat-label">入地埋深</span>
+              <span class="ce-stat-val ce-num"><span id="val-burial-depth">0.00m</span> · <span id="val-burial-pct">0%</span></span>
+            </div>
+            <div class="ce-stat-cell">
+              <span class="ce-stat-label">行进速度</span>
+              <span class="ce-stat-val ce-num" id="val-speed">0.00 m/s</span>
+            </div>
+          </div>
+          <div class="svg-profile-box">
+            <svg id="cross-section-svg" viewBox="0 0 260 98" role="img" aria-label="实时地下沙层掘进剖面图">
+              <rect x="0" y="0" width="260" height="42" fill="#101b21" />
+              <rect x="0" y="42" width="260" height="20" fill="#6b5234" fill-opacity="0.72" />
+              <rect x="0" y="62" width="260" height="19" fill="#493722" fill-opacity="0.82" />
+              <rect x="0" y="81" width="260" height="17" fill="#231c15" />
+              <g id="svg-ground-scroll" stroke="#d8b98b" stroke-opacity="0.45" stroke-width="1">
+                <line x1="0" y1="42" x2="0" y2="46" /><line x1="26" y1="42" x2="26" y2="46" />
+                <line x1="52" y1="42" x2="52" y2="46" /><line x1="78" y1="42" x2="78" y2="46" />
+                <line x1="104" y1="42" x2="104" y2="46" /><line x1="130" y1="42" x2="130" y2="46" />
+                <line x1="156" y1="42" x2="156" y2="46" /><line x1="182" y1="42" x2="182" y2="46" />
+                <line x1="208" y1="42" x2="208" y2="46" /><line x1="234" y1="42" x2="234" y2="46" />
+                <line x1="260" y1="42" x2="260" y2="46" />
+              </g>
+              <line x1="0" y1="42" x2="260" y2="42" stroke="#e4c496" stroke-width="1.4" />
+              <text x="5" y="39" fill="#e4c496" font-size="8" font-family="monospace">Y = 0.0m 沙面</text>
+              <text x="5" y="93" fill="#9c8a72" font-size="7.5" font-family="monospace">-4.5m 基岩层</text>
+              <polyline id="svg-machine-path" points="60,24 180,24" fill="none" stroke="#f28c28" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+              <circle id="svg-cutter-dot" cx="195" cy="24" r="4.8" fill="#0fb59b" stroke="#ebf4f1" stroke-width="1.3" />
+              <line id="svg-depth-line" x1="195" y1="42" x2="195" y2="42" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3,2" style="opacity:0" />
+              <text id="svg-depth-text" x="200" y="54" fill="#38bdf8" font-size="8.5" font-family="monospace" style="opacity:0">-0.00m</text>
+            </svg>
+          </div>
+        </section>
+
+        <!-- Manual Joint Sliders -->
+        <section class="ce-card">
+          <div class="ce-card-title">关键关节与执行器手动微调</div>
+          <div class="ce-slider-block">
+            <div class="ce-slider-head">
+              <span>刀盘轴向推进</span>
+              <span class="ce-num ce-slider-val" id="val-feed">0.16 m</span>
+            </div>
+            <input id="slider-feed" type="range" min="0" max="0.85" step="0.01" value="0.16" aria-label="刀盘轴向推进" />
+          </div>
+          <div class="ce-slider-block">
+            <div class="ce-slider-head">
+              <span>刀盘切削转速</span>
+              <span class="ce-num ce-slider-val" id="val-rpm-slider">18.0 rpm</span>
+            </div>
+            <input id="slider-rpm" type="range" min="0" max="24" step="0.5" value="18.0" aria-label="刀盘转速" />
+          </div>
+          <div class="ce-slider-block">
+            <div class="ce-slider-head">
+              <span>左前步足 (L1) 抬升高度</span>
+              <span class="ce-num ce-slider-val" id="val-l1-elev">0.00 m</span>
+            </div>
+            <input id="slider-l1-elev" type="range" min="-0.10" max="0.90" step="0.02" value="0.00" aria-label="左前步足抬升高度" />
+          </div>
+        </section>
+
+        <!-- Interactive Part Directory + Live BVH Clash Integrity Pill -->
+        <section class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">零件目录与碰撞完整性</span>
+            <span class="ce-pill-ok ce-num" id="bvh-integrity-pill">12,495 对 · 0 新增穿模 · 最小间隙 16.75 mm</span>
+          </div>
+          <input id="part-search" class="ce-search-input" type="search" placeholder="筛选核心总成或 12 支步足 (如：刀盘 / 脊柱 / L1)…" />
+          <div id="part-directory-list" class="ce-part-list"></div>
+        </section>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- TAB 2: 参数化建模 (Workflow ⑤ Online Parametric 3D CAD)            -->
+      <!-- ================================================================== -->
+      <div class="ce-tab-panel" data-tab-panel="cad">
+        <section class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">实时参数化 3D 几何重建</span>
+            <button id="btn-cad-reset" class="ce-mini-btn" type="button">恢复默认 CAD 参数</button>
+          </div>
+          <p class="ce-note">拖动滑块实时重建/变形三维几何体，并同步重算整备质量、截面模量与安全系数；下方括号标注本地 OpenCASCADE CAD 源码对应参数名。</p>
+
+          <div class="ce-param-list">
+            <div class="ce-slider-block">
+              <div class="ce-slider-head">
+                <span>刀盘直径 <code class="ce-code">D_CUTTER_MM</code></span>
+                <span class="ce-num ce-slider-val" id="val-param-cutter">2.40 m</span>
+              </div>
+              <input id="param-cutter" type="range" min="2.00" max="2.80" step="0.02" value="2.40" aria-label="刀盘直径" />
+            </div>
+
+            <div class="ce-slider-block">
+              <div class="ce-slider-head">
+                <span>主轴外径 <code class="ce-code">SHAFT_OD_MM</code></span>
+                <span class="ce-num ce-slider-val" id="val-param-shaft">320 mm</span>
+              </div>
+              <input id="param-shaft" type="range" min="240" max="380" step="5" value="320" aria-label="主轴外径" />
+            </div>
+
+            <div class="ce-slider-block">
+              <div class="ce-slider-head">
+                <span>箱梁壁厚 <code class="ce-code">BOX_WALL_T_MM</code></span>
+                <span class="ce-num ce-slider-val" id="val-param-wall">22 mm</span>
+              </div>
+              <input id="param-wall" type="range" min="12" max="30" step="1" value="22" aria-label="箱梁壁厚" />
+            </div>
+
+            <div class="ce-slider-block">
+              <div class="ce-slider-head">
+                <span>支腿展开角 <code class="ce-code">LEG_SPLAY_DEG</code></span>
+                <span class="ce-num ce-slider-val" id="val-param-splay">42°</span>
+              </div>
+              <input id="param-splay" type="range" min="28" max="48" step="1" value="42" aria-label="支腿展开角" />
+            </div>
+
+            <div class="ce-slider-block">
+              <div class="ce-slider-head">
+                <span>锚固齿深 <code class="ce-code">GROUSER_DEPTH_MM</code></span>
+                <span class="ce-num ce-slider-val" id="val-param-grouser">220 mm</span>
+              </div>
+              <input id="param-grouser" type="range" min="80" max="260" step="5" value="220" aria-label="锚固齿深" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Live Parametric Engineering Summary Card -->
+        <section class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">参数联动工程重算总览</span>
+            <span id="cad-status-badge" class="ce-pill-ok">全部达标</span>
+          </div>
+          <div class="ce-stat-grid cols-2">
+            <div class="ce-stat-cell">
+              <span class="ce-stat-label">重算整机质量</span>
+              <span class="ce-stat-val ce-num" id="cad-mass-kg">18,000 kg</span>
+              <span class="ce-stat-sub ce-num" id="cad-mass-delta">基准 +0 kg</span>
+            </div>
+            <div class="ce-stat-cell">
+              <span class="ce-stat-label">42CrMo 主轴 SF</span>
+              <span class="ce-stat-val ce-num" id="cad-shaft-sf">SF 6.54</span>
+              <span class="ce-stat-sub ce-num" id="cad-shaft-vm">142.3 MPa (Sy 930)</span>
+            </div>
+            <div class="ce-stat-cell">
+              <span class="ce-stat-label">Q345D 箱梁 SF</span>
+              <span class="ce-stat-val ce-num" id="cad-leg-sf">SF 2.37</span>
+              <span class="ce-stat-sub ce-num" id="cad-leg-vm">145.4 MPa (Sy 345)</span>
+            </div>
+            <div class="ce-stat-cell">
+              <span class="ce-stat-label">12 足抗滑 SF</span>
+              <span class="ce-stat-val ce-num" id="cad-slip-sf">SF 2.75</span>
+              <span class="ce-stat-sub ce-num" id="cad-mu-eff">&mu;_eff = 0.92</span>
+            </div>
+          </div>
+          <div class="ce-source-foot">
+            CAD 源码映射：<code class="ce-code">mfg/cad/build_industrial_cad.py</code> (OCCT AP242 · Ø90 空心主轴 · 260×220 空心箱梁)
+          </div>
+        </section>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- TAB 3: 多物理仿真 (Workflow ⑥ Real Solver-Driven Multiphysics)     -->
+      <!-- ================================================================== -->
+      <div class="ce-tab-panel" data-tab-panel="sim">
+        <!-- Overload Alarm Banner (shown whenever any SF violates threshold) -->
+        <div id="sim-overload-banner" class="ce-alarm-banner" hidden role="alert">
+          <strong>过载告警</strong>
+          <span id="sim-overload-detail">安全系数低于工程门限，请加大撑紧力或减小外载。</span>
+        </div>
+
+        <!-- Playback & 3D Field Overlays -->
+        <section class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">三维物理场叠加与回放</span>
+            <button id="btn-sim-play" class="ce-mini-btn active" type="button">仿真运行中</button>
+          </div>
+          <div class="ce-btn-grid cols-1">
+            <button class="ce-btn ce-check-btn" id="btn-fea" type="button">
+              <span>CalculiX FEA 应力云图 (720点)</span>
+              <span class="ce-tag-state" id="tag-fea">关</span>
+            </button>
+            <button class="ce-btn ce-check-btn" id="btn-dem" type="button">
+              <span>Hertz-Mindlin DEM 颗粒场 (500颗)</span>
+              <span class="ce-tag-state" id="tag-dem">关</span>
+            </button>
+            <button class="ce-btn ce-check-btn" id="btn-support-poly" type="button">
+              <span>12 足支撑多边形与重心投影</span>
+              <span class="ce-tag-state" id="tag-poly">关</span>
+            </button>
+          </div>
+
+          <!-- Colorbar Legend (shown when FEA or DEM active) -->
+          <div id="overlay-legend" class="ce-legend-box" hidden>
+            <div class="ce-legend-head">
+              <span>物理场色标</span>
+              <span id="legend-source" class="ce-num">真实求解器数据</span>
+            </div>
+            <div class="colorbar-grad"></div>
+            <div id="legend-fea-row" class="legend-meta ce-num">
+              <span>FEA von Mises</span>
+              <span id="legend-fea-max">145.4 MPa · SF 2.37</span>
+            </div>
+            <div id="legend-dem-row" class="legend-meta ce-num">
+              <span>DEM 颗粒接触力</span>
+              <span id="legend-dem-max">26,584 N · 500 颗粒</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5 Live Operating-Condition Sliders -->
+        <section class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">多工况物理载荷台</span>
+            <div class="ce-inline-btns">
+              <button class="ce-mini-btn" id="btn-sim-rated" type="button">额定</button>
+              <button class="ce-mini-btn" id="btn-sim-impact" type="button">1.5&times;冲击</button>
+            </div>
+          </div>
+
+          <div class="ce-slider-block">
+            <div class="ce-slider-head">
+              <span>刀盘轴向推力</span>
+              <span class="ce-num ce-slider-val" id="val-sim-thrust">180 kN</span>
+            </div>
+            <input id="sim-thrust" type="range" min="100" max="270" step="5" value="180" aria-label="刀盘轴向推力" />
+          </div>
+
+          <div class="ce-slider-block">
+            <div class="ce-slider-head">
+              <span>刀盘切削扭矩</span>
+              <span class="ce-num ce-slider-val" id="val-sim-torque">95.0 kN·m</span>
+            </div>
+            <input id="sim-torque" type="range" min="50" max="142.5" step="2.5" value="95" aria-label="刀盘切削扭矩" />
+          </div>
+
+          <div class="ce-slider-block">
+            <div class="ce-slider-head">
+              <span>掘进进尺速度</span>
+              <span class="ce-num ce-slider-val" id="val-sim-advance">25 mm/s</span>
+            </div>
+            <input id="sim-advance" type="range" min="10" max="40" step="1" value="25" aria-label="掘进进尺速度" />
+          </div>
+
+          <div class="ce-slider-block">
+            <div class="ce-slider-head">
+              <span>单腿液压撑紧</span>
+              <span class="ce-num ce-slider-val" id="val-sim-preload">48 kN/腿</span>
+            </div>
+            <input id="sim-preload" type="range" min="24" max="60" step="1" value="48" aria-label="单腿液压撑紧" />
+          </div>
+
+          <div class="ce-slider-block">
+            <div class="ce-slider-head">
+              <span>岩土覆压埋深</span>
+              <span class="ce-num ce-slider-val" id="val-sim-depth">4.5 m</span>
+            </div>
+            <input id="sim-depth" type="range" min="2.0" max="7.5" step="0.1" value="4.5" aria-label="岩土覆压埋深" />
+          </div>
+        </section>
+
+        <!-- Real-Time Safety Factor Cards -->
+        <section class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">实时安全系数与排渣遥测</span>
+            <span class="ce-pill-ok" id="badge-slip">稳定锚固</span>
+          </div>
+          <div class="ce-stat-grid cols-2">
+            <div class="ce-stat-cell" id="cell-sf-slip">
+              <span class="ce-stat-label">抗滑 SF (&ge;1.50)</span>
+              <span class="ce-stat-val ce-num" id="sim-sf-slip">2.75</span>
+            </div>
+            <div class="ce-stat-cell" id="cell-sf-tip">
+              <span class="ce-stat-label">抗倾覆 SF (&ge;1.50)</span>
+              <span class="ce-stat-val ce-num" id="sim-sf-tip">2.32</span>
+            </div>
+            <div class="ce-stat-cell" id="cell-sf-shaft">
+              <span class="ce-stat-label">42CrMo 主轴 SF (&ge;2.0)</span>
+              <span class="ce-stat-val ce-num" id="sim-sf-shaft">6.54</span>
+            </div>
+            <div class="ce-stat-cell" id="cell-sf-leg">
+              <span class="ce-stat-label">Q345D 箱梁 SF (&ge;2.0)</span>
+              <span class="ce-stat-val ce-num" id="sim-sf-leg">2.37</span>
+            </div>
+          </div>
+          <div class="ce-stat-row">
+            <span>螺旋排渣流量 (1.25:1 齿轮耦合)</span>
+            <strong class="ce-num" id="val-spoil">57.3 m&sup3;/h</strong>
+          </div>
+        </section>
+
+        <!-- 12-Leg Ground Reaction Bar Chart -->
+        <section class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">12 支步足锚固法向反力 (kN)</span>
+            <span class="ce-num ce-muted-sm" id="val-total-fn">579.6 kN</span>
+          </div>
+          <div id="leg-bars-grid"></div>
+        </section>
+
+        <!-- Verified Round 0 -> Round 1 Solver Audit Summary -->
+        <section class="ce-card">
+          <div class="ce-card-title">实跑求解器闭环验证 (Round 0 &rarr; Round 1)</div>
+          <table class="ce-audit-table ce-num" id="sim-audit-table">
+            <thead>
+              <tr><th>求解器 / 指标</th><th>R0 基线</th><th>R1 强化</th></tr>
+            </thead>
+            <tbody id="sim-audit-tbody">
+              <tr><td>MuJoCo 抗滑 SF</td><td class="c-bad">0.00</td><td class="c-ok">2.75</td></tr>
+              <tr><td>MuJoCo 抗倾覆 SF</td><td class="c-bad">0.82</td><td class="c-ok">2.32</td></tr>
+              <tr><td>CalculiX 主轴 SF</td><td class="c-bad">1.70</td><td class="c-ok">6.54</td></tr>
+              <tr><td>CalculiX 箱梁 SF</td><td class="c-bad">0.87</td><td class="c-ok">2.37</td></tr>
+              <tr><td>C++20 DEM 排渣</td><td>—</td><td class="c-ok">57.3 m&sup3;/h</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- TAB 4: 制造与下载 (Workflow ⑦ Manufacturing Preview + BOM + Zips) -->
+      <!-- ================================================================== -->
+      <div class="ce-tab-panel" data-tab-panel="mfg">
+        <!-- 3D Manufacturing Preview Mode Switcher -->
+        <section class="ce-card">
+          <div class="ce-card-title">在线三维制造工艺预演</div>
+          <div class="ce-btn-grid cols-2">
+            <button class="ce-btn active" data-mfg-mode="none" type="button">装配完成态</button>
+            <button class="ce-btn" data-mfg-mode="assembly" type="button">分步装配动画</button>
+            <button class="ce-btn" data-mfg-mode="slice" type="button">1:20 切片层纹预览</button>
+            <button class="ce-btn" data-mfg-mode="cnc" type="button">CNC 刀路轨迹预览</button>
+          </div>
+
+          <!-- Sub-panel A: 6-Step Assembly Scrubber -->
+          <div id="mfg-assembly-panel" class="ce-mfg-sub" hidden>
+            <div class="ce-card-head" style="margin-top:8px;">
+              <span class="ce-num ce-accent-text" id="mfg-asm-step-label">Step 6 / 6</span>
+              <button id="btn-mfg-asm-play" class="ce-mini-btn" type="button">播放动画</button>
+            </div>
+            <input id="slider-mfg-asm" type="range" min="1" max="6" step="0.05" value="6" aria-label="分步装配进度" />
+            <div id="mfg-asm-desc" class="ce-mfg-desc">尾舱 320 kW 液压动力站装配与 12,495 对 BVH 零穿模终检</div>
+          </div>
+
+          <!-- Sub-panel B: 1:20 PrusaSlicer Layer Preview -->
+          <div id="mfg-slice-panel" class="ce-mfg-sub" hidden>
+            <div class="ce-card-head" style="margin-top:8px;">
+              <span class="ce-num ce-accent-text" id="mfg-slice-layer-label">Layer 598 / 598 (Z = 114.0 mm)</span>
+              <button id="btn-mfg-slice-play" class="ce-mini-btn" type="button">逐层播放</button>
+            </div>
+            <input id="slider-mfg-slice" type="range" min="1" max="598" step="1" value="598" aria-label="切片层数" />
+            <div class="ce-mfg-stats ce-num">
+              3 盘 (256&times;256 mm) · 1,372.25 g · 112.80 h · 0.20 mm / 20% Gyroid · 10/10 水密 STL
+            </div>
+          </div>
+
+          <!-- Sub-panel C: 3-Axis CNC Toolpath Preview -->
+          <div id="mfg-cnc-panel" class="ce-mfg-sub" hidden>
+            <div class="ce-card-head" style="margin-top:8px;">
+              <span class="ce-num ce-accent-text">三轴 CNC 精加工刀路 · 42CrMo 主轴 &amp; Q345D 铰孔</span>
+              <button id="btn-mfg-cnc-play" class="ce-mini-btn active" type="button">仿真中</button>
+            </div>
+            <div class="ce-cnc-legend">
+              <span><i class="dot-g00"></i>G00 快速定位</span>
+              <span><i class="dot-g01"></i>G01/G02 粗/精铣 &amp; 45&times;25 键槽</span>
+            </div>
+            <div class="ce-mfg-stats ce-num">
+              主轴 Ø320 m6 / Ø300 k6 / R25 过渡圆角 · 箱梁 Ø95 H7 同轴铰孔
+            </div>
+          </div>
+        </section>
+
+        <!-- Multi-Level BOM Search & Filter -->
+        <section class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">多级工程 BOM 检索与质量拆分</span>
+            <span class="ce-num ce-muted-sm" id="bom-count-badge">36 项</span>
+          </div>
+          <div class="ce-bom-summary">
+            1:1 整备质量 <strong class="ce-num">18,000.00 kg</strong>（含 <span class="ce-num">22 mm</span> 空心箱梁壁厚、<span class="ce-num">Ø90 mm</span> 空心主轴内孔；自制件 <span class="ce-num">75.3%</span> · 外购机电/标准件 <span class="ce-num">24.7%</span>）；1:20 打印 <strong class="ce-num">1,372.25 g</strong>（<span class="ce-num">20% Gyroid</span> 填充）。
+          </div>
+          <div class="ce-filter-pills" id="bom-filter-pills">
+            <button class="ce-fpill active" data-bom-cat="all" type="button">全部</button>
+            <button class="ce-fpill" data-bom-cat="custom" type="button">定制结构件</button>
+            <button class="ce-fpill" data-bom-cat="fastener" type="button">标准紧固件</button>
+            <button class="ce-fpill" data-bom-cat="cots" type="button">外购机电件</button>
+            <button class="ce-fpill" data-bom-cat="print" type="button">1:20 打印件</button>
+          </div>
+          <input id="bom-search" class="ce-search-input" type="search" placeholder="检索料号、名称或材料 (如：42CrMo / Q345D / Hardox)…" />
+          <div id="bom-list" class="ce-bom-list"></div>
+        </section>
+
+        <!-- Verified Engineering Delivery Download Cards -->
+        <section class="ce-card">
+          <div class="ce-card-title">全套工程制造交付包下载</div>
+          <div class="ce-dl-list">
+            <a class="ce-dl-card" href="./downloads/centarion_cad_step.zip" download>
+              <div class="ce-dl-main">
+                <span class="ce-dl-name">STEP AP242 工业 CAD (4件)</span>
+                <span class="ce-dl-sub">主轴 · 减速箱体 · 箱梁腿 · 整机装配</span>
+              </div>
+              <span class="ce-dl-meta ce-num">ZIP · 668 KB</span>
+            </a>
+            <a class="ce-dl-card" href="./downloads/centarion_drawings_gb.zip" download>
+              <div class="ce-dl-main">
+                <span class="ce-dl-name">GB/T 二维工程图 (DXF+PDF 6份)</span>
+                <span class="ce-dl-sub">含公差、焊缝 UT-II 与粗糙度标注</span>
+              </div>
+              <span class="ce-dl-meta ce-num">ZIP · 346 KB</span>
+            </a>
+            <a class="ce-dl-card" href="./downloads/centarion_3dprint_3mf_stl.zip" download>
+              <div class="ce-dl-main">
+                <span class="ce-dl-name">1:20 可动打印包 (10 STL + 3 3MF)</span>
+                <span class="ce-dl-sub">256&times;256 满盘排布 · 10/10 水密通过</span>
+              </div>
+              <span class="ce-dl-meta ce-num">ZIP · 1.12 MB</span>
+            </a>
+            <a class="ce-dl-card" href="./downloads/centarion_urdf_bom.zip" download>
+              <div class="ce-dl-main">
+                <span class="ce-dl-name">URDF 运动学与多级 BOM</span>
+                <span class="ce-dl-sub">78 Link URDF · Excel/CSV 完整料单</span>
+              </div>
+              <span class="ce-dl-meta ce-num">ZIP · 34 KB</span>
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </aside>
 
   <script type="module" src="./js/app.js"></script>
-<div id="ce-dl-wrap" style="position:fixed;right:14px;bottom:14px;z-index:9999;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif">
-  <button id="ce-dl-fab" type="button" onclick="var p=document.getElementById('ce-dl-pop');p.hidden=!p.hidden" style="height:34px;padding:0 12px;border-radius:99px;border:1px solid rgba(9,104,88,.65);background:rgba(12,24,21,.86);color:#e8f6f1;font-size:12px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.28)">工程包下载 · 平台</button>
-  <div id="ce-dl-pop" hidden style="position:absolute;right:0;bottom:42px;width:270px;padding:12px;border-radius:12px;background:rgba(13,24,21,.95);border:1px solid rgba(255,255,255,.14);color:#eef6f3;box-shadow:0 12px 30px rgba(0,0,0,.45);backdrop-filter:blur(10px)">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;font-weight:700"><span>Centarion CX-9 工程交付包</span><button type="button" onclick="document.getElementById('ce-dl-pop').hidden=true" style="background:none;border:0;color:#9fb6ae;cursor:pointer;font-size:15px;line-height:1">&times;</button></div>
-    <div style="display:flex;flex-direction:column;gap:6px"><a href="./downloads/centarion_cad_step.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>STEP AP242 工业实体</span><span style="opacity:.75;font-size:11px">4 STEP</span></a><a href="./downloads/centarion_drawings_gb.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>GB 二维工程图</span><span style="opacity:.75;font-size:11px">DXF + PDF</span></a><a href="./downloads/centarion_3dprint_3mf_stl.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>1:20 水密 3D 打印包</span><span style="opacity:.75;font-size:11px">3MF + 10 STL</span></a><a href="./downloads/centarion_urdf_bom.zip" download style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.07);color:#eef6f3;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.12)"><span>URDF + 多级 BOM</span><span style="opacity:.75;font-size:11px">78 Link</span></a></div>
-    <div style="display:flex;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:11.5px">
-      <a href="../" style="color:#69d8c1;text-decoration:none;font-weight:600">&larr; 工程仿真平台</a>
-      <a href="https://liuguangrui.top/ai-scientist-2/previews/centarion/" style="color:#b7c9c2;text-decoration:none;margin-left:auto">原版 3D</a>
-      <a href="https://x.com/elvar_official/status/2120225498701627835" target="_blank" rel="noopener noreferrer" style="color:#b7c9c2;text-decoration:none">X 原帖</a>
-    </div>
-  </div>
-</div>
 </body>
 </html>

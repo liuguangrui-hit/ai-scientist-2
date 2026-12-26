@@ -207,11 +207,11 @@ function buildCurvedLensElement(spec, glassMat, edgeMat, contourMat) {
 }
 
 // Curved Crescent Blued-Steel Iris Blade (exact planar cam kinematics!)
-const IRIS_PIVOT_R = 20.6;
+export const IRIS_PIVOT_R = 20.6;
 const IRIS_OUTER_R = 22.6;
 const IRIS_INNER_R = 16.0;
 
-function buildCrescentIrisBladeGeometry() {
+export function buildCrescentIrisBladeGeometry() {
   const shape = new THREE.Shape();
   const outerSegs = 22;
   const innerSegs = 22;

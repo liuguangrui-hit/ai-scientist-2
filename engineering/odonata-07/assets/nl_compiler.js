@@ -322,11 +322,63 @@ export function compileNaturalLanguage(rawInput, currentState = null) {
     else if (/(翼|翅|wing)/i.test(t)) { scope = 'wings'; cam = 'wing_top'; }
 
     const pct = extractNumber(t, null);
-    const ratio = close ? 0 : (pct !== null ? Math.min(1, Math.max(0, pct > 1 ? pct / 100 : pct)) : 0.88);
+    const isRelExp = /(再|继续|增加|加大|多|more|\+)/i.test(t) && !/(到|至|设为|为|set\s*to)/i.test(t);
+    let ratio;
+    if (close) {
+      ratio = 0;
+    } else if (isRelExp && pct !== null) {
+      const d = pct > 1 ? pct / 100 : pct;
+      ratio = Math.min(1, Math.max(0, (currentState?.exploded_ratio ?? 0) + d));
+    } else {
+      ratio = pct !== null ? Math.min(1, Math.max(0, pct > 1 ? pct / 100 : pct)) : 0.88;
+    }
     cmd.mode = close ? 'orbit' : 'explode';
     cmd.explode = { ratio, scope };
     cmd.camera_preset = close ? 'hero' : cam;
     cmd.summary = close ? '重组整机装配结构' : `精细拆解 [${scope}] 至 ${Math.round(ratio * 100)}%`;
+    return { ok: true, command: cmd };
+  }
+
+  // 9.5. Full-load / overload multiphysics simulation shortcut
+  if (/(满载|满频|超载|极限工况|full\s*load|max\s*load|overload)/i.test(t)) {
+    const cmd = makeBaseSignal(raw, 'sim_full_load');
+    const isOver = /(超载|过载|24|overload)/i.test(t);
+    const f = isOver ? 24.0 : 22.0;
+    const lf = isOver ? 1.35 : 1.0;
+    cmd.tab = 'sim';
+    cmd.module = 'sim';
+    cmd.flight = { flying: true, freq_hz: f, phase_deg: 180, stroke_amp_deg: 44, mean_aoa_deg: 20 };
+    cmd.sim_params = { freq_hz: f, phase_deg: 180, v_fwd_ms: 0.0, load_factor: lf };
+    cmd.overlays = { fea: true, aero: true };
+    cmd.summary = isOver
+      ? `切换至超载故障工况 f=${f}Hz · 载荷 ${lf}× 并触发安全告警 + 应力/LEV 云图`
+      : `切换至 22 Hz 满载反相悬停仿真工况 + 叠加 CalculiX 应力与 LEV 升力云图`;
+    return { ok: true, command: cmd };
+  }
+
+  // 9.6. Parametric CAD sizing commands (e.g. 翼展增大到 380 / 弦长调到 1.4 / 主梁加厚)
+  if (/(参数化|翼展|展长|弦长|主梁|壁厚|曲柄臂|parametric|wingspan|chord|spar\s*wall)/i.test(t)) {
+    const cmd = makeBaseSignal(raw, 'parametric_cad');
+    cmd.tab = 'parametric';
+    cmd.relative = true;
+    const curP = currentState?.parametric || { R_FW_mm: 164, chord_scale: 1.32, spar_root_h_mm: 2.6, spar_wall_mm: 0.35, crank_a_mm: 4.2 };
+    const nextP = { ...curP };
+    const num = extractNumber(t, null);
+    if (/(翼展|展长|wingspan)/i.test(t)) {
+      if (num !== null && num > 260) nextP.R_FW_mm = Math.min(184, Math.max(140, (num - 32) / 2));
+      else if (num !== null && num >= 140 && num <= 190) nextP.R_FW_mm = num;
+      else nextP.R_FW_mm = Math.min(184, Math.max(140, curP.R_FW_mm + (/(缩|减|短|小)/i.test(t) ? -8 : 8)));
+    } else if (/(弦长|chord)/i.test(t)) {
+      nextP.chord_scale = num !== null && num >= 0.9 && num <= 1.6 ? num : Math.min(1.5, Math.max(1.0, +(curP.chord_scale + (/(缩|减|窄|小)/i.test(t) ? -0.1 : 0.1)).toFixed(2)));
+    } else if (/(壁厚|wall)/i.test(t)) {
+      nextP.spar_wall_mm = num !== null && num >= 0.2 && num <= 0.6 ? num : Math.min(0.5, Math.max(0.25, +(curP.spar_wall_mm + (/(减|薄)/i.test(t) ? -0.05 : 0.05)).toFixed(2)));
+    } else if (/(主梁|spar)/i.test(t)) {
+      nextP.spar_root_h_mm = num !== null && num >= 1.6 && num <= 3.5 ? num : Math.min(3.2, Math.max(1.8, +(curP.spar_root_h_mm + (/(减|降|矮)/i.test(t) ? -0.2 : 0.2)).toFixed(2)));
+    } else if (/(曲柄|crank)/i.test(t)) {
+      nextP.crank_a_mm = num !== null && num >= 3.2 && num <= 5.2 ? num : Math.min(5.0, Math.max(3.4, +(curP.crank_a_mm + (/(减|短)/i.test(t) ? -0.3 : 0.3)).toFixed(2)));
+    }
+    cmd.parametric = nextP;
+    cmd.summary = `参数化建模更新: R_FW=${nextP.R_FW_mm.toFixed(1)}mm, chord=${nextP.chord_scale.toFixed(2)}×, spar_h=${nextP.spar_root_h_mm.toFixed(2)}mm, wall=${nextP.spar_wall_mm.toFixed(2)}mm`;
     return { ok: true, command: cmd };
   }
 
@@ -378,11 +430,18 @@ export function compileNaturalLanguage(rawInput, currentState = null) {
   }
 
   // 11. Relative / parametric Wing Joint Control (ZERO-SNAP preservation of dragged joints!)
-  const targetWings = detectTargetWings(t);
-  if (targetWings.length > 0 && /(抬高|抬起|上抬|提高|升高|压低|降低|下压|放下|攻角|扭转|俯仰|倾角|后掠|展开|收拢|flap|raise|lift|lower|drop|aoa|pitch|twist|sweep|度|°)/i.test(t)) {
+  let targetWings = detectTargetWings(t);
+  const hasJointVerb = /(抬高|抬起|上抬|提高|升高|压低|降低|下压|放下|攻角|扭转|俯仰|倾角|后掠|旋转|转|展开|收拢|flap|raise|lift|lower|drop|aoa|pitch|twist|sweep|rotate|度|°)/i.test(t);
+  // Generic relative posture delta fallback (e.g. "在当前姿态基础上再抬高或旋转 15 度") -> apply to active/selected wing or forewings LF/RF
+  if (targetWings.length === 0 && hasJointVerb && !/(腹尾|腹部|尾巴|abdomen|tail|相位|频率|hz|剖切)/i.test(t)) {
+    const sel = String(currentState?.selected_part_id || '');
+    const mSel = sel.match(/\b(LF|RF|LR|RR)\b/);
+    targetWings = mSel ? [mSel[1]] : ['LF', 'RF'];
+  }
+  if (targetWings.length > 0 && hasJointVerb) {
     const cmd = makeBaseSignal(raw, 'relative_joint_delta');
     const mag = Math.abs(extractNumber(t, 12));
-    const isRelative = /(再|增加|提高|抬高|抬起|上抬|压低|降低|下压|减少|减小|加|减|more|raise|lift|lower|drop|increase|decrease|\+|-)/i.test(t)
+    const isRelative = /(再|当前姿态|基础上|增加|提高|抬高|抬起|上抬|压低|降低|下压|减少|减小|加|减|旋转|more|raise|lift|lower|drop|increase|decrease|\+|-)/i.test(t)
       && !/(设到|设为|改为|调到|set\s*to)/i.test(t);
     const isAoA = /(攻角|扭转|迎角|俯仰|aoa|pitch|twist)/i.test(t);
     const isSweep = /(后掠|折拢|收拢|展开|sweep|fold)/i.test(t);

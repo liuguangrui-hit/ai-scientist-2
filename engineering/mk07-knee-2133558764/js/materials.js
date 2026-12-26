@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 
-const V = '?v=20261225';
+const V = '?v=20261226';
 
 export function createStudioEnvironment(renderer, theme = 'dark') {
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -424,7 +424,7 @@ export function createOutlineRimMaterial() {
   return new THREE.ShaderMaterial({
     name: 'MK07_SelectionRimOutline',
     uniforms: {
-      uColor: { value: new THREE.Color(0x38bdf8) },
+      uColor: { value: new THREE.Color(0x0fb59b) },
       uIntensity: { value: 1.55 },
       uPower: { value: 2.35 }
     },

@@ -1,9 +1,9 @@
-// Cantus Engineering SK-9 v1.1 — Module D: Manufacturing & Assembly Digital Twin Center
-// Bound 100% natively to ./data/mfg_bundle.json?v=1.1.0 (8 assembly_steps, PrusaSlicer centered
-// print_slices polylines, 3-axis CNC operations rapids/cuts + G17 gate, 36-item 3,450 g BOM, 9 downloads).
+// Cantus Engineering SK-9 v2.0 — Tab 4: Manufacturing & Assembly Digital Twin Center
+// Bound 100% natively to ./data/mfg_bundle.json?v=2.0.0 (8 assembly_steps, PrusaSlicer centered
+// print_slices polylines, 3-axis CNC operations rapids/cuts + G17 gate, 36-item 3,450 g BOM + mass recon, 9 downloads).
 
 import * as THREE from 'three';
-import { clamp, smoothstep } from './sk9_kinematics.js?v=1.1.0';
+import { clamp, smoothstep } from './sk9_kinematics.js?v=2.0.0';
 
 const FALLBACK_ASSEMBLY_STEPS = [
   { step: 1, title: '1. 分体底盘燕尾榫合拢', tools: '2.5 mm 扭矩起子', fasteners: 'M3×20 304SS ×4 + 热熔铜螺母', torque: '1.1 N·m', flyVec: [0, 0.9, 0] },
@@ -134,7 +134,7 @@ export class MfgPanelController {
   async loadBundle() {
     const badge = document.querySelector('#mfg-data-badge');
     try {
-      const resp = await fetch('./data/mfg_bundle.json?v=1.1.0', { cache: 'no-store' });
+      const resp = await fetch('./data/mfg_bundle.json?v=2.0.0', { cache: 'no-store' });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       this.bundle = data;
@@ -290,6 +290,23 @@ export class MfgPanelController {
       }
       this._populateBomFilters();
       this._renderBomTable();
+    }
+
+    // 4b. Mass Reconciliation Breakdown (17-STL Solid Proxy vs 3,450.0 g Actual Assembled)
+    if (data.mass_reconciliation) {
+      const noteEl = document.querySelector('#bom-mass-recon-note');
+      const listEl = document.querySelector('#bom-mass-recon-list');
+      if (noteEl && data.mass_reconciliation.explanation_zh) {
+        noteEl.textContent = data.mass_reconciliation.explanation_zh;
+      }
+      if (listEl && Array.isArray(data.mass_reconciliation.breakdown_groups)) {
+        listEl.innerHTML = data.mass_reconciliation.breakdown_groups.map((g) => `
+          <div class="mass-recon-row">
+            <span>${g.group}</span>
+            <span>${Number(g.mass_g).toFixed(1)} g (${Number(g.share_pct).toFixed(1)}%)</span>
+          </div>
+        `).join('');
+      }
     }
 
     // 5. Downloads (exact 9 files under ./downloads/...)
@@ -551,11 +568,11 @@ export class MfgPanelController {
         obj.visible = false;
       } else if (i === this.layerIdx) {
         obj.visible = true;
-        obj.material.color.setHex(0xc8ff3d);
+        obj.material.color.setHex(0x0fb59b);
         obj.material.opacity = 1.0;
       } else {
         obj.visible = true;
-        obj.material.color.setHex(0x38e8ff);
+        obj.material.color.setHex(0x38bdf8);
         obj.material.opacity = 0.25;
       }
     }
@@ -662,9 +679,9 @@ export class MfgPanelController {
       this.cncCamGroup.add(ls);
     };
 
-    addPolyGroup(job.rapidPolys, new THREE.LineDashedMaterial({ color: 0xffb020, dashSize: 0.14, gapSize: 0.09, transparent: true, opacity: 0.75 }), true);
-    addPolyGroup(job.roughPolys, new THREE.LineBasicMaterial({ color: 0x38e8ff, transparent: true, opacity: 0.92 }));
-    addPolyGroup(job.finishPolys, new THREE.LineBasicMaterial({ color: 0xc8ff3d, transparent: true, opacity: 0.96 }));
+    addPolyGroup(job.rapidPolys, new THREE.LineDashedMaterial({ color: 0xf59e0b, dashSize: 0.14, gapSize: 0.09, transparent: true, opacity: 0.75 }), true);
+    addPolyGroup(job.roughPolys, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 }));
+    addPolyGroup(job.finishPolys, new THREE.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.98 }));
 
     this._cncPathPoints = job.animSeq.map((item) => ({ mode: item.mode, p: to3D(item.pt), tool: item.tool, opLabel: item.opLabel }));
 
@@ -682,7 +699,7 @@ export class MfgPanelController {
     holder.position.y = 1.2;
     const tipRing = new THREE.Mesh(
       new THREE.TorusGeometry(0.16, 0.022, 8, 24),
-      new THREE.MeshBasicMaterial({ color: 0xc8ff3d })
+      new THREE.MeshBasicMaterial({ color: 0x0fb59b })
     );
     tipRing.rotation.x = Math.PI / 2;
     cutter.add(flute, holder, tipRing);

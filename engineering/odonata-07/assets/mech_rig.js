@@ -286,11 +286,22 @@ function buildUpgradedWings(root) {
       });
 
       const spanLen = front ? 7.55 : 6.95;
+      let sparMesh = null;
+      let clampMesh = null;
+      let clampBaseScale = V(1, 1, 1);
+      blade.traverse(o => {
+        if (!o.isMesh) return;
+        if (o.name.startsWith('Spars_')) sparMesh = o;
+        else if (o.name.startsWith('Spar clamp')) {
+          clampMesh = o;
+          clampBaseScale = o.scale.clone();
+        }
+      });
       wings[id] = {
-        id, side: s, front, spanLen,
+        id, side: s, front, spanLen, baseSpanLen: spanLen,
         base: V(...base), baseSweepRad,
         hinge, sweepNode, flapNode, pitchNode, blade,
-        strataMeshes, membraneMesh
+        strataMeshes, membraneMesh, sparMesh, clampMesh, clampBaseScale
       };
     }
   }
@@ -1652,6 +1663,135 @@ export function createOdonataRig() {
     };
   }
 
+  // Parametric 3D CAD Geometry Rebuild & Analytical Physics Recalculation (Tab 2)
+  // Directly coupled to mfg/cad/odonata_07_parametric_cad.py :: PARAMS & sim/cases.yaml
+  const PARAM_DEFAULTS = {
+    R_FW_mm: 164.0,
+    chord_scale: 1.32,
+    spar_root_h_mm: 2.60,
+    spar_wall_mm: 0.35,
+    crank_a_mm: 4.20
+  };
+  let currentParametric = { ...PARAM_DEFAULTS };
+
+  function setParametricGeometry(nextParams = {}) {
+    const p = {
+      R_FW_mm: clamp(Number(nextParams.R_FW_mm ?? currentParametric.R_FW_mm), 140, 184),
+      chord_scale: clamp(Number(nextParams.chord_scale ?? currentParametric.chord_scale), 1.0, 1.5),
+      spar_root_h_mm: clamp(Number(nextParams.spar_root_h_mm ?? currentParametric.spar_root_h_mm), 1.8, 3.2),
+      spar_wall_mm: clamp(Number(nextParams.spar_wall_mm ?? currentParametric.spar_wall_mm), 0.25, 0.50),
+      crank_a_mm: clamp(Number(nextParams.crank_a_mm ?? currentParametric.crank_a_mm), 3.4, 5.0)
+    };
+    currentParametric = p;
+
+    const spanRatio = p.R_FW_mm / PARAM_DEFAULTS.R_FW_mm;
+    const chordRatio = p.chord_scale / PARAM_DEFAULTS.chord_scale;
+    const sparHRatio = p.spar_root_h_mm / PARAM_DEFAULTS.spar_root_h_mm;
+    const wallRatio = p.spar_wall_mm / PARAM_DEFAULTS.spar_wall_mm;
+    const crankRatio = p.crank_a_mm / PARAM_DEFAULTS.crank_a_mm;
+
+    // 1. Live 3D Geometry Deformation on all 4 Wings (Span, Chord, Box Spar Depth/Clamp)
+    for (const id of WING_IDS) {
+      const w = wings[id];
+      w.spanLen = w.baseSpanLen * spanRatio;
+      w.blade.scale.set(spanRatio, 1.0 + (sparHRatio - 1.0) * 0.45, chordRatio);
+      if (w.sparMesh) {
+        w.sparMesh.scale.set(1.0, sparHRatio * (0.85 + 0.15 * wallRatio), 0.90 + 0.10 * sparHRatio);
+      }
+      if (w.clampMesh && w.clampBaseScale) {
+        w.clampMesh.scale.set(
+          w.clampBaseScale.x,
+          w.clampBaseScale.y * sparHRatio,
+          w.clampBaseScale.z * (0.92 + 0.08 * sparHRatio)
+        );
+      }
+    }
+
+    // 2. Live 3D Grashof 4-Bar Crank Arm Length Update across all 4 Thorax Channels
+    for (const id of WING_IDS) {
+      const ch = driveChannels[id];
+      ch.L2 = 0.175 * crankRatio;
+      const L1 = ch.L1, L2 = ch.L2, L3 = ch.L3, L4 = ch.L4;
+      const cosMin = clamp((L1 * L1 + L4 * L4 - (L3 - L2) ** 2) / (2 * L1 * L4), -1, 1);
+      const cosMax = clamp((L1 * L1 + L4 * L4 - (L3 + L2) ** 2) / (2 * L1 * L4), -1, 1);
+      ch.betaMin = Math.acos(cosMin);
+      ch.betaMax = Math.acos(cosMax);
+      ch.betaMid = 0.5 * (ch.betaMin + ch.betaMax);
+    }
+
+    // 3. Analytical Coupled Mass, Aero LWR & Structural Hollow-Box SF Recalculation
+    // Hollow box section area A = b*h - (b-2t)*(h-2t) and second moment Iz = (b*h^3 - (b-2t)*(h-2t)^3)/12
+    const boxProps = (wMm, hMm, tMm) => {
+      const t = Math.min(tMm, 0.42 * Math.min(wMm, hMm));
+      const wi = Math.max(0.1, wMm - 2 * t);
+      const hi = Math.max(0.1, hMm - 2 * t);
+      const A = wMm * hMm - wi * hi;
+      const Iz = (wMm * hMm ** 3 - wi * hi ** 3) / 12.0;
+      const Z = Iz / (0.5 * hMm);
+      return { A, Iz, Z };
+    };
+    const wRootCur = 2.75 * (0.65 + 0.35 * sparHRatio);
+    const baseBox = boxProps(2.75, 2.60, 0.35);
+    const curBox = boxProps(wRootCur, p.spar_root_h_mm, p.spar_wall_mm);
+
+    const baseSparMass4_g = 2.942;
+    const baseVeinMemMass4_g = 5.694;
+    const baseCrankMass4_g = 1.010;
+    const fixedAirframeMass_g = 64.70 - baseSparMass4_g - baseVeinMemMass4_g - baseCrankMass4_g;
+
+    const sparMass4_g = baseSparMass4_g * spanRatio * (curBox.A / baseBox.A);
+    const veinMemMass4_g = baseVeinMemMass4_g * spanRatio * Math.pow(chordRatio, 0.82);
+    const crankMass4_g = baseCrankMass4_g * (0.45 + 0.55 * crankRatio);
+    const estMass_g = fixedAirframeMass_g + sparMass4_g + veinMemMass4_g + crankMass4_g;
+
+    // Grashof condition: s + l < p + q (a=crank, b=13.5 coupler, c=5.7 rocker, d=13.2 ground)
+    const links = [p.crank_a_mm, 13.5, 5.7, 13.2].sort((a, b) => a - b);
+    const grashofMargin_mm = (links[1] + links[2]) - (links[0] + links[3]);
+    const strokeFactor = clamp(0.4 + 0.6 * crankRatio, 0.72, 1.24);
+
+    // 20 Hz 180° Hover LWR scales physically as R^3 * c * Phi^2 / W
+    const estLwr20 = 1.636 * Math.pow(spanRatio, 3.0) * chordRatio * Math.pow(strokeFactor, 1.35) * (64.70 / estMass_g);
+
+    // Root bending moment M scales as R^4 * c * Phi^2; spar stress scales as M / Z_box
+    const momentRatio = Math.pow(spanRatio, 4.0) * chordRatio * Math.pow(strokeFactor, 1.25);
+    const baseSparStress = simData.feaMeta.peak_von_mises_mpa || 168.18;
+    const estSparStress_mpa = baseSparStress * momentRatio * (baseBox.Z / Math.max(0.05, curBox.Z));
+    const estSparSf = 560.0 / Math.max(1.0, estSparStress_mpa);
+    const baseGovSf = simData.feaMeta.safety_factor || 3.33;
+    const estVeinSf = (baseGovSf < 3.32 ? baseGovSf : 3.55) / Math.max(0.3, Math.pow(spanRatio, 2.2) * Math.pow(chordRatio, 0.75) * strokeFactor);
+    const estGovSf = Math.min(estSparSf, estVeinSf);
+
+    return {
+      params: { ...p },
+      wingspan_mm: +(2 * p.R_FW_mm + 32.0).toFixed(1),
+      est_mass_g: +estMass_g.toFixed(2),
+      mass_pass: estMass_g <= 65.0,
+      est_lwr_20hz: +estLwr20.toFixed(2),
+      lwr_pass: estLwr20 >= 1.60,
+      est_spar_stress_mpa: +estSparStress_mpa.toFixed(1),
+      est_sf: +estGovSf.toFixed(2),
+      sf_pass: estGovSf >= 2.0,
+      grashof_margin_mm: +grashofMargin_mm.toFixed(2),
+      grashof_pass: grashofMargin_mm > 0.2
+    };
+  }
+
+  function getPartDirectory() {
+    const groups = [
+      { id: 'LF', label: '左前翼碳纤总成 (LF)', sub: 'wings', match: m => m.userData.wingId === 'LF' && m.name.startsWith('Spars_') },
+      { id: 'RF', label: '右前翼碳纤总成 (RF)', sub: 'wings', match: m => m.userData.wingId === 'RF' && m.name.startsWith('Spars_') },
+      { id: 'LR', label: '左后翼碳纤总成 (LR)', sub: 'wings', match: m => m.userData.wingId === 'LR' && m.name.startsWith('Spars_') },
+      { id: 'RR', label: '右后翼碳纤总成 (RR)', sub: 'wings', match: m => m.userData.wingId === 'RR' && m.name.startsWith('Spars_') },
+      { id: 'crank_LF', label: 'LF 四连杆曲柄摇杆', sub: 'drive_gears', match: m => /Crank arm LF|Coupler rod LF|Bull gear 26T LF/.test(m.name) },
+      { id: 'crank_RF', label: 'RF 四连杆曲柄摇杆', sub: 'drive_gears', match: m => /Crank arm RF|Coupler rod RF|Bull gear 26T RF/.test(m.name) },
+      { id: 'thorax', label: 'PA12-CF 胸部桁架与上甲', sub: 'thorax_cowl', match: m => /Plate_deck|Truss_/.test(m.name) },
+      { id: 'head', label: '双目复眼光流头舱', sub: 'head_optics', match: m => m.userData.subsystem === 'head_optics' },
+      { id: 'abdomen', label: '五节配平腹尾 (seg1-3)', sub: 'abdomen', match: m => m.userData.abdomenSeg === 'seg2' || m.userData.abdomenSeg === 'seg1' },
+      { id: 'legs', label: '六足起落缓冲支腿', sub: 'legs', match: m => m.userData.subsystem === 'legs' }
+    ];
+    return groups.map(g => ({ ...g, mesh: meshes.find(g.match) || null })).filter(g => g.mesh);
+  }
+
   return {
     vehicleRoot,
     worldHelpers,
@@ -1678,6 +1818,9 @@ export function createOdonataRig() {
     getSectionState() { return { ...sectionState }; },
     setAssemblyStage,
     getAssemblyStageMeshes,
-    applySimBundleData
+    applySimBundleData,
+    setParametricGeometry,
+    getParametricDefaults() { return { ...PARAM_DEFAULTS }; },
+    getPartDirectory
   };
 }

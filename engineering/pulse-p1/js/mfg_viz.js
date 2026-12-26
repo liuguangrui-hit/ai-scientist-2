@@ -1,4 +1,4 @@
-import * as T from '../assets/vendor/three.module.js?v=20261225';
+import * as T from '../assets/vendor/three.module.js?v=20261226';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 

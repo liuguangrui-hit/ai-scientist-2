@@ -1,5 +1,5 @@
-// Cantus Engineering SK-9 v1.1 — Natural Language Command Compiler (Cross-Module ControlSignal Generator)
-// Pure ESM module: compiles Chinese/English directives across Modules A/B/C/D including relative
+// Cantus Engineering SK-9 v2.0 — Natural Language Command Compiler (Cross-Module ControlSignal Generator)
+// Pure ESM module: compiles Chinese/English directives across all 4 workbench tabs including relative
 // incremental commands based on live joint state with zero start/end jump (KQA-05).
 
 import {
@@ -7,7 +7,7 @@ import {
   clamp, computeTailFK, solveTailIK, computePincerFK, solvePincerIK,
   solveLegIK, worldToBodyLocal, bodyLocalToWorld, getPresetPose,
   createNeutralWholeBody, computeBalanceCompensation,
-} from './sk9_kinematics.js?v=1.1.0';
+} from './sk9_kinematics.js?v=2.0.0';
 
 let _cmdSeq = 1;
 
@@ -65,14 +65,14 @@ export function compileNLCommand(nlText, liveCtx) {
     summary_zh: '',
   };
 
-  // --- Preset 5 / Module C: Baseline Overload or 225g / 300g / 341mm Overload Simulation ---
+  // --- Preset 5 / Simulation Tab: Baseline Overload or 225g / 300g / 满载仿真 ---
   if (
     s.includes('基线') || s.includes('iter0') || s.includes('iter 0') ||
     s.includes('225g') || s.includes('225 g') || s.includes('300g') || s.includes('300 g') ||
-    (s.includes('过载') || s.includes('超载') || s.includes('仿真'))
+    s.includes('满载') || s.includes('过载') || s.includes('超载') || s.includes('仿真')
   ) {
     const isBaseline = s.includes('基线') || s.includes('iter0') || s.includes('iter 0');
-    const payloadG = s.includes('300') ? 300 : s.includes('225') ? 225 : (isBaseline ? 150 : 225);
+    const payloadG = s.includes('300') ? 300 : s.includes('225') || s.includes('满载') ? 225 : (isBaseline ? 150 : 225);
     const reachMm = s.includes('180') ? 180 : s.includes('240') ? 240 : s.includes('280') ? 280 : 341;
     const preset = getPresetPose('tail_strike_280mm');
     return {
@@ -88,6 +88,7 @@ export function compileNLCommand(nlText, liveCtx) {
       target_aux: { ...curAux, ...preset.aux },
       ui_updates: {
         module: 'C',
+        tab: 'simulation',
         sim_params: {
           iter: isBaseline ? 'iter0' : 'iter1',
           scenario: 'grasp_tail',
@@ -99,8 +100,33 @@ export function compileNLCommand(nlText, liveCtx) {
         clip: { axis: 'off', ratio: 0.5 },
       },
       summary_zh: isBaseline
-        ? `已切至模块 C · Iter 0 基线构型（${payloadG}g + ${reachMm}mm 前探），开启 CalculiX 3D 应力云图并触发过载/离地告警`
-        : `已切至模块 C · 设定 ${payloadG} g 抓取载荷 + ${reachMm} mm 尾刺前探工况，同步开启 CalculiX 3D 应力云图`,
+        ? `已切至多物理仿真 · Iter 0 基线构型（${payloadG}g + ${reachMm}mm 前探），开启 CalculiX 3D 应力云图并触发过载/离地告警`
+        : `已切至多物理仿真 · 设定 ${payloadG} g 抓取载荷 + ${reachMm} mm 尾刺前探工况，同步开启 CalculiX 3D 应力云图`,
+    };
+  }
+
+  // --- Parametric CAD Tab adjustments ---
+  if (s.includes('参数化') || s.includes('壁厚') || s.includes('加强片') || s.includes('耳片') || s.includes('跨距') || (s.includes('电池') && (s.includes('后移') || s.includes('前移')))) {
+    const paramPatch = {};
+    const val = parseNumber(raw, null);
+    if (s.includes('壁厚')) paramPatch.root_pa12_wall_mm = val ?? 4.8;
+    else if (s.includes('加强片') || s.includes('耳片')) paramPatch.cheek_thickness_mm = val ?? 5.5;
+    else if (s.includes('跨距')) paramPatch.leg_stance_scale = val ? (val > 2 ? val / 100 : val) : 1.12;
+    else if (s.includes('电池')) paramPatch.battery_center_x_mm = s.includes('前移') ? -60 : -145;
+    return {
+      ...baseSignal,
+      command_id: makeCmdId('parametric_cad'),
+      intent: 'parametric_cad_update',
+      is_incremental: true,
+      transition_s: 0.35,
+      target_joints: curJoints,
+      target_wb: curWb,
+      target_aux: curAux,
+      ui_updates: {
+        tab: 'parametric',
+        parametric: paramPatch,
+      },
+      summary_zh: `已切至参数化建模并同步更新 3D 几何尺寸与力学联算`,
     };
   }
 
@@ -314,8 +340,8 @@ export function compileNLCommand(nlText, liveCtx) {
     };
   }
 
-  // --- Reset / Standing ---
-  if (s.includes('复位') || s.includes('复原') || s.includes('归位') || s.includes('站立') || s.includes('reset') || s.includes('stand')) {
+  // --- Reset / Standing / 恢复默认 ---
+  if (s.includes('复位') || s.includes('复原') || s.includes('归位') || s.includes('恢复默认') || s.includes('默认') || s.includes('重置') || s.includes('站立') || s.includes('reset') || s.includes('stand')) {
     const preset = getPresetPose('standing_ready');
     return {
       ...baseSignal,
@@ -328,8 +354,15 @@ export function compileNLCommand(nlText, liveCtx) {
       target_joints: preset.joints,
       target_wb: createNeutralWholeBody(),
       target_aux: { ...preset.aux },
-      ui_updates: { exploded_ratio: 0, clip: { axis: 'off', ratio: 0.5 } },
-      summary_zh: '复原至八足标准站立基准姿态（38 DoF 归中，背甲闭合，关闭剖切）',
+      ui_updates: {
+        interaction_mode: 'drag_part_ik',
+        exploded_ratio: 0,
+        clip: { axis: 'off', ratio: 0.5 },
+        show_fea_overlay: false,
+        reset_parametric: true,
+        camera_preset: 'default',
+      },
+      summary_zh: '已恢复默认：38-DoF 站立基准态、闭合背甲与剖切、参数化尺寸归零',
     };
   }
 
@@ -350,21 +383,30 @@ export function compileNLCommand(nlText, liveCtx) {
     };
   }
 
-  // --- Explode / Avatar / FEA Toggles ---
-  if (s.includes('拆解') || s.includes('爆炸') || s.includes('explode')) {
-    const pct = s.includes('关闭') || s.includes('合拢') ? 0 : parseNumber(raw, 65);
-    const ratio = clamp(pct > 1 ? pct / 100 : pct, 0, 1);
+  // --- Explode / Incremental Explode / Avatar / FEA Toggles ---
+  if (s.includes('拆解') || s.includes('爆炸') || s.includes('explode') || (s.includes('再展开') && s.includes('%'))) {
+    const closeExp = s.includes('关闭') || s.includes('合拢');
+    const isInc = !closeExp && (s.includes('再展开') || s.includes('增加') || s.includes('多展开'));
+    const rawNum = parseNumber(raw, isInc ? 20 : 55);
+    const stepFrac = rawNum > 1 ? rawNum / 100 : rawNum;
+    const ratio = closeExp
+      ? 0
+      : isInc
+        ? clamp((liveCtx.exploded_ratio || 0) + stepFrac, 0, 1)
+        : clamp(stepFrac, 0, 1);
     return {
       ...baseSignal,
       command_id: makeCmdId('explode'),
       intent: 'set_explode',
       is_incremental: true,
-      transition_s: 0.6,
+      transition_s: 0.5,
       target_joints: curJoints,
       target_wb: curWb,
       target_aux: curAux,
-      ui_updates: { module: 'A', interaction_mode: ratio > 0 ? 'explode' : 'orbit', exploded_ratio: ratio },
-      summary_zh: `设置装甲与关节爆炸拆解进度为 ${Math.round(ratio * 100)}%`,
+      ui_updates: { interaction_mode: ratio > 0 ? 'explode' : 'drag_part_ik', exploded_ratio: ratio },
+      summary_zh: isInc
+        ? `在当前基础上叠加爆炸拆解 +${Math.round(stepFrac * 100)}%，总进度 ${Math.round(ratio * 100)}%`
+        : `设置装甲与关节爆炸拆解进度为 ${Math.round(ratio * 100)}%`,
     };
   }
 
@@ -400,9 +442,10 @@ export function compileNLCommand(nlText, liveCtx) {
     };
   }
 
-  // --- Relative / Incremental Tail Displacement ---
-  if (s.includes('尾') || s.includes('刺') || s.includes('tail') || s.includes('stinger')) {
-    const distMm = parseDistanceMm(raw, 30);
+  // --- Relative / Incremental Tail Displacement (including "再抬高 10 度" / "尾刺再向前探30毫米") ---
+  if (s.includes('尾') || s.includes('刺') || s.includes('tail') || s.includes('stinger') || (s.includes('再') && (s.includes('抬') || s.includes('度') || s.includes('低')))) {
+    const isDeg = s.includes('度') || s.includes('deg');
+    const distMm = isDeg ? parseNumber(raw, 10) * 3.2 : parseDistanceMm(raw, 30);
     const distModel = distMm * MM_TO_MODEL;
     let dx = 0, dy = 0, dz = 0;
     if (s.includes('前') || s.includes('探') || s.includes('伸') || s.includes('forward')) dz += distModel;

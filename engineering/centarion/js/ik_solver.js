@@ -1,9 +1,9 @@
 /**
  * Centarion CX-9 — Analytical 3-DOF Leg IK, Hydraulic Cylinder Kinematics,
- * Sunlit Desert Terrain Heightfield, Metachronal Sand Walking Gait &
- * Subterranean Burrowing Dive Trajectory Solver.
+ * Parametric Stance Splay Coupling, Sunlit Desert Terrain Heightfield,
+ * Metachronal Sand Walking Gait & Subterranean Burrowing Dive Trajectory Solver.
  *
- * Coordinate convention (unified with Track 1/3/4):
+ * Coordinate convention (unified with CAD/FEA/DEM/MuJoCo):
  *   +Z forward (cutterhead at z ≈ +4.7..+5.9 m)
  *   +Y up (ground datum Y = 0, nominal hull centerline Y = 1.65 m)
  *   +X right (L legs at x = -1.05 m, R legs at x = +1.05 m)
@@ -38,8 +38,9 @@ export const RIG_SPEC = {
     hipPitchMax: 1.08,
     kneePitchMin: -2.35,
     kneePitchMax: -0.32,
-    stanceOutX: 2.52, // nominal foot X distance from centerline
-    braceOutX: 2.68,  // wider braced excavation stance
+    stanceOutX: 2.52, // nominal foot X distance from centerline (at 42 deg splay)
+    braceOutX: 2.68,  // wider braced excavation stance (at 42 deg splay)
+    defaultSplayDeg: 42,
   },
   cutter: {
     diameter: 2.40,
@@ -95,19 +96,13 @@ export function smoothstep(edge0, edge1, x) {
 
 /**
  * Continuous procedural desert dune sand terrain heightfield.
- * - Keeps the working excavation corridor (|x| <= 4.8 m) gentle and well-defined
- *   around Y = 0 (±0.032 m fine wind ripples) so all 12 anchor claws plant accurately
- *   without floating or clipping.
- * - Smoothly rises into sculpted sunlit desert dunes beyond the track corridor.
  */
 export function terrainHeight(x, z, scrollZ = 0) {
   const zs = z + scrollZ;
-  // Fine sunlit sand ripples
   const ripple =
     0.022 * Math.sin(zs * 0.55 + x * 0.22) +
     0.012 * Math.cos(zs * 1.15 - x * 0.48);
 
-  // Corridor blend: flat-ish inside |x| < 4.8, rolling dunes further out
   const absX = Math.abs(x);
   const corridor = smoothstep(4.6, 15.0, absX);
   const farZ = smoothstep(11.0, 26.0, Math.abs(z));
@@ -118,22 +113,16 @@ export function terrainHeight(x, z, scrollZ = 0) {
     0.72 * Math.cos(x * 0.11 - zs * 0.075 + 1.2) +
     0.45 * Math.sin((x + zs) * 0.09);
 
-  // Keep dunes gently elevated relative to track basin so horizon feels expansive
   const duneElevation = duneMask * (0.68 + 0.58 * dunePrimary);
   return ripple + duneElevation;
 }
 
 /**
  * Exact analytical 3-DOF Inverse Kinematics for one heavy anchor leg.
- *
- * @param {object} targetLocal - Foot tip position relative to hip pivot in bay frame: { dx, dy, dz }
- * @param {number} side - -1 for Left (-X), +1 for Right (+X)
- * @returns {object} { yaw, hipPitch, kneePitch, anklePitch, reachable, reachRatio, tipLocal }
  */
 export function solveLegIK(targetLocal, side) {
   const { L0, L1, L2, clawDrop, yawMin, yawMax, hipPitchMin, hipPitchMax, kneePitchMin, kneePitchMax } = RIG_SPEC.leg;
 
-  // Outward horizontal component in side direction
   const rawOutX = side * targetLocal.dx;
   const outX = Math.max(0.32, rawOutX);
   const dz = targetLocal.dz;
@@ -143,12 +132,11 @@ export function solveLegIK(targetLocal, side) {
 
   const horizDist = Math.hypot(outX, dz);
   const r = Math.max(0.20, horizDist - L0);
-  // Ankle joint sits clawDrop above the physical claw tip
   const v = targetLocal.dy + clawDrop;
 
   const rawD = Math.hypot(r, v);
-  const dMin = Math.abs(L2 - L1) + 0.42; // 0.52 m mechanical clearance
-  const dMax = (L1 + L2) * 0.988;        // 2.766 m safe hydraulic stroke limit
+  const dMin = Math.abs(L2 - L1) + 0.42;
+  const dMax = (L1 + L2) * 0.988;
   const D = clamp(rawD, dMin, dMax);
   const reachable = rawD >= dMin && rawD <= dMax && Math.abs(rawYaw) <= yawMax + 0.05;
 
@@ -159,13 +147,10 @@ export function solveLegIK(targetLocal, side) {
   const cosGamma = clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1);
   const gamma = Math.acos(cosGamma);
 
-  // Knee-up arched heavy walking leg configuration
   const hipPitch = clamp(alpha + beta, hipPitchMin, hipPitchMax);
   const kneePitch = clamp(-(Math.PI - gamma), kneePitchMin, kneePitchMax);
-  // Keep claw/track shoe upright relative to ground
   const anklePitch = -(hipPitch + kneePitch);
 
-  // Forward kinematics check (exact tip relative to hip in bay frame)
   const fk = forwardLegKinematics(yaw, hipPitch, kneePitch, side);
 
   return {
@@ -205,14 +190,6 @@ export function forwardLegKinematics(yaw, hipPitch, kneePitch, side) {
 
 /**
  * Sample articulated spine centerline during subterranean burrowing dive.
- *
- * When diveProgress = 0: straight horizontal machine at Y = hullCenterY.
- * As diveProgress -> 1: the machine advances forward into a curved tunnel entry
- * sloping downward at -28° to -34° beneath the desert sand surface Y = 0!
- *
- * @param {number} sLocal - Nominal longitudinal station coordinate along hull (head +4.12 .. tail -5.5)
- * @param {number} diveProgress - 0..1 burrowing progress
- * @returns {{ x: number, y: number, z: number, pitch: number, submerged: number }}
  */
 export function sampleDiveSpine(sLocal, diveProgress) {
   const p = clamp(diveProgress, 0, 1);
@@ -226,18 +203,12 @@ export function sampleDiveSpine(sLocal, diveProgress) {
     };
   }
 
-  // Entry collar sits near z = +4.2 m on the sand surface; machine feeds forward by travel up to 11.8 m
-  const diveAngle = (30.5 * Math.PI) / 180; // ~30.5 deg nose-down dive slope
+  const diveAngle = (30.5 * Math.PI) / 180;
   const travel = p * 11.8;
-  // Coordinate along path relative to bend inflection at zBend = +2.8 m
   const sAlong = sLocal + travel;
   const zBend = 2.6;
-  const blendLen = 3.8; // smooth articulation radius across bays
+  const blendLen = 3.8;
 
-  // Smooth pitch transition from 0 (horizontal on sand) to +diveAngle (nose-down: in Three.js rotation.x > 0 tips +Z downward!)
-  // Verify: R_x(+theta) * (0, 0, 1) = (0, -sin(theta), cos(theta)). YES! Positive pitch X tips +Z nose DOWN!
-  const u = (sAlong - zBend) / blendLen;
-  // Integrate smooth tangent slope along arc length using fast 16-step midpoint quadrature from sRef = 0
   const pitchAt = (s) => {
     const t = smoothstep(zBend - blendLen * 0.35, zBend + blendLen * 1.15, s);
     return diveAngle * t;
@@ -257,11 +228,8 @@ export function sampleDiveSpine(sLocal, diveProgress) {
     y -= Math.sin(th) * ds;
   }
 
-  // Slight nose-entry vertical sink as soon as dive starts so cutterhead bites sand early
   const initialDip = smoothstep(0.0, 0.18, p) * 0.32;
   y -= initialDip;
-
-  // Keep horizontal z centered nicely in frame by compensating partial forward shift
   z += travel * 0.42;
 
   const pitch = pitchAt(sAlong);
@@ -272,13 +240,7 @@ export function sampleDiveSpine(sLocal, diveProgress) {
 
 /**
  * Compute full articulated body + 12-leg gait kinematics for the current frame.
- * Supports:
- *   - 'idle': alert standing stance on desert sand
- *   - 'excavate': all 12 legs firmly braced wide into sand, cutterhead full torque + feed
- *   - 'walk': alternating metachronal sand walking gait (ZERO foot sliding on scrolling sand!)
- *   - 'dive': nose-first subterranean burrowing dive with articulated bay bending & leg folding
- *
- * Manual per-leg IK overrides (`state.legManualOffsets`) always take priority and remain sticky!
+ * Couples smoothly to live parametric leg splay angle (`state.parametric.legSplayDeg`).
  */
 export function computeRigKinematics(state) {
   const {
@@ -289,18 +251,24 @@ export function computeRigKinematics(state) {
     chassisOffset,
     legManualOffsets,
     headPitchBias = 0,
+    parametric,
   } = state;
+
+  // Dynamic parametric radial stance width derived from LEG_SPLAY_DEG (28..48 deg, default 42 deg)
+  const splayDeg = clamp(Number(parametric?.legSplayDeg ?? RIG_SPEC.leg.defaultSplayDeg), 28, 48);
+  const splayDeltaRad = ((splayDeg - 42) * Math.PI) / 180;
+  const splayOutDelta = Math.sin(splayDeltaRad) * 1.85; // ~ -0.45 m at 28 deg, +0.19 m at 48 deg
+  const dynStanceOutX = clamp(RIG_SPEC.leg.stanceOutX + splayOutDelta, 1.98, 2.86);
+  const dynBraceOutX = clamp(RIG_SPEC.leg.braceOutX + splayOutDelta, 2.08, 2.94);
 
   const isWalk = action === 'walk';
   const isDive = action === 'dive' || diveProgress > 0.002;
   const isExcavate = action === 'excavate';
 
-  // Subtle chassis body heave & roll during walking gait
   const walkHeave = isWalk ? Math.sin(walkCycle * Math.PI * 4) * 0.035 : 0;
   const walkRoll = isWalk ? Math.sin(walkCycle * Math.PI * 2) * 0.016 : 0;
   const excVibration = isExcavate || isDive ? Math.sin(state.simTime * 34.0) * 0.006 : 0;
 
-  // Compute each bay's pose (S01..S06), plus head and tail poses
   const bays = RIG_SPEC.bayZ.map((zNom, i) => {
     const sp = sampleDiveSpine(zNom, diveProgress);
     const waveYaw = isWalk ? Math.sin(walkCycle * Math.PI * 2 - i * 0.62) * 0.022 : 0;
@@ -339,20 +307,19 @@ export function computeRigKinematics(state) {
     submerged: tailSp.submerged,
   };
 
-  // Solve all 12 anchor legs
   const legs = {};
   let groundedCount = 0;
 
-  // Walking gait parameters: metachronal wave from tail (bay 5) to head (bay 0)
-  const dutyFactor = 0.68; // 68% stance planted firmly on sand, 32% swing lift
-  const strideLen = 0.86;  // total longitudinal foot excursion during one cycle
-  const stepLift = 0.34;   // swing foot clearance above sand
+  const dutyFactor = 0.68;
+  const strideLen = 0.86;
+  const stepLift = 0.34;
+  const grouserDepthM = clamp(Number(parametric?.grouserDepthMm ?? 220) / 1000, 0.08, 0.26);
+  const clawBiteExtra = (grouserDepthM - 0.22) * 0.16;
 
   for (const def of LEG_DEFS) {
     const bay = bays[def.bayIndex];
     const manual = legManualOffsets[def.id];
 
-    // Nominal hip world position (accounting for bay pitch)
     const cp = Math.cos(bay.pitch);
     const sp = Math.sin(bay.pitch);
     const hipLocalY = RIG_SPEC.hipLocalY;
@@ -368,24 +335,20 @@ export function computeRigKinematics(state) {
     let foldedRatio = 0;
 
     if (manual && manual.active) {
-      // Sticky manual IK override (from pointer drag OR relative NL command!)
       footX = manual.x;
       footY = manual.y;
       footZ = manual.z;
       const gnd = terrainHeight(footX, footZ, terrainScrollZ);
       inStance = footY <= gnd + 0.08;
     } else if (isDive) {
-      // Subterranean burrowing dive: legs fold progressively backward & inward as their bay enters the sand collar,
-      // while rear bays still above ground push forcefully against the sand!
       const buryFold = smoothstep(1.35, 0.25, bay.y);
       foldedRatio = buryFold;
 
       if (buryFold < 0.72) {
-        // Above-ground thrust legs pushing forward in synchronized bracing step
         const pushPhase = ((walkCycle * 1.15 - def.bayIndex * 0.18 + (def.side > 0 ? 0 : 0.5)) % 1 + 1) % 1;
         const pushDuty = 0.76;
         const pushStance = pushPhase < pushDuty;
-        const outX = lerp(RIG_SPEC.leg.braceOutX, 1.85, buryFold);
+        const outX = lerp(dynBraceOutX, 1.85, buryFold);
         footX = bay.x + def.side * outX;
         if (pushStance) {
           const u = pushPhase / pushDuty;
@@ -399,30 +362,25 @@ export function computeRigKinematics(state) {
           inStance = false;
         }
       } else {
-        // Submerged tunnel-wall braced/folded configuration
         footX = bay.x + def.side * 1.55;
         footZ = bay.z - 0.75;
         footY = bay.y - 0.55;
-        inStance = true; // braced against tunnel bore wall underground
+        inStance = true;
       }
     } else if (isWalk) {
-      // Metachronal desert walking gait — zero foot sliding!
       const phase = ((walkCycle - (5 - def.bayIndex) * 0.165 + (def.side > 0 ? 0.5 : 0.0)) % 1 + 1) % 1;
-      const outSpread = RIG_SPEC.leg.stanceOutX + (def.bayIndex === 0 ? 0.08 : 0);
+      const outSpread = dynStanceOutX + (def.bayIndex === 0 ? 0.08 : 0);
       footX = bay.x + def.side * outSpread;
 
       if (phase < dutyFactor) {
-        // STANCE PHASE: foot planted cleanly on sand, moving backward at exact -strideLen/dutyFactor
-        // matching scrolling sand speed so ZERO slip occurs!
-        const u = phase / dutyFactor; // 0 (front touchdown) -> 1 (rear liftoff)
+        const u = phase / dutyFactor;
         footZ = bay.z + (0.5 - u) * strideLen;
         const gnd = terrainHeight(footX, footZ, terrainScrollZ);
-        footY = gnd - 0.025; // claws grip slightly into loose sand
+        footY = gnd - 0.025;
         inStance = true;
         swingPhase = 0;
       } else {
-        // SWING PHASE: smooth cycloidal arc lifting claw cleanly above sand
-        const u = (phase - dutyFactor) / (1 - dutyFactor); // 0 -> 1
+        const u = (phase - dutyFactor) / (1 - dutyFactor);
         const sCurve = 0.5 - 0.5 * Math.cos(u * Math.PI);
         footZ = bay.z + (-0.5 + sCurve) * strideLen;
         const gnd = terrainHeight(footX, footZ, terrainScrollZ);
@@ -431,16 +389,12 @@ export function computeRigKinematics(state) {
         swingPhase = u;
       }
     } else {
-      // Idle or Full-Torque Excavation Anchor Bracing
-      const outSpread = isExcavate ? RIG_SPEC.leg.braceOutX : RIG_SPEC.leg.stanceOutX;
-      // Slight fan-out on front and rear legs for heavy stability polygon
+      const outSpread = isExcavate ? dynBraceOutX : dynStanceOutX;
       const zBias = def.bayIndex === 0 ? 0.22 : def.bayIndex === 5 ? -0.22 : 0.04;
       footX = bay.x + def.side * outSpread;
       footZ = bay.z + zBias;
       const gnd = terrainHeight(footX, footZ, terrainScrollZ);
-      // In full excavation anchor mode, claws dig deeper (-0.07m) into sand for maximum anti-slip grip
-      footY = gnd - (isExcavate ? 0.07 : 0.02) + Math.max(0, chassisOffset.y * 0.0);
-      // If user lifted whole chassis high via drag_whole, legs extend down to reach ground up to max reach
+      footY = gnd - (isExcavate ? 0.07 + clawBiteExtra : 0.02);
       const maxDropY = hipWorldY - 2.35;
       if (footY < maxDropY) {
         footY = maxDropY;
@@ -452,19 +406,16 @@ export function computeRigKinematics(state) {
 
     if (inStance) groundedCount++;
 
-    // Transform desired world foot into bay-local hip-relative delta (undo bay pitch/yaw)
     const wx = footX - hipWorldX;
     const wy = footY - hipWorldY;
     const wz = footZ - hipWorldZ;
 
-    // Undo bay pitch (bay rotates +pitch around X, so inverse rotates -pitch around X)
     const dx = wx;
     const dy = wy * cp + wz * sp;
     const dz = -wy * sp + wz * cp;
 
     const ik = solveLegIK({ dx, dy, dz }, def.side);
 
-    // Recompute exact world foot tip from solved IK (respecting joint limits!)
     const solvedTipWorld = {
       x: hipWorldX + ik.tipLocal.x,
       y: hipWorldY + (ik.tipLocal.y * cp - ik.tipLocal.z * sp),
@@ -491,15 +442,13 @@ export function computeRigKinematics(state) {
     };
   }
 
-  // Burial depth & percentage metrics
-  // Cutterhead nose tip world Y:
-  const cutterNoseOffset = 1.65 + state.cutterFeed;
+  const cutterScale = clamp(Number(parametric?.cutterDiameterM ?? RIG_SPEC.cutter.diameter) / RIG_SPEC.cutter.diameter, 0.8, 1.2);
+  const cutterNoseOffset = 1.65 * cutterScale + state.cutterFeed;
   const noseY = head.y - Math.sin(head.pitch) * cutterNoseOffset;
   const noseZ = head.z + Math.cos(head.pitch) * cutterNoseOffset;
   const sandAtNose = terrainHeight(head.x, noseZ, terrainScrollZ);
   const burialDepth = Math.max(0, sandAtNose - noseY);
 
-  // Measure fraction of 7 core stations + head/tail currently beneath sand surface
   const samplePoints = [head, ...bays, tail];
   let subSum = 0;
   for (const pt of samplePoints) {
@@ -508,7 +457,6 @@ export function computeRigKinematics(state) {
   }
   const burialPct = clamp(Math.round((subSum / samplePoints.length) * 100), 0, 100);
 
-  // Sand entry collar coordinates (where spine crosses Y = 0)
   let entryZ = head.z + 1.2;
   let entryFound = false;
   for (let i = 0; i < samplePoints.length - 1; i++) {
@@ -525,7 +473,6 @@ export function computeRigKinematics(state) {
     entryZ = lerp(head.z, noseZ, 0.5);
   }
 
-  // Exact ground speed synced to stride length & walk frequency
   const strideSpeed = isWalk ? (strideLen / dutyFactor) * state.walkFreq : isDive ? 0.58 : 0.0;
 
   return {
@@ -540,5 +487,6 @@ export function computeRigKinematics(state) {
     noseY,
     noseZ,
     groundSpeed: strideSpeed,
+    splayDeg,
   };
 }

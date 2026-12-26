@@ -2,518 +2,505 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=20261225">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=20261226">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-  <title>ODONATA 07 · E1/E2 仿生扑翼交互工程平台</title>
-  <link rel="stylesheet" href="./assets/style.css?v=20261225">
+  <title>Odonata 07 扑翼机械蜻蜓 · Cantus Engineering</title>
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css?v=20261226">
+  <link rel="stylesheet" href="./assets/style.css?v=20261226">
 </head>
-<body>
-  <!-- Full-bleed WebGL2 3D Viewport — Immediately Interactive on First Frame (VQA-01) -->
-  <div id="stage" aria-label="Odonata 07 3D Engineering Platform Viewport"></div>
+<body class="ce-shell">
+  <!-- Full-bleed WebGL2 3D Viewport (>= 72% open area on desktop, >= 80% on mobile) -->
+  <div id="stage" aria-label="Odonata 07 3D Engineering Workbench Viewport"></div>
 
-  <!-- Floating HUD Restore Pill (visible only when user manually hides HUD) -->
-  <button class="hud-restore-btn" id="btn-hud-restore" hidden aria-label="显示界面">显示 HUD</button>
+  <!-- ==================== ZONE [1]: 48px UNIFIED TOP BAR ==================== -->
+  <header class="ce-topbar" id="topbar">
+    <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台">
+      <span class="lbl-full">← 工程平台</span>
+      <span class="lbl-short">← 平台</span>
+    </a>
 
-  <!-- Clean, Restrained Top Header -->
-  <header class="topbar" id="topbar">
-    <div class="brand">
-      <svg class="brand-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <div class="ce-brand">
+      <svg class="ce-brand-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
         <path d="M24 11V41M24 19Q5 0 3 10Q1 18 24 21Q47 18 45 10Q43 0 24 19ZM22 23C-3 21 3 36 12 31L22 23M26 23C51 21 45 36 36 31L26 23"/>
-        <circle cx="24" cy="8" r="2.2" fill="currentColor"/>
+        <circle cx="24" cy="8" r="2.3" fill="currentColor"/>
       </svg>
-      <div class="brand-text">
-        <strong>ODONATA <span>07</span></strong>
-        <small>E1/E2 仿生扑翼</small>
+      <span class="ce-brand-title">Odonata 07 扑翼机械蜻蜓</span>
+      <span class="ce-track-pill">E1/E2</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="核心实时工程指标">
+      <div class="ce-kpi-pill ok" id="kpi-lwr-pill">
+        <span>20Hz LWR</span>
+        <strong class="ce-num" id="kpi-lwr">1.64×</strong>
+      </div>
+      <div class="ce-kpi-pill ok" id="kpi-sf-pill">
+        <span>控制 SF</span>
+        <strong class="ce-num" id="kpi-sf">3.33×</strong>
+      </div>
+      <div class="ce-kpi-pill ok" id="kpi-bvh-pill">
+        <span>BVH 0 穿模</span>
+        <strong class="ce-num" id="kpi-mass">64.7g</strong>
       </div>
     </div>
 
-    <nav class="mod-seg" role="tablist" aria-label="四大工程模块">
-      <button class="mod-tab on" data-module="model" role="tab" aria-selected="true"><span class="lbl-full">A 活模型</span><span class="lbl-short">A 模型</span></button>
-      <button class="mod-tab" data-module="avatar" role="tab" aria-selected="false"><span class="lbl-full">B 骨架与对话</span><span class="lbl-short">B 骨架</span></button>
-      <button class="mod-tab" data-module="sim" role="tab" aria-selected="false"><span class="lbl-full">C 多物理场仿真</span><span class="lbl-short">C 仿真</span></button>
-      <button class="mod-tab" data-module="mfg" role="tab" aria-selected="false"><span class="lbl-full">D 制造与装配</span><span class="lbl-short">D 制造</span></button>
-    </nav>
-
-    <div class="top-actions">
-      <a class="top-link" href="../" title="返回工程平台">← 工程平台</a>
-      <a class="top-link ref-link" href="https://x.com/elvar_official/status/2124564800382402889" target="_blank" rel="noopener" title="查看原帖参考">原帖参考 ↗</a>
-      <button class="chip-btn" id="btn-hud-toggle" title="隐藏 HUD 界面 (H)">隐藏 HUD</button>
-      <button class="icon-btn" id="btn-reset" title="复位整机与视角 (R)" aria-label="复位">
-        <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg>
-      </button>
+    <div class="ce-top-actions">
+      <a class="ce-top-btn ce-hide-mob" href="https://liuguangrui.top/ai-scientist-2/previews/odonata-07-2124564800/" target="_blank" rel="noopener">原版 3D</a>
+      <button type="button" class="ce-top-btn ce-hide-mob" id="btn-reset" title="复位整机与视角 (R)">重置</button>
+      <button type="button" class="ce-top-btn active" id="btn-drawer-toggle" aria-expanded="true">工作台</button>
     </div>
   </header>
 
-  <!-- Desktop Left Module Control HUD -->
-  <aside class="hud-left" id="hud-left" aria-label="模块控制面板">
-
-    <!-- ==================== MODULE A: 三维活模型自由拖拽 ==================== -->
-    <div class="mod-pane" id="pane-mod-model">
-      <section class="panel">
-        <div class="panel-head">
-          <span class="panel-title">交互模式 · 活模型</span>
-          <button class="mini-btn" id="btn-fly-toggle">启动扑翼</button>
-        </div>
-        <div class="mode-grid" role="group" aria-label="三维交互模式">
-          <button class="mode-btn on" data-mode="orbit">轨道观察</button>
-          <button class="mode-btn" data-mode="drag_whole">整机 6-DoF</button>
-          <button class="mode-btn" data-mode="drag_part_ik">翼尾拖拽 IK</button>
-          <button class="mode-btn" data-mode="explode">分层拆解</button>
-        </div>
-
-        <!-- Draggable 3D Cross-Section Clipping Plane (v1.1) -->
-        <div class="sub-block">
-          <div class="sub-head">
-            <span>三维实时剖切面</span>
-            <output class="accent-out" id="out-sec-pos">关闭</output>
-          </div>
-          <div class="sec-pills" role="group" aria-label="剖切轴选择">
-            <button class="pill sec-btn on" data-sec="off">关闭</button>
-            <button class="pill sec-btn" data-sec="x">X 纵剖</button>
-            <button class="pill sec-btn" data-sec="y">Y 水平剖</button>
-            <button class="pill sec-btn" data-sec="z">Z 横剖</button>
-          </div>
-          <div class="slider-row compact" id="sec-slider-wrap" hidden>
-            <input id="sl-sec-pos" type="range" min="-100" max="100" step="1" value="5" aria-label="剖切面位置">
-          </div>
-        </div>
-
-        <div class="callout-box" id="part-callout">
-          <div class="callout-head">
-            <span class="badge-mode" id="callout-mode">ORBIT</span>
-            <span class="callout-rev" id="callout-rev">rev #1</span>
-          </div>
-          <div class="callout-name" id="callout-part">悬停或点选部件查看遥测</div>
-          <div class="callout-sub" id="callout-detail">左键旋转 · 滚轮缩放 · 右键平移</div>
-        </div>
-      </section>
-
-      <!-- Contextual Panel: Explode Controls -->
-      <section class="panel ctx-panel" id="ctx-explode" hidden>
-        <div class="panel-head">
-          <span class="panel-title">分层精细拆解</span>
-          <output class="accent-out" id="out-explode">0%</output>
-        </div>
-        <div class="slider-row compact">
-          <input id="sl-explode" type="range" min="0" max="100" step="1" value="0" aria-label="拆解程度">
-        </div>
-        <div class="scope-pills">
-          <button class="pill on" data-scope="all">整机</button>
-          <button class="pill" data-scope="thorax_cowl">胸甲外罩</button>
-          <button class="pill" data-scope="wings">四翼总成</button>
-          <button class="pill" data-scope="wing_veins">翼脉翼膜</button>
-          <button class="pill" data-scope="drive_gears">四路齿轮</button>
-          <button class="pill" data-scope="abdomen">三节腹尾</button>
-          <button class="pill" data-scope="head_optics">复眼光学</button>
-          <button class="pill" data-scope="legs">六足机构</button>
-        </div>
-      </section>
-
-      <!-- Contextual Panel: 6-DoF Whole-Body -->
-      <section class="panel ctx-panel" id="ctx-whole" hidden>
-        <div class="panel-head">
-          <span class="panel-title">6-DoF 整机姿态</span>
-          <button class="mini-btn" id="btn-zero-body">归零</button>
-        </div>
-        <div class="slider-row compact">
-          <div class="slider-label"><span>俯仰 Pitch</span><output id="out-bpitch">0°</output></div>
-          <input id="sl-bpitch" type="range" min="-45" max="45" step="1" value="0">
-        </div>
-        <div class="slider-row compact">
-          <div class="slider-label"><span>滚转 Roll</span><output id="out-broll">0°</output></div>
-          <input id="sl-broll" type="range" min="-45" max="45" step="1" value="0">
-        </div>
-        <div class="slider-row compact">
-          <div class="slider-label"><span>偏航 Yaw</span><output id="out-byaw">0°</output></div>
-          <input id="sl-byaw" type="range" min="-45" max="45" step="1" value="0">
-        </div>
-      </section>
-
-      <!-- Contextual Panel: Direct Part IK Readout -->
-      <section class="panel ctx-panel" id="ctx-ik" hidden>
-        <div class="panel-head">
-          <span class="panel-title">翼尾实时关节角</span>
-          <span class="hint-tag">曲柄齿轮同步</span>
-        </div>
-        <div class="ik-grid">
-          <div><span>LF</span><b id="ik-LF">+14° / -10°</b></div>
-          <div><span>RF</span><b id="ik-RF">+14° / -10°</b></div>
-          <div><span>LR</span><b id="ik-LR">-6° / -6°</b></div>
-          <div><span>RR</span><b id="ik-RR">-6° / -6°</b></div>
-          <div class="ik-wide"><span>腹尾三节</span><b id="ik-abd">0° / 0° / 0°</b></div>
-        </div>
-      </section>
-    </div>
-
-    <!-- ==================== MODULE B: 通用骨架 Avatar ==================== -->
-    <div class="mod-pane" id="pane-mod-avatar" hidden>
-      <section class="panel">
-        <div class="panel-head">
-          <span class="panel-title">骨架 Avatar 与代理包络</span>
-          <button class="mini-btn" id="btn-fly-toggle-b">启动扑翼</button>
-        </div>
-        <div class="overlay-stack">
-          <button class="chip-toggle wide" data-overlay="avatar">骨架 Avatar (四连杆 + 脊柱)</button>
-          <button class="chip-toggle wide" data-overlay="collision">碰撞代理 (URDF 胶囊包络)</button>
-          <button class="chip-toggle wide" data-overlay="stability">CoG 重心 / CoL 升力中心标尺</button>
-        </div>
-        <div class="metric-grid">
-          <div class="metric"><small>CoG 坐标 (mm)</small><strong id="b-cog">0.0 / 1.4 / -4.2</strong></div>
-          <div class="metric"><small>CG 配平偏移</small><strong id="b-cg-off">0.0 mm</strong></div>
-          <div class="metric"><small>扑动频率 / 相位</small><strong id="b-fp">0Hz · 180°</strong></div>
-          <div class="metric"><small>LF 曲柄实时角</small><strong id="b-crank">0°</strong></div>
-        </div>
-        <div class="sub-block">
-          <div class="sub-head"><span>联动验证</span><span class="hint-tag">零跳变同步</span></div>
-          <div class="quick-inline">
-            <button class="pill" id="btn-b-drag-ik">翼尾拖拽模式</button>
-            <button class="pill" id="btn-b-rel-lift">左前翼 +15°</button>
-            <button class="pill" id="btn-b-rel-tail">腹尾下弯 10°</button>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- ==================== MODULE C: 多物理场仿真工作台 ==================== -->
-    <div class="mod-pane" id="pane-mod-sim" hidden>
-      <section class="panel">
-        <div class="panel-head">
-          <span class="panel-title">多物理场耦合求解</span>
-          <div class="head-btns">
-            <button class="mini-btn" id="btn-sim-play">运行</button>
-            <button class="mini-btn" id="btn-sim-reset">重置</button>
-          </div>
-        </div>
-
-        <!-- Live Overload Alert Banner -->
-        <div class="overload-alert" id="sim-overload-alert" hidden>
-          <strong>⚠ 过载告警 OVERLOAD</strong>
-          <span id="sim-overload-reason">安全系数低于 2.0</span>
-        </div>
-
-        <div class="slider-row compact">
-          <div class="slider-label"><span>扑动频率 <em>f</em> (额定≤22Hz)</span><output id="out-sim-freq">20.0 Hz</output></div>
-          <input id="sl-sim-freq" type="range" min="15" max="24" step="0.2" value="20" aria-label="仿真扑动频率">
-        </div>
-        <div class="slider-row compact">
-          <div class="slider-label"><span>前后翼相位差 <em>Δφ</em></span><output id="out-sim-phase">180°</output></div>
-          <input id="sl-sim-phase" type="range" min="0" max="360" step="5" value="180" aria-label="前后翼相位差">
-        </div>
-        <div class="slider-row compact">
-          <div class="slider-label"><span>前飞速度 <em>V</em></span><output id="out-sim-vfwd">0.0 m/s</output></div>
-          <input id="sl-sim-vfwd" type="range" min="0" max="4.5" step="0.1" value="0" aria-label="前飞速度">
-        </div>
-        <div class="slider-row compact">
-          <div class="slider-label"><span>气动/惯性载荷倍率</span><output id="out-sim-load">1.00×</output></div>
-          <input id="sl-sim-load" type="range" min="0.5" max="1.5" step="0.05" value="1.0" aria-label="载荷倍率">
-        </div>
-
-        <div class="overlay-grid-2">
-          <button class="chip-toggle sm" data-overlay="aero">气动 LEV 与尾涡</button>
-          <button class="chip-toggle sm" data-overlay="fea">CalculiX 应力云图</button>
-          <button class="chip-toggle sm" data-overlay="cp">翼面压力 Cp</button>
-          <button class="chip-toggle sm" data-overlay="stability">6-DoF 重心稳态</button>
-        </div>
-
-        <div class="metric-grid">
-          <div class="metric"><small>周期升力 / LWR</small><strong id="c-lift">1.038N · 1.67×</strong></div>
-          <div class="metric"><small>净推力 / 功耗</small><strong id="c-power">0.00N · 13.6W</strong></div>
-          <div class="metric"><small>翼梁峰值应力</small><strong id="c-stress">168.2 MPa</strong></div>
-          <div class="metric"><small>控制安全系数 SF</small><strong id="c-sf">2.71×</strong></div>
-        </div>
-
-        <!-- Interactive 2D Solver Chart -->
-        <div class="chart-wrap">
-          <div class="chart-tabs">
-            <button class="chart-tab on" data-ctab="phase">相位-升力/功耗</button>
-            <button class="chart-tab" data-ctab="hover6dof">6-DoF 阵风悬停</button>
-            <button class="chart-tab" data-ctab="fea_modal">CalculiX 收敛</button>
-          </div>
-          <canvas id="sim-chart-canvas" width="276" height="150"></canvas>
-        </div>
-
-        <button class="audit-btn" id="btn-g19-modal">G19 基线参数与防作弊主张核查</button>
-      </section>
-    </div>
-
-    <!-- ==================== MODULE D: 制造与装配中心 ==================== -->
-    <div class="mod-pane" id="pane-mod-mfg" hidden>
-      <section class="panel mfg-panel">
-        <div class="mfg-tabs" role="tablist">
-          <button class="mfg-tab on" data-mfg="assembly">分步装配</button>
-          <button class="mfg-tab" data-mfg="slicer">3D切片层纹</button>
-          <button class="mfg-tab" data-mfg="cnc">CNC刀路仿真</button>
-          <button class="mfg-tab" data-mfg="bom">多级BOM与下载</button>
-        </div>
-
-        <!-- D1: 分步三维装配动画 -->
-        <div class="mfg-subpane" id="mfg-pane-assembly">
-          <div class="ctrl-row">
-            <button class="mini-btn" id="btn-asm-prev">上一步</button>
-            <button class="mini-btn on" id="btn-asm-play">播放装配</button>
-            <button class="mini-btn" id="btn-asm-next">下一步</button>
-          </div>
-          <div class="slider-row compact">
-            <div class="slider-label"><span>装配进度</span><output id="out-asm-step">8 / 8</output></div>
-            <input id="sl-asm-step" type="range" min="0" max="8" step="1" value="8" aria-label="装配步骤">
-          </div>
-          <div class="stage-card">
-            <strong id="asm-title">8/8 背部流线外甲与整机配平</strong>
-            <div id="asm-sub">合拢上盖板与颊部整流罩 · 复核 AUW 64.70 g ≤ 65.0 g</div>
-            <span class="torque-tag" id="asm-torque">M1.4 Ti · 全检通过</span>
-          </div>
-          <div class="asm-list" id="asm-list"></div>
-        </div>
-
-        <!-- D2: 3D 打印切片层纹预览 -->
-        <div class="mfg-subpane" id="mfg-pane-slicer" hidden>
-          <div class="panel-head compact-head">
-            <span class="panel-title">PA12-CF 切片层纹</span>
-            <button class="mini-btn" id="btn-slicer-play">播放逐层</button>
-          </div>
-          <div class="slider-row compact">
-            <div class="slider-label"><span>层高预览 <em id="out-slicer-z">Z = 32.6 mm</em></span><output id="out-slicer-layer">272 / 544 层</output></div>
-            <input id="sl-slicer-layer" type="range" min="1" max="544" step="1" value="272" aria-label="切片层数">
-          </div>
-          <div class="metric-grid">
-            <div class="metric"><small>PrusaSlicer 层数</small><strong>544 层 (0.12mm)</strong></div>
-            <div class="metric"><small>耗材质量</small><strong>16.09 g PA12-CF</strong></div>
-            <div class="metric"><small>预计打印时长</small><strong>7h 10m 7s</strong></div>
-            <div class="metric"><small>220×220 排布</small><strong class="pass-txt">BED FIT PASS</strong></div>
-          </div>
-        </div>
-
-        <!-- D3: 三轴 CNC 刀路模拟 -->
-        <div class="mfg-subpane" id="mfg-pane-cnc" hidden>
-          <div class="panel-head compact-head">
-            <span class="panel-title">三轴 CNC 刀路仿真</span>
-            <button class="mini-btn on" id="btn-cnc-play">暂停仿真</button>
-          </div>
-          <div class="cnc-parts">
-            <button class="pill cnc-part-btn on" data-cnc="crank_7075">7075-T6 曲柄摇杆</button>
-            <button class="pill cnc-part-btn" data-cnc="gearbox_6061">6061-T6 齿轮箱基板</button>
-            <button class="pill cnc-part-btn" data-cnc="wing_fore_cf">3K 碳板前翼脉</button>
-            <button class="pill cnc-part-btn" data-cnc="wing_hind_cf">3K 碳板后翼脉</button>
-          </div>
-          <div class="slider-row compact">
-            <div class="slider-label"><span>刀路进度 (青=G0快移 · 橙=G1切削)</span><output id="out-cnc-prog">62%</output></div>
-            <input id="sl-cnc-prog" type="range" min="0" max="100" step="1" value="62" aria-label="刀路进度">
-          </div>
-          <div class="metric-grid">
-            <div class="metric"><small>毛坯材料</small><strong id="cnc-mat">Al 7075-T6</strong></div>
-            <div class="metric"><small>刀具规格</small><strong id="cnc-tool">Ø1.0mm 立铣刀</strong></div>
-            <div class="metric"><small>主轴 / 进给</small><strong id="cnc-rpm">18000RPM · 380</strong></div>
-            <div class="metric"><small>估算工时</small><strong id="cnc-time">6m 42s</strong></div>
-          </div>
-          <div class="safety-box">
-            <span class="compat-tag">LinuxCNC / UGS (GRBL 1.1) 兼容</span>
-            <div>⚠ 安全复核：自动生成刀路须经人工核对夹具高度、工件零点与空走校验后方可上机。</div>
-          </div>
-        </div>
-
-        <!-- D4: 多级 BOM 与工程包下载 -->
-        <div class="mfg-subpane" id="mfg-pane-bom" hidden>
-          <div class="mass-bar-wrap">
-            <div class="mass-bar-head">
-              <span>整机核算重量 (Iter1 强化翼梁)</span>
-              <strong id="bom-mass-txt">64.70 g / 65.0 g</strong>
-            </div>
-            <div class="mass-track"><div class="mass-fill" style="width:99.54%"></div></div>
-          </div>
-
-          <input class="bom-search" id="bom-search" type="search" placeholder="筛选件号、名称、材料或工艺…">
-          <div class="scope-pills bom-cats">
-            <button class="pill bom-cat-btn on" data-bcat="all">全部</button>
-            <button class="pill bom-cat-btn" data-bcat="3dprint">3D打印</button>
-            <button class="pill bom-cat-btn" data-bcat="cnc_laser">CNC/激光</button>
-            <button class="pill bom-cat-btn" data-bcat="cots_mechatronics">外购机电</button>
-            <button class="pill bom-cat-btn" data-bcat="fasteners">紧固件</button>
-          </div>
-
-          <div class="bom-table-wrap">
-            <table class="bom-table">
-              <thead><tr><th>件号</th><th>部件与工艺</th><th>数</th><th>总重</th></tr></thead>
-              <tbody id="bom-tbody"></tbody>
-            </table>
-          </div>
-
-          <div class="dl-section">
-            <a class="dl-pack-btn" href="./downloads/odonata_07_engineering_pack.zip" download>⬇ 一键下载完整工程包 (.zip)</a>
-            <div class="dl-grid">
-              <a class="dl-chip" href="./downloads/odonata_07_plate.3mf" download>3MF 排布</a>
-              <a class="dl-chip" href="./downloads/odonata_07_assembly_step.zip" download>STEP 总装</a>
-              <a class="dl-chip" href="./downloads/wing_fore_veins_cf.dxf" download>前翼脉 DXF</a>
-              <a class="dl-chip" href="./downloads/wing_hind_veins_cf.dxf" download>后翼脉 DXF</a>
-              <a class="dl-chip" href="./downloads/wing_fore_kapton.dxf" download>翼膜 DXF</a>
-              <a class="dl-chip" href="./downloads/odonata_07.urdf" download>URDF 运动学</a>
-              <a class="dl-chip" href="./downloads/bom_full.csv" download>BOM CSV</a>
-              <a class="dl-chip" href="./downloads/cnc_crank_rocker_7075.nc" download>CNC 刀路 NC</a>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </aside>
-
-  <!-- Desktop Right Persistent Natural Language Console & Live Telemetry Strip -->
-  <aside class="hud-right" id="hud-right" aria-label="自然语言控制台">
-    <section class="panel nl-panel">
-      <div class="panel-head">
-        <span class="panel-title">自然语言操控台 · NL</span>
-        <span class="status-dot" id="sim-status-badge">校准求解</span>
-      </div>
-      <form class="nl-form" id="nl-form">
-        <input id="nl-input" type="text" autocomplete="off" placeholder="例：前后翼反相 180 度高频悬停 / 播放分步装配">
-        <button type="submit" id="nl-submit">执行</button>
-      </form>
-      <div class="nl-chips" id="nl-chips"></div>
-      <div class="nl-log" id="nl-log" aria-live="polite">
-        <div class="log-summary" id="nl-summary">就绪 · 支持中文/英文指令及拖拽后增量操控</div>
-        <pre class="log-json" id="nl-json">{ "schema": "cantus.control.v1", "status": "ready" }</pre>
-      </div>
-      <div class="mini-tel-strip">
-        <div><small>升重比</small><b id="m-lwr">0.00×</b></div>
-        <div><small>质量</small><b id="m-mass">64.7g</b></div>
-        <div><small>峰值应力</small><b id="m-stress">168.2MPa</b></div>
-        <div><small>SF</small><b id="m-sf">2.71×</b></div>
-      </div>
-    </section>
-  </aside>
-
-  <!-- FEA Stress Turbo Colorbar Legend -->
+  <!-- FEA Stress Turbo Legend (visible only when CalculiX stress cloud overlay is active) -->
   <div class="fea-legend" id="fea-legend" hidden>
     <div class="fea-legend-head">
-      <strong>翼脉 CalculiX von Mises 应力云图</strong>
-      <span id="fea-source-tag">CalculiX C3D8I</span>
+      <strong>CalculiX von Mises 云图</strong>
+      <span id="fea-source-tag">ccx C3D8I</span>
     </div>
     <div class="fea-ramp"></div>
-    <div class="fea-ticks">
+    <div class="fea-ticks ce-num">
       <span>0 MPa</span>
       <span id="fea-mid-tick">84.1 MPa</span>
       <span id="fea-max-tick">168.2 MPa</span>
     </div>
-    <div class="fea-stats">
-      <span>控制 SF <b id="fea-sf">2.71×</b></span>
-      <span>翼尖挠度 <b id="fea-defl">17.2 mm</b></span>
-      <span>Mode 1 <b id="fea-modal">100.0 Hz</b></span>
+    <div class="fea-stats ce-num">
+      <span>SF <b id="fea-sf">3.33×</b></span>
+      <span>挠度 <b id="fea-defl">17.2 mm</b></span>
+      <span>M1 <b id="fea-modal">99.9 Hz</b></span>
     </div>
   </div>
 
-  <!-- Desktop Bottom-Center Camera Presets Bar -->
-  <nav class="cam-bar" id="cam-bar" aria-label="相机预设视角">
-    <button class="cam-btn on" data-cam="hero">全景</button>
-    <button class="cam-btn" data-cam="thorax">胸腔齿轮</button>
-    <button class="cam-btn" data-cam="wing_top">翼面俯视</button>
-    <button class="cam-btn" data-cam="tail">腹尾配平</button>
-    <button class="cam-btn" data-cam="front">双目复眼</button>
-  </nav>
+  <!-- ==================== ZONE [2] & [3]: BOTTOM MODE DOCK + NL BAR ==================== -->
+  <div class="ce-bottom-dock" id="ce-bottom-dock">
+    <!-- 1-Line Transient NL Receipt Toast -->
+    <div class="ce-nl-toast" id="nl-toast" hidden role="status" aria-live="polite">
+      <span id="nl-toast-text">就绪</span>
+      <button type="button" id="nl-toast-close" aria-label="关闭提示">✕</button>
+    </div>
 
-  <!-- G19 Baseline & 5-Point Claim Audit Modal -->
-  <div class="modal-backdrop" id="g19-modal" hidden role="dialog" aria-modal="true" aria-label="G19 基线参数与防作弊主张核查">
+    <!-- Contextual Compact Explode Slider (only when 爆炸拆解 active) -->
+    <div class="ce-ctx-bar" id="ctx-explode-bar" hidden>
+      <span>爆炸拆解</span>
+      <input id="sl-explode" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解进度">
+      <output class="ce-ctx-val ce-num" id="out-explode">0%</output>
+      <div class="ce-mini-pills">
+        <button type="button" class="ce-mini-pill active" data-scope="all">整机</button>
+        <button type="button" class="ce-mini-pill" data-scope="thorax_cowl">胸甲</button>
+        <button type="button" class="ce-mini-pill" data-scope="wings">四翼</button>
+        <button type="button" class="ce-mini-pill" data-scope="wing_veins">翼脉</button>
+        <button type="button" class="ce-mini-pill" data-scope="drive_gears">齿轮</button>
+        <button type="button" class="ce-mini-pill" data-scope="abdomen">腹尾</button>
+      </div>
+    </div>
+
+    <!-- Contextual Compact Live Section Plane Bar (only when 实时剖切 active) -->
+    <div class="ce-ctx-bar" id="ctx-section-bar" hidden>
+      <span>剖切轴</span>
+      <div class="ce-mini-pills">
+        <button type="button" class="ce-mini-pill sec-btn" data-sec="x">X 纵剖</button>
+        <button type="button" class="ce-mini-pill sec-btn" data-sec="y">Y 水平</button>
+        <button type="button" class="ce-mini-pill sec-btn" data-sec="z">Z 横剖</button>
+        <button type="button" class="ce-mini-pill sec-btn active" data-sec="off">关闭</button>
+      </div>
+      <input id="sl-sec-pos" type="range" min="-100" max="100" step="1" value="5" aria-label="剖切面位置">
+      <output class="ce-ctx-val ce-num" id="out-sec-pos">关闭</output>
+    </div>
+
+    <!-- Zone [2]: Unified 6-Mode Bar (Exact Order & Labels per UI Spec v2.0) -->
+    <div class="ce-mode-bar" role="toolbar" aria-label="三维交互模式">
+      <button type="button" class="ce-mode-btn active" data-mode="orbit" aria-pressed="true">轨道视角</button>
+      <button type="button" class="ce-mode-btn" data-mode="drag_whole" aria-pressed="false">整机 6-DoF</button>
+      <button type="button" class="ce-mode-btn" data-mode="drag_part_ik" aria-pressed="false">零件拖拽</button>
+      <button type="button" class="ce-mode-btn" data-mode="explode" aria-pressed="false">爆炸拆解</button>
+      <button type="button" class="ce-mode-btn" id="btn-mode-section" aria-pressed="false">实时剖切</button>
+      <button type="button" class="ce-mode-btn" id="btn-mode-avatar" aria-pressed="false">骨架 Avatar</button>
+    </div>
+
+    <!-- Zone [3]: Unified Bottom-Center Natural Language Bar -->
+    <form class="ce-nl-bar" id="nl-form" autocomplete="off">
+      <input id="nl-input" type="text" placeholder="输入中文指令：前后翼反相 180 度高频悬停 / 再抬高 15 度 / 打开 X 剖切">
+      <div class="ce-nl-chips-inline" id="nl-chips-inline">
+        <button type="button" class="ce-nl-chip" data-nl="前后翼反相 180 度高频悬停">反相悬停</button>
+        <button type="button" class="ce-nl-chip" data-nl="拆开胸部外甲展示四路曲柄减速齿轮">拆甲观齿</button>
+        <button type="button" class="ce-nl-chip" data-nl="叠加翼脉气动弯矩应力云图">翼脉应力</button>
+      </div>
+      <button type="submit" class="ce-nl-send" id="nl-submit">执行</button>
+    </form>
+  </div>
+
+  <!-- ==================== ZONE [4]: 352px UNIFIED RIGHT WORKBENCH ==================== -->
+  <aside class="ce-drawer" id="ce-drawer" aria-label="Cantus 工程工作台">
+    <!-- Exact 4 Level-1 Tabs per UI Design System v2.0 -->
+    <div class="ce-tabs" role="tablist" aria-label="工程工作台四大模块">
+      <button type="button" class="ce-tab active" data-tab="control" role="tab" aria-selected="true">操控与骨架</button>
+      <button type="button" class="ce-tab" data-tab="parametric" role="tab" aria-selected="false">参数化建模</button>
+      <button type="button" class="ce-tab" data-tab="sim" role="tab" aria-selected="false">多物理仿真</button>
+      <button type="button" class="ce-tab" data-tab="mfg" role="tab" aria-selected="false">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- ==================== TAB 1: 操控与骨架 ==================== -->
+      <div class="ce-tab-pane" id="tab-control">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">扑翼动作与骨架同步</span>
+            <button type="button" class="ce-btn" id="btn-fly-toggle">启动扑翼</button>
+          </div>
+          <div class="ce-callout" id="part-callout">
+            <div class="ce-callout-name" id="callout-part">左键旋转 · 零件拖拽模式下可直拖四翼与腹尾</div>
+            <div class="ce-callout-detail ce-num" id="callout-detail">选中仅边缘描边 · 零材质染色 · BVH 31/31 全行程 0 穿模</div>
+          </div>
+          <div class="ce-toggle-grid" style="margin-top:8px">
+            <button type="button" class="ce-toggle" data-overlay="avatar" aria-pressed="false">骨架 Avatar 线架</button>
+            <button type="button" class="ce-toggle" data-overlay="collision" aria-pressed="false">URDF 碰撞代理</button>
+            <button type="button" class="ce-toggle" data-overlay="stability" aria-pressed="false">CoG/CoL 重心标尺</button>
+            <button type="button" class="ce-toggle" data-overlay="aero" aria-pressed="false">气动 LEV 矢量</button>
+          </div>
+          <div class="ce-metric-grid" style="margin-top:8px">
+            <div class="ce-metric"><small>CoG 重心 (mm)</small><strong class="ce-num" id="b-cog">0.0 / 1.4 / -4.2</strong></div>
+            <div class="ce-metric"><small>LF 曲柄联动角</small><strong class="ce-num" id="b-crank">0°</strong></div>
+            <div class="ce-metric ok"><small>BVH 碰撞审计</small><strong class="ce-num">0 互穿 · 1.51mm</strong></div>
+            <div class="ce-metric"><small>前/后翼实时角</small><strong class="ce-num" id="ik-summary">+14° / -6°</strong></div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">翼尾关节与 6-DoF 手动微调</span>
+            <button type="button" class="ce-btn" id="btn-zero-body">归零</button>
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-top"><span>前翼扑角 (LF/RF Flap)</span><output class="ce-num" id="out-fw-flap">+14°</output></div>
+            <input id="sl-fw-flap" type="range" min="-45" max="45" step="1" value="14">
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-top"><span>后翼扑角 (LR/RR Flap)</span><output class="ce-num" id="out-hw-flap">-6°</output></div>
+            <input id="sl-hw-flap" type="range" min="-45" max="45" step="1" value="-6">
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-top"><span>腹尾三节配平俯仰</span><output class="ce-num" id="out-abd-pitch">0°</output></div>
+            <input id="sl-abd-pitch" type="range" min="-30" max="30" step="1" value="0">
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-top"><span>整机俯仰 / 滚转 / 偏航</span><output class="ce-num" id="out-body-rot">0°/0°/0°</output></div>
+            <input id="sl-bpitch" type="range" min="-45" max="45" step="1" value="0" aria-label="整机俯仰">
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">零件目录描边检索 & 快捷指令</span>
+          </div>
+          <input id="part-search" class="ce-search" type="search" placeholder="筛选零部件 (前翼 / 曲柄 / 腹尾 / 复眼)…">
+          <div class="ce-part-list" id="part-list"></div>
+          <div class="ce-btn-row" style="margin-top:8px">
+            <button type="button" class="ce-mini-pill" data-cam="hero">全景</button>
+            <button type="button" class="ce-mini-pill" data-cam="thorax">胸腔齿轮</button>
+            <button type="button" class="ce-mini-pill" data-cam="wing_top">翼面俯视</button>
+            <button type="button" class="ce-mini-pill" data-cam="tail">腹尾配平</button>
+            <button type="button" class="ce-mini-pill" data-cam="front">双目复眼</button>
+          </div>
+          <div class="ce-btn-row" style="margin-top:6px">
+            <button type="button" class="ce-mini-pill" data-nl="前后翼同相大攻角高速前飞冲刺">同相冲刺</button>
+            <button type="button" class="ce-mini-pill" data-nl="收拢四翼并弯曲腹尾降落休眠">收翼降落</button>
+            <button type="button" class="ce-mini-pill" data-nl="把左前翼再抬高 15 度">左前翼 +15°</button>
+            <button type="button" class="ce-mini-pill" data-nl="满载仿真">22Hz 满载</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: 参数化建模 (NEW R2 MANDATORY) ==================== -->
+      <div class="ce-tab-pane" id="tab-parametric" hidden>
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">在线参数化 3D 几何重建</span>
+            <button type="button" class="ce-btn" id="btn-param-reset">恢复默认</button>
+          </div>
+          <div class="ce-param-code" style="margin-bottom:8px">
+            CAD 源码映射: mfg/cad/odonata_07_parametric_cad.py :: PARAMS
+          </div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-top">
+              <span>前翼展长 <code class="ce-param-code">R_FW_mm</code></span>
+              <output class="ce-num" id="out-p-rfw">164.0 mm</output>
+            </div>
+            <input id="sl-p-rfw" type="range" min="140" max="184" step="1" value="164">
+          </div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-top">
+              <span>翼弦倍率 <code class="ce-param-code">chord_scale</code></span>
+              <output class="ce-num" id="out-p-chord">1.32×</output>
+            </div>
+            <input id="sl-p-chord" type="range" min="1.00" max="1.50" step="0.02" value="1.32">
+          </div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-top">
+              <span>空心盒梁根高 <code class="ce-param-code">spar_root_h_mm</code></span>
+              <output class="ce-num" id="out-p-sparh">2.60 mm</output>
+            </div>
+            <input id="sl-p-sparh" type="range" min="1.80" max="3.20" step="0.05" value="2.60">
+          </div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-top">
+              <span>主梁壁厚 <code class="ce-param-code">spar_wall_mm</code></span>
+              <output class="ce-num" id="out-p-wall">0.35 mm</output>
+            </div>
+            <input id="sl-p-wall" type="range" min="0.25" max="0.50" step="0.01" value="0.35">
+          </div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-top">
+              <span>曲柄臂长 <code class="ce-param-code">crank_a_mm</code></span>
+              <output class="ce-num" id="out-p-crank">4.20 mm</output>
+            </div>
+            <input id="sl-p-crank" type="range" min="3.40" max="5.00" step="0.10" value="4.20">
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">实时耦合质量 / 气动 / 强度重算</span>
+            <span class="ce-badge ok" id="param-status-badge">全部达标</span>
+          </div>
+          <div class="ce-metric-grid">
+            <div class="ce-metric" id="pm-span-card"><small>整机翼展</small><strong class="ce-num" id="pm-span">360.0 mm</strong></div>
+            <div class="ce-metric ok" id="pm-mass-card"><small>估算 AUW (≤65g)</small><strong class="ce-num" id="pm-mass">64.70 g</strong></div>
+            <div class="ce-metric ok" id="pm-lwr-card"><small>20Hz 180° LWR</small><strong class="ce-num" id="pm-lwr">1.64×</strong></div>
+            <div class="ce-metric ok" id="pm-sf-card"><small>主梁估算 SF (≥2.0)</small><strong class="ce-num" id="pm-sf">3.33×</strong></div>
+            <div class="ce-metric"><small>估算主梁峰值应力</small><strong class="ce-num" id="pm-stress">168.2 MPa</strong></div>
+            <div class="ce-metric ok" id="pm-grashof-card"><small>Grashof 机构余量</small><strong class="ce-num" id="pm-grashof">+1.20 mm</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: 多物理仿真 ==================== -->
+      <div class="ce-tab-pane" id="tab-sim" hidden>
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">多物理场求解工况</span>
+            <div class="ce-btn-row">
+              <button type="button" class="ce-btn" id="btn-sim-play">运行</button>
+              <button type="button" class="ce-btn" id="btn-sim-reset">重置</button>
+            </div>
+          </div>
+
+          <div class="ce-overload" id="sim-overload-alert" hidden>
+            <strong>⚠ 超限过载告警 OVERLOAD</strong>
+            <span id="sim-overload-reason">安全系数低于 2.0</span>
+          </div>
+
+          <div class="ce-slider-row" style="margin-top:6px">
+            <div class="ce-slider-top"><span>扑动频率 <em>f</em> (额定 ≤22Hz)</span><output class="ce-num" id="out-sim-freq">20.0 Hz</output></div>
+            <input id="sl-sim-freq" type="range" min="15" max="24" step="0.2" value="20">
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-top"><span>前后翼相位差 <em>Δφ</em></span><output class="ce-num" id="out-sim-phase">180°</output></div>
+            <input id="sl-sim-phase" type="range" min="0" max="360" step="5" value="180">
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-top"><span>前飞速度 <em>V</em></span><output class="ce-num" id="out-sim-vfwd">0.0 m/s</output></div>
+            <input id="sl-sim-vfwd" type="range" min="0" max="4.5" step="0.1" value="0">
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-top"><span>气动/惯性载荷倍率</span><output class="ce-num" id="out-sim-load">1.00×</output></div>
+            <input id="sl-sim-load" type="range" min="0.5" max="1.5" step="0.05" value="1.0">
+          </div>
+
+          <div class="ce-toggle-grid" style="margin-top:8px">
+            <button type="button" class="ce-toggle" data-overlay="aero" aria-pressed="false">LEV 升力与尾涡</button>
+            <button type="button" class="ce-toggle" data-overlay="fea" aria-pressed="false">CalculiX 应力云图</button>
+            <button type="button" class="ce-toggle" data-overlay="cp" aria-pressed="false">翼面压力 Cp</button>
+            <button type="button" class="ce-toggle" data-overlay="stability" aria-pressed="false">6-DoF 重心稳态</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">真实求解器实时读数</span>
+            <span class="ce-badge" id="sim-status-badge">sim_bundle.json</span>
+          </div>
+          <div class="ce-metric-grid" style="margin-bottom:8px">
+            <div class="ce-metric"><small>周期升力 / LWR</small><strong class="ce-num" id="c-lift">1.038N · 1.64×</strong></div>
+            <div class="ce-metric"><small>净推力 / 功耗</small><strong class="ce-num" id="c-power">0.00N · 13.6W</strong></div>
+            <div class="ce-metric"><small>主梁峰值应力</small><strong class="ce-num" id="c-stress">168.2 MPa</strong></div>
+            <div class="ce-metric ok" id="c-sf-card"><small>控制安全系数 SF</small><strong class="ce-num" id="c-sf">3.33×</strong></div>
+          </div>
+
+          <div class="ce-chart-wrap">
+            <div class="ce-chart-tabs">
+              <button type="button" class="ce-chart-tab on" data-ctab="phase">相位-升力/功耗</button>
+              <button type="button" class="ce-chart-tab" data-ctab="hover6dof">6-DoF 阵风</button>
+              <button type="button" class="ce-chart-tab" data-ctab="fea_modal">CalculiX 收敛</button>
+            </div>
+            <canvas id="sim-chart-canvas" width="300" height="148"></canvas>
+          </div>
+
+          <button type="button" class="ce-btn full" id="btn-g19-modal" style="margin-top:8px">查看 G19 锁定基线与物理主张核查</button>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: 制造与下载 ==================== -->
+      <div class="ce-tab-pane" id="tab-mfg" hidden>
+        <div class="ce-subtabs" role="tablist">
+          <button type="button" class="ce-subtab mfg-tab on" data-mfg="assembly">分步装配</button>
+          <button type="button" class="ce-subtab mfg-tab" data-mfg="slicer">3D 切片</button>
+          <button type="button" class="ce-subtab mfg-tab" data-mfg="cnc">CNC 刀路</button>
+          <button type="button" class="ce-subtab mfg-tab" data-mfg="bom">BOM 下载</button>
+        </div>
+
+        <!-- M1: 8-Stage Assembly Animation -->
+        <div class="mfg-subpane" id="mfg-pane-assembly">
+          <div class="ce-card">
+            <div class="ce-card-head">
+              <span class="ce-card-title">8 阶段三维分步装配动画</span>
+              <span class="ce-badge ce-num" id="out-asm-step">8 / 8</span>
+            </div>
+            <div class="ce-btn-row" style="margin-bottom:8px">
+              <button type="button" class="ce-btn" id="btn-asm-prev">上一步</button>
+              <button type="button" class="ce-btn primary" id="btn-asm-play">播放装配</button>
+              <button type="button" class="ce-btn" id="btn-asm-next">下一步</button>
+            </div>
+            <div class="ce-slider-row">
+              <input id="sl-asm-step" type="range" min="0" max="8" step="1" value="8" aria-label="装配步骤">
+            </div>
+            <div class="ce-callout" style="margin-top:6px">
+              <div class="ce-callout-name" id="asm-title">8/8 背部流线外甲与整机配平</div>
+              <div class="ce-callout-detail" id="asm-sub">合拢上盖板与颊部整流罩 · 复核 AUW 64.70 g ≤ 65.0 g</div>
+              <div class="ce-param-code" id="asm-torque" style="margin-top:3px;color:var(--ce-accent)">M1.4 Ti · 全检通过</div>
+            </div>
+            <div class="asm-list" id="asm-list" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <!-- M2: 544-Layer PrusaSlicer Preview -->
+        <div class="mfg-subpane" id="mfg-pane-slicer" hidden>
+          <div class="ce-card">
+            <div class="ce-card-head">
+              <span class="ce-card-title">PA12-CF 切片层纹预览</span>
+              <button type="button" class="ce-btn" id="btn-slicer-play">播放逐层</button>
+            </div>
+            <div class="ce-slider-row">
+              <div class="ce-slider-top">
+                <span>层高 <em id="out-slicer-z">Z = 32.6 mm</em></span>
+                <output class="ce-num" id="out-slicer-layer">272 / 544 层</output>
+              </div>
+              <input id="sl-slicer-layer" type="range" min="1" max="544" step="1" value="272">
+            </div>
+            <div class="ce-metric-grid" style="margin-top:8px">
+              <div class="ce-metric"><small>PrusaSlicer 2.7.2</small><strong class="ce-num">544 层 · 0.12mm</strong></div>
+              <div class="ce-metric"><small>全板耗材质量</small><strong class="ce-num">16.09 g PA12-CF</strong></div>
+              <div class="ce-metric"><small>预计打印时长</small><strong class="ce-num">7h 10m 7s</strong></div>
+              <div class="ce-metric ok"><small>220×220 热床排布</small><strong>BED FIT PASS</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- M3: 3-Axis CNC Toolpath Preview -->
+        <div class="mfg-subpane" id="mfg-pane-cnc" hidden>
+          <div class="ce-card">
+            <div class="ce-card-head">
+              <span class="ce-card-title">三轴 CNC 刀路模拟</span>
+              <button type="button" class="ce-btn primary" id="btn-cnc-play">暂停仿真</button>
+            </div>
+            <div class="ce-btn-row" style="margin-bottom:8px">
+              <button type="button" class="ce-mini-pill cnc-part-btn on" data-cnc="crank_7075">7075 曲柄</button>
+              <button type="button" class="ce-mini-pill cnc-part-btn" data-cnc="gearbox_6061">6061 基板</button>
+              <button type="button" class="ce-mini-pill cnc-part-btn" data-cnc="wing_fore_cf">3K 前翼脉</button>
+              <button type="button" class="ce-mini-pill cnc-part-btn" data-cnc="wing_hind_cf">3K 后翼脉</button>
+            </div>
+            <div class="ce-slider-row">
+              <div class="ce-slider-top"><span>刀路进度 (青=G0 · 橙=G1)</span><output class="ce-num" id="out-cnc-prog">62%</output></div>
+              <input id="sl-cnc-prog" type="range" min="0" max="100" step="1" value="62">
+            </div>
+            <div class="ce-metric-grid" style="margin-top:6px">
+              <div class="ce-metric"><small>毛坯材料</small><strong id="cnc-mat">Al 7075-T6</strong></div>
+              <div class="ce-metric"><small>刀具规格</small><strong id="cnc-tool">Ø1.0mm 立铣刀</strong></div>
+              <div class="ce-metric"><small>主轴 / 进给</small><strong class="ce-num" id="cnc-rpm">18000RPM · 380</strong></div>
+              <div class="ce-metric"><small>估算工时</small><strong class="ce-num" id="cnc-time">6m 42s</strong></div>
+            </div>
+            <div class="ce-safety-note" style="margin-top:8px">
+              兼容 LinuxCNC / Universal G-Code Sender (GRBL 1.1)。自动生成刀路须经人工核对夹具高度、工件零点与空走校验后方可上机。
+            </div>
+          </div>
+        </div>
+
+        <!-- M4: Multi-Level BOM, Mass Split & Verified Downloads -->
+        <div class="mfg-subpane" id="mfg-pane-bom" hidden>
+          <div class="ce-card">
+            <div class="ce-card-head">
+              <span class="ce-card-title">多级 BOM 与质量台账拆分</span>
+              <span class="ce-badge ok ce-num">64.70 / 65.0 g</span>
+            </div>
+            <div class="ce-mass-split">
+              <div><strong>空心薄壁壳体 + 翼组 + 外购机电完整对账：</strong></div>
+              <div class="ce-mass-bar">
+                <div class="seg-print" style="width:22.6%" title="增材空心壳体 14.64g"></div>
+                <div class="seg-wing" style="width:13.4%" title="四翼复材与翼膜 8.64g"></div>
+                <div class="seg-cots" style="width:64.0%" title="外购机电电池紧固件 41.42g"></div>
+              </div>
+              <div class="ce-num">• 增材空心壳体 (0.85–1.25mm壁/35%填充): <strong>14.64 g</strong> (含裙边切片 16.09g)</div>
+              <div class="ce-num">• 四翼复材 (空心T800S梁+3K翼脉+12.5μm膜): <strong>8.64 g</strong></div>
+              <div class="ce-num">• 外购机电 (4×电机7.4g+2S电池10.2g+飞控/舵机/轴承): <strong>41.42 g</strong></div>
+              <div style="margin-top:2px;color:var(--ce-dim)">注：实心 STL 体积 13,505 mm³ 乘均质金属密度粗估 37.9 g，不含空心壁厚与外购机电。</div>
+            </div>
+
+            <input id="bom-search" class="ce-search" style="margin-top:8px" type="search" placeholder="筛选件号、部件、材料或工艺…">
+            <div class="ce-btn-row" style="margin-bottom:6px">
+              <button type="button" class="ce-mini-pill bom-cat-btn on" data-bcat="all">全部</button>
+              <button type="button" class="ce-mini-pill bom-cat-btn" data-bcat="3dprint">3D打印</button>
+              <button type="button" class="ce-mini-pill bom-cat-btn" data-bcat="cnc_laser">CNC/激光</button>
+              <button type="button" class="ce-mini-pill bom-cat-btn" data-bcat="cots_mechatronics">外购机电</button>
+              <button type="button" class="ce-mini-pill bom-cat-btn" data-bcat="fasteners">紧固件</button>
+            </div>
+            <div class="bom-table-wrap">
+              <table class="bom-table">
+                <thead><tr><th>件号</th><th>部件与工艺</th><th>数</th><th>总重</th></tr></thead>
+                <tbody id="bom-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="ce-card">
+            <div class="ce-card-head">
+              <span class="ce-card-title">真实可制造工程交付包下载</span>
+              <span class="ce-badge ok">HTTP 200</span>
+            </div>
+            <a class="dl-pack-btn" href="./downloads/odonata_07_engineering_pack.zip" download>⬇ 完整工程包 (.zip · 761 KB)</a>
+            <div class="dl-grid">
+              <a class="dl-chip" href="./downloads/odonata_07_plate.3mf" download>3MF 排布 <span class="ce-num">262 KB</span></a>
+              <a class="dl-chip" href="./downloads/odonata_07_assembly_step.zip" download>STEP 总装 <span class="ce-num">303 KB</span></a>
+              <a class="dl-chip" href="./downloads/wing_fore_veins_cf.dxf" download>前翼脉 DXF <span class="ce-num">126 KB</span></a>
+              <a class="dl-chip" href="./downloads/wing_hind_veins_cf.dxf" download>后翼脉 DXF <span class="ce-num">129 KB</span></a>
+              <a class="dl-chip" href="./downloads/wing_fore_kapton.dxf" download>翼膜 DXF <span class="ce-num">68 KB</span></a>
+              <a class="dl-chip" href="./downloads/odonata_07.urdf" download>ROS2 URDF <span class="ce-num">54 KB</span></a>
+              <a class="dl-chip" href="./downloads/bom_full.csv" download>多级 BOM <span class="ce-num">4.5 KB</span></a>
+              <a class="dl-chip" href="./downloads/cnc_crank_rocker_7075.nc" download>CNC 刀路 NC <span class="ce-num">92 KB</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- G19 Baseline Parameters & Anti-Cheat Physics Claim Audit Modal -->
+  <div class="modal-backdrop" id="g19-modal" hidden role="dialog" aria-modal="true" aria-label="G19 锁定基线与物理主张核查">
     <div class="modal-card">
       <div class="modal-head">
-        <strong>G19 基线参数与五项防作弊主张核查</strong>
-        <button class="drawer-close" id="g19-modal-close" aria-label="关闭">✕</button>
+        <strong>G19 锁定基线参数与物理主张核查</strong>
+        <button type="button" class="modal-close" id="g19-modal-close" aria-label="关闭">✕</button>
       </div>
       <div class="modal-body">
-        <h4>锁定基线参数</h4>
-        <div class="audit-param-list" id="g19-param-list"></div>
-        <h4>五项主张核查摘要</h4>
-        <div class="audit-claim-list" id="g19-claim-list"></div>
+        <h4>锁定基线参数 (sim/cases.yaml)</h4>
+        <div id="g19-param-list" style="display:flex;flex-direction:column;gap:6px"></div>
+        <h4>物理主张核查摘要 (audit/physics_claim_audit.md)</h4>
+        <div id="g19-claim-list" style="display:flex;flex-direction:column;gap:6px"></div>
       </div>
     </div>
   </div>
 
-  <!-- Mobile Compact Bottom Pill Bar (>82% unobstructed viewport on 390x844) -->
-  <div class="mobile-pill" id="mobile-pill">
-    <div class="mobile-telemetry">
-      <span id="mob-f">0Hz</span>
-      <i>·</i>
-      <span id="mob-phi">180°</span>
-      <i>·</i>
-      <span id="mob-lwr">0.00×</span>
-    </div>
-    <div class="mobile-btns">
-      <button class="mob-btn" id="mob-fly">扑翼</button>
-      <button class="mob-btn primary" id="mob-drawer-toggle">面板 / NL</button>
-    </div>
-  </div>
-
-  <!-- Mobile Expandable Bottom Drawer -->
-  <div class="mobile-drawer" id="mobile-drawer" hidden>
-    <div class="drawer-handle-row">
-      <div class="drawer-tabs">
-        <button class="dtab on" data-dtab="nl">自然语言</button>
-        <button class="dtab" data-dtab="sim">仿真参数</button>
-        <button class="dtab" data-dtab="model">模型剖切</button>
-        <button class="dtab" data-dtab="mfg">制造下载</button>
-      </div>
-      <button class="drawer-close" id="mob-drawer-close" aria-label="收起抽屉">✕</button>
-    </div>
-    <div class="drawer-body">
-      <div class="dtab-pane on" id="dpane-nl">
-        <form class="nl-form" id="mob-nl-form">
-          <input id="mob-nl-input" type="text" autocomplete="off" placeholder="输入中文或英文指令…">
-          <button type="submit">执行</button>
-        </form>
-        <div class="nl-chips" id="mob-nl-chips"></div>
-        <div class="log-summary" id="mob-nl-summary">就绪</div>
-      </div>
-
-      <div class="dtab-pane" id="dpane-sim">
-        <div class="slider-row compact">
-          <div class="slider-label"><span>扑动频率 f</span><output id="mob-out-freq">20.0 Hz</output></div>
-          <input id="mob-sl-freq" type="range" min="15" max="24" step="0.2" value="20">
-        </div>
-        <div class="slider-row compact">
-          <div class="slider-label"><span>相位差 Δφ</span><output id="mob-out-phase">180°</output></div>
-          <input id="mob-sl-phase" type="range" min="0" max="360" step="5" value="180">
-        </div>
-        <div class="mob-overlay-row">
-          <button class="chip-toggle sm" data-overlay="avatar">骨架</button>
-          <button class="chip-toggle sm" data-overlay="aero">LEV</button>
-          <button class="chip-toggle sm" data-overlay="fea">FEA</button>
-          <button class="chip-toggle sm" data-overlay="cp">Cp</button>
-        </div>
-        <div class="metric-grid">
-          <div class="metric"><small>升重比 LWR</small><strong id="mob-m-lwr">0.00×</strong></div>
-          <div class="metric"><small>峰值应力 / SF</small><strong id="mob-m-stress">168MPa · 2.7×</strong></div>
-        </div>
-      </div>
-
-      <div class="dtab-pane" id="dpane-model">
-        <div class="scope-pills">
-          <button class="pill mode-btn on" data-mode="orbit">轨道</button>
-          <button class="pill mode-btn" data-mode="drag_whole">整机</button>
-          <button class="pill mode-btn" data-mode="drag_part_ik">翼尾</button>
-          <button class="pill mode-btn" data-mode="explode">拆解</button>
-        </div>
-        <div class="scope-pills" style="margin-top:8px">
-          <button class="pill sec-btn on" data-sec="off">关剖切</button>
-          <button class="pill sec-btn" data-sec="x">X纵剖</button>
-          <button class="pill sec-btn" data-sec="y">Y水平</button>
-          <button class="pill sec-btn" data-sec="z">Z横剖</button>
-        </div>
-        <div class="slider-row compact" style="margin-top:8px">
-          <div class="slider-label"><span>拆解进度</span><output id="mob-out-explode">0%</output></div>
-          <input id="mob-sl-explode" type="range" min="0" max="100" step="1" value="0">
-        </div>
-      </div>
-
-      <div class="dtab-pane" id="dpane-mfg">
-        <div class="scope-pills">
-          <button class="pill mfg-tab on" data-mfg="assembly">分步装配</button>
-          <button class="pill mfg-tab" data-mfg="slicer">切片层纹</button>
-          <button class="pill mfg-tab" data-mfg="cnc">CNC刀路</button>
-          <button class="pill mfg-tab" data-mfg="bom">BOM</button>
-        </div>
-        <div style="margin-top:10px">
-          <a class="dl-pack-btn" href="./downloads/odonata_07_engineering_pack.zip" download>⬇ 下载完整工程包 (.zip)</a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script type="module" src="./assets/app.js?v=20261225"></script>
+  <script type="module" src="./assets/app.js?v=20261226"></script>
 </body>
 </html>

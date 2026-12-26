@@ -295,7 +295,7 @@ export function createMfgWorkbench({ container, scene, THREE, callbacks = {} }) 
     const fy = finished[2] * cncScale;
     const finWire = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(fx, fy, fz)),
-      new THREE.LineBasicMaterial({ color: 0x1b49b8, transparent: true, opacity: 0.92 })
+      new THREE.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.95 })
     );
     finWire.position.y = baseH + fy * 0.5;
     cncGroup.add(finWire);
@@ -705,6 +705,18 @@ export function createMfgWorkbench({ container, scene, THREE, callbacks = {} }) 
       <div class="bom-recon-note">
         <strong>实测质量核对：</strong>干重 ${Number(s.as_sliced_dry_mass_g || 1529.96).toFixed(1)} g (名义 ${s.nominal_dry_mass_g || 1430} g, +${Number(s.mass_delta_pct || 6.99).toFixed(1)}% 4壁安全余量) · 满载 (+400 g) ${Number(s.as_sliced_loaded_mass_g || 1929.96).toFixed(1)} g
       </div>
+      <div class="bom-split-box">
+        <div class="ce-card-title" style="margin:0">STL 空心打印件 vs 外购件/CNC 质量拆分 (P2 核对)</div>
+        <div class="ce-muted-note">16 个唯一水密 STL（实心包络 271,106 mm³）经多件复用打印为 49 件空心结构件（4 壁 + 35% 陀螺填充），不含外购舵机与电池：</div>
+        <div class="bom-split-grid">
+          <div class="bom-split-cell"><span>FDM PA12-CF15 (39件)</span><strong>680.5 g (44.5%)</strong></div>
+          <div class="bom-split-cell"><span>FDM TPU 95A (10件)</span><strong>39.9 g (2.6%)</strong></div>
+          <div class="bom-split-cell"><span>28 路总线舵机 (外购)</span><strong>427.0 g (27.9%)</strong></div>
+          <div class="bom-split-cell"><span>3S LiPo 电池 (外购)</span><strong>155.0 g (10.1%)</strong></div>
+          <div class="bom-split-cell"><span>主控/雷达/8眼/线束</span><strong>129.0 g (8.4%)</strong></div>
+          <div class="bom-split-cell"><span>CNC 铝轴/齿轮/轴承/紧固</span><strong>98.6 g (6.4%)</strong></div>
+        </div>
+      </div>
       <input id="bom-search-input" type="search" class="bom-search" placeholder="搜索物料编号、名称、材质或工艺 (如 PA12, STS3046, LiDAR)…" value="${escapeHtml(mfgState.bomSearch)}" aria-label="搜索 BOM">
       <div class="cat-pill-row">${catHtml}</div>
       <div class="bom-totals-bar">
@@ -788,10 +800,10 @@ export function createMfgWorkbench({ container, scene, THREE, callbacks = {} }) 
     };
 
     await Promise.all([
-      loadJson('./data/assembly_guide.json?v=1.1.0', 'assembly'),
-      loadJson('./data/bom_summary.json?v=1.1.0', 'bom'),
-      loadJson('./data/mfg_preview.json?v=1.1.0', 'mfg'),
-      loadJson('./downloads/downloads_manifest.json?v=1.1.0', 'downloads'),
+      loadJson('./data/assembly_guide.json?v=2.0.0', 'assembly'),
+      loadJson('./data/bom_summary.json?v=2.0.0', 'bom'),
+      loadJson('./data/mfg_preview.json?v=2.0.0', 'mfg'),
+      loadJson('./downloads/downloads_manifest.json?v=2.0.0', 'downloads'),
     ]);
 
     if (data.mfg) {

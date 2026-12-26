@@ -1,4 +1,4 @@
-import * as T from '../assets/vendor/three.module.js?v=20261225';
+import * as T from '../assets/vendor/three.module.js?v=20261226';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -110,11 +110,11 @@ export function buildDiffSignalOverlay() {
     );
     const pulse = new T.Mesh(new T.SphereGeometry(0.64, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff }));
     group.add(tube, pulse);
-    return { curve, pulse };
+    return { curve, tube, pulse };
   };
 
   const pairs = [
-    makePair([[-1.12, 31.2, 2.35], [-1.12, 22.0, 2.35], [-0.12, 15.5, 2.35], [-0.12, 9.4, 2.35]], 0x00f0ff, 0.24),
+    makePair([[-1.12, 31.2, 2.35], [-1.12, 22.0, 2.35], [-0.12, 15.5, 2.35], [-0.12, 9.4, 2.35]], 0x0fb59b, 0.24),
     makePair([[-1.78, 31.2, 2.35], [-1.78, 22.0, 2.35], [-0.78, 15.5, 2.35], [-0.78, 9.4, 2.35]], 0x38bdf8, 0.24),
     makePair([[-1.00, -10.5, 2.35], [-1.00, -13.4, 2.35], [-1.00, -16.2, 2.35]], 0xf472b6, 0.30),
   ];
@@ -126,6 +126,11 @@ export function buildDiffSignalOverlay() {
     pairs.forEach((p, idx) => {
       p.pulse.position.copy(p.curve.getPointAt((t * 0.85 + idx * 0.22) % 1.0));
     });
+  };
+  group.userData.setUsbWidthMm = (wMm = 0.235) => {
+    const sc = clamp((Number(wMm) || 0.235) / 0.235, 0.65, 1.45);
+    pairs[0].tube.scale.set(sc, 1, sc);
+    pairs[1].tube.scale.set(sc, 1, sc);
   };
   return group;
 }
@@ -598,8 +603,8 @@ export class SelectionHalo {
   constructor(scene) {
     this.group = new T.Group();
     this.group.name = 'SELECTION_HALO';
-    this.boxMat = new T.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.95, depthTest: false });
-    this.helper = new T.Box3Helper(new T.Box3(), 0x22d3ee);
+    this.boxMat = new T.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.96, depthTest: false });
+    this.helper = new T.Box3Helper(new T.Box3(), 0x0fb59b);
     this.helper.material = this.boxMat;
     this.helper.renderOrder = 999;
     this.group.add(this.helper);
@@ -625,9 +630,9 @@ export class SelectionHalo {
 /* ---------- 10. Module C 2D Engineering Chart Renderers ---------- */
 
 function clearPlot(ctx, w, h) {
-  ctx.fillStyle = '#070d19';
+  ctx.fillStyle = '#070f13';
   ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = '#182742';
+  ctx.strokeStyle = '#162930';
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let i = 1; i <= 4; i++) {

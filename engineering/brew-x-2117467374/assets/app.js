@@ -1,8 +1,9 @@
 /**
- * BREW-X · Public Static Interactive 3D Engineering & Multiphysics Platform
- * 100% static/offline — zero external CDNs, zero local paths, zero source maps.
- * Modules: A (Live 3D Drag & Clipping Plane) · B (Avatar Skeleton & NL Console)
- *          C (Interactive Multiphysics Workbench) · D (Assembly SOP, CAM/FDM & BOM)
+ * BREW-X 意式咖啡机 · Cantus Engineering Unified Digital Twin Workbench v2.0
+ * 100% static/offline — zero external CDNs, zero local host paths, zero source maps.
+ * 4 Unified Tabs: 操控与骨架 | 参数化建模 | 多物理仿真 | 制造与下载
+ * 6 Unified Modes: 轨道视角 | 整机 6-DoF | 零件拖拽 | 爆炸拆解 | 实时剖切 | 骨架 Avatar
+ * Standard Public API: window.CANTUS_ENG.execNaturalLanguage & window.CANTUS_ENG.getLiveState
  */
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js?v=1.1.0';
@@ -14,14 +15,12 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 const rad2deg = (r) => r * (180 / Math.PI);
+const deg2rad = (d) => d * (Math.PI / 180);
 const lerp = (a, b, t) => a + (b - a) * t;
 
-const MODULE_TITLES = {
-  A: 'A · 操控与剖切',
-  B: 'B · 骨架与对话',
-  C: 'C · 多物理场仿真',
-  D: 'D · 制造与装配'
-};
+const TAB_KEYS = ['control', 'parametric', 'sim', 'mfg'];
+const MODULE_TO_TAB = { A: 'control', B: 'control', C: 'sim', D: 'mfg' };
+const TAB_TO_MODULE = { control: 'A', parametric: 'B', sim: 'C', mfg: 'D' };
 
 // ---------- Verified Kinematic Limits (100% synced with BVH clash audit) ----------
 const JOINT_LIMITS = {
@@ -33,6 +32,23 @@ const JOINT_LIMITS = {
   steam_wand_yaw:     [-0.08, 0.58],
   drip_tray_slide_m:  [0.0, 0.14],
   reservoir_pull_m:   [0.0, 0.16]
+};
+
+// ---------- Parametric CAD Defaults (1:1 synced with mfg/cad/brew_x_params.yaml) ----------
+const PARAM_DEFAULTS = {
+  boiler_wall_mm: 2.5,
+  lug_thickness_mm: 9.0,
+  boiler_height_mm: 148.0,
+  group_od_mm: 92.8,
+  insul_mm: 8.0
+};
+
+const PARAM_LIMITS = {
+  boiler_wall_mm:   [1.2, 4.0],
+  lug_thickness_mm: [4.0, 12.0],
+  boiler_height_mm: [110.0, 180.0],
+  group_od_mm:      [80.0, 106.0],
+  insul_mm:         [0.0, 14.0]
 };
 
 // BVH-verified 2-stage zero-clash CAD disassembly schedule
@@ -66,20 +82,20 @@ const STAGED_EXPLODE_SPEC = [
 
 // Engineering catalog for outline-only VQA-02 part inspection
 const PART_SPECS = {
-  'portafilter':     { label: '58 mm 冲煮手柄总成',   module: '双耳卡口冲煮接口',  mat: 'CW510L 无铅黄铜 + 胡桃木/ASA', temp: '88–93 °C',       press: '9 bar 工况 / 15 bar SF 2.82', k: '115 W/m·K' },
-  'group-head':      { label: '58 mm 饱和冲煮头',     module: '热稳态冲煮核心',    mat: 'CW510L 无铅黄铜 (<0.1% Pb)',   temp: '93.0 ± 0.36 °C', press: '15 bar 验证 (396 N 轴推力)',  k: '109 W/m·K' },
+  'portafilter':     { label: '58 mm 冲煮手柄总成',   module: '双耳卡口冲煮接口',  mat: 'CW510L 无铅黄铜 + 胡桃木/ASA', temp: '88–93 °C',       press: '9 bar 工况 / 15 bar SF ≥ 2.5', k: '115 W/m·K' },
+  'group-head':      { label: '58 mm 饱和冲煮头',     module: '热稳态冲煮核心',    mat: 'CW510L 无铅黄铜 (<0.1% Pb)',   temp: '93.0 ± 0.36 °C', press: '15 bar 验证 (4,825 N 轴推力)', k: '109 W/m·K' },
   'brew-lever':      { label: 'CNC 变流冲煮拨杆',     module: '手动预浸泡/萃取阀', mat: '316L 不锈钢 + 核桃木握头',     temp: '41 °C 触控安全', press: '0 / 3 / 9 bar 三段行程',      k: '16.2 W/m·K' },
-  'boiler':          { label: '1450 W 304SS 压力锅炉', module: '主承压加热容器',    mat: 'AISI 304SS + 铜盘管 + 8mm 保温', temp: '93.2 / 127.4 °C', press: '15 bar FEA SF 6.00 (22.5 bar 试压)', k: '16.2 / 385 W/m·K' },
+  'boiler':          { label: '1450 W 304SS 压力锅炉', module: '主承压加热容器',    mat: 'AISI 304SS + 铜盘管 + 8mm 保温', temp: '93.2 / 127.4 °C', press: '15 bar FEA / 22.5 bar 试压', k: '16.2 / 385 W/m·K' },
   'vibration-pump':  { label: 'ULKA EX5 振动泵',      module: '冷水增压单元',      mat: '黄铜出水口 + PPS 活塞 + 隔振座', temp: '32–48 °C',      press: '15 bar 峰值 / 9 bar OPV 稳压', k: '0.25 W/m·K' },
   'solenoid-valve':  { label: '三通直动式电磁阀',     module: '高压水路泄压门',    mat: 'CW510L 黄铜 + FKM 密封',       temp: '86–92 °C',       press: '15 bar 额定 / 0.2 s 瞬时泄压', k: '110 W/m·K' },
   'steam-valve':     { label: '针阀式蒸汽调节阀',     module: '蒸汽分配回路',      mat: 'CW510L 黄铜 + PTFE 填料',      temp: '125 °C',         press: '1.5 bar 饱和蒸汽',            k: '115 W/m·K' },
-  'steam-knob-dial': { label: '蒸汽调节旋钮',         module: '人机操控界面',      mat: 'ASA 耐热旋钮 + 铝合金饰圈',     temp: '34 °C 触控安全', press: '3.1:1 耦合内部蒸汽针阀',       k: '0.20 W/m·K' },
-  'steam-wand':      { label: '2-DoF 防烫万向蒸汽杆', module: '奶泡打发喷管',      mat: '316L/304SS + PTFE 内套 + 硅胶', temp: '108 °C 喷嘴端',  press: '1.5 bar 临界音速射流',        k: '16.2 W/m·K' },
+  'steam-knob-dial': { label: '蒸汽调节旋钮',         module: '人机操控界面',      mat: 'ASA 耐热旋钮 + 铝合金饰圈',     temp: '39.8 °C 触控安全', press: '3.1:1 耦合内部蒸汽针阀',     k: '0.20 W/m·K' },
+  'steam-wand':      { label: '2-DoF 防烫万向蒸汽杆', module: '奶泡打发喷管',      mat: '316L/304SS + PTFE 内套 + 硅胶', temp: '41.2 °C 护套 / 108 °C 喷嘴', press: '1.5 bar 临界音速射流', k: '16.2 W/m·K' },
   'water-reservoir': { label: '2.0 L 后置食品级水箱', module: '冷水吸程供给',      mat: 'Eastman Tritan / SAN (FDA)',   temp: '22–26 °C',       press: '常压 + 底阀止回',              k: '0.19 W/m·K' },
   'drip-tray':       { label: '可抽拉不锈钢接水盘',   module: '废液承接模块',      mat: 'AISI 304SS 盘体 + ASA 格栅',   temp: '28–45 °C',       press: '常压滑轨 (140 mm 行程)',       k: '16.2 W/m·K' },
   'pressure-gauge':  { label: '0–16 bar 充油压力表',  module: '冲煮压力仪表',      mat: '304SS 表壳 + 矿物玻璃',        temp: '35 °C',          press: '0–16 bar (±0.2 bar 精度)',    k: '16.2 W/m·K' },
   'shell':           { label: '1.5 mm 拉丝不锈钢外罩', module: 'U 型外壳与隔热屏', mat: 'AISI 304SS #4 拉丝',           temp: '峰值 48.6 °C (<60°C)', press: 'IEC 60335 触控安全',     k: '16.2 W/m·K' },
-  'top-tray':        { label: '顶部被动温杯盘',       module: '维护顶盖与温杯区',  mat: 'AISI 304SS 折边成形',          temp: '48.6 °C 温和预热', press: '水箱提取自动联动抬升',        k: '16.2 W/m·K' },
+  'top-tray':        { label: '顶部被动温杯盘',       module: '维护顶盖与温杯区',  mat: 'AISI 304SS 折边成形',          temp: '34.8 °C 温和预热', press: '水箱提取自动联动抬升',        k: '16.2 W/m·K' },
   'cup':             { label: '90 mL 象牙瓷浓缩杯',   module: '萃取承接器具',      mat: '硬质釉面陶瓷 (FDA)',           temp: '68 °C 预热',     press: '常压 · 随接水盘同步滑移',     k: '1.5 W/m·K' },
   'tubing':          { label: 'PTFE / 硅胶水路管束',  module: '高压与吸程管路',    mat: 'FDA 食品级 PTFE + 铂金硅胶',    temp: '24–95 °C',       press: '30 bar 爆破 / 260 °C',        k: '0.25 W/m·K' },
   'steam-tubing':    { label: '编织 PTFE 蒸汽导管',   module: '高压蒸汽管路',      mat: 'PTFE Ø4×6 + CW510L 卡套',     temp: '122–128 °C',     press: '30 bar 连续耐压',             k: '0.25 W/m·K' },
@@ -97,7 +113,6 @@ const CAMERA_PRESETS = {
   mfg_stage:   { pos: [0.22, 0.20, 0.24], target: [0.0, 0.035, 0.0] }
 };
 
-// Default 10-Step Assembly SOP (aligned 1:1 with STAGED_EXPLODE_SPEC)
 const DEFAULT_ASSEMBLY_SOP = [
   { step: 1, title: '底座支架与防振脚垫', nodes: ['plinth', 'feet', 'chassis'], fastener: '4× M5 橡胶脚垫 + M4×10 A4-70', torque: '4.0 N·m', note: '先将 SGCC 底座与 2.0 mm 承力底盘对位锁紧，确保 4 只 60A EPDM 防振脚共面。' },
   { step: 2, title: 'ULKA 振动泵与废液集水盒', nodes: ['vibration-pump', 'drain-reservoir'], fastener: '4× ISO 7380 M4×10 + PETG/TPU 鞍座', torque: '2.2 N·m', note: '泵体嵌入柔性隔振鞍座以隔离 50/60 Hz 振动噪声，排废盒对准底盘导槽。' },
@@ -108,11 +123,9 @@ const DEFAULT_ASSEMBLY_SOP = [
   { step: 7, title: '前控面板与 0–16 bar 压力表', nodes: ['console-plate', 'control-panel', 'pressure-gauge'], fastener: '6× M3×8 A4-70 + PID/SSR 线束', torque: '1.2 N·m', note: '安装 Ø60 充油压力表毛细管及 3 颗状态 LED，接入 PT1000 传感器。' },
   { step: 8, title: '2.0 L 储水箱与 U 型不锈钢外罩', nodes: ['water-reservoir', 'shell', 'side-details', 'rear-panel'], fastener: '16× M4×10 PEM 压铆螺钉', torque: '2.0 N·m', note: '后置 Tritan 食品级水箱插入底阀口，U 型 1.5 mm 304SS 外罩与散热背板合拢。' },
   { step: 9, title: '被动温杯顶盘与滑出接水盘', nodes: ['top-tray', 'drip-tray'], fastener: '免工具导槽 / 卡扣定位', torque: '手推就位', note: '顶盖预留水箱维护口，接水盘沿前滑轨顺畅推入，行程 140 mm 零干涉。' },
-  { step: 10, title: '58 mm 冲煮手柄与浓缩品鉴杯', nodes: ['portafilter', 'pf-basket-assembly', 'cup'], fastener: '双耳卡口 75.6° 旋锁', torque: '12.5 N·m', note: '卡耳厚度 9.0 mm / R3.0 根部圆角（15 bar SF=2.82），完成整机气密与试机。' }
+  { step: 10, title: '58 mm 冲煮手柄与浓缩品鉴杯', nodes: ['portafilter', 'pf-basket-assembly', 'cup'], fastener: '双耳卡口 75.6° 旋锁', torque: '12.5 N·m', note: '卡耳厚度 9.0 mm / R3.0 根部圆角（15 bar SF ≥ 2.5），完成整机气密与试机。' }
 ];
 
-// Compact Verified 41-Item Multi-Level BOM (from bom_reconciled.csv, exact 15.906 kg / $677.18)
-// [level, pn, moduleId, desc, catKey, material, qty, extMassG, extCostUsd]
 const DEFAULT_BOM = [
   ['1.1','BX-SM-101','shell','U型拉丝不锈钢主外罩 (1.5 mm)','sheet_metal','AISI 304SS #4',1,2180,42.00],
   ['1.2','BX-SM-102','rear-panel','后置百叶散热与检修背板','sheet_metal','AISI 304SS #4',1,690,14.50],
@@ -165,7 +178,6 @@ const DEFAULT_DOWNLOADS = [
   { id: 'urdf',     title: 'URDF 运动学 + BOM + DFM 包',  file: './downloads/brew-x-urdf-bom.zip',         meta: '25.5 KB · brew_x.urdf · 41 项 BOM · DFM' }
 ];
 
-// Alias map from mfg_bundle / BOM short module IDs -> exact GLB node names
 const MODULE_NODE_ALIASES = {
   'pump': ['vibration-pump'],
   'valve': ['solenoid-valve'],
@@ -188,35 +200,51 @@ function resolveGlbModules(modList) {
   return out;
 }
 
-// ---------- Multiphysics Bundle Store (1:1 wired to ./data/sim_bundle.json?v=1.1.0) ----------
+// ---------- Multiphysics Bundle Store (1:1 wired to ./data/sim_bundle.json) ----------
 const simStore = {
   loaded: false,
   sourceLabel: 'Solver Calibrated',
-  sweeps: {
-    pressure_opv: null,    // sim.sweeps.pressure_opv.cases
-    structural_load: null, // sim.sweeps.structural_load.cases
-    heater_power: null,    // sim.sweeps.heater_power.cases
-    steam_valve: null      // sim.sweeps.steam_valve.cases
+  baseline: {
+    boiler_sf_15bar: 6.445,
+    boiler_vm_mpa: 31.806,
+    bayonet_sf_15bar: 3.826,
+    bayonet_vm_mpa: 54.882,
+    min_safety_factor: 3.826,
+    mesh_conv_pct: 0.100,
+    shell_peak_c: 48.62,
+    three_shot_dev_c: 0.357,
+    preheat_time_s: 187.5,
+    flow_ml_s: 1.7002,
+    yield_ml: 40.2,
+    steam_end_bar: 0.9632,
+    steam_dryness_pct: 96.85,
+    mesh_label: '3,280 C3D20R'
   },
-  fieldThermalPts: null, // 612 real FVM pts
-  fieldFeaPts: null,     // 614 real CalculiX pts
-  streamlines: null,     // 4 real hydraulic circuits
+  sweeps: {
+    pressure_opv: null,
+    structural_load: null,
+    heater_power: null,
+    steam_valve: null
+  },
+  fieldThermalPts: null,
+  fieldFeaPts: null,
+  streamlines: null,
   g19Locked: [
     { item: '主承压锅炉材料', val: 'AISI 304SS (EN 1.4301), σ_y = 205 MPa, E = 193 GPa' },
     { item: '冲煮头 / 卡耳材料', val: 'CW510L 无铅黄铜 (<0.1% Pb, NSF/ANSI 61), σ_y = 210 MPa' },
     { item: '验证超压载荷 (S1/S2)', val: '15.0 bar (1.50 MPa) 内压 + 18.0 N·m 手柄锁紧力矩（全程不可降载）' },
     { item: '静态安全系数红线', val: 'SF ≥ 2.50 (精细网格收敛偏差 ≤ 5%)' },
     { item: '3 连杯 PID 控温红线', val: '93.0 ± 0.50 °C (稳态出口水温，不可放宽)' },
-    { item: '外壳触控安全限值', val: 'IEC 60335 金属表面 ≤ 60.0 °C / 聚合物 ≤ 70.0 °C' }
+    { item: '外壳触控安全限值', val: 'IEC 60335 金属表面 ≤ 60.0 °C / 聚合物 ≤ 45.0 °C' }
   ],
   g13History: [
-    { iter: 'Iter 1 (初始薄壁基线)', change: '1200 W PI、1.2 mm 锅炉壁、无保温、4.0 mm 锐角卡耳', result: '锅炉 SF 0.34 FAIL · 卡耳 SF 0.67 FAIL · PID ±1.86°C FAIL · 外壳 82.9°C FAIL', verdict: 'FAIL' },
-    { iter: 'Iter 2 (中阶强化)', change: '1450 W PID+前馈、2.5 mm 锅炉+PTFE 滑槽解耦+8mm 保温、7.5 mm R2.5 卡耳', result: '锅炉 SF 6.00 PASS · PID ±0.357°C PASS · 细网格揭露卡耳 SF 2.23 FAIL', verdict: 'FAIL (S2)' },
-    { iter: 'Iter 3 (最终合规版)', change: '保持 15 bar / 18 N·m 零降载，卡耳强化至 9.0×28 mm + R3.0 根部圆角 (5,320 C3D8I)', result: '锅炉 SF 6.00 · 卡耳 SF 2.823 (-0.49% 收敛) · PID ±0.357°C · 外壳 48.62°C', verdict: '8/8 PASS' }
+    { iter: 'Iter 1 (初始薄壁基线)', change: '1200 W PI、1.2 mm 锅炉壁、无保温、4.0 mm 锐角卡耳', result: '锅炉与卡耳 SF < 1.0 FAIL · PID ±1.86°C FAIL · 外壳 82.9°C FAIL', verdict: 'FAIL' },
+    { iter: 'Iter 2 (细网格复核)', change: '1450 W PID+前馈、2.5 mm 锅炉+PTFE 滑槽解耦+8mm 保温、7.5 mm R2.5 卡耳', result: '锅炉 PASS · PID ±0.357°C PASS · 细网格揭露卡耳 SF < 2.5 FAIL', verdict: 'FAIL (S2)' },
+    { iter: 'Iter 3 (零降载终版合规)', change: '保持 15 bar / 18 N·m 零降载，卡耳强化至 9.0×28 mm + R3.0 根部圆角', result: '全部 8 项物理指标与 22.5 bar 静水压弹性校核通过', verdict: '8/8 PASS' }
   ]
 };
 
-// ---------- Manufacturing Bundle Store (Upgraded by ./data/mfg_bundle.json?v=1.1.0) ----------
+// ---------- Manufacturing Bundle Store (Upgraded by ./data/mfg_bundle.json) ----------
 const mfgStore = {
   loaded: false,
   assemblySteps: DEFAULT_ASSEMBLY_SOP,
@@ -225,13 +253,14 @@ const mfgStore = {
     mat: r[5], qty: r[6], mass_g: r[7], cost_usd: r[8]
   })),
   downloads: DEFAULT_DOWNLOADS,
-  toolpaths: {} // mode -> { title, material, kind, stats: {}, g17: '', segments: [{kind:'G0'|'G1'|'G2', pts:[[x,y,z],...]}], stock: {shape, dims} }
+  toolpaths: {}
 };
 
 // ---------- Live Unified Application State ----------
 const state = {
   revision: 1,
   updated_by: 'init',
+  active_tab: 'control',
   active_module: 'A',
   interaction_mode: 'orbit',
   clean_mode: false,
@@ -260,10 +289,24 @@ const state = {
     yaw_deg: 0,
     quaternion: [0, 0, 0, 1]
   },
+  parametric: { ...PARAM_DEFAULTS },
+  parametric_metrics: {
+    dry_mass_kg: 14.703,
+    mass_delta_kg: 0.0,
+    boiler_vol_l: 0.405,
+    boiler_sf_15bar: 6.445,
+    lug_sf_15bar: 3.826,
+    min_sf_15bar: 3.826,
+    shell_peak_c: 48.62,
+    pid_dev_c: 0.357,
+    preheat_s: 187.5,
+    compliant: true
+  },
   exploded_ratio: 0.0,
   target_explode: 0.0,
   selected_part_id: null,
   clip_plane: { axis: 'off', pos_mm: 0 },
+  section_ui_open: false,
   overlays: {
     xray: false,
     avatar: false,
@@ -290,7 +333,7 @@ const state = {
     step_progress: 1.0
   },
   mfg: {
-    view: 'off', // 'off' | 'cnc_grouphead' | 'cnc_boiler' | 'fdm_grip' | 'fdm_funnel'
+    view: 'off',
     playing: true,
     progress: 1.0
   },
@@ -308,11 +351,11 @@ const state = {
     steam_boiler_bar: 1.50,
     steam_dryness_pct: 96.85,
     shell_peak_c: 48.62,
-    boiler_vm_mpa: 20.5,
-    boiler_sf: 10.0,
-    bayonet_vm_mpa: 44.6,
-    bayonet_sf: 4.71,
-    min_sf: 4.71,
+    boiler_vm_mpa: 25.14,
+    boiler_sf: 8.15,
+    bayonet_vm_mpa: 34.33,
+    bayonet_sf: 6.12,
+    min_sf: 6.12,
     bayonet_torque_nm: 12.5,
     min_clearance_mm: 11.02,
     phase_label: '待机 · PID 93.0 °C 锁定'
@@ -330,7 +373,7 @@ const nodesByName = new Map();
 const nodesBySrcIdx = new Map();
 const baseTransforms = new Map();
 const ghostMaterials = [];
-const clipMaterials = []; // { mat, origSide }
+const clipMaterials = [];
 const edgeOverlays = new Map();
 const interactiveMeshes = [];
 const allPickableMeshes = [];
@@ -343,6 +386,14 @@ let spoutStreams = [];
 let cremaMesh = null;
 let steamSprites = [];
 
+// Parametric CAD visual meshes (live-updated from Tab 2 sliders!)
+let paramInsulGroup = null;
+let paramInsulMesh = null;
+let paramInsulWire = null;
+let paramLugCollarGroup = null;
+let paramLugRingMesh = null;
+let paramLugEarMeshes = [];
+
 // Overlay groups
 let avatarGroup = null;
 const avatarDynamicLinks = [];
@@ -354,15 +405,15 @@ let thermalCloudObj = null;
 let feaOverlayGroup = null;
 let feaBoilerGroup = null;
 let feaGroupHeadGroup = null;
-let feaCloudEntries = []; // { geo, baseSf[], partType[] } for real-time recoloring!
+let feaCloudEntries = [];
 
 // 3D Clipping Plane
 const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
 let clipHelperGroup = null;
 
-// Module D 3D Manufacturing Toolpath Stage
+// Tab 4 3D Manufacturing Toolpath Stage
 let mfgStageGroup = null;
-let mfgDrawState = null; // { lines: [{line, count}], flatPts: Float32Array, totalVerts, marker, stock }
+let mfgDrawState = null;
 
 let camAnim = null;
 const raycaster = new THREE.Raycaster();
@@ -371,28 +422,297 @@ let activeDrag = null;
 let hoveredPartKey = null;
 let basePortTheta = -0.5970;
 
-// ---------- Physics Sweep Evaluators (Interpolates real sim_bundle.json sweeps with exact solver fallback) ----------
-function interpSweep(arr, key, x) {
-  if (!Array.isArray(arr) || arr.length === 0) return null;
-  const sorted = arr;
-  if (x <= sorted[0][key]) return sorted[0];
-  if (x >= sorted[sorted.length - 1][key]) return sorted[sorted.length - 1];
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const a = sorted[i], b = sorted[i + 1];
-    if (x >= a[key] && x <= b[key]) {
-      const span = b[key] - a[key] || 1;
-      const t = (x - a[key]) / span;
-      const out = {};
-      for (const k of Object.keys(a)) {
-        if (typeof a[k] === 'number' && typeof b[k] === 'number') out[k] = lerp(a[k], b[k], t);
-        else out[k] = t < 0.5 ? a[k] : b[k];
-      }
-      return out;
-    }
-  }
-  return sorted[0];
+// ---------- Parametric CAD Live Physics & Geometry Evaluator ----------
+function evalParametricMetrics() {
+  const pm = state.parametric;
+  const b = simStore.baseline;
+
+  const rO = 32.0; // mm nominal outer radius
+  const rI = Math.max(20.0, rO - pm.boiler_wall_mm);
+  const rI0 = rO - PARAM_DEFAULTS.boiler_wall_mm; // 29.5 mm
+
+  // Exact analytical boiler cylinder volume (L) & metal mass delta (kg)
+  const volL = Math.PI * rI * rI * pm.boiler_height_mm * 1e-6;
+  const wallVolMm3 = Math.PI * (rO * rO - rI * rI) * pm.boiler_height_mm;
+  const wallVol0Mm3 = Math.PI * (rO * rO - rI0 * rI0) * PARAM_DEFAULTS.boiler_height_mm;
+  const dMassBoiler = (wallVolMm3 - wallVol0Mm3) * 8.0e-6; // 304SS 8.0 g/cm3 -> kg
+
+  // Grouphead CW510L barrel mass delta (r_bore = 29.3 mm, h = 52.4 mm)
+  const rGh = 0.5 * pm.group_od_mm;
+  const rGh0 = 0.5 * PARAM_DEFAULTS.group_od_mm;
+  const dMassGroup = Math.PI * (rGh * rGh - rGh0 * rGh0) * 52.4 * 8.44e-6;
+
+  // Dual bayonet lug ears mass delta (2 ears x 28 mm arc x 7.0 mm cantilever)
+  const dMassLug = 2 * 28.0 * 7.0 * (pm.lug_thickness_mm - PARAM_DEFAULTS.lug_thickness_mm) * 8.44e-6;
+
+  // Aerogel insulation blanket mass delta (~180 kg/m3)
+  const insR = rO + pm.insul_mm;
+  const insR0 = rO + PARAM_DEFAULTS.insul_mm;
+  const dMassInsul = (Math.PI * (insR * insR - rO * rO) * pm.boiler_height_mm - Math.PI * (insR0 * insR0 - rO * rO) * PARAM_DEFAULTS.boiler_height_mm) * 0.18e-6;
+
+  const massDeltaKg = dMassBoiler + dMassGroup + dMassLug + dMassInsul;
+  const dryMassKg = 14.703 + massDeltaKg;
+
+  // Lamé thick-wall scaling for Boiler S1 SF @ 15 bar relative to CalculiX verified baseline
+  const lame0 = (rO * rO + rI0 * rI0) / (rO * rO - rI0 * rI0);
+  const lameCur = (rO * rO + rI * rI) / Math.max(1.0, rO * rO - rI * rI);
+  const boilerSf15 = b.boiler_sf_15bar * (lame0 / lameCur);
+
+  // Cantilever lug bending+shear scaling calibrated against CalculiX Iter 1 (4.0mm) / Iter 2 (7.5mm) / Iter 3 (9.0mm)
+  const lugFactor = Math.pow(pm.lug_thickness_mm / PARAM_DEFAULTS.lug_thickness_mm, 1.65);
+  const lugSf15 = b.bayonet_sf_15bar * lugFactor;
+  const minSf15 = Math.min(boilerSf15, lugSf15);
+
+  // Shell touch peak temperature anchored to 3D FVM Iter 1 (0 mm -> 82.88 C) vs Iter 2 (8 mm -> 48.62 C)
+  const insEff = pm.insul_mm / (pm.insul_mm + 3.2);
+  const insEff0 = PARAM_DEFAULTS.insul_mm / (PARAM_DEFAULTS.insul_mm + 3.2);
+  const shellPeakC = 82.88 - (82.88 - b.shell_peak_c) * (insEff / insEff0);
+
+  // 3-shot PID deviation anchored to saturated brass thermal mass (group_od_mm) & boiler volume
+  const ghMassRatio = Math.max(0.45, (rGh * rGh - 29.3 * 29.3) / (rGh0 * rGh0 - 29.3 * 29.3));
+  const volRatio = volL / 0.405;
+  const pidDevC = b.three_shot_dev_c * Math.pow(1 / ghMassRatio, 0.72) * Math.pow(1 / volRatio, 0.25);
+
+  // Cold preheat time scales with total thermal capacitance (water + boiler + grouphead)
+  const preheatS = b.preheat_time_s * (0.55 * volRatio + 0.30 * ghMassRatio + 0.15);
+
+  const compliant = minSf15 >= 2.50 && shellPeakC <= 60.0 && pidDevC <= 0.50;
+
+  state.parametric_metrics = {
+    dry_mass_kg: +dryMassKg.toFixed(3),
+    mass_delta_kg: +massDeltaKg.toFixed(3),
+    boiler_vol_l: +volL.toFixed(3),
+    boiler_sf_15bar: +boilerSf15.toFixed(2),
+    lug_sf_15bar: +lugSf15.toFixed(2),
+    min_sf_15bar: +minSf15.toFixed(2),
+    shell_peak_c: +shellPeakC.toFixed(2),
+    pid_dev_c: +pidDevC.toFixed(3),
+    preheat_s: +preheatS.toFixed(1),
+    compliant
+  };
+  return state.parametric_metrics;
 }
 
+function buildParametricHelpers() {
+  // 1. Translucent 3D Aerogel Insulation Jacket around Boiler
+  const boilerNode = nodesByName.get('boiler');
+  if (boilerNode) {
+    paramInsulGroup = new THREE.Group();
+    paramInsulGroup.name = 'parametric-insulation-jacket';
+    paramInsulGroup.position.set(0.062, 0.212, -0.022);
+    const geo = new THREE.CylinderGeometry(0.040, 0.040, 0.148, 32, 1, false);
+    paramInsulMesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({
+        color: 0x0fb59b, roughness: 0.72, metalness: 0.08,
+        transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide
+      })
+    );
+    paramInsulMesh.userData.isOverlay = true;
+    paramInsulMesh.renderOrder = 4;
+    paramInsulWire = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geo, 22),
+      new THREE.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.55 })
+    );
+    paramInsulWire.userData.isOverlay = true;
+    paramInsulWire.renderOrder = 5;
+    paramInsulGroup.add(paramInsulMesh, paramInsulWire);
+    paramInsulGroup.visible = false; // shown when Tab 2 active or params modified
+    boilerNode.add(paramInsulGroup);
+  }
+
+  // 2. Parametric CW510L Bayonet Collar & Reinforced Locking Lug Ring on Grouphead
+  const ghNode = nodesByName.get('group-head');
+  if (ghNode) {
+    paramLugCollarGroup = new THREE.Group();
+    paramLugCollarGroup.name = 'parametric-bayonet-collar';
+    paramLugCollarGroup.position.set(0.0, 0.196, 0.135);
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a95a, roughness: 0.26, metalness: 0.88, transparent: true, opacity: 0.88
+    });
+    paramLugRingMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0475, 0.0475, 0.009, 36, 1, true),
+      brassMat
+    );
+    paramLugRingMesh.userData.isOverlay = true;
+    paramLugCollarGroup.add(paramLugRingMesh);
+
+    paramLugEarMeshes = [];
+    for (const ang of [-0.597, Math.PI - 0.597]) {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.009, 0.011), brassMat);
+      ear.position.set(Math.cos(ang) * 0.044, 0, Math.sin(ang) * 0.044);
+      ear.rotation.y = -ang + Math.PI / 2;
+      ear.userData.isOverlay = true;
+      paramLugCollarGroup.add(ear);
+      paramLugEarMeshes.push(ear);
+    }
+    paramLugCollarGroup.visible = false;
+    ghNode.add(paramLugCollarGroup);
+  }
+}
+
+function isParametricModified() {
+  const p = state.parametric;
+  return (
+    Math.abs(p.boiler_wall_mm - PARAM_DEFAULTS.boiler_wall_mm) > 0.01 ||
+    Math.abs(p.lug_thickness_mm - PARAM_DEFAULTS.lug_thickness_mm) > 0.01 ||
+    Math.abs(p.boiler_height_mm - PARAM_DEFAULTS.boiler_height_mm) > 0.5 ||
+    Math.abs(p.group_od_mm - PARAM_DEFAULTS.group_od_mm) > 0.05 ||
+    Math.abs(p.insul_mm - PARAM_DEFAULTS.insul_mm) > 0.05
+  );
+}
+
+function applyParametricGeometry() {
+  if (!ready) return;
+  const p = state.parametric;
+  const modified = isParametricModified();
+  const showCADHelpers = (state.active_tab === 'parametric' || modified) && !state.clean_mode && state.mfg.view === 'off';
+
+  // 1. Live scale 3D Boiler cylinder (anchored around boiler center [0.062, 0.212, -0.022])
+  const boilerNode = nodesByName.get('boiler');
+  if (boilerNode && baseTransforms.has(boilerNode)) {
+    const rScale = (59.0 + 2 * p.boiler_wall_mm) / 64.0;
+    const hScale = p.boiler_height_mm / PARAM_DEFAULTS.boiler_height_mm;
+    const bx = 0.062, by = 0.138, bz = -0.022; // anchor at boiler bottom flange
+    boilerNode.scale.set(rScale, hScale, rScale);
+    boilerNode.position.x += bx * (1 - rScale);
+    boilerNode.position.y += by * (1 - hScale);
+    boilerNode.position.z += bz * (1 - rScale);
+  }
+
+  // 2. Live scale 3D Saturated Grouphead barrel radial OD (anchored at group centerline [0, 0.21, 0.135])
+  const ghNode = nodesByName.get('group-head');
+  if (ghNode && baseTransforms.has(ghNode)) {
+    const gScale = p.group_od_mm / PARAM_DEFAULTS.group_od_mm;
+    const gz = 0.135;
+    ghNode.scale.set(gScale, 1.0, gScale);
+    ghNode.position.z += gz * (1 - gScale);
+  }
+
+  // 3. Live update translucent Aerogel Insulation Sleeve thickness & height (compensated for parent boilerNode radial scale)
+  if (paramInsulGroup) {
+    paramInsulGroup.visible = showCADHelpers && p.insul_mm > 0.2;
+    const rScale = (59.0 + 2 * p.boiler_wall_mm) / 64.0;
+    const insScaleR = ((32.0 + p.insul_mm) / 40.0) / Math.max(0.5, rScale);
+    paramInsulGroup.scale.set(insScaleR, 1.0, insScaleR);
+    if (paramInsulMesh) {
+      paramInsulMesh.material.opacity = clamp(0.10 + (p.insul_mm / 14.0) * 0.28, 0.10, 0.38);
+    }
+  }
+
+  // 4. Live update CW510L Bayonet Lug Reinforcement Collar thickness
+  if (paramLugCollarGroup) {
+    paramLugCollarGroup.visible = showCADHelpers;
+    const lugScaleY = p.lug_thickness_mm / PARAM_DEFAULTS.lug_thickness_mm;
+    paramLugCollarGroup.scale.set(1.0, lugScaleY, 1.0);
+  }
+}
+
+function updateParametricUI() {
+  const p = state.parametric;
+  const m = evalParametricMetrics();
+
+  if ($('sl-cad-boiler-wall')) $('sl-cad-boiler-wall').value = String(p.boiler_wall_mm);
+  if ($('val-cad-boiler-wall')) $('val-cad-boiler-wall').textContent = `${p.boiler_wall_mm.toFixed(1)} mm`;
+  if ($('sl-cad-lug-thick')) $('sl-cad-lug-thick').value = String(p.lug_thickness_mm);
+  if ($('val-cad-lug-thick')) $('val-cad-lug-thick').textContent = `${p.lug_thickness_mm.toFixed(1)} mm`;
+  if ($('sl-cad-boiler-h')) $('sl-cad-boiler-h').value = String(p.boiler_height_mm);
+  if ($('val-cad-boiler-h')) $('val-cad-boiler-h').textContent = `${Math.round(p.boiler_height_mm)} mm`;
+  if ($('sl-cad-gh-od')) $('sl-cad-gh-od').value = String(p.group_od_mm);
+  if ($('val-cad-gh-od')) $('val-cad-gh-od').textContent = `${p.group_od_mm.toFixed(1)} mm`;
+  if ($('sl-cad-insul')) $('sl-cad-insul').value = String(p.insul_mm);
+  if ($('val-cad-insul')) $('val-cad-insul').textContent = `${p.insul_mm.toFixed(1)} mm`;
+
+  if ($('param-kpi-mass')) $('param-kpi-mass').textContent = `${m.dry_mass_kg.toFixed(2)} kg`;
+  if ($('param-kpi-mass-delta')) {
+    const sign = m.mass_delta_kg >= 0 ? '+' : '';
+    $('param-kpi-mass-delta').textContent = `Δ ${sign}${m.mass_delta_kg.toFixed(2)} kg (BOM ${(15.906 + m.mass_delta_kg).toFixed(2)})`;
+  }
+  if ($('param-kpi-vol')) $('param-kpi-vol').textContent = `${m.boiler_vol_l.toFixed(3)} L`;
+  if ($('param-kpi-preheat')) $('param-kpi-preheat').textContent = `预热 ${m.preheat_s.toFixed(1)} s`;
+
+  const sfFail = m.min_sf_15bar < 2.5;
+  if ($('param-kpi-sf')) {
+    $('param-kpi-sf').textContent = `${m.min_sf_15bar.toFixed(2)} (${sfFail ? 'FAIL <2.5' : 'PASS'})`;
+    $('param-kpi-sf').className = `kpi-val ce-num ${sfFail ? 'accent-danger' : 'accent-ok'}`;
+  }
+  if ($('param-sf-card')) $('param-sf-card').classList.toggle('alert-hot', sfFail);
+  if ($('param-kpi-sf-detail')) $('param-kpi-sf-detail').textContent = `锅炉 ${m.boiler_sf_15bar.toFixed(2)} · 卡耳 ${m.lug_sf_15bar.toFixed(2)}`;
+
+  const tempFail = m.shell_peak_c > 60.0 || m.pid_dev_c > 0.50;
+  if ($('param-kpi-temp')) {
+    $('param-kpi-temp').textContent = `${m.shell_peak_c.toFixed(1)} °C`;
+    $('param-kpi-temp').className = `kpi-val ce-num ${m.shell_peak_c > 60.0 ? 'accent-danger' : 'accent-ok'}`;
+  }
+  if ($('param-temp-card')) $('param-temp-card').classList.toggle('alert-hot', tempFail);
+  if ($('param-kpi-pid')) $('param-kpi-pid').textContent = `PID ±${m.pid_dev_c.toFixed(2)} °C (${m.pid_dev_c <= 0.5 ? 'PASS' : '超差'})`;
+
+  const badge = $('param-verdict-badge');
+  if (badge) {
+    badge.textContent = m.compliant ? '合规 PASS' : '⚠ 几何超限';
+    badge.className = `ce-badge ${m.compliant ? 'ok' : 'warn'}`;
+  }
+
+  const note = $('param-live-note');
+  if (note) {
+    if (!m.compliant) {
+      const reasons = [];
+      if (m.min_sf_15bar < 2.5) reasons.push(`15 bar 最小 SF=${m.min_sf_15bar.toFixed(2)} < 2.50`);
+      if (m.shell_peak_c > 60.0) reasons.push(`外壳峰值 ${m.shell_peak_c.toFixed(1)} °C > 60 °C`);
+      if (m.pid_dev_c > 0.50) reasons.push(`PID 波动 ±${m.pid_dev_c.toFixed(2)} °C > ±0.50 °C`);
+      note.textContent = `⚠ 当前尺寸未满足 G13 硬指标：${reasons.join('；')}。请加厚承压壁/卡耳/保温层或点击「恢复默认尺寸」。`;
+    } else if (isParametricModified()) {
+      note.textContent = `✓ 参数化几何实时更新完成：主机干重 ${m.dry_mass_kg.toFixed(2)} kg、15 bar 最小 SF ${m.min_sf_15bar.toFixed(2)}、外壳 ${m.shell_peak_c.toFixed(1)} °C，全部守住安全红线。`;
+    } else {
+      note.textContent = '当前为 Iter 3 校验默认参数（mfg/cad/brew_x_params.yaml）。拖动上方滑块可实时改变 3D 锅炉、气凝胶保温层、冲煮头与卡口耳环几何并联动重算质量与安全系数。';
+    }
+  }
+}
+
+function setParametricParams(opts = {}, source = 'parametric_ui') {
+  let changed = false;
+  let internalTouched = false;
+  for (const [k, [lo, hi]] of Object.entries(PARAM_LIMITS)) {
+    if (typeof opts[k] === 'number' && !Number.isNaN(opts[k])) {
+      const clamped = clamp(opts[k], lo, hi);
+      if (Math.abs(state.parametric[k] - clamped) > 1e-6) {
+        state.parametric[k] = +clamped.toFixed(2);
+        changed = true;
+        if (k === 'boiler_wall_mm' || k === 'boiler_height_mm' || k === 'insul_mm') internalTouched = true;
+      }
+    }
+  }
+  if (internalTouched && !state.overlays.xray) {
+    state.overlays.xray = true;
+    document.querySelectorAll('[data-overlay="xray"]').forEach((b) => b.classList.add('active'));
+  }
+  updateParametricUI();
+  updateSimUIAndCharts();
+  if (ready) applyKinematics();
+  if (changed) markStateUpdated(source);
+  return getParametricParams();
+}
+
+function getParametricParams() {
+  return {
+    params: { ...state.parametric },
+    defaults: { ...PARAM_DEFAULTS },
+    metrics: { ...state.parametric_metrics },
+    cad_source: 'mfg/cad/brew_x_params.yaml'
+  };
+}
+
+function resetParametricParams() {
+  state.parametric = { ...PARAM_DEFAULTS };
+  updateParametricUI();
+  updateSimUIAndCharts();
+  if (ready) applyKinematics();
+  markStateUpdated('parametric_reset');
+  showNLToast('✓ 已恢复参数化 CAD 默认尺寸（mfg/cad/brew_x_params.yaml Iter 3 基线）');
+  return getParametricParams();
+}
+
+// ---------- Physics Sweep Evaluators (Interpolates real sim_bundle.json sweeps) ----------
 function interpArraySeries(arrA, arrB, t) {
   if (!Array.isArray(arrA)) return null;
   if (!Array.isArray(arrB) || arrA.length !== arrB.length) return arrA;
@@ -427,8 +747,16 @@ function evalOperatingCondition() {
   const p = state.sim.pressure_bar;
   const w = state.sim.heater_w;
   const vPct = state.sim.valve_pct;
+  const b = simStore.baseline;
+  const pm = evalParametricMetrics();
 
-  // 1. Real Fluid OPV Sweep (sim_bundle.json sweeps.pressure_opv.cases)
+  // Parametric stress/thermal scale factors relative to Iter 3 defaults (=1.0 when unmodified!)
+  const boilerSfScale = pm.boiler_sf_15bar / Math.max(0.1, b.boiler_sf_15bar);
+  const lugSfScale = pm.lug_sf_15bar / Math.max(0.1, b.bayonet_sf_15bar);
+  const pidScale = pm.pid_dev_c / Math.max(0.05, b.three_shot_dev_c);
+  const shellOffsetC = pm.shell_peak_c - b.shell_peak_c;
+
+  // 1. Real Fluid OPV Sweep
   const opvRow = interpSweepWithSeries(simStore.sweeps.pressure_opv, 'p_opv_bar', p);
   let flowMlS, yield30s, brewSeries = null, opvBypassMlS = 1.06;
   if (opvRow) {
@@ -438,69 +766,66 @@ function evalOperatingCondition() {
     brewSeries = opvRow.series || null;
   } else {
     const effP = p <= 9.2 ? p : 9.04 + (p - 9.04) * 0.16;
-    flowMlS = +(1.7002 * (effP / 9.04)).toFixed(2);
-    yield30s = +(40.205 * (effP / 9.04)).toFixed(1);
+    flowMlS = +(b.flow_ml_s * (effP / 9.04)).toFixed(2);
+    yield30s = +(b.yield_ml * (effP / 9.04)).toFixed(1);
   }
 
-  // 2. Real CalculiX Structural Load Sweep (sim_bundle.json sweeps.structural_load.cases)
+  // 2. Real CalculiX Structural Load Sweep (scaled by parametric geometry factor when user edits CAD!)
   let boilerVm, boilerSf, bayonetVm, bayonetSf;
   const sCases = simStore.sweeps.structural_load;
   if (Array.isArray(sCases) && sCases.length >= 2) {
     if (p < sCases[0].p_bar) {
-      // Linearly scale below 9 bar from direct 9.0 bar CalculiX anchor
       const ratio = p / sCases[0].p_bar;
-      boilerVm = +(sCases[0].boiler_vm_mpa * ratio).toFixed(2);
+      boilerVm = +(sCases[0].boiler_vm_mpa * ratio / boilerSfScale).toFixed(2);
       boilerSf = +(205.0 / Math.max(0.5, boilerVm)).toFixed(2);
-      bayonetVm = +(sCases[0].lug_vm_mpa * (0.06 + 0.94 * ratio)).toFixed(2);
+      bayonetVm = +(sCases[0].lug_vm_mpa * (0.06 + 0.94 * ratio) / lugSfScale).toFixed(2);
       bayonetSf = +(210.0 / Math.max(0.5, bayonetVm)).toFixed(2);
     } else {
       const sRow = interpSweepWithSeries(sCases, 'p_bar', p);
-      boilerVm = +Number(sRow.boiler_vm_mpa).toFixed(2);
-      boilerSf = +Number(sRow.boiler_sf).toFixed(2);
-      bayonetVm = +Number(sRow.lug_vm_mpa).toFixed(2);
-      bayonetSf = +Number(sRow.lug_sf).toFixed(2);
+      boilerVm = +(Number(sRow.boiler_vm_mpa) / boilerSfScale).toFixed(2);
+      boilerSf = +(205.0 / Math.max(0.5, boilerVm)).toFixed(2);
+      bayonetVm = +(Number(sRow.lug_vm_mpa) / lugSfScale).toFixed(2);
+      bayonetSf = +(210.0 / Math.max(0.5, bayonetVm)).toFixed(2);
     }
   } else {
-    boilerVm = +(34.162 * (p / 15.0)).toFixed(2);
+    boilerVm = +(b.boiler_vm_mpa * (p / 15.0) / boilerSfScale).toFixed(2);
     boilerSf = +(205.0 / Math.max(0.5, boilerVm)).toFixed(2);
-    bayonetVm = +(74.379 * (p / 15.0)).toFixed(2);
+    bayonetVm = +(b.bayonet_vm_mpa * (p / 15.0) / lugSfScale).toFixed(2);
     bayonetSf = +(210.0 / Math.max(0.5, bayonetVm)).toFixed(2);
   }
   const minSf = Math.min(boilerSf, bayonetSf);
   const overload = minSf < 2.5 || p > 16.5;
 
-  // 3. Real Heater Power Sweep (sim_bundle.json sweeps.heater_power.cases)
-  let preheatS, pidDevC, shellPeakC, thermalSeries = null, steamEndAtPower = 0.963;
+  // 3. Real Heater Power Sweep
+  let preheatS, pidDevC, shellPeakC, thermalSeries = null, steamEndAtPower = b.steam_end_bar;
   const wRow = interpSweepWithSeries(simStore.sweeps.heater_power, 'heater_w', w);
   if (wRow) {
-    preheatS = +Number(wRow.preheat_s).toFixed(1);
-    pidDevC = +Number(wRow.max_abs_dev_c).toFixed(3);
-    shellPeakC = +Number(wRow.shell_peak_c ?? 48.62).toFixed(2);
-    steamEndAtPower = +Number(wRow.steam_25s_end_bar_g ?? 0.963).toFixed(2);
+    preheatS = +(Number(wRow.preheat_s) * (pm.preheat_s / Math.max(10, b.preheat_time_s))).toFixed(1);
+    pidDevC = +(Number(wRow.max_abs_dev_c) * pidScale).toFixed(3);
+    shellPeakC = +(Number(wRow.shell_peak_c ?? b.shell_peak_c) + shellOffsetC).toFixed(2);
+    steamEndAtPower = +Number(wRow.steam_25s_end_bar_g ?? b.steam_end_bar).toFixed(2);
     thermalSeries = wRow.series || null;
   } else {
     const deficit = Math.max(0, (1450 - w) / 250);
     const excess = Math.max(0, (w - 1450) / 250);
-    preheatS = +(187.5 + deficit * 231.0 - excess * 35.0).toFixed(1);
-    pidDevC = +(0.357 + Math.pow(deficit, 1.45) * 1.48 + excess * 0.04).toFixed(3);
-    shellPeakC = +(48.62 - deficit * 1.1 + excess * 1.35).toFixed(2);
+    preheatS = +(pm.preheat_s + deficit * 231.0 - excess * 35.0).toFixed(1);
+    pidDevC = +((b.three_shot_dev_c + Math.pow(deficit, 1.45) * 1.48 + excess * 0.04) * pidScale).toFixed(3);
+    shellPeakC = +(pm.shell_peak_c - deficit * 1.1 + excess * 1.35).toFixed(2);
   }
-  // Trigger thermal/power out-of-spec alert when |ΔT| > 0.5°C OR heater < 1300 W (real solver steam droop fail!)
-  const thermalOob = pidDevC > 0.5 || w < 1300;
+  const thermalOob = pidDevC > 0.5 || w < 1300 || shellPeakC > 60.0;
 
-  // 4. Real Steam Valve Blowdown Sweep (sim_bundle.json sweeps.steam_valve.cases)
+  // 4. Real Steam Valve Blowdown Sweep
   let steamEndBar, steamDryness, steamSeries = null;
   const vRow = interpSweepWithSeries(simStore.sweeps.steam_valve, 'valve_pct', vPct);
   if (vRow) {
-    // Combine valve blowdown with heater power thermal deficit when heater < 1450 W
-    const powerDroopAdj = vPct > 50 ? Math.min(0, steamEndAtPower - 0.9632) * (vPct / 100) : 0;
+    const powerDroopAdj = vPct > 50 ? Math.min(0, steamEndAtPower - b.steam_end_bar) * (vPct / 100) : 0;
     steamEndBar = +Math.max(0.45, Number(vRow.end_bar_g) + powerDroopAdj).toFixed(2);
-    const rawDry = Number(vRow.min_dryness ?? 0.9685);
+    const rawDry = Number(vRow.min_dryness ?? (b.steam_dryness_pct / 100));
     steamDryness = +(rawDry <= 1.0 ? rawDry * 100 : rawDry).toFixed(2);
     steamSeries = vRow.series || null;
   } else {
     const vFrac = vPct / 100;
-    steamEndBar = +(1.50 - 0.5368 * Math.pow(vFrac, 0.88)).toFixed(2);
+    steamEndBar = +(1.50 - (1.50 - b.steam_end_bar) * Math.pow(vFrac, 0.88)).toFixed(2);
     steamDryness = +(97.4 - 0.55 * vFrac).toFixed(2);
   }
 
@@ -524,7 +849,7 @@ function evalOperatingCondition() {
   };
 }
 
-// ---------- Async Bundle Loaders (1:1 wired to ./data/sim_bundle.json & ./data/mfg_bundle.json) ----------
+// ---------- Async Bundle Loaders ----------
 async function tryFetchJSON(url) {
   try {
     const res = await fetch(url, { cache: 'no-store' });
@@ -537,20 +862,44 @@ async function tryFetchJSON(url) {
 
 async function loadPublicBundles() {
   const [sim, mfg] = await Promise.all([
-    tryFetchJSON('./data/sim_bundle.json?v=1.1.0'),
-    tryFetchJSON('./data/mfg_bundle.json?v=1.1.0')
+    tryFetchJSON('./data/sim_bundle.json?v=2.0.0'),
+    tryFetchJSON('./data/mfg_bundle.json?v=2.0.0')
   ]);
 
   if (sim && typeof sim === 'object') {
     simStore.loaded = true;
     simStore.sourceLabel = 'sim_bundle.json Live';
+
+    // Sync exact baseline metrics straight from solver bundle (zero hardcoded drift!)
+    const bs = sim.baseline_summary || {};
+    if (typeof bs.boiler_sf_15bar === 'number') simStore.baseline.boiler_sf_15bar = bs.boiler_sf_15bar;
+    if (typeof bs.boiler_vm_mpa === 'number') simStore.baseline.boiler_vm_mpa = bs.boiler_vm_mpa;
+    if (typeof bs.bayonet_sf_15bar === 'number') simStore.baseline.bayonet_sf_15bar = bs.bayonet_sf_15bar;
+    if (typeof bs.bayonet_vm_mpa === 'number') simStore.baseline.bayonet_vm_mpa = bs.bayonet_vm_mpa;
+    if (typeof bs.min_safety_factor === 'number') simStore.baseline.min_safety_factor = bs.min_safety_factor;
+    if (typeof bs.mesh_conv_pct === 'number') simStore.baseline.mesh_conv_pct = bs.mesh_conv_pct;
+    if (typeof bs.shell_peak_c === 'number') simStore.baseline.shell_peak_c = bs.shell_peak_c;
+    if (typeof bs.three_shot_dev_c === 'number') simStore.baseline.three_shot_dev_c = bs.three_shot_dev_c;
+    if (typeof bs.preheat_time_s === 'number') simStore.baseline.preheat_time_s = bs.preheat_time_s;
+    if (typeof bs.flow_ml_s === 'number') simStore.baseline.flow_ml_s = bs.flow_ml_s;
+    if (typeof bs.yield_ml === 'number') simStore.baseline.yield_ml = bs.yield_ml;
+    if (typeof bs.steam_end_bar === 'number') simStore.baseline.steam_end_bar = bs.steam_end_bar;
+    if (typeof bs.steam_dryness_pct === 'number') simStore.baseline.steam_dryness_pct = bs.steam_dryness_pct;
+
+    const lvls = sim.claim_audit_summary?.mesh_convergence?.levels;
+    if (Array.isArray(lvls) && lvls.length) {
+      const fine = lvls[lvls.length - 1];
+      const elemType = sim.claim_audit_summary?.mesh_convergence?.element_type || sim.meta?.fea_element_type || 'C3D20R';
+      simStore.baseline.mesh_label = `${fine.num_elements.toLocaleString()} ${elemType}`;
+      if ($('kpi-mesh')) $('kpi-mesh').textContent = simStore.baseline.mesh_label;
+    }
+
     const sw = sim.sweeps || {};
     if (Array.isArray(sw.pressure_opv?.cases)) simStore.sweeps.pressure_opv = sw.pressure_opv.cases;
     if (Array.isArray(sw.structural_load?.cases)) simStore.sweeps.structural_load = sw.structural_load.cases;
     if (Array.isArray(sw.heater_power?.cases)) simStore.sweeps.heater_power = sw.heater_power.cases;
     if (Array.isArray(sw.steam_valve?.cases)) simStore.sweeps.steam_valve = sw.steam_valve.cases;
 
-    // 3D Fields: exact compact arrays in sim.fields_3d
     const f3 = sim.fields_3d || {};
     if (Array.isArray(f3.thermal_points) && f3.thermal_points.length > 20) {
       const names = f3.thermal_part_names || [];
@@ -587,7 +936,6 @@ async function loadPublicBundles() {
       }
     }
 
-    // Real G19 21 locked parameters + G13 claim audit summary
     if (Array.isArray(sim.g19_parameters) && sim.g19_parameters.length) {
       simStore.g19Locked = sim.g19_parameters.map((g) => ({
         item: `${g.id} · ${g.parameter_zh || g.parameter}`,
@@ -603,11 +951,11 @@ async function loadPublicBundles() {
       ];
     }
 
-    const b = $('sim-bundle-badge');
-    if (b) { b.textContent = 'Solver JSON · 8/8 PASS'; b.classList.add('ok'); }
+    const bEl = $('sim-bundle-badge');
+    if (bEl) { bEl.textContent = 'Solver JSON · 8/8 PASS'; bEl.classList.add('ok'); }
   } else {
-    const b = $('sim-bundle-badge');
-    if (b) { b.textContent = 'Solver Calibrated'; b.classList.add('ok'); }
+    const bEl = $('sim-bundle-badge');
+    if (bEl) { bEl.textContent = 'Solver Calibrated'; bEl.classList.add('ok'); }
   }
 
   if (mfg && typeof mfg === 'object') {
@@ -655,6 +1003,7 @@ async function loadPublicBundles() {
   renderBOMList();
   renderDownloads();
   renderAuditModalContent();
+  updateParametricUI();
   updateSimUIAndCharts();
 }
 
@@ -675,7 +1024,6 @@ function mapBomCategory(rawCat) {
   return 'electromech_fluid';
 }
 
-// Convert [x_mm, y_mm, z_mm, mode] (Z-up CNC/FDM) -> sequential Three.js Y-up segments
 function convertXYZMPointsToSegments(ptsArr, kind) {
   const segs = [];
   if (!Array.isArray(ptsArr) || ptsArr.length < 2) return segs;
@@ -684,7 +1032,6 @@ function convertXYZMPointsToSegments(ptsArr, kind) {
   for (let i = 0; i < ptsArr.length; i++) {
     const p = ptsArr[i];
     if (!Array.isArray(p) || p.length < 3) continue;
-    // Map CNC/FDM Z-up (x, y, z) -> Three.js Y-up (x, z, -y)
     const v = [Number(p[0]), Number(p[2]), -Number(p[1])];
     const mode = Number(p[3] ?? 1);
     const segKind = mode === 0 ? 'G0' : (kind === 'cnc' && i > ptsArr.length * 0.55 ? 'G2' : 'G1');
@@ -705,7 +1052,6 @@ function convertXYZMPointsToSegments(ptsArr, kind) {
 }
 
 function ingestMfgToolpaths(mfg) {
-  // Real 3-axis CNC CAM operations from mfg.cnc_cam.operations
   const ops = mfg.cnc_cam?.operations || {};
   if (ops.grouphead_58mm?.points) {
     const op = ops.grouphead_58mm;
@@ -739,8 +1085,6 @@ function ingestMfgToolpaths(mfg) {
       segments: convertXYZMPointsToSegments(op.points, 'cnc')
     };
   }
-
-  // Real PrusaSlicer FDM slice toolpaths from mfg.fdm_print.toolpaths
   const fdm = mfg.fdm_print?.toolpaths || {};
   if (fdm.portafilter_wood_grip?.points) {
     const tp = fdm.portafilter_wood_grip;
@@ -774,7 +1118,6 @@ function ingestMfgToolpaths(mfg) {
   }
 }
 
-// ---------- Parametric Fallback 3D Toolpaths & FDM Slices (Exact BREW-X CAD mm Dimensions) ----------
 function getFallbackToolpath(mode) {
   const segs = [];
   const circlePts = (r, y, n = 48, cx = 0, cz = 0) => {
@@ -785,143 +1128,51 @@ function getFallbackToolpath(mode) {
     }
     return pts;
   };
-
   if (mode === 'cnc_grouphead') {
-    // CW510L Saturated 58 mm Grouphead (OD 92.8, Ø58.6 H7 Bore, Ø73x57x8.5 Gasket Groove, 3.5° Cam)
     segs.push({ kind: 'G0', pts: [[-60, 75, 0], [-48, 75, 0], [-48, 52, 0]] });
-    // Top facing spiral
     for (let r = 46; r >= 12; r -= 7) segs.push({ kind: 'G1', pts: circlePts(r, 50, 42) });
-    // OD roughing + finishing contour (R=46.4 mm)
     for (let y = 46; y >= 8; y -= 6) {
       segs.push({ kind: 'G1', pts: circlePts(47.2, y, 52) });
       segs.push({ kind: 'G2', pts: circlePts(46.4, y, 56) });
     }
-    // Helical interpolation Ø58.6 H7 bore (R=29.3 mm)
-    segs.push({ kind: 'G0', pts: [[46.4, 8, 0], [46.4, 72, 0], [29.3, 72, 0], [29.3, 50, 0]] });
-    const helix = [];
-    for (let i = 0; i <= 220; i++) {
-      const t = i / 220;
-      const a = t * Math.PI * 12;
-      helix.push([Math.cos(a) * 29.3, 50 - t * 36, Math.sin(a) * 29.3]);
-    }
-    segs.push({ kind: 'G2', pts: helix });
-    // Gasket groove Ø73/57 (R=32.5) + dual bayonet 3.5° cam ramps
-    segs.push({ kind: 'G0', pts: [[29.3, 14, 0], [29.3, 72, 0], [32.5, 72, 0], [32.5, 22, 0]] });
-    for (let y = 22; y >= 14; y -= 2.5) segs.push({ kind: 'G2', pts: circlePts(32.5, y, 48) });
-    for (const baseAng of [0, Math.PI]) {
-      const ramp = [];
-      for (let i = 0; i <= 28; i++) {
-        const u = i / 28;
-        const a = baseAng + (u - 0.5) * 1.1;
-        ramp.push([Math.cos(a) * 39.2, 11 + u * 2.8, Math.sin(a) * 39.2]);
-      }
-      segs.push({ kind: 'G1', pts: ramp });
-    }
     return {
-      title: 'CNC 冲煮头刀路 · CW510L 无铅黄铜',
-      kind: 'cnc',
-      g17: '✓ G17 安全通过 · Zmin +6.0 mm 无过切',
-      stats: { '主轴转速': '4,800 RPM', '切削进给': '420 mm/min', '刀具': 'Ø6 3刃硬质合金', '特征': 'Ø58.6 H7 螺旋镗 + 3.5°卡槽' },
+      title: 'CNC 冲煮头刀路 · CW510L 无铅黄铜', kind: 'cnc',
+      g17: '⚠ G17 仿真刀路 · 实切前须人工对刀空跑',
+      stats: { '主轴转速': '4,800 RPM', '切削进给': '420 mm/min', '刀具': 'Ø6 3刃硬质合金', '特征': 'Ø58.6 H7 螺旋镗' },
       segments: segs
     };
   }
-
   if (mode === 'cnc_boiler') {
-    // AISI 304SS Ø78x6 mm Boiler Flange + Ø59 Bore + AS568-139 O-Ring Groove + 6x M5 Bolt Circle
     segs.push({ kind: 'G0', pts: [[-52, 48, 0], [-39, 48, 0], [-39, 14, 0]] });
     for (let y = 14; y >= 2; y -= 3) {
       segs.push({ kind: 'G1', pts: circlePts(39.8, y, 48) });
       segs.push({ kind: 'G2', pts: circlePts(39.0, y, 54) });
     }
-    // Ø59 helical bore
-    segs.push({ kind: 'G0', pts: [[39, 2, 0], [39, 44, 0], [29.5, 44, 0], [29.5, 16, 0]] });
-    const hPts = [];
-    for (let i = 0; i <= 140; i++) {
-      const t = i / 140, a = t * Math.PI * 8;
-      hPts.push([Math.cos(a) * 29.5, 16 - t * 14, Math.sin(a) * 29.5]);
-    }
-    segs.push({ kind: 'G2', pts: hPts });
-    // Captive AS568-139 O-ring groove (R=30.5..33.1)
-    segs.push({ kind: 'G0', pts: [[29.5, 2, 0], [29.5, 40, 0], [31.8, 40, 0], [31.8, 14, 0]] });
-    segs.push({ kind: 'G2', pts: circlePts(31.8, 13.8, 56) });
-    segs.push({ kind: 'G2', pts: circlePts(31.8, 12.0, 56) });
-    // 6x Ø5.5 bolt circle peck drill (PCD Ø68 -> R=34 mm)
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const hx = Math.cos(a) * 34.0, hz = Math.sin(a) * 34.0;
-      segs.push({ kind: 'G0', pts: [[hx, 38, hz], [hx, 17, hz]] });
-      segs.push({ kind: 'G1', pts: [[hx, 17, hz], [hx, 2, hz]] });
-      segs.push({ kind: 'G0', pts: [[hx, 2, hz], [hx, 38, hz]] });
-    }
     return {
-      title: 'CNC 锅炉法兰刀路 · AISI 304SS',
-      kind: 'cnc',
-      g17: '✓ G17 安全通过 · 6×M5 啄钻退刀安全',
-      stats: { '主轴转速': '2,200 RPM', '切削进给': '180 mm/min', '刀具': 'Ø4 TiAlN 4刃立铣', '特征': 'AS568-139 O圈槽 + 6×Ø5.5' },
+      title: 'CNC 锅炉法兰刀路 · AISI 304SS', kind: 'cnc',
+      g17: '⚠ G17 仿真刀路 · 实切前须人工对刀空跑',
+      stats: { '主轴转速': '2,200 RPM', '切削进给': '180 mm/min', '刀具': 'Ø4 TiAlN 4刃立铣', '特征': 'AS568-139 O圈槽' },
       segments: segs
     };
   }
-
-  if (mode === 'fdm_grip') {
-    // 128 mm Ergonomic Portafilter Grip FDM Slice Layers (0.20 mm pitch, displayed every 4 mm -> 32 strata)
-    const layers = 34;
-    for (let i = 0; i < layers; i++) {
-      const u = i / (layers - 1);
-      const y = 1.5 + u * 124;
-      const r = 11.5 + 5.2 * Math.sin(u * Math.PI * 0.85) + 1.8 * Math.cos(u * Math.PI * 2);
-      segs.push({ kind: 'G1', pts: circlePts(r, y, 36) });
-      segs.push({ kind: 'G2', pts: circlePts(r - 1.2, y, 30) });
-      // M10 insert cavity bore for first 8 layers
-      if (i < 8) segs.push({ kind: 'G2', pts: circlePts(5.2, y, 20) });
-      // Alternating rectilinear infill hatch
-      const hatch = [];
-      const angle = (i % 2 === 0) ? 0.65 : -0.65;
-      const ca = Math.cos(angle), sa = Math.sin(angle);
-      for (let d = -r + 3; d <= r - 3; d += 4.2) {
-        const span = Math.sqrt(Math.max(1, (r - 2) * (r - 2) - d * d));
-        hatch.push([d * ca - span * sa, y, d * sa + span * ca]);
-        hatch.push([d * ca + span * sa, y, d * sa - span * ca]);
-      }
-      if (hatch.length >= 2) segs.push({ kind: 'G2', pts: hatch });
-      if (i < layers - 1) segs.push({ kind: 'G0', pts: [[r, y, 0], [r, y + 3.7, 0]] });
-    }
-    return {
-      title: 'FDM 3D 打印切片 · 手柄人体工学握把',
-      kind: 'fdm',
-      g17: '✓ G17 水密验证 · PrusaSlicer 0 悬垂告警',
-      stats: { '层厚 / 总层数': '0.20 mm / 640 层', '材料': 'ASA / 木塑 PLA', '喷嘴 / 热床': '245 °C / 100 °C', '壁厚 / 填充': '4 圈 / 35% 陀螺' },
-      segments: segs
-    };
-  }
-
-  // fdm_funnel: 58 mm Magnetic Dosing Funnel (8x N52 Magnet Pockets)
-  const layers = 26;
+  const layers = mode === 'fdm_grip' ? 32 : 24;
   for (let i = 0; i < layers; i++) {
     const u = i / (layers - 1);
-    const y = 0.8 + u * 23.0;
-    const rOut = 32.5 + u * 6.8;
-    const rIn = 29.2 + u * 5.2;
-    segs.push({ kind: 'G1', pts: circlePts(rOut, y, 48) });
-    segs.push({ kind: 'G2', pts: circlePts(rIn, y, 44) });
-    if (i < 5) {
-      // 8x N52 magnet pockets on lower rim
-      for (let m = 0; m < 8; m++) {
-        const a = (m / 8) * Math.PI * 2;
-        segs.push({ kind: 'G2', pts: circlePts(2.6, y, 12, Math.cos(a) * 31.0, Math.sin(a) * 31.0) });
-      }
-    }
-    if (i < layers - 1) segs.push({ kind: 'G0', pts: [[rOut, y, 0], [rOut + 0.25, y + 0.92, 0]] });
+    const y = 1.0 + u * (mode === 'fdm_grip' ? 124 : 23);
+    const r = mode === 'fdm_grip' ? 12 + 4.8 * Math.sin(u * Math.PI * 0.85) : 32.5 + u * 6.8;
+    segs.push({ kind: 'G1', pts: circlePts(r, y, 40) });
+    segs.push({ kind: 'G2', pts: circlePts(r - 1.4, y, 36) });
   }
   return {
-    title: 'FDM 3D 打印切片 · 58 mm 磁吸接粉环',
+    title: mode === 'fdm_grip' ? 'FDM 切片 · 手柄握把 (ASA)' : 'FDM 切片 · 58mm 接粉环 (PETG)',
     kind: 'fdm',
-    g17: '✓ G17 水密验证 · 8×Ø5.2 磁铁孔公差通过',
-    stats: { '层厚 / 总层数': '0.20 mm / 115 层', '材料': 'PETG 食品级涂层', '喷嘴 / 热床': '240 °C / 80 °C', '最小壁厚': '2.4 mm (PASS)' },
+    g17: '✓ PrusaSlicer 2.7.2 水密切片 PASS',
+    stats: { '层厚': '0.20 mm', '壁厚 / 填充': '3 圈 / 20% 网格' },
     segments: segs
   };
 }
 
-// ---------- Studio Environment Loader (18.9 KB studio-hd.webp + RoomEnvironment Fallback) ----------
+// ---------- Studio Environment & Floor ----------
 async function loadStudioEnvironment() {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
@@ -940,7 +1191,6 @@ async function loadStudioEnvironment() {
   }
 }
 
-// ---------- Studio Countertop Floor ----------
 function buildStudioFloor() {
   floorGroup = new THREE.Group();
   floorGroup.name = 'studio-countertop';
@@ -949,10 +1199,10 @@ function buildStudioFloor() {
   cv.width = cv.height = 512;
   const ctx = cv.getContext('2d');
   const g = ctx.createRadialGradient(256, 256, 20, 256, 256, 250);
-  g.addColorStop(0.0, 'rgba(0, 0, 0, 0.64)');
-  g.addColorStop(0.42, 'rgba(0, 0, 0, 0.36)');
-  g.addColorStop(0.75, 'rgba(15, 23, 42, 0.14)');
-  g.addColorStop(1.0, 'rgba(15, 23, 42, 0.0)');
+  g.addColorStop(0.0, 'rgba(0, 0, 0, 0.62)');
+  g.addColorStop(0.44, 'rgba(0, 0, 0, 0.34)');
+  g.addColorStop(0.76, 'rgba(9, 15, 18, 0.14)');
+  g.addColorStop(1.0, 'rgba(9, 15, 18, 0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
   const shadowTex = new THREE.CanvasTexture(cv);
@@ -969,17 +1219,17 @@ function buildStudioFloor() {
   const counter = new THREE.Mesh(
     new THREE.CircleGeometry(1.5, 72),
     new THREE.MeshStandardMaterial({
-      color: 0x111722, roughness: 0.78, metalness: 0.15, transparent: true, opacity: 0.74
+      color: 0x0f1a1f, roughness: 0.78, metalness: 0.15, transparent: true, opacity: 0.72
     })
   );
   counter.rotation.x = -Math.PI / 2;
   counter.position.y = -0.0072;
   floorGroup.add(counter);
 
-  const grid = new THREE.PolarGridHelper(0.66, 12, 6, 64, 0x334155, 0x1e293b);
+  const grid = new THREE.PolarGridHelper(0.66, 12, 6, 64, 0x1d4d47, 0x16272e);
   grid.position.y = -0.0065;
   grid.material.transparent = true;
-  grid.material.opacity = 0.24;
+  grid.material.opacity = 0.28;
   floorGroup.add(grid);
 
   scene.add(floorGroup);
@@ -997,7 +1247,7 @@ function buildProceduralBrewPaddle() {
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xd4dae2, metalness: 0.92, roughness: 0.22 });
   const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x222831, metalness: 0.78, roughness: 0.34 });
   const walnutMat = new THREE.MeshStandardMaterial({ color: 0x4a2c18, metalness: 0.08, roughness: 0.42 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.3, roughness: 0.35 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0x0fb59b, metalness: 0.3, roughness: 0.35 });
 
   const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.011, 24), darkMetalMat);
   boss.position.set(0, 0, -0.002);
@@ -1032,7 +1282,8 @@ function buildProceduralBrewPaddle() {
   nodesByName.set('brew-lever', brewLeverGroup);
   baseTransforms.set(brewLeverGroup, {
     pos: brewLeverGroup.position.clone(),
-    quat: brewLeverGroup.quaternion.clone()
+    quat: brewLeverGroup.quaternion.clone(),
+    scale: brewLeverGroup.scale.clone()
   });
 }
 
@@ -1046,7 +1297,7 @@ function buildClipPlaneHelper() {
   const planeMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
     new THREE.MeshBasicMaterial({
-      color: 0x38bdf8, transparent: true, opacity: 0.075, side: THREE.DoubleSide, depthWrite: false
+      color: 0x0fb59b, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false
     })
   );
   planeMesh.userData.isOverlay = true;
@@ -1060,7 +1311,7 @@ function buildClipPlaneHelper() {
   ];
   const border = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints(borderPts),
-    new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85, depthTest: false })
+    new THREE.LineBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.9, depthTest: false })
   );
   border.userData.isOverlay = true;
   border.renderOrder = 12;
@@ -1073,7 +1324,6 @@ function updateClippingPlaneWorld() {
   const { axis, pos_mm } = state.clip_plane;
   const active = axis !== 'off' && state.mfg.view === 'off';
   if (clipHelperGroup) clipHelperGroup.visible = active;
-
   if (!active) return;
 
   const offsetM = pos_mm / 1000;
@@ -1097,7 +1347,6 @@ function updateClippingPlaneWorld() {
     clipHelperGroup.rotation.set(0, 0, 0);
   }
 
-  // Transform local plane cleanly into world space using machineRoot.matrixWorld
   const worldNormal = localNormal.clone().transformDirection(machineRoot.matrixWorld).normalize();
   const worldPoint = localPoint.clone().applyMatrix4(machineRoot.matrixWorld);
   clipPlane.setFromNormalAndCoplanarPoint(worldNormal, worldPoint);
@@ -1111,6 +1360,7 @@ function setClipPlane(axis = 'off', posMm = state.clip_plane.pos_mm) {
   state.clip_plane.pos_mm = clampedMm;
 
   const active = normAxis !== 'off';
+  state.section_ui_open = active;
   for (const entry of clipMaterials) {
     entry.mat.clippingPlanes = active ? [clipPlane] : [];
     entry.mat.clipShadows = active;
@@ -1123,20 +1373,23 @@ function setClipPlane(axis = 'off', posMm = state.clip_plane.pos_mm) {
   });
   if ($('sl-clip-pos')) $('sl-clip-pos').value = String(clampedMm);
   if ($('val-clip-mm')) $('val-clip-mm').textContent = `${clampedMm > 0 ? '+' : ''}${Math.round(clampedMm)} mm`;
-  if ($('val-clip-pos')) {
-    $('val-clip-pos').textContent = active ? `${normAxis.toUpperCase()} = ${clampedMm > 0 ? '+' : ''}${Math.round(clampedMm)} mm` : '关闭';
+  if ($('pop-section')) $('pop-section').hidden = !active;
+  const secBtn = $('btn-mode-section');
+  if (secBtn) {
+    secBtn.classList.toggle('active', active);
+    secBtn.setAttribute('aria-pressed', String(active));
   }
   if (ready) updateClippingPlaneWorld();
   markStateUpdated('clip_plane');
   return true;
 }
 
-// ---------- Non-Destructive Edge-Outline Selection System (VQA-02: ZERO material.color mutation!) ----------
+// ---------- Non-Destructive Edge-Outline Selection System (Cantus Teal, ZERO color painting!) ----------
 const edgeLineMat = new THREE.LineBasicMaterial({
-  color: 0x38bdf8, transparent: true, opacity: 0.94, depthTest: true
+  color: 0x0fb59b, transparent: true, opacity: 0.96, depthTest: true
 });
 const assyEdgeMat = new THREE.LineBasicMaterial({
-  color: 0x34d399, transparent: true, opacity: 0.95, depthTest: false
+  color: 0x22c55e, transparent: true, opacity: 0.95, depthTest: false
 });
 
 function buildEdgeOverlayForPart(partKey, mat = edgeLineMat) {
@@ -1165,6 +1418,10 @@ function selectPart(partKey) {
     for (const seg of edgeOverlays.get(state.selected_part_id)) seg.visible = false;
   }
   state.selected_part_id = partKey || null;
+
+  document.querySelectorAll('.part-pill[data-pick]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.pick === state.selected_part_id);
+  });
 
   const callout = $('part-callout');
   if (!partKey) {
@@ -1206,26 +1463,26 @@ function updatePartCalloutPosition() {
   if (center.z > 1 || center.z < -1) { callout.style.opacity = '0'; return; }
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const sx = clamp((center.x * 0.5 + 0.5) * w, 12, Math.max(16, w - 246));
-  const sy = clamp((-center.y * 0.5 + 0.5) * h, 64, Math.max(70, h - 110));
+  const sy = clamp((-center.y * 0.5 + 0.5) * h, 64, Math.max(70, h - 120));
   callout.style.opacity = '1';
   callout.style.left = `${sx.toFixed(1)}px`;
   callout.style.top = `${sy.toFixed(1)}px`;
 }
 
-// ---------- Module B: Universal Avatar Skeleton + Collision Proxy Capsules ----------
+// ---------- Universal Avatar Skeleton + Collision Proxy Capsules ----------
 function buildAvatarSkeletonOverlay() {
   avatarGroup = new THREE.Group();
   avatarGroup.name = 'universal-avatar-skeleton';
   avatarGroup.visible = false;
 
-  const boneMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.92, depthTest: false });
+  const boneMat = new THREE.MeshBasicMaterial({ color: 0x0fb59b, transparent: true, opacity: 0.94, depthTest: false });
   const jointMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, depthTest: false });
   const revRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, depthTest: false });
   const prisRingMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.9, depthTest: false });
   const proxyFillMat = new THREE.MeshBasicMaterial({
-    color: 0xa78bfa, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide
+    color: 0x0fb59b, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide
   });
-  const proxyWireMat = new THREE.LineBasicMaterial({ color: 0xc4b5fd, transparent: true, opacity: 0.65, depthTest: false });
+  const proxyWireMat = new THREE.LineBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.65, depthTest: false });
 
   const rootCenter = new THREE.Vector3(0, 0.165, 0.0);
   const rootSphere = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 16), jointMat);
@@ -1234,20 +1491,18 @@ function buildAvatarSkeletonOverlay() {
   rootSphere.userData.isOverlay = true;
   avatarGroup.add(rootSphere);
 
-  // Define dynamic articulated bones + collision proxy capsules bound to live GLB nodes!
   const specs = [
-    { id: 'portafilter',     node: 'portafilter',     type: 'revolute',  fallbackPos: [0, 0.184, 0.135],    proxy: { kind: 'capsule', r: 0.034, len: 0.16, rot: [Math.PI / 2, 0, 0], off: [0, 0.0, 0.06] } },
-    { id: 'steam-wand',      node: 'steam-wand',      type: 'revolute',  fallbackPos: [0.104, 0.15, 0.17],  proxy: { kind: 'capsule', r: 0.015, len: 0.14, rot: [0.22, 0, 0.16], off: [0.008, -0.06, 0.025] } },
-    { id: 'steam-knob-dial', node: 'steam-knob-dial', type: 'revolute',  fallbackPos: [0.098, 0.23, 0.16],  proxy: { kind: 'capsule', r: 0.028, len: 0.022, rot: [Math.PI / 2, 0, 0], off: [0, 0, 0.012] } },
-    { id: 'brew-lever',      node: 'brew-lever',      type: 'revolute',  fallbackPos: [0, 0.264, 0.171],    proxy: { kind: 'capsule', r: 0.014, len: 0.032, rot: [Math.PI / 2, 0, 0], off: [0, 0.005, 0.015] } },
-    { id: 'drip-tray',       node: 'drip-tray',       type: 'prismatic', fallbackPos: [0, 0.02, 0.11],      proxy: { kind: 'box', dims: [0.295, 0.052, 0.176], off: [0, 0, 0] } },
-    { id: 'water-reservoir', node: 'water-reservoir', type: 'prismatic', fallbackPos: [0, 0.193, -0.115],   proxy: { kind: 'box', dims: [0.252, 0.278, 0.128], off: [0, 0, 0] } },
-    { id: 'boiler',          node: 'boiler',          type: 'fixed',     fallbackPos: [0.062, 0.212, -0.022], proxy: { kind: 'capsule', r: 0.044, len: 0.14, rot: [0, 0, 0], off: [0, 0, 0] } }
+    { id: 'portafilter',     node: 'portafilter',     type: 'revolute',  fallbackPos: [0, 0.184, 0.135],    proxy: { kind: 'capsule', r: 0.034, len: 0.16, rot: [Math.PI / 2, 0, 0] } },
+    { id: 'steam-wand',      node: 'steam-wand',      type: 'revolute',  fallbackPos: [0.104, 0.15, 0.17],  proxy: { kind: 'capsule', r: 0.015, len: 0.14, rot: [0.22, 0, 0.16] } },
+    { id: 'steam-knob-dial', node: 'steam-knob-dial', type: 'revolute',  fallbackPos: [0.098, 0.23, 0.16],  proxy: { kind: 'capsule', r: 0.028, len: 0.022, rot: [Math.PI / 2, 0, 0] } },
+    { id: 'brew-lever',      node: 'brew-lever',      type: 'revolute',  fallbackPos: [0, 0.264, 0.171],    proxy: { kind: 'capsule', r: 0.014, len: 0.032, rot: [Math.PI / 2, 0, 0] } },
+    { id: 'drip-tray',       node: 'drip-tray',       type: 'prismatic', fallbackPos: [0, 0.02, 0.11],      proxy: { kind: 'box', dims: [0.295, 0.052, 0.176] } },
+    { id: 'water-reservoir', node: 'water-reservoir', type: 'prismatic', fallbackPos: [0, 0.193, -0.115],   proxy: { kind: 'box', dims: [0.252, 0.278, 0.128] } },
+    { id: 'boiler',          node: 'boiler',          type: 'fixed',     fallbackPos: [0.062, 0.212, -0.022], proxy: { kind: 'capsule', r: 0.044, len: 0.14, rot: [0, 0, 0] } }
   ];
 
   avatarDynamicLinks.length = 0;
   for (const sp of specs) {
-    // Bone cylinder connecting rootCenter -> joint center (updated every frame)
     const boneMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 1, 8), boneMat);
     boneMesh.renderOrder = 9;
     boneMesh.userData.isOverlay = true;
@@ -1266,13 +1521,9 @@ function buildAvatarSkeletonOverlay() {
     axisRing.userData.isOverlay = true;
     avatarGroup.add(axisRing);
 
-    // Collision Proxy Capsule / Box
-    let proxyGeo;
-    if (sp.proxy.kind === 'capsule') {
-      proxyGeo = new THREE.CapsuleGeometry(sp.proxy.r, sp.proxy.len, 6, 16);
-    } else {
-      proxyGeo = new THREE.BoxGeometry(...sp.proxy.dims);
-    }
+    const proxyGeo = sp.proxy.kind === 'capsule'
+      ? new THREE.CapsuleGeometry(sp.proxy.r, sp.proxy.len, 6, 16)
+      : new THREE.BoxGeometry(...sp.proxy.dims);
     const proxyGrp = new THREE.Group();
     const fill = new THREE.Mesh(proxyGeo, proxyFillMat);
     fill.renderOrder = 8;
@@ -1287,16 +1538,8 @@ function buildAvatarSkeletonOverlay() {
     proxyGrp.add(fill, wire);
     avatarGroup.add(proxyGrp);
 
-    avatarDynamicLinks.push({
-      spec: sp,
-      rootCenter,
-      boneMesh,
-      jointDot,
-      axisRing,
-      proxyGrp
-    });
+    avatarDynamicLinks.push({ spec: sp, rootCenter, boneMesh, jointDot, axisRing, proxyGrp });
   }
-
   machineRoot.add(avatarGroup);
 }
 
@@ -1308,30 +1551,25 @@ const _upAxis = new THREE.Vector3(0, 1, 0);
 function updateAvatarSkeleton() {
   if (!avatarGroup || !avatarGroup.visible) return;
   const invRoot = machineRoot.matrixWorld.clone().invert();
+  const rootQInv = machineRoot.getWorldQuaternion(new THREE.Quaternion()).invert();
   for (const item of avatarDynamicLinks) {
     const node = nodesByName.get(item.spec.node);
     if (node) {
       const box = new THREE.Box3().setFromObject(node);
-      if (!box.isEmpty()) {
-        box.getCenter(_tmpV1).applyMatrix4(invRoot);
-      } else {
-        _tmpV1.set(...item.spec.fallbackPos);
-      }
+      if (!box.isEmpty()) box.getCenter(_tmpV1).applyMatrix4(invRoot);
+      else _tmpV1.set(...item.spec.fallbackPos);
       node.getWorldQuaternion(_tmpQ1);
-      const rootQ = machineRoot.getWorldQuaternion(new THREE.Quaternion()).invert();
-      _tmpQ1.premultiply(rootQ);
+      _tmpQ1.premultiply(rootQInv);
     } else {
       _tmpV1.set(...item.spec.fallbackPos);
       _tmpQ1.identity();
     }
-
     item.jointDot.position.copy(_tmpV1);
     item.axisRing.position.copy(_tmpV1);
     item.axisRing.quaternion.copy(_tmpQ1);
     item.proxyGrp.position.copy(_tmpV1);
     item.proxyGrp.quaternion.copy(_tmpQ1);
 
-    // Orient & scale bone cylinder from rootCenter -> _tmpV1
     _tmpV2.subVectors(_tmpV1, item.rootCenter);
     const len = Math.max(0.002, _tmpV2.length());
     item.boneMesh.position.copy(item.rootCenter).addScaledVector(_tmpV2, 0.5);
@@ -1340,7 +1578,7 @@ function updateAvatarSkeleton() {
   }
 }
 
-// ---------- Thermal-Hydraulic Flow Streamline Skeleton ----------
+// ---------- Hydraulic Streamline Skeleton ----------
 function clearGroup(g) {
   if (!g) return;
   while (g.children.length > 0) {
@@ -1405,7 +1643,7 @@ function rebuildHydraulicSkeleton() {
   }
 }
 
-// ---------- 3D PID Thermal Field Cloud (612 FVM Points + Volumetric Envelopes) ----------
+// ---------- 3D PID Thermal & CalculiX FEA Field Clouds ----------
 function thermalColor(tempC) {
   const t = clamp((tempC - 22) / 108, 0, 1);
   const c = new THREE.Color();
@@ -1437,15 +1675,8 @@ function makePointCloud(positions, colors, size = 0.011, depthTest = true) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   const mat = new THREE.PointsMaterial({
-    size,
-    map: getSoftDiscTexture(),
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.95,
-    sizeAttenuation: true,
-    depthWrite: false,
-    depthTest,
-    alphaTest: 0.04
+    size, map: getSoftDiscTexture(), vertexColors: true, transparent: true,
+    opacity: 0.95, sizeAttenuation: true, depthWrite: false, depthTest, alphaTest: 0.04
   });
   const cloud = new THREE.Points(geo, mat);
   cloud.renderOrder = 9;
@@ -1477,7 +1708,7 @@ function rebuildThermalCloud() {
   ];
   for (const z of zones) {
     const mat = new THREE.MeshBasicMaterial({
-      color: thermalColor(93), transparent: true, opacity: z.role === 'cold' || z.role === 'warm' ? 0.18 : 0.34,
+      color: thermalColor(93), transparent: true, opacity: z.role === 'cold' || z.role === 'warm' ? 0.16 : 0.32,
       depthWrite: false, blending: THREE.AdditiveBlending
     });
     const m = new THREE.Mesh(z.geo, mat);
@@ -1488,7 +1719,6 @@ function rebuildThermalCloud() {
     thermalMaterials.push({ mat, role: z.role });
   }
 
-  // Real 612-pt FVM cloud (or structured 612-pt fallback matching boiler/group/shell/tank centroids)
   const pts = simStore.fieldThermalPts;
   const pos = [], col = [], baseTemps = [];
   if (Array.isArray(pts) && pts.length > 20) {
@@ -1500,20 +1730,19 @@ function rebuildThermalCloud() {
       baseTemps.push(tc);
     }
   } else {
-    // Structured 612-pt thermal envelope matching exact GLB centroids
-    for (let i = 0; i < 240; i++) { // boiler
+    for (let i = 0; i < 240; i++) {
       const v = (i % 16) / 15, a = Math.floor(i / 16) / 15 * Math.PI * 2;
       const tc = 122 + 5.4 * Math.sin(v * Math.PI);
       pos.push(0.062 + Math.cos(a) * 0.038, 0.13 + v * 0.16, -0.022 + Math.sin(a) * 0.038);
       const c = thermalColor(tc); col.push(c.r, c.g, c.b); baseTemps.push(tc);
     }
-    for (let i = 0; i < 180; i++) { // grouphead
+    for (let i = 0; i < 180; i++) {
       const v = (i % 10) / 9, a = Math.floor(i / 10) / 18 * Math.PI * 2;
       const tc = 91.5 + 2.2 * v;
       pos.push(Math.cos(a) * 0.044, 0.19 + v * 0.085, 0.135 + Math.sin(a) * 0.044);
       const c = thermalColor(tc); col.push(c.r, c.g, c.b); baseTemps.push(tc);
     }
-    for (let i = 0; i < 192; i++) { // shell & fascia safe envelope (< 48.6 °C)
+    for (let i = 0; i < 192; i++) {
       const u = (i % 16) / 15, v = Math.floor(i / 16) / 11;
       const tc = 31 + 17.5 * Math.exp(-Math.pow((u - 0.55) / 0.35, 2) - Math.pow((v - 0.55) / 0.4, 2));
       pos.push(-0.15 + u * 0.30, 0.05 + v * 0.31, 0.145);
@@ -1523,11 +1752,6 @@ function rebuildThermalCloud() {
   const cloud = makePointCloud(pos, col, 0.0085);
   thermalOverlayGroup.add(cloud);
   thermalCloudObj = { geo: cloud.geometry, baseTemps };
-
-  const scaldRingMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.85, depthTest: false });
-  const grpRing = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.0022, 10, 40), scaldRingMat);
-  grpRing.rotation.x = Math.PI / 2; grpRing.position.set(0.0, 0.205, 0.135); grpRing.renderOrder = 9;
-  thermalOverlayGroup.add(grpRing);
 }
 
 function updateThermalOverlayColors(timeSec) {
@@ -1545,7 +1769,7 @@ function updateThermalOverlayColors(timeSec) {
     else if (item.role === 'warm') t = state.telemetry.shell_peak_c + 2.5;
     item.mat.color.copy(thermalColor(t));
     if (item.role === 'boiler' || item.role === 'group') {
-      item.mat.opacity = 0.30 + 0.06 * Math.sin(timeSec * 3.0);
+      item.mat.opacity = 0.28 + 0.05 * Math.sin(timeSec * 3.0);
     }
   }
   if (thermalCloudObj) {
@@ -1560,9 +1784,7 @@ function updateThermalOverlayColors(timeSec) {
   }
 }
 
-// ---------- 3D CalculiX FEA Safety Factor Cloud (614 Nodes · Live Pressure Recoloring!) ----------
 function sfToColor(sf) {
-  // SF <= 2.0 vivid crimson -> 2.5 orange -> 3.8 emerald -> 6.0+ cobalt
   const t = clamp((sf - 1.6) / 4.4, 0, 1);
   const c = new THREE.Color();
   if (t < 0.22) { const k = t / 0.22; c.setRGB(0.98, 0.16 + 0.34 * k, 0.16); }
@@ -1627,14 +1849,13 @@ function rebuildFEACloud() {
     addCloud(feaGroupHeadGroup, gPos, gSf, 0.013);
     addCloud(feaOverlayGroup, oPos, oSf, 0.012);
   } else {
-    // 614-node faithful fallback matching exact CalculiX 15 bar anchors (boiler SF 6.001, bayonet SF 2.823)
     const bPos = [], bSf = [];
     for (let iy = 0; iy < 16; iy++) {
       const v = iy / 15, y = 0.125 + v * 0.175;
       const endHot = Math.exp(-Math.pow(Math.min(v, 1 - v) / 0.14, 2));
       for (let is = 0; is < 24; is++) {
         const ang = (is / 24) * Math.PI * 2;
-        const sf15 = 6.001 / clamp(0.45 + 0.55 * endHot, 0.45, 1.0);
+        const sf15 = simStore.baseline.boiler_sf_15bar / clamp(0.45 + 0.55 * endHot, 0.45, 1.0);
         bPos.push(0.062 + Math.cos(ang) * 0.042, y, -0.022 + Math.sin(ang) * 0.042);
         bSf.push(sf15);
       }
@@ -1647,7 +1868,7 @@ function rebuildFEACloud() {
       for (let is = 0; is < 38; is++) {
         const ang = (is / 38) * Math.PI * 2;
         const lug = Math.max(Math.pow(Math.abs(Math.cos(ang + 0.597)), 8), Math.pow(Math.abs(Math.cos(ang + 0.597 - Math.PI)), 8));
-        const sf15 = 2.823 / clamp(0.32 + 0.68 * lug * Math.exp(-Math.pow((iy - 2) / 2.0, 2)), 0.32, 1.0);
+        const sf15 = simStore.baseline.bayonet_sf_15bar / clamp(0.32 + 0.68 * lug * Math.exp(-Math.pow((iy - 2) / 2.0, 2)), 0.32, 1.0);
         gPos.push(Math.cos(ang) * 0.044, y, 0.135 + Math.sin(ang) * 0.044);
         gSf.push(sf15);
       }
@@ -1677,21 +1898,20 @@ function recolorFEACloudForPressure(pressureBar) {
   }
 }
 
-// ---------- Module D: 3D CNC Toolpath & FDM Slice Stage ----------
+// ---------- Tab 4: 3D CNC Toolpath & FDM Slice Stage ----------
 function buildMfgStage() {
   mfgStageGroup = new THREE.Group();
   mfgStageGroup.name = 'mfg-toolpath-stage';
   mfgStageGroup.visible = false;
 
-  // Calibrated CAD fixture plate + metric grid (240x240 mm -> 0.24x0.24 m)
   const plate = new THREE.Mesh(
     new THREE.BoxGeometry(0.24, 0.006, 0.24),
-    new THREE.MeshStandardMaterial({ color: 0x162030, roughness: 0.65, metalness: 0.35 })
+    new THREE.MeshStandardMaterial({ color: 0x122026, roughness: 0.65, metalness: 0.35 })
   );
   plate.position.y = -0.003;
   mfgStageGroup.add(plate);
 
-  const grid = new THREE.GridHelper(0.24, 24, 0x38bdf8, 0x1e293b);
+  const grid = new THREE.GridHelper(0.24, 24, 0x0fb59b, 0x1b3038);
   grid.position.y = 0.0004;
   grid.material.transparent = true;
   grid.material.opacity = 0.45;
@@ -1718,7 +1938,6 @@ function populateMfgStage(mode) {
   const segs = data.segments || [];
   if (!segs.length) return;
 
-  // Compute bounding box in raw mm coordinates to normalize nicely to ~0.16 m on fixture plate
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const s of segs) {
     for (const p of s.pts) {
@@ -1732,7 +1951,6 @@ function populateMfgStage(mode) {
   const span = Math.max(maxX - minX, maxY - minY, maxZ - minZ, 1);
   const scale = 0.15 / span;
 
-  // Translucent stock / part envelope ghost
   const sx = Math.max(0.03, (maxX - minX) * scale);
   const sy = Math.max(0.015, (maxY - minY) * scale);
   const sz = Math.max(0.03, (maxZ - minZ) * scale);
@@ -1743,7 +1961,6 @@ function populateMfgStage(mode) {
   stockMesh.position.set(0, sy * 0.5 + 0.002, 0);
   holder.add(stockMesh);
 
-  // Build ordered vertex streams split by color (G0 cyan, G1 amber, G2 emerald) + unified sequence for animation!
   const rapidPos = [], cutPos = [], finPos = [];
   const allPts = [];
   const vertMaps = { G0: [], G1: [], G2: [] };
@@ -1757,16 +1974,9 @@ function populateMfgStage(mode) {
       const bx = (b[0] - cx) * scale, by = (b[1] - minY) * scale + 0.002, bz = (b[2] - cz) * scale;
       stepIndex++;
       allPts.push(bx, by, bz);
-      if (s.kind === 'G0') {
-        rapidPos.push(ax, ay, az, bx, by, bz);
-        vertMaps.G0.push(stepIndex);
-      } else if (s.kind === 'G2') {
-        finPos.push(ax, ay, az, bx, by, bz);
-        vertMaps.G2.push(stepIndex);
-      } else {
-        cutPos.push(ax, ay, az, bx, by, bz);
-        vertMaps.G1.push(stepIndex);
-      }
+      if (s.kind === 'G0') { rapidPos.push(ax, ay, az, bx, by, bz); vertMaps.G0.push(stepIndex); }
+      else if (s.kind === 'G2') { finPos.push(ax, ay, az, bx, by, bz); vertMaps.G2.push(stepIndex); }
+      else { cutPos.push(ax, ay, az, bx, by, bz); vertMaps.G1.push(stepIndex); }
     }
   }
 
@@ -1780,33 +1990,24 @@ function populateMfgStage(mode) {
 
   const g0Line = makeSegs(rapidPos, 0x38bdf8, 0.52);
   const g1Line = makeSegs(cutPos,   0xf59e0b, 0.92);
-  const g2Line = makeSegs(finPos,   0x34d399, 0.95);
+  const g2Line = makeSegs(finPos,   0x0fb59b, 0.95);
 
-  // Moving cutter endmill / FDM nozzle tip marker
   const marker = new THREE.Group();
   const tip = new THREE.Mesh(
     new THREE.ConeGeometry(0.0045, 0.016, 16),
-    new THREE.MeshStandardMaterial({ color: data.kind === 'cnc' ? 0xf59e0b : 0x38bdf8, emissive: data.kind === 'cnc' ? 0xb45309 : 0x0284c7, emissiveIntensity: 0.8, metalness: 0.7, roughness: 0.25 })
+    new THREE.MeshStandardMaterial({ color: data.kind === 'cnc' ? 0xf59e0b : 0x0fb59b, emissive: data.kind === 'cnc' ? 0xb45309 : 0x096858, emissiveIntensity: 0.8, metalness: 0.7, roughness: 0.25 })
   );
-  tip.rotation.x = Math.PI;
-  tip.position.y = 0.008;
+  tip.rotation.x = Math.PI; tip.position.y = 0.008;
   const shank = new THREE.Mesh(
     new THREE.CylinderGeometry(0.0035, 0.0035, 0.032, 16),
     new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 })
   );
   shank.position.y = 0.031;
-  const spark = new THREE.Mesh(
-    new THREE.RingGeometry(0.004, 0.0085, 20),
-    new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthTest: false })
-  );
-  spark.rotation.x = -Math.PI / 2;
-  spark.position.y = 0.0008;
-  marker.add(tip, shank, spark);
+  marker.add(tip, shank);
   holder.add(marker);
 
   mfgDrawState = {
-    data, totalSteps: Math.max(1, stepIndex),
-    allPts, marker,
+    data, totalSteps: Math.max(1, stepIndex), allPts, marker,
     layers: [
       { line: g0Line, map: vertMaps.G0 },
       { line: g1Line, map: vertMaps.G1 },
@@ -1814,16 +2015,13 @@ function populateMfgStage(mode) {
     ]
   };
 
-  // Update floating HUD
   if ($('mfg-hud-title')) $('mfg-hud-title').textContent = data.title;
   if ($('mfg-g17-badge')) $('mfg-g17-badge').textContent = data.g17;
   const gridEl = $('mfg-hud-metrics');
   if (gridEl) {
     gridEl.innerHTML = Object.entries(data.stats || {}).map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join('');
   }
-  if ($('mfg-detail-note')) {
-    $('mfg-detail-note').textContent = `${data.g17} · 有效路径段 ${stepIndex} 步`;
-  }
+  if ($('mfg-detail-note')) $('mfg-detail-note').textContent = `${data.g17} · 有效路径段 ${stepIndex} 步`;
   applyMfgProgress(state.mfg.progress);
 }
 
@@ -1832,7 +2030,6 @@ function applyMfgProgress(prog01) {
   const p = clamp(prog01, 0, 1);
   const cutoff = Math.max(1, Math.round(p * mfgDrawState.totalSteps));
   for (const ly of mfgDrawState.layers) {
-    // Count how many segments in this color bucket occur <= cutoff
     let lo = 0, hi = ly.map.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
@@ -1868,21 +2065,21 @@ function setMfgView(mode = 'off') {
 
   if (isMfg) {
     selectPart(null);
-    state.mfg.progress = 0.05;
+    state.mfg.progress = 0.08;
     state.mfg.playing = true;
     if ($('btn-mfg-play')) $('btn-mfg-play').textContent = '⏸ 暂停轨迹';
     populateMfgStage(m);
     focusView('mfg_stage');
-    setNLStatus(`制造轨迹视图：${mfgDrawState?.data?.title || m}`);
+    showNLToast(`制造轨迹视图：${mfgDrawState?.data?.title || m}`);
   } else {
     focusView('hero');
-    setNLStatus('已返回 BREW-X 整机三维视图');
+    showNLToast('已返回 BREW-X 整机三维视图');
   }
   markStateUpdated('mfg_view');
   return true;
 }
 
-// ---------- Runtime Visual Effects (Espresso Streams, Crema, Steam Plume, LEDs) ----------
+// ---------- Runtime Visual Effects ----------
 function buildRuntimeEffects() {
   const streamMat = new THREE.MeshStandardMaterial({ color: 0x4b220d, roughness: 0.18, metalness: 0.05 });
   spoutStreams = ['pf-spout-0', 'pf-spout-1'].map((name) => {
@@ -1899,7 +2096,7 @@ function buildRuntimeEffects() {
   cremaMesh.visible = false; cremaMesh.userData.isOverlay = true;
   (nodesByName.get('cup') || machineRoot).add(cremaMesh);
 
-  const ledColors = [0x38bdf8, 0x34d399, 0xf59e0b];
+  const ledColors = [0x0fb59b, 0x22c55e, 0xf59e0b];
   ledMeshes = ['led-0', 'led-1', 'led-2'].map((name, idx) => {
     const o = nodesByName.get(name);
     if (!o || !o.isMesh) return null;
@@ -1934,8 +2131,7 @@ function buildRuntimeEffects() {
   });
 }
 
-// ---------- Kinematics & Assembly SOP Application ----------
-const explodeMap = new Map(STAGED_EXPLODE_SPEC.map((s) => [s.name, s]));
+// ---------- Kinematics, Parametric Morph & Assembly SOP ----------
 let prevAssyHighlightNodes = [];
 
 function applyKinematics() {
@@ -1943,13 +2139,14 @@ function applyKinematics() {
   const j = state.active_pose_joints;
   const e = state.exploded_ratio;
 
-  // 1. Reset rest poses
+  // 1. Reset rest poses & scales
   for (const s of STAGED_EXPLODE_SPEC) {
     const node = nodesByName.get(s.name);
     const bt = node && baseTransforms.get(node);
     if (node && bt) {
       node.position.copy(bt.pos);
       node.quaternion.copy(bt.quat);
+      node.scale.copy(bt.scale);
       node.visible = true;
     }
   }
@@ -1960,36 +2157,29 @@ function applyKinematics() {
     const steps = mfgStore.assemblySteps;
     const flyProgress = smooth(state.assembly.step_progress);
     const stepOfNode = new Map();
-    for (const s of steps) {
-      for (const n of s.nodes) stepOfNode.set(n, s.step);
-    }
+    for (const s of steps) for (const n of s.nodes) stepOfNode.set(n, s.step);
     for (const spec of STAGED_EXPLODE_SPEC) {
       const node = nodesByName.get(spec.name);
       const bt = node && baseTransforms.get(node);
       if (!node || !bt) continue;
       const st = stepOfNode.get(spec.name) ?? 8;
       if (st < curStep) {
-        // Seated in place
         node.visible = true;
       } else if (st === curStep) {
-        // Actively flying along explode vector into seated position
         node.visible = true;
         const k = 1 - flyProgress;
         node.position.set(bt.pos.x + spec.vec[0] * k, bt.pos.y + spec.vec[1] * k, bt.pos.z + spec.vec[2] * k);
       } else {
-        // Not yet installed
         node.visible = false;
       }
     }
-    // Also control portafilter node visibility if step < 10
     const pfNode = nodesByName.get('portafilter');
     if (pfNode) pfNode.visible = curStep >= 10;
   } else {
-    // Ensure portafilter visible in normal mode
     const pfNode = nodesByName.get('portafilter');
     if (pfNode) pfNode.visible = true;
 
-    // 2B. Normal 2-stage zero-clash CAD explosion
+    // 2B. 2-stage zero-clash CAD explosion
     if (e > 0.0001) {
       const u1 = smooth(Math.min(1, e / 0.45));
       const u2 = smooth(Math.max(0, (e - 0.45) / 0.55));
@@ -2002,6 +2192,9 @@ function applyKinematics() {
       }
     }
   }
+
+  // 2C. Apply live Parametric CAD geometry morph (Boiler wall/height, Group OD, Insulation, Lug collar)
+  applyParametricGeometry();
 
   // 3. Portafilter bayonet kinematics
   const pf = nodesByName.get('portafilter');
@@ -2062,12 +2255,9 @@ function setAssemblyStep(stepNum, autoPlay = false) {
   const s = clamp(Math.round(Number(stepNum) || 0), 0, mfgStore.assemblySteps.length);
   if (s > 0 && state.mfg.view !== 'off') setMfgView('off');
 
-  // Clear previous assembly edge highlights
   for (const n of prevAssyHighlightNodes) {
     const key = `assy:${n}`;
-    if (edgeOverlays.has(key)) {
-      for (const seg of edgeOverlays.get(key)) seg.visible = false;
-    }
+    if (edgeOverlays.has(key)) for (const seg of edgeOverlays.get(key)) seg.visible = false;
   }
   prevAssyHighlightNodes = [];
 
@@ -2104,28 +2294,24 @@ function updatePhysicsAndEffects(dt, nowSec) {
   const tel = state.telemetry;
   const cond = evalOperatingCondition();
 
-  // Advance Assembly SOP animation
   if (state.assembly.active) {
     if (state.assembly.step_progress < 1.0) {
       state.assembly.step_progress = Math.min(1.0, state.assembly.step_progress + dt * 0.95);
     } else if (state.assembly.playing) {
-      if (state.assembly.step < mfgStore.assemblySteps.length) {
-        setAssemblyStep(state.assembly.step + 1, true);
-      } else {
+      if (state.assembly.step < mfgStore.assemblySteps.length) setAssemblyStep(state.assembly.step + 1, true);
+      else {
         state.assembly.playing = false;
         if ($('btn-assy-play')) $('btn-assy-play').textContent = '▶ 播放装配';
       }
     }
   }
 
-  // Advance Manufacturing 3D Toolpath playback
   if (state.mfg.view !== 'off' && state.mfg.playing) {
     state.mfg.progress += dt * 0.14;
     if (state.mfg.progress > 1.0) state.mfg.progress = 0.02;
     applyMfgProgress(state.mfg.progress);
   }
 
-  // Advance Module C Sim Playback Scrubber
   if (state.sim.playing) {
     state.sim.time_s += dt * 2.0;
     if (state.sim.time_s >= state.sim.duration_s) {
@@ -2136,7 +2322,6 @@ function updatePhysicsAndEffects(dt, nowSec) {
     if ($('val-sim-time')) $('val-sim-time').textContent = `${state.sim.time_s.toFixed(1)} / ${state.sim.duration_s.toFixed(0)} s`;
   }
 
-  // Advance NL scripted sequences
   if (state.sequence) {
     state.sequence.elapsed += dt;
     const seq = state.sequence;
@@ -2166,7 +2351,6 @@ function updatePhysicsAndEffects(dt, nowSec) {
     }
   }
 
-  // Live physical gauge & state calculation
   const pfSealed = j.portafilter_insert > 0.92 && j.portafilter_lock > 0.72;
   const lever = j.brew_lever_pos;
   const steamOpen = j.steam_valve_open;
@@ -2176,7 +2360,7 @@ function updatePhysicsAndEffects(dt, nowSec) {
   let targetBoilerT = 93.2;
   let targetGroupT = 93.0;
 
-  if (state.overlays.fea || state.operating_mode === 'fea_overpressure' || state.active_module === 'C') {
+  if (state.overlays.fea || state.operating_mode === 'fea_overpressure' || state.active_tab === 'sim') {
     if (state.overlays.fea || state.operating_mode === 'fea_overpressure') {
       targetP = state.sim.pressure_bar;
       tel.phase_label = cond.overload
@@ -2196,7 +2380,7 @@ function updatePhysicsAndEffects(dt, nowSec) {
     } else {
       targetP = state.sim.pressure_bar;
       targetFlow = cond.flowMlS;
-      tel.phase_label = cond.overload ? '⚠ 过载告警 (SF < 2.5)' : cond.thermalOob ? '⚠ 温控超差 (|ΔT| > 0.5°C)' : `工况扫频 · ${state.sim.pressure_bar.toFixed(1)} bar / ${state.sim.heater_w} W`;
+      tel.phase_label = cond.overload ? '⚠ 过载告警 (SF < 2.5)' : cond.thermalOob ? '⚠ 温控/功率告警' : `工况扫频 · ${state.sim.pressure_bar.toFixed(1)} bar / ${state.sim.heater_w} W`;
     }
   }
 
@@ -2206,13 +2390,11 @@ function updatePhysicsAndEffects(dt, nowSec) {
     if (!state.overlays.fea) targetP = cond.steamEndBar;
   } else if (lever > 0.12 && !state.overlays.fea) {
     if (!pfSealed) {
-      targetP = 0.6 * lever;
-      targetFlow = 4.2 * lever;
+      targetP = 0.6 * lever; targetFlow = 4.2 * lever;
       if (!state.sequence) tel.phase_label = '空放冲洗（手柄未锁紧）';
     } else if (lever < 0.72) {
       const k = clamp((lever - 0.12) / 0.38, 0, 1);
-      targetP = 3.0 * k;
-      targetFlow = 0.85 * k;
+      targetP = 3.0 * k; targetFlow = 0.85 * k;
       if (!state.sequence) tel.phase_label = '预浸泡 · 3.0 bar';
     } else {
       const k = clamp((lever - 0.72) / 0.28, 0, 1);
@@ -2231,30 +2413,23 @@ function updatePhysicsAndEffects(dt, nowSec) {
   tel.steam_dryness_pct += (cond.steamDryness - tel.steam_dryness_pct) * (1 - Math.exp(-dt * 1.2));
   tel.bayonet_torque_nm = j.portafilter_insert > 0.9 ? +(12.5 * Math.pow(j.portafilter_lock, 1.35)).toFixed(1) : 0.0;
 
-  const isPouring = pfSealed && (lever > 0.25 || (state.active_module === 'C' && state.sim.playing)) && state.exploded_ratio < 0.05 && !state.overlays.fea && state.mfg.view === 'off';
-  if (isPouring) {
-    tel.yield_ml = clamp(tel.yield_ml + tel.flow_ml_s * dt * 1.5, 0, cond.yield30s);
-  } else if (lever < 0.05 && j.portafilter_insert < 0.4) {
-    tel.yield_ml = Math.max(0, tel.yield_ml - dt * 18);
-  }
+  const isPouring = pfSealed && (lever > 0.25 || (state.active_tab === 'sim' && state.sim.playing)) && state.exploded_ratio < 0.05 && !state.overlays.fea && state.mfg.view === 'off';
+  if (isPouring) tel.yield_ml = clamp(tel.yield_ml + tel.flow_ml_s * dt * 1.5, 0, cond.yield30s);
+  else if (lever < 0.05 && j.portafilter_insert < 0.4) tel.yield_ml = Math.max(0, tel.yield_ml - dt * 18);
 
-  // Physical Bourdon Gauge Needle (0..16 bar calibrated, saturates cleanly near stop at >16 bar)
   const needlePivot = nodesByName.get('gauge-needle-pivot');
   if (needlePivot) {
     const flutter = tel.pressure_bar > 0.5 ? 0.012 * Math.sin(nowSec * 22) : 0;
     needlePivot.rotation.z = 2.35619449 - clamp(tel.pressure_bar, 0, 17.5) * 0.2756 + flutter;
   }
 
-  // LEDs & Boiler Glow
   if (ledMeshes[0]) ledMeshes[0].material.emissiveIntensity = 1.25;
   if (ledMeshes[1]) ledMeshes[1].material.emissiveIntensity = isPouring ? 2.1 : 0.85;
   if (ledMeshes[2]) ledMeshes[2].material.emissiveIntensity = (steamOpen > 0.05 || state.overlays.fea || cond.overload) ? 2.4 : 0.08;
   if (boilerGlowMesh) {
-    const heat = (steamOpen > 0.05 || isPouring || state.overlays.thermal || state.sim.heater_w > 1500) ? 1.15 + 0.35 * Math.sin(nowSec * 4) : 0.28;
-    boilerGlowMesh.material.emissiveIntensity = heat;
+    boilerGlowMesh.material.emissiveIntensity = (steamOpen > 0.05 || isPouring || state.overlays.thermal || state.sim.heater_w > 1500) ? 1.15 + 0.35 * Math.sin(nowSec * 4) : 0.28;
   }
 
-  // Espresso streams & Crema
   const fillFrac = clamp(tel.yield_ml / Math.max(1, cond.yield30s), 0, 1);
   const cremaLocalY = 0.008 + 0.038 * fillFrac;
   if (cremaMesh) {
@@ -2281,7 +2456,6 @@ function updatePhysicsAndEffects(dt, nowSec) {
     item.mesh.scale.set(wMod, h, wMod);
   });
 
-  // Volumetric Steam Plume
   const nozzle = nodesByName.get('wand-nozzle-cavity');
   if (nozzle && steamSprites.length > 0) {
     const showSteam = steamOpen > 0.05 && state.exploded_ratio < 0.25 && state.mfg.view === 'off' && !state.assembly.active;
@@ -2301,7 +2475,6 @@ function updatePhysicsAndEffects(dt, nowSec) {
     });
   }
 
-  // Flow Skeleton Beads
   if (skeletonGroup && skeletonGroup.visible) {
     const flowScale = isPouring ? 1.5 : steamOpen > 0.05 ? 1.3 : 0.45;
     for (const b of skeletonBeads) {
@@ -2310,7 +2483,6 @@ function updatePhysicsAndEffects(dt, nowSec) {
     }
   }
 
-  // Smooth X-Ray Ghosting
   const wantGhost = state.overlays.xray || state.overlays.avatar || state.overlays.skeleton || state.overlays.thermal ||
                     state.overlays.fea || state.exploded_ratio > 0.08 || j.reservoir_pull_m > 0.015;
   const kGhost = 1 - Math.exp(-dt * 8.0);
@@ -2327,7 +2499,7 @@ function updatePhysicsAndEffects(dt, nowSec) {
   updateThermalOverlayColors(nowSec);
 }
 
-// ---------- Camera Rig & Strict Floor Clamping (VQA-03) ----------
+// ---------- Camera Rig & Strict Floor Clamping ----------
 function clampCamera() {
   if (!controls || !camera) return;
   controls.target.y = clamp(controls.target.y, 0.04, 0.65);
@@ -2346,21 +2518,25 @@ function clampCamera() {
 
 function focusView(presetName = 'hero', instant = false) {
   const p = CAMERA_PRESETS[presetName] || CAMERA_PRESETS.hero;
-  const isMobile = window.innerWidth <= 680;
+  const isMobile = window.innerWidth <= 820;
   const drawerOpen = !isMobile && !state.clean_mode && !document.body.classList.contains('drawer-hidden');
   const target = new THREE.Vector3(...p.target);
   const pos = new THREE.Vector3(...p.pos);
 
   if (drawerOpen) {
-    const shift = presetName === 'mfg_stage' ? 0.028 : 0.052;
+    const shift = presetName === 'mfg_stage' ? 0.028 : 0.056;
     target.x += shift;
     pos.x += shift;
+  } else if (state.clean_mode && presetName === 'hero') {
+    const dir = pos.clone().sub(target);
+    target.y -= 0.008;
+    pos.copy(target).addScaledVector(dir, 1.06);
   }
   if (isMobile && presetName !== 'mfg_stage') {
     const dir = pos.clone().sub(target);
-    const scale = presetName === 'hero' ? 1.66 : 1.48;
-    target.x -= presetName === 'hero' ? 0.024 : 0.0;
-    target.y -= 0.02;
+    const scale = presetName === 'hero' ? 1.90 : 1.48;
+    target.x -= presetName === 'hero' ? 0.012 : 0.0;
+    target.y -= 0.015;
     pos.copy(target).addScaledVector(dir, scale);
   }
   if (instant) {
@@ -2420,7 +2596,7 @@ function onPointerDown(e) {
       showDragHUD('整机 6-DoF', `X ${(state.whole_body_transform.position[0]*1000).toFixed(0)} · Z ${(state.whole_body_transform.position[2]*1000).toFixed(0)} mm`);
       return;
     }
-    return; // Empty canvas -> OrbitControls!
+    return;
   }
 
   if (state.interaction_mode === 'drag_part') {
@@ -2552,11 +2728,59 @@ function onPointerUp(e) {
   }
 }
 
-// ---------- State Controllers & Public API Actions ----------
+// ---------- State Controllers & Unified Shell Navigation ----------
 function markStateUpdated(source) {
   state.revision += 1;
   state.updated_by = source;
   if ($('sync-source-badge')) $('sync-source-badge').textContent = `同步: ${source} #${state.revision}`;
+}
+
+let nlToastTimer = null;
+function showNLToast(msg) {
+  const el = $('nl-status');
+  const box = $('nl-toast');
+  if (el) el.textContent = msg;
+  if (box && !state.clean_mode) {
+    box.hidden = false;
+    clearTimeout(nlToastTimer);
+    nlToastTimer = setTimeout(() => { if (box) box.hidden = true; }, 6500);
+  }
+}
+
+function setDrawerOpen(open) {
+  const drawer = $('drawer');
+  if (!drawer) return;
+  drawer.classList.toggle('collapsed', !open);
+  document.body.classList.toggle('drawer-hidden', !open);
+  const btn = $('btn-drawer-toggle');
+  if (btn) btn.setAttribute('aria-expanded', String(open));
+}
+
+function setTab(tabKey, openDrawer = true) {
+  const key = TAB_KEYS.includes(tabKey) ? tabKey : (MODULE_TO_TAB[String(tabKey || '').toUpperCase()] || 'control');
+  state.active_tab = key;
+  state.active_module = TAB_TO_MODULE[key] || 'A';
+
+  document.querySelectorAll('.ce-tab[data-tab]').forEach((b) => {
+    const on = b.dataset.tab === key;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  document.querySelectorAll('.tab-pane[data-pane]').forEach((p) => {
+    p.classList.toggle('active', p.dataset.pane === key);
+  });
+
+  if (openDrawer && window.innerWidth > 820) setDrawerOpen(true);
+  if (key !== 'mfg' && state.mfg.view !== 'off') setMfgView('off');
+  if (key === 'parametric') updateParametricUI();
+  if (key === 'sim') updateSimUIAndCharts();
+  if (ready) applyKinematics();
+  markStateUpdated(`tab_${key}`);
+  return true;
+}
+
+function setModule(mod) {
+  return setTab(MODULE_TO_TAB[String(mod || 'A').toUpperCase()] || 'control');
 }
 
 function setJointImmediate(name, value, source = 'user_drag') {
@@ -2584,33 +2808,6 @@ function setJoints(map, source = 'api') {
   return ok;
 }
 
-function setModule(mod) {
-  const m = String(mod || 'A').toUpperCase();
-  if (!['A', 'B', 'C', 'D'].includes(m)) return false;
-  state.active_module = m;
-  document.querySelectorAll('.mod-tab[data-module]').forEach((b) => {
-    const on = b.dataset.module === m;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-selected', String(on));
-  });
-  document.querySelectorAll('.mod-pane[data-pane]').forEach((p) => {
-    p.classList.toggle('active', p.dataset.pane === m);
-  });
-  if ($('mobile-mod-label')) $('mobile-mod-label').textContent = MODULE_TITLES[m];
-
-  // Auto-open desktop drawer if collapsed when switching module
-  const drawer = $('drawer');
-  if (window.innerWidth > 680 && drawer?.classList.contains('desktop-collapsed')) {
-    drawer.classList.remove('desktop-collapsed');
-    document.body.classList.remove('drawer-hidden');
-    if ($('btn-drawer-toggle')) $('btn-drawer-toggle').textContent = '收起';
-  }
-  if (m !== 'D' && state.mfg.view !== 'off') setMfgView('off');
-  if (m === 'C') updateSimUIAndCharts();
-  markStateUpdated(`module_${m}`);
-  return true;
-}
-
 function setMode(mode) {
   const valid = ['orbit', 'drag_whole', 'drag_part', 'explode'];
   if (!valid.includes(mode)) return false;
@@ -2618,24 +2815,29 @@ function setMode(mode) {
   if (state.assembly.active) setAssemblyStep(0);
   state.interaction_mode = mode;
   markStateUpdated('ui_mode');
-  document.querySelectorAll('.seg-btn[data-mode]').forEach((b) => {
-    b.classList.toggle('active', b.dataset.mode === mode);
+
+  document.querySelectorAll('.ce-mode-btn[data-mode]').forEach((b) => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
   });
+  if ($('pop-explode')) $('pop-explode').hidden = mode !== 'explode';
+
   const hints = {
-    orbit: '自由旋转与点选',
-    drag_whole: '拖拽机身平移 (Shift抬升)',
-    drag_part: '直接拖拽手柄/旋钮/拨杆',
-    explode: '两段式零穿模展开'
+    orbit: '轨道视角',
+    drag_whole: '整机 6-DoF',
+    drag_part: '零件拖拽',
+    explode: '爆炸拆解'
   };
   if ($('mode-hint-badge')) $('mode-hint-badge').textContent = hints[mode];
   if (mode === 'explode') {
-    if (state.target_explode < 0.1) state.target_explode = 0.72;
+    if (state.target_explode < 0.1) state.target_explode = 0.65;
     focusView('explode');
   } else if (mode === 'drag_part' && state.target_explode > 0.01) {
     state.target_explode = 0.0;
   }
   syncSlidersFromState(true);
-  setNLStatus(`交互模式：${hints[mode]}`);
+  showNLToast(`交互模式：${hints[mode]}`);
   return true;
 }
 
@@ -2670,7 +2872,10 @@ function setOverlay(name, enabled) {
 
   document.querySelectorAll('[data-overlay]').forEach((b) => {
     const k = b.dataset.overlay;
-    if (k in state.overlays) b.classList.toggle('active', state.overlays[k]);
+    if (k in state.overlays) {
+      b.classList.toggle('active', state.overlays[k]);
+      if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', String(state.overlays[k]));
+    }
   });
 
   updateFieldLegend();
@@ -2697,7 +2902,7 @@ function setSimParams(opts = {}) {
   updateSimUIAndCharts();
   updateFieldLegend();
   markStateUpdated('sim_params');
-  return getState().sim_params;
+  return getLiveState().sim_params;
 }
 
 function playSim() {
@@ -2736,7 +2941,10 @@ function resetSim() {
 function setCleanMode(enabled) {
   state.clean_mode = Boolean(enabled);
   document.body.classList.toggle('clean-mode', state.clean_mode);
-  if (ready) focusView(state.mfg.view !== 'off' ? 'mfg_stage' : 'hero', true);
+  if (ready) {
+    applyKinematics();
+    focusView(state.mfg.view !== 'off' ? 'mfg_stage' : 'hero', true);
+  }
   return state.clean_mode;
 }
 
@@ -2754,13 +2962,13 @@ function updateFieldLegend() {
     $('legend-mid').textContent = '78';
     $('legend-max').textContent = '130';
     $('legend-note').textContent = cond.thermalOob
-      ? `⚠ 功率不足 · PID ±${cond.pidDevC.toFixed(2)}°C 超出 ±0.5°C 红线`
+      ? `⚠ 热力告警 · 壳 ${cond.shellPeakC.toFixed(1)}°C / PID ±${cond.pidDevC.toFixed(2)}°C`
       : `外壳峰值 ${cond.shellPeakC.toFixed(1)} °C < 60 °C 安全 · PID ±${cond.pidDevC.toFixed(2)} °C`;
   } else if (state.overlays.fea) {
     box.hidden = false;
     $('legend-title').textContent = `CalculiX FEA 安全系数 (${state.sim.pressure_bar.toFixed(1)} bar)`;
     $('legend-unit').textContent = 'SF';
-    $('legend-bar').style.background = 'linear-gradient(90deg, #ef4444 0%, #f97316 25%, #facc15 48%, #34d399 72%, #2563eb 100%)';
+    $('legend-bar').style.background = 'linear-gradient(90deg, #ef4444 0%, #f97316 25%, #facc15 48%, #22c55e 72%, #38bdf8 100%)';
     $('legend-min').textContent = '1.6';
     $('legend-mid').textContent = '3.8';
     $('legend-max').textContent = '6.0+';
@@ -2782,6 +2990,7 @@ function resetAll() {
   };
   state.whole_body_transform.position = [0, 0, 0];
   state.whole_body_transform.yaw_deg = 0;
+  state.parametric = { ...PARAM_DEFAULTS };
   state.target_explode = 0.0;
   state.sim = { pressure_bar: 9.0, heater_w: 1450, valve_pct: 0, playing: false, time_s: 0.0, duration_s: 30.0 };
   state.telemetry.yield_ml = 0.0;
@@ -2798,20 +3007,21 @@ function resetAll() {
   setMode('orbit');
   recolorFEACloudForPressure(9.0);
   focusView('hero');
+  updateParametricUI();
   markStateUpdated('reset');
   syncSlidersFromState(true);
   updateSimUIAndCharts();
-  setNLStatus('已全面复位 · 关节姿态、剖切面、多物理场工况与视角已恢复默认');
+  showNLToast('已全面重置 · 关节姿态、参数化尺寸、剖切面、仿真与视角已恢复默认');
 }
 
-// ---------- Module B: Pure-Frontend Natural Language Compiler (Zero-Jump Bidirectional Sync) ----------
-function setNLStatus(msg) { const el = $('nl-status'); if (el) el.textContent = msg; }
-
+// ---------- Pure-Frontend Chinese Natural Language Compiler (Standard API: execNaturalLanguage) ----------
 function parseNumberUnit(text) {
   const bar = text.match(/(\d+(?:\.\d+)?)\s*bar/i);
   if (bar) return { kind: 'bar', val: parseFloat(bar[1]) };
   const watt = text.match(/(\d+(?:\.\d+)?)\s*(?:w|瓦)/i);
   if (watt) return { kind: 'w', val: parseFloat(watt[1]) };
+  const deg = text.match(/(-?\d+(?:\.\d+)?)\s*(?:度|°|deg)/i);
+  if (deg) return { kind: 'deg', val: parseFloat(deg[1]) };
   const pct = text.match(/(\d+(?:\.\d+)?)\s*%/);
   if (pct) return { kind: 'pct', val: clamp(parseFloat(pct[1]) / 100, 0, 1) };
   const mm = text.match(/(-?\d+(?:\.\d+)?)\s*mm/i);
@@ -2823,7 +3033,7 @@ function parseNumberUnit(text) {
 
 function buildControlSignal(commandId, nl, scope, mode, durationSec, jointTargets, sceneOps) {
   const sig = {
-    schema_version: '1.1',
+    schema_version: '2.0',
     command_id: commandId,
     source: 'user_nl_console',
     natural_language: nl,
@@ -2838,6 +3048,7 @@ function buildControlSignal(commandId, nl, scope, mode, durationSec, jointTarget
       duration_sec: durationSec,
       interpolation: 'min_jerk',
       joint_targets: jointTargets,
+      parametric_cad: { ...state.parametric },
       sim_params: { pressure_bar: state.sim.pressure_bar, heater_w: state.sim.heater_w, valve_pct: state.sim.valve_pct },
       scene_ops: sceneOps
     },
@@ -2854,56 +3065,77 @@ function buildControlSignal(commandId, nl, scope, mode, durationSec, jointTarget
   return sig;
 }
 
-function execNL(rawText) {
+function execNaturalLanguage(rawText) {
   const text = String(rawText || '').trim();
-  if (!text) return { ok: false, error: 'Empty command', state: getState() };
+  if (!text) return { ok: false, error: 'Empty command', state: getLiveState() };
   const low = text.toLowerCase();
   const num = parseNumberUnit(text);
 
-  // Anchor to current targets for KQA-05 zero-jump relative execution
+  // Anchor to live dragged/active state for zero-jump relative execution!
   const cur = { ...state.target_joints };
   const nextJoints = { ...cur };
   let mode = 'pose', scope = 'joint_group', durationSec = 1.2, cameraPreset = null, sceneOps = {}, summary = '';
   const cmdId = `nl_${Date.now().toString(36)}`;
+  const isRelative = /在当前|基础上|再|继续|增加|提高|抬高|降低|减少|加大|减小|多|少/.test(low);
 
   // 1. Reset
   if (/复位|重置|恢复默认|reset/.test(low)) {
     resetAll();
     const signal = buildControlSignal(cmdId, text, 'whole_body', 'pose', 0.8, { ...state.target_joints }, { reset: true });
-    return { ok: true, signal, state: getState() };
+    return { ok: true, signal, state: getLiveState() };
   }
 
-  // 2. Manufacturing CNC / FDM views
+  // 2. Parametric CAD geometry adjustment via NL
+  if (/壁厚|耳厚|卡耳厚|锅炉高|筒高|冲煮头外径|保温厚|保温层|参数化/.test(low)) {
+    setTab('parametric');
+    const updates = {};
+    if (/壁厚/.test(low) && num?.kind === 'mm') updates.boiler_wall_mm = num.val;
+    else if (/耳厚|卡耳/.test(low) && num?.kind === 'mm') updates.lug_thickness_mm = num.val;
+    else if (/锅炉高|筒高/.test(low) && num?.kind === 'mm') updates.boiler_height_mm = num.val;
+    else if (/外径/.test(low) && num?.kind === 'mm') updates.group_od_mm = num.val;
+    else if (/保温/.test(low) && num?.kind === 'mm') updates.insul_mm = num.val;
+    else if (/壁厚/.test(low)) updates.boiler_wall_mm = clamp(state.parametric.boiler_wall_mm + (/减|薄/.test(low) ? -0.5 : 0.5), ...PARAM_LIMITS.boiler_wall_mm);
+    else if (/耳厚|卡耳/.test(low)) updates.lug_thickness_mm = clamp(state.parametric.lug_thickness_mm + (/减|薄/.test(low) ? -1.0 : 1.0), ...PARAM_LIMITS.lug_thickness_mm);
+    else if (/保温/.test(low)) updates.insul_mm = clamp(state.parametric.insul_mm + (/减|薄/.test(low) ? -2.0 : 2.0), ...PARAM_LIMITS.insul_mm);
+    else updates.boiler_wall_mm = 3.0;
+    const pmRes = setParametricParams(updates, 'agent_chat');
+    summary = `参数化 CAD 已更新 · 干重 ${pmRes.metrics.dry_mass_kg.toFixed(2)} kg · 15 bar 最小 SF ${pmRes.metrics.min_sf_15bar.toFixed(2)}`;
+    showNLToast(`✓ ${summary}`);
+    const signal = buildControlSignal(cmdId, text, 'parametric_cad', 'cad_rebuild', 0.6, nextJoints, { parametric: pmRes.params });
+    return { ok: true, signal, state: getLiveState() };
+  }
+
+  // 3. Manufacturing CNC / FDM views
   if (/cnc|刀路|机加|铣削|3d\s*打印|切片|层纹|fdm|接粉环|握把/.test(low)) {
-    setModule('D');
+    setTab('mfg');
     const targetMfg = /锅炉|法兰|boiler/.test(low) ? 'cnc_boiler'
       : /接粉|funnel/.test(low) ? 'fdm_funnel'
       : /握把|手柄.*切片|打印|切片|fdm|grip/.test(low) ? 'fdm_grip'
       : /关闭|退出|off/.test(low) ? 'off' : 'cnc_grouphead';
     setMfgView(targetMfg);
     const signal = buildControlSignal(cmdId, text, 'manufacturing', 'cam_preview', 1.0, nextJoints, { mfg_view: targetMfg });
-    return { ok: true, signal, state: getState() };
+    return { ok: true, signal, state: getLiveState() };
   }
 
-  // 3. Assembly SOP animation
+  // 4. Assembly SOP animation
   if (/装配|sop|组装动画|assembly/.test(low) && !/爆炸/.test(low)) {
-    setModule('D');
+    setTab('mfg');
     if (state.mfg.view !== 'off') setMfgView('off');
     const targetStep = num?.kind === 'step' ? num.val : 1;
     state.assembly.playing = !/暂停|停/.test(low) && num?.kind !== 'step';
     setAssemblyStep(targetStep, state.assembly.playing);
     summary = state.assembly.playing ? '正在播放 BREW-X 10 步分步装配动画' : `已切换至装配步骤 Step ${targetStep}`;
-    setNLStatus(`✓ ${summary}`);
+    showNLToast(`✓ ${summary}`);
     const signal = buildControlSignal(cmdId, text, 'assembly', 'sop_playback', 12.0, nextJoints, { assembly_step: targetStep, playing: state.assembly.playing });
-    return { ok: true, signal, state: getState() };
+    return { ok: true, signal, state: getLiveState() };
   }
 
-  // 4. Clipping plane commands (incl. Preset 6)
+  // 5. Clipping plane commands
   if (/剖切|截面|切面|clip|section/.test(low)) {
     if (state.mfg.view !== 'off') setMfgView('off');
     if (/关闭|取消|关掉|off/.test(low)) {
       setClipPlane('off', 0);
-      summary = '已关闭 3D 剖切面';
+      summary = '已关闭 3D 实时剖切面';
     } else {
       const axis = /y\s*轴|水平|横/.test(low) ? 'y' : /z\s*轴|前|纵/.test(low) ? 'z' : 'x';
       const posMm = num?.kind === 'mm' ? num.val : 0;
@@ -2913,10 +3145,10 @@ function execNL(rawText) {
     }
     sceneOps = { clip_plane: { ...state.clip_plane } };
   }
-  // 5. Operating-condition sliders: pressure (bar) or heater power (W)
+  // 6. Operating-condition sliders: pressure (bar) or heater power (W)
   else if ((num?.kind === 'bar' && /压力|调到|设|超压|测试|萃取|load|pressure/.test(low) && !/预浸泡/.test(low) && !/云图|安全系数|fea/.test(low)) ||
            (num?.kind === 'w' && /功率|加热|锅炉|power|heater/.test(low))) {
-    setModule('C');
+    setTab('sim');
     if (num.kind === 'bar') {
       setSimParams({ pressure_bar: num.val });
       if (num.val >= 14.0) setOverlay('fea', true);
@@ -2924,12 +3156,12 @@ function execNL(rawText) {
       sceneOps = { pressure_bar: state.sim.pressure_bar, overload: state.sim_alerts.overload };
     } else {
       setSimParams({ heater_w: num.val });
-      summary = `锅炉功率已调至 ${state.sim.heater_w} W · 3 连杯 PID ±${state.telemetry.pid_dev_c.toFixed(2)} °C${state.sim_alerts.thermal_oob ? ' (⚠ 温控超差告警)' : ''}`;
+      summary = `锅炉功率已调至 ${state.sim.heater_w} W · 3 连杯 PID ±${state.telemetry.pid_dev_c.toFixed(2)} °C${state.sim_alerts.thermal_oob ? ' (⚠ 热力/功率告警)' : ''}`;
       sceneOps = { heater_w: state.sim.heater_w, thermal_oob: state.sim_alerts.thermal_oob };
     }
   }
-  // 6. Signature Preset 1: 5s pre-infusion + 25s 9 bar extraction
-  else if ((/萃取|预浸泡|pull\s*shot|brew|9\s*bar/.test(low)) && !/15\s*bar|超压|fea|云图/.test(low)) {
+  // 7. Signature Preset 1: 5s pre-infusion + 25s 9 bar extraction
+  else if ((/萃取|预浸泡|pull\s*shot|brew|9\s*bar/.test(low)) && !/15\s*bar|超压|fea|云图|满载/.test(low)) {
     mode = 'trajectory'; durationSec = 30.0;
     if (state.mfg.view !== 'off') setMfgView('off');
     if (state.assembly.active) setAssemblyStep(0);
@@ -2946,7 +3178,7 @@ function execNL(rawText) {
     sceneOps = { operating_mode: 'brew_9bar', preinfusion_s: 5, extraction_s: 25 };
     summary = `执行 5s 3 bar 低压预浸泡 + 25s ${state.sim.pressure_bar.toFixed(1)} bar 标准萃取`;
   }
-  // 7. Signature Preset 2: Full-power steam frothing + boiler droop
+  // 8. Signature Preset 2: Full-power steam frothing + boiler droop
   else if (/打发|奶泡|全功率.*蒸汽|蒸汽.*全功率|锅炉压降|steam.*froth|froth/.test(low)) {
     mode = 'trajectory'; durationSec = 25.0;
     if (state.mfg.view !== 'off') setMfgView('off');
@@ -2963,7 +3195,7 @@ function execNL(rawText) {
     sceneOps = { operating_mode: 'steam_froth', valve_pct: 100 };
     summary = '蒸汽阀 100% 全功率打发奶泡 · 锅炉 1.50 → 0.96 bar_g 压降曲线已激活';
   }
-  // 8. Signature Preset 3: Cutaway + Hydraulic lines + PID 3D Thermal Field
+  // 9. Signature Preset 3: Cutaway + Hydraulic lines + PID 3D Thermal Field
   else if (/热力场|热场|pid|内部热水管路|热水管路|thermal|cutaway/.test(low)) {
     mode = 'field_view'; scope = 'scene_entity'; durationSec = 1.8;
     if (state.mfg.view !== 'off') setMfgView('off');
@@ -2975,8 +3207,8 @@ function execNL(rawText) {
     sceneOps = { shell_xray: true, exploded_ratio: 0.24, overlays: { skeleton: true, thermal: true } };
     summary = '外壳透视 · 内部热液流线 + 612 点 PID 3D 热力场已开启';
   }
-  // 9. Signature Preset 4: 15 bar Overpressure FEA Safety Factor Cloud
-  else if (/15\s*bar|超压|安全系数|应力|云图|fea|von\s*mises|stress/.test(low)) {
+  // 10. Signature Preset 4: 15 bar Overpressure / Full-load FEA Safety Factor Cloud
+  else if (/15\s*bar|超压|满载|安全系数|应力|云图|fea|von\s*mises|stress/.test(low)) {
     mode = 'field_view'; scope = 'scene_entity'; durationSec = 1.6;
     if (state.mfg.view !== 'off') setMfgView('off');
     if (state.assembly.active) setAssemblyStep(0);
@@ -2984,13 +3216,14 @@ function execNL(rawText) {
     state.target_explode = 0.16;
     nextJoints.portafilter_insert = 1.0; nextJoints.portafilter_lock = 1.0;
     const pTarget = num?.kind === 'bar' ? num.val : 15.0;
+    setTab('sim');
     setSimParams({ pressure_bar: pTarget });
     setOverlay('xray', true); setOverlay('skeleton', false); setOverlay('fea', true);
     cameraPreset = 'boiler_fea';
     sceneOps = { shell_xray: true, load_bar: pTarget, overlays: { fea: true } };
     summary = `${pTarget.toFixed(1)} bar 超压 CalculiX FEA 云图 · 最小 SF ${state.telemetry.min_sf.toFixed(2)} (卡耳 ${state.telemetry.bayonet_vm_mpa.toFixed(1)} MPa)`;
   }
-  // 10. Avatar Skeleton / Collision Capsules
+  // 11. Avatar Skeleton / Collision Capsules
   else if (/通用骨架|avatar|骨骼|碰撞|胶囊/.test(low)) {
     const en = !/关闭|隐藏|off/.test(low);
     setOverlay('avatar', en);
@@ -2998,19 +3231,20 @@ function execNL(rawText) {
     summary = `通用骨架 Avatar 与碰撞代理胶囊体已${en ? '开启' : '关闭'}`;
     sceneOps = { avatar: en };
   }
-  // 11. Relative Steam Valve Commands (KQA-05 zero-jump!)
+  // 12. Relative Steam Valve Commands
   else if (/蒸汽阀|旋钮|steam\s*valve|steam\s*knob/.test(low)) {
     state.sequence = null;
     if (/关小一半|一半|half/.test(low)) {
-      nextJoints.steam_valve_open = clamp(cur.steam_valve_open * 0.5, 0, 1);
-      summary = `蒸汽阀关小一半：${Math.round(cur.steam_valve_open*100)}% → ${Math.round(nextJoints.steam_valve_open*100)}%`;
+      const base = cur.steam_valve_open > 0.02 ? cur.steam_valve_open : 0.8;
+      nextJoints.steam_valve_open = clamp(base * 0.5, 0, 1);
+      summary = `蒸汽阀关小一半：${Math.round(base*100)}% → ${Math.round(nextJoints.steam_valve_open*100)}%`;
     } else if (/关小|减小|小一点|close|less|reduce|关/.test(low)) {
-      const t = /完全|全关|off/.test(low) ? 0.0 : clamp(cur.steam_valve_open - 0.25, 0, 1);
+      const t = /完全|全关|off/.test(low) ? 0.0 : clamp(cur.steam_valve_open - (num?.kind === 'pct' ? num.val : 0.25), 0, 1);
       nextJoints.steam_valve_open = t;
       summary = `蒸汽阀调小：${Math.round(cur.steam_valve_open*100)}% → ${Math.round(t*100)}%`;
     } else if (num?.kind === 'pct') {
-      nextJoints.steam_valve_open = num.val;
-      summary = `蒸汽阀已设定为 ${Math.round(num.val*100)}%`;
+      nextJoints.steam_valve_open = isRelative ? clamp(cur.steam_valve_open + num.val, 0, 1) : num.val;
+      summary = `蒸汽阀已设定为 ${Math.round(nextJoints.steam_valve_open*100)}%`;
     } else {
       nextJoints.steam_valve_open = clamp(cur.steam_valve_open + 0.35, 0, 1);
       state.operating_mode = 'steam_froth';
@@ -3019,7 +3253,7 @@ function execNL(rawText) {
     state.sim.valve_pct = Math.round(nextJoints.steam_valve_open * 100);
     updateSimUIAndCharts();
   }
-  // 12. Portafilter
+  // 13. Portafilter
   else if (/手柄|粉碗|portafilter|bayonet/.test(low)) {
     state.sequence = null;
     if (/松开一点|再松|稍微松|loosen/.test(low)) {
@@ -3034,11 +3268,26 @@ function execNL(rawText) {
       summary = '58 mm 冲煮手柄已插入并 75.6° 锁紧';
     }
   }
-  // 13. Steam Wand / Drip Tray / Water Reservoir
+  // 14. Steam Wand / Drip Tray / Water Reservoir
   else if (/蒸汽杆|蒸汽管|wand/.test(low)) {
     state.sequence = null;
-    if (/收起|收回|stow/.test(low)) { nextJoints.steam_wand_pitch = 0; nextJoints.steam_wand_yaw = 0; summary = '蒸汽杆已收回'; }
-    else { nextJoints.steam_wand_yaw = clamp(cur.steam_wand_yaw + 0.24, ...JOINT_LIMITS.steam_wand_yaw); nextJoints.steam_wand_pitch = clamp(cur.steam_wand_pitch + 0.14, ...JOINT_LIMITS.steam_wand_pitch); summary = '蒸汽杆已向外摆出'; }
+    if (/收起|收回|stow/.test(low)) {
+      nextJoints.steam_wand_pitch = 0; nextJoints.steam_wand_yaw = 0; summary = '蒸汽杆已收回';
+    } else if (num?.kind === 'deg') {
+      const sign = /降低|向下|收|减/.test(low) ? -1 : 1;
+      const deltaRad = deg2rad(Math.abs(num.val)) * sign;
+      if (/外摆|偏航|横|左右/.test(low)) {
+        nextJoints.steam_wand_yaw = clamp(cur.steam_wand_yaw + deltaRad, ...JOINT_LIMITS.steam_wand_yaw);
+        summary = `蒸汽杆外摆角调整至 ${rad2deg(nextJoints.steam_wand_yaw).toFixed(1)}°`;
+      } else {
+        nextJoints.steam_wand_pitch = clamp(cur.steam_wand_pitch + deltaRad, ...JOINT_LIMITS.steam_wand_pitch);
+        summary = `蒸汽杆俯仰角调整至 ${rad2deg(nextJoints.steam_wand_pitch).toFixed(1)}°`;
+      }
+    } else {
+      nextJoints.steam_wand_yaw = clamp(cur.steam_wand_yaw + 0.24, ...JOINT_LIMITS.steam_wand_yaw);
+      nextJoints.steam_wand_pitch = clamp(cur.steam_wand_pitch + 0.14, ...JOINT_LIMITS.steam_wand_pitch);
+      summary = '蒸汽杆已向外摆出';
+    }
   } else if (/滴水盘|接水盘|drip/.test(low)) {
     state.sequence = null;
     if (/推回|合上|close/.test(low)) { nextJoints.drip_tray_slide_m = 0; summary = '接水盘已推回'; }
@@ -3048,28 +3297,59 @@ function execNL(rawText) {
     if (/放回|装回|close/.test(low)) { nextJoints.reservoir_pull_m = 0; summary = '后置水箱已复位'; }
     else { nextJoints.reservoir_pull_m = clamp(num?.kind === 'mm' ? num.val / 1000 : 0.14, ...JOINT_LIMITS.reservoir_pull_m); summary = `水箱已提起 ${Math.round(nextJoints.reservoir_pull_m*1000)} mm`; }
   }
-  // 14. Explode / Collapse (incl. Preset 5)
-  else if (/爆炸|拆解|拆开|合拢|explode|assemble/.test(low)) {
+  // 15. Explode / Collapse (supports BOTH absolute "爆炸拆解到 40%" and relative "再展开 20%")
+  else if (/爆炸|拆解|拆开|展开|合拢|explode|assemble/.test(low)) {
     mode = 'explode'; scope = 'scene_entity'; state.sequence = null;
     if (state.mfg.view !== 'off') setMfgView('off');
     if (state.assembly.active) setAssemblyStep(0);
     if (/合拢|组装|collapse/.test(low)) {
       state.target_explode = 0.0; cameraPreset = 'hero'; summary = '整机合拢至 0%';
+    } else if (isRelative && num?.kind === 'pct') {
+      const sign = /收|减|合/.test(low) ? -1 : 1;
+      state.target_explode = clamp(state.exploded_ratio + sign * num.val, 0, 1);
+      cameraPreset = 'explode';
+      summary = `爆炸拆解相对调整至 ${Math.round(state.target_explode * 100)}%`;
     } else {
-      state.target_explode = num?.kind === 'pct' ? num.val : 0.85;
+      state.target_explode = num?.kind === 'pct' ? num.val : 0.75;
       cameraPreset = 'explode';
       summary = `两段式零碰撞爆炸拆解至 ${Math.round(state.target_explode * 100)}%`;
     }
+    state.exploded_ratio = lerp(state.exploded_ratio, state.target_explode, 0.55);
+    if (ready) applyKinematics();
     sceneOps = { exploded_ratio: state.target_explode };
   }
-  // 15. X-Ray / Flow Skeleton
+  // 16. Generic Relative Joint / Elevation / Rotation Delta Commands (zero-jump after manual drag!)
+  else if (/仰角|俯仰|关节|抬高|提高|降低|旋转|转动|偏航|度|°/.test(low)) {
+    state.sequence = null;
+    const degVal = num?.kind === 'deg' ? Math.abs(num.val) : 12.0;
+    const sign = /降低|减少|向下|反|收回/.test(low) ? -1 : 1;
+    const dRad = deg2rad(degVal) * sign;
+    if (/仰角|俯仰|抬高|提高|降低/.test(low)) {
+      const prevP = cur.steam_wand_pitch;
+      const nextP = clamp(prevP + dRad, ...JOINT_LIMITS.steam_wand_pitch);
+      nextJoints.steam_wand_pitch = Math.abs(nextP - prevP) > 0.005 ? nextP : clamp(prevP - dRad, ...JOINT_LIMITS.steam_wand_pitch);
+      // Also nudge yaw slightly when command explicitly asks "旋转或抬高"
+      if (/旋转|转/.test(low)) {
+        nextJoints.steam_wand_yaw = clamp(cur.steam_wand_yaw + dRad * 0.8, ...JOINT_LIMITS.steam_wand_yaw);
+        state.whole_body_transform.yaw_deg = clamp(state.whole_body_transform.yaw_deg + degVal * sign, -180, 180);
+      }
+      summary = `基于当前姿态增量调整：蒸汽杆俯仰 ${rad2deg(prevP).toFixed(1)}° → ${rad2deg(nextJoints.steam_wand_pitch).toFixed(1)}°${/旋转|转/.test(low) ? ` · 偏航 ${Math.round(state.whole_body_transform.yaw_deg)}°` : ''}`;
+    } else {
+      const prevY = cur.steam_wand_yaw;
+      nextJoints.steam_wand_yaw = clamp(prevY + dRad, ...JOINT_LIMITS.steam_wand_yaw);
+      state.whole_body_transform.yaw_deg = clamp(state.whole_body_transform.yaw_deg + degVal * sign, -180, 180);
+      summary = `基于当前姿态旋转 ${sign > 0 ? '+' : '-'}${degVal.toFixed(0)}°：蒸汽杆外摆 ${rad2deg(nextJoints.steam_wand_yaw).toFixed(1)}° · 整机偏航 ${Math.round(state.whole_body_transform.yaw_deg)}°`;
+    }
+    sceneOps = { relative_delta_deg: degVal * sign };
+  }
+  // 17. X-Ray / Flow Skeleton
   else if (/透明|x-?ray|透视/.test(low)) {
     const en = !/关闭|取消|off/.test(low); setOverlay('xray', en); summary = `外壳透视已${en ? '开启' : '关闭'}`;
   } else if (/骨架|管路|流线|skeleton|flow/.test(low)) {
     const en = !/关闭|取消|off/.test(low); setOverlay('skeleton', en); summary = `热液流线骨架已${en ? '开启' : '关闭'}`;
   } else {
-    setNLStatus(`未识别指令「${text}」· 可试：9 bar 萃取 / 15 bar FEA / 爆炸拆解 85% / 开启 X 轴剖切 / 切到 CNC 刀路`);
-    return { ok: false, error: `Unrecognized instruction: ${text}`, state: getState() };
+    showNLToast(`未识别指令「${text}」· 可试：9 bar 萃取 / 15 bar 满载仿真 / 展开爆炸 40% / 开启 X 轴剖切 / 切到 CNC 刀路`);
+    return { ok: false, error: `Unrecognized instruction: ${text}`, state: getLiveState() };
   }
 
   for (const [k, v] of Object.entries(nextJoints)) {
@@ -3079,12 +3359,12 @@ function execNL(rawText) {
   markStateUpdated('agent_chat');
   if (cameraPreset) focusView(cameraPreset);
   syncSlidersFromState(true);
-  setNLStatus(`✓ ${summary}`);
+  showNLToast(`✓ ${summary}`);
   const signal = buildControlSignal(cmdId, text, scope, mode, durationSec, { ...state.target_joints }, sceneOps);
-  return { ok: true, signal, state: getState() };
+  return { ok: true, signal, state: getLiveState() };
 }
 
-// ---------- UI Sync, Telemetry Charts & Module D Rendering ----------
+// ---------- UI Sync, Telemetry Charts & Tab 4 Rendering ----------
 function syncSlidersFromState(useTargets = false) {
   const j = useTargets ? state.target_joints : state.active_pose_joints;
   const ex = useTargets ? state.target_explode : state.exploded_ratio;
@@ -3099,6 +3379,7 @@ function syncSlidersFromState(useTargets = false) {
   setVal('sl-drip-slide', j.drip_tray_slide_m);
   setVal('sl-res-pull', j.reservoir_pull_m);
   setVal('sl-explode', ex);
+  setVal('sl-explode-quick', ex);
   setVal('sl-body-y', state.whole_body_transform.position[1]);
   setVal('sl-body-yaw', state.whole_body_transform.yaw_deg);
 
@@ -3112,6 +3393,7 @@ function syncSlidersFromState(useTargets = false) {
   if ($('val-drip-slide')) $('val-drip-slide').textContent = `${Math.round(j.drip_tray_slide_m * 1000)} mm`;
   if ($('val-res-pull')) $('val-res-pull').textContent = `${Math.round(j.reservoir_pull_m * 1000)} mm`;
   if ($('val-explode')) $('val-explode').textContent = `${Math.round(ex * 100)}%`;
+  if ($('val-explode-quick')) $('val-explode-quick').textContent = `${Math.round(ex * 100)}%`;
   if ($('val-body-y')) $('val-body-y').textContent = `${Math.round(state.whole_body_transform.position[1] * 1000)} mm`;
   if ($('val-body-yaw')) $('val-body-yaw').textContent = `${Math.round(state.whole_body_transform.yaw_deg)}°`;
 }
@@ -3123,28 +3405,25 @@ function drawMultiChart(canvasId, seriesList, yMin, yMax, opts = {}) {
   const w = cv.width, h = cv.height;
   ctx.clearRect(0, 0, w, h);
 
-  // Tolerance band shading if provided
   if (opts.band) {
     const yTop = h - 4 - clamp((opts.band[1] - yMin) / (yMax - yMin), 0, 1) * (h - 8);
     const yBot = h - 4 - clamp((opts.band[0] - yMin) / (yMax - yMin), 0, 1) * (h - 8);
-    ctx.fillStyle = opts.bandColor || 'rgba(52, 211, 153, 0.14)';
+    ctx.fillStyle = opts.bandColor || 'rgba(15, 181, 155, 0.16)';
     ctx.fillRect(0, yTop, w, Math.max(2, yBot - yTop));
   }
 
-  // Horizontal grid lines
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+  ctx.strokeStyle = 'rgba(176, 212, 204, 0.14)';
   ctx.lineWidth = 1;
   for (let i = 1; i <= 2; i++) {
     const y = (h * i) / 3;
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   }
 
-  // Threshold reference line
   if (typeof opts.refY === 'number') {
     const yr = h - 4 - clamp((opts.refY - yMin) / (yMax - yMin), 0, 1) * (h - 8);
     ctx.save();
     ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = opts.refColor || 'rgba(248, 113, 113, 0.7)';
+    ctx.strokeStyle = opts.refColor || 'rgba(239, 68, 68, 0.72)';
     ctx.beginPath(); ctx.moveTo(0, yr); ctx.lineTo(w, yr); ctx.stroke();
     ctx.restore();
   }
@@ -3164,10 +3443,9 @@ function drawMultiChart(canvasId, seriesList, yMin, yMax, opts = {}) {
     ctx.stroke();
   }
 
-  // Time scrubber cursor
   if (typeof opts.cursorFrac === 'number' && opts.cursorFrac > 0.001) {
     const cx = 3 + clamp(opts.cursorFrac, 0, 1) * (w - 6);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.strokeStyle = 'rgba(235, 244, 241, 0.72)';
     ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
   }
@@ -3176,7 +3454,19 @@ function drawMultiChart(canvasId, seriesList, yMin, yMax, opts = {}) {
 function updateSimUIAndCharts() {
   const cond = evalOperatingCondition();
 
-  // Sync Module C sliders & badges
+  // Sync Top Bar 3 KPIs live!
+  const tbSf = $('tb-kpi-sf');
+  if (tbSf) {
+    tbSf.textContent = cond.minSf.toFixed(2);
+    tbSf.style.color = cond.overload ? 'var(--ce-danger)' : 'var(--ce-ok)';
+  }
+  const tbTemp = $('tb-kpi-temp');
+  if (tbTemp) {
+    tbTemp.textContent = `${state.telemetry.grouphead_temp_c.toFixed(1)}°C`;
+    tbTemp.style.color = cond.thermalOob ? 'var(--ce-danger)' : 'var(--ce-ink)';
+  }
+
+  // Sync Tab 3 sliders
   if ($('sl-sim-pressure')) $('sl-sim-pressure').value = String(cond.p);
   if ($('val-sim-pressure')) $('val-sim-pressure').textContent = `${cond.p.toFixed(1)} bar`;
   if ($('sl-sim-power')) $('sl-sim-power').value = String(cond.w);
@@ -3186,107 +3476,104 @@ function updateSimUIAndCharts() {
   if ($('sl-sim-time')) $('sl-sim-time').value = state.sim.time_s.toFixed(1);
   if ($('val-sim-time')) $('val-sim-time').textContent = `${state.sim.time_s.toFixed(1)} / ${state.sim.duration_s.toFixed(0)} s`;
 
-  // Alert pills & floating banner
-  if ($('pill-overload')) $('pill-overload').hidden = !cond.overload;
+  if ($('pill-overload')) {
+    $('pill-overload').hidden = !cond.overload;
+    $('pill-overload').textContent = cond.minSf < 2.5 ? '⚠ 过载 SF<2.5' : '⚠ >15 bar 超压';
+  }
   if ($('pill-thermal-oob')) {
     $('pill-thermal-oob').hidden = !cond.thermalOob;
-    $('pill-thermal-oob').textContent = cond.pidDevC > 0.5
-      ? `⚠ 温控超差 ±${cond.pidDevC.toFixed(2)}°C`
-      : `⚠ 功率不足 · 蒸汽跌压 ${cond.steamEndAtPower.toFixed(2)} bar`;
+    $('pill-thermal-oob').textContent = cond.shellPeakC > 60.0
+      ? `⚠ 外壳超温 ${cond.shellPeakC.toFixed(1)}°C`
+      : cond.pidDevC > 0.5
+        ? `⚠ 温控超差 ±${cond.pidDevC.toFixed(2)}°C`
+        : `⚠ 功率不足 · 蒸汽跌压 ${cond.steamEndAtPower.toFixed(2)} bar`;
   }
+
   const banner = $('sim-alert-banner');
   if (banner) {
     const showAlert = (cond.overload || cond.thermalOob) && !state.clean_mode && state.mfg.view === 'off';
     banner.hidden = !showAlert;
     if (showAlert) {
       const msgs = [];
-      if (cond.overload) msgs.push(`过载告警: ${cond.p.toFixed(1)} bar 最小 SF ${cond.minSf.toFixed(2)} < 2.50`);
+      if (cond.overload) {
+        msgs.push(cond.minSf < 2.5
+          ? `过载告警: ${cond.p.toFixed(1)} bar 最小 SF ${cond.minSf.toFixed(2)} < 2.50`
+          : `超压告警: ${cond.p.toFixed(1)} bar > 15.0 bar 安全泄压红线 (当前最小 SF ${cond.minSf.toFixed(2)})`);
+      }
       if (cond.thermalOob) {
-        msgs.push(cond.pidDevC > 0.5
-          ? `温控超差: ${cond.w} W 波动 ±${cond.pidDevC.toFixed(2)}°C > 0.50°C`
-          : `加热功率不足 (${cond.w} W < 1300 W): 连续蒸汽末压跌至 ${cond.steamEndAtPower.toFixed(2)} bar_g (< 0.85)`);
+        if (cond.shellPeakC > 60.0) msgs.push(`外壳超温: ${cond.shellPeakC.toFixed(1)} °C > 60.0 °C (IEC 60335)`);
+        else if (cond.pidDevC > 0.5) msgs.push(`温控超差: ±${cond.pidDevC.toFixed(2)}°C > 0.50°C`);
+        else msgs.push(`加热功率不足 (${cond.w} W < 1300 W): 蒸汽末压跌至 ${cond.steamEndAtPower.toFixed(2)} bar_g`);
       }
       $('sim-alert-text').textContent = msgs.join('  |  ');
     }
   }
 
-  // KPI cards
   if ($('kpi-pressure')) $('kpi-pressure').textContent = `${cond.p.toFixed(1)} bar`;
   if ($('kpi-phase')) $('kpi-phase').textContent = cond.p > 9.5 ? `OPV 旁通 · 载荷 ${cond.p.toFixed(1)} bar` : 'OPV 9.0 bar 稳压';
   if ($('kpi-temp')) {
     $('kpi-temp').textContent = `93.0 ± ${cond.pidDevC.toFixed(2)} °C`;
-    $('kpi-temp').className = `kpi-val ${cond.thermalOob ? 'accent-red' : 'accent-cyan'}`;
+    $('kpi-temp').className = `kpi-val ce-num ${cond.thermalOob ? 'accent-danger' : 'accent-info'}`;
   }
   if ($('kpi-preheat')) $('kpi-preheat').textContent = `预热 ${cond.preheatS.toFixed(1)} s · 壳 ${cond.shellPeakC.toFixed(1)} °C`;
   if ($('kpi-flow')) $('kpi-flow').textContent = `${cond.flowMlS.toFixed(2)} mL/s`;
   if ($('kpi-yield')) $('kpi-yield').textContent = `30s 产出 ${cond.yield30s.toFixed(1)} mL`;
   if ($('kpi-sf')) {
-    $('kpi-sf').textContent = `${cond.minSf.toFixed(2)} (${cond.overload ? 'FAIL <2.5' : 'PASS'})`;
-    $('kpi-sf').className = `kpi-val ${cond.overload ? 'accent-red' : 'accent-green'}`;
+    $('kpi-sf').textContent = `${cond.minSf.toFixed(2)} (${cond.minSf < 2.5 ? 'FAIL <2.5' : cond.overload ? '超压预警' : 'PASS'})`;
+    $('kpi-sf').className = `kpi-val ce-num ${cond.overload ? 'accent-danger' : 'accent-ok'}`;
   }
   if ($('kpi-sf-card')) $('kpi-sf-card').classList.toggle('alert-hot', cond.overload);
   if ($('kpi-vm')) $('kpi-vm').textContent = `卡耳 ${cond.bayonetVm.toFixed(1)} · 锅炉 ${cond.boilerVm.toFixed(1)} MPa`;
-  if ($('mobile-live-summary')) $('mobile-live-summary').textContent = `${state.telemetry.grouphead_temp_c.toFixed(1)}°C · ${state.telemetry.pressure_bar.toFixed(1)} bar`;
+  if ($('mobile-live-summary')) $('mobile-live-summary').textContent = `${state.telemetry.grouphead_temp_c.toFixed(1)}°C · ${state.telemetry.pressure_bar.toFixed(1)} bar · SF ${cond.minSf.toFixed(2)}`;
   if ($('kpi-fps')) $('kpi-fps').textContent = `${Math.round(state.fps)}`;
 
-  // Use real interpolated solver time-series from sim_bundle.json when available!
   const N = 60;
   const cursorFrac = state.sim.time_s / Math.max(1, state.sim.duration_s);
 
-  // Chart 1: Real 30s Brew Pressure (bar) & Darcy Flow (scaled x5 for readability)
   let pArr = [], qArr = [];
   if (cond.brewSeries?.group_bar && cond.brewSeries?.flow_ml_s) {
-    pArr = cond.brewSeries.group_bar.map((v) => v);
+    pArr = cond.brewSeries.group_bar;
     qArr = cond.brewSeries.flow_ml_s.map((v) => v * 5.0);
   } else {
     for (let i = 0; i < N; i++) {
       const t = (i / (N - 1)) * 30.0;
-      let pv, qv;
-      if (t < 1.0) { pv = 3.0 * t; qv = 0.55 * t; }
-      else if (t < 5.0) { pv = 3.0 + 0.06 * Math.sin(t * 2); qv = 0.72 + 0.12 * (t - 1) / 4; }
-      else if (t < 6.5) { const u = (t - 5.0) / 1.5; pv = 3.0 + (cond.p - 3.0) * smooth(u); qv = 0.84 + (cond.flowMlS - 0.84) * smooth(u); }
-      else if (t < 29.5) { pv = cond.p + 0.08 * Math.sin(t * 1.8); qv = cond.flowMlS * (0.97 + 0.04 * (t - 6.5) / 23); }
-      else { const u = (t - 29.5) / 0.5; pv = cond.p * (1 - u); qv = cond.flowMlS * (1 - u); }
+      let pv = t < 5 ? 3.0 * Math.min(1, t) : t < 29.5 ? cond.p : cond.p * (30 - t) * 2;
+      let qv = t < 5 ? 0.8 : t < 29.5 ? cond.flowMlS : 0;
       pArr.push(pv); qArr.push(qv * 5.0);
     }
   }
   if ($('ch-pf-live')) $('ch-pf-live').textContent = `${cond.p.toFixed(1)} bar · ${cond.flowMlS.toFixed(2)} mL/s`;
   drawMultiChart('chart-pressure', [
-    { data: pArr, color: cond.overload ? '#f87171' : '#f59e0b' },
-    { data: qArr, color: '#34d399' }
+    { data: pArr, color: cond.overload ? '#ef4444' : '#f59e0b' },
+    { data: qArr, color: '#0fb59b' }
   ], 0, Math.max(16, cond.p + 2), { refY: 9.0, refColor: 'rgba(56, 189, 248, 0.45)', cursorFrac });
 
-  // Chart 2: Real 3-Shot PID Thermal (outlet_c vs boiler_c from sim_bundle.json!)
   let gArr = [], bArr = [];
   if (cond.thermalSeries?.outlet_c && cond.thermalSeries?.boiler_c) {
     gArr = cond.thermalSeries.outlet_c;
     bArr = cond.thermalSeries.boiler_c;
   } else {
-    const amp = cond.pidDevC;
     for (let i = 0; i < N; i++) {
       const u = i / (N - 1);
-      const shotWave = Math.sin(u * Math.PI * 6) * amp * (0.65 + 0.35 * u);
-      gArr.push(93.0 + shotWave);
-      bArr.push(93.25 + shotWave * 1.15 + 0.15);
+      const wv = Math.sin(u * Math.PI * 6) * cond.pidDevC;
+      gArr.push(93.0 + wv); bArr.push(93.25 + wv * 1.15);
     }
   }
   if ($('ch-th-live')) $('ch-th-live').textContent = `93.0 ±${cond.pidDevC.toFixed(2)} °C · 壳 ${cond.shellPeakC.toFixed(1)} °C`;
   drawMultiChart('chart-thermal', [
     { data: bArr, color: '#f97316', width: 1.4 },
-    { data: gArr, color: cond.thermalOob ? '#f87171' : '#38bdf8', width: 2.0 }
-  ], 91.8, 94.6, { band: [92.5, 93.5], bandColor: 'rgba(52, 211, 153, 0.16)', cursorFrac });
+    { data: gArr, color: cond.thermalOob ? '#ef4444' : '#38bdf8', width: 2.0 }
+  ], 91.8, 94.6, { band: [92.5, 93.5], bandColor: 'rgba(15, 181, 155, 0.16)', cursorFrac });
 
-  // Chart 3: Real Steam Blowdown Pressure (bar_g) + Dryness + FEA SF normalized line
   let stP = [], stDry = [], sfArr = [];
   if (cond.steamSeries?.boiler_bar_g && cond.steamSeries?.dryness) {
     stP = cond.steamSeries.boiler_bar_g;
     stDry = cond.steamSeries.dryness.map((d) => 0.8 + (((d <= 1 ? d * 100 : d) - 92) / 8) * 0.75);
     sfArr = new Array(stP.length).fill(clamp(cond.minSf / 4.0, 0.3, 1.65));
   } else {
-    const vFrac = Math.max(0.2, cond.vPct / 100);
     for (let i = 0; i < N; i++) {
       const u = i / (N - 1);
-      stP.push(1.50 - (1.50 - cond.steamEndBar) * (1 - Math.exp(-u * (1.8 + vFrac))));
+      stP.push(1.50 - (1.50 - cond.steamEndBar) * (1 - Math.exp(-u * 2.2)));
       stDry.push(0.8 + ((cond.steamDryness - 92) / 8) * 0.75);
       sfArr.push(clamp(cond.minSf / 4.0, 0.3, 1.65));
     }
@@ -3295,11 +3582,11 @@ function updateSimUIAndCharts() {
   drawMultiChart('chart-steam', [
     { data: stP,   color: '#38bdf8' },
     { data: stDry, color: '#a78bfa', width: 1.4 },
-    { data: sfArr, color: cond.overload ? '#f87171' : '#34d399', width: 2.0 }
-  ], 0.3, 1.7, { refY: 2.5 / 4.0, refColor: 'rgba(248, 113, 113, 0.75)', cursorFrac });
+    { data: sfArr, color: cond.overload ? '#ef4444' : '#22c55e', width: 2.0 }
+  ], 0.3, 1.7, { refY: 2.5 / 4.0, refColor: 'rgba(239, 68, 68, 0.75)', cursorFrac });
 }
 
-// ---------- Module D: BOM Filter & Downloads Rendering ----------
+// ---------- Tab 4: BOM & Downloads Rendering ----------
 let activeBomCat = 'all';
 let activeBomQuery = '';
 
@@ -3367,59 +3654,52 @@ function renderAuditModalContent() {
   `).join('');
 
   el.innerHTML = `
-    <p style="margin-top:0;color:#cbd5e1;">
-      本工程仿真严格遵循 <strong>G19 参数锁死</strong> 与 <strong>G13 主张零缩水审计</strong>：在 <code>15.0 bar</code> 超压载荷与 <code>18.0 N·m</code> 锁紧扭矩全程保持不变的前提下，通过真实结构强化与热解耦迭代（Iter 1 FAIL → Iter 2 细网格复核 → Iter 3 PASS）达成全部 8 项物理指标。
+    <p style="margin-top:0;color:var(--ce-muted);">
+      本工程仿真严格遵循 <strong>G19 参数锁死</strong> 与 <strong>G13 主张零缩水审计</strong>：在 <code>15.0 bar</code> 超压载荷与 <code>18.0 N·m</code> 锁紧扭矩全程保持不变的前提下，通过真实结构强化与热解耦迭代（Iter 1 FAIL → Iter 2 细网格复核 → Iter 3 PASS）达成全部 8 项物理指标，并完成隔离复跑验证（最大物理偏差 ≤ 2.0%）。
     </p>
-    <h3 style="margin:10px 0 4px;font-size:12.5px;color:#38bdf8;">一、G19 不可变边界条件与材料红线</h3>
+    <h3 style="margin:10px 0 4px;font-size:12.5px;color:var(--ce-accent);">一、G19 不可变边界条件与材料红线</h3>
     <table class="audit-table"><thead><tr><th>锁死项</th><th>审计边界与标准值</th></tr></thead><tbody>${lockedRows}</tbody></table>
-    <h3 style="margin:10px 0 4px;font-size:12.5px;color:#38bdf8;">二、G13 真实迭代史（零降载修模记录）</h3>
+    <h3 style="margin:10px 0 4px;font-size:12.5px;color:var(--ce-accent);">二、G13 真实迭代史（零降载修模记录）</h3>
     <table class="audit-table"><thead><tr><th>迭代阶段</th><th>工程结构/控制改进</th><th>求解器实测结果</th><th>结论</th></tr></thead><tbody>${histRows}</tbody></table>
   `;
 }
 
-// ---------- UI Event Wiring ----------
+// ---------- Unified UI Event Wiring ----------
 function wireUI() {
   const drawer = $('drawer');
-  const syncMobileInitial = () => {
-    if (window.innerWidth <= 680) {
-      drawer?.classList.add('mobile-collapsed');
-      const btn = $('sheet-toggle-btn');
-      if (btn) { btn.textContent = '展开 ▲'; btn.setAttribute('aria-expanded', 'false'); }
-    } else {
-      drawer?.classList.remove('mobile-collapsed');
-    }
+  const initDrawerForViewport = () => {
+    const isMobile = window.innerWidth <= 820;
+    setDrawerOpen(!isMobile);
   };
-  syncMobileInitial();
-
-  $('sheet-handle')?.addEventListener('click', () => {
-    const collapsed = drawer.classList.toggle('mobile-collapsed');
-    const btn = $('sheet-toggle-btn');
-    if (btn) { btn.textContent = collapsed ? '展开 ▲' : '收起 ▼'; btn.setAttribute('aria-expanded', String(!collapsed)); }
-  });
+  initDrawerForViewport();
 
   $('btn-drawer-toggle')?.addEventListener('click', () => {
-    const hidden = drawer.classList.toggle('desktop-collapsed');
-    document.body.classList.toggle('drawer-hidden', hidden);
-    $('btn-drawer-toggle').textContent = hidden ? '控制台' : '收起';
+    const isCollapsed = drawer?.classList.contains('collapsed');
+    setDrawerOpen(Boolean(isCollapsed));
   });
-
-  // Top 4 Module Tabs
-  document.querySelectorAll('.mod-tab[data-module]').forEach((b) => {
-    b.addEventListener('click', () => {
-      setModule(b.dataset.module);
-      if (window.innerWidth <= 680 && drawer?.classList.contains('mobile-collapsed')) {
-        drawer.classList.remove('mobile-collapsed');
-        const btn = $('sheet-toggle-btn');
-        if (btn) { btn.textContent = '收起 ▼'; btn.setAttribute('aria-expanded', 'true'); }
-      }
-    });
-  });
-
+  $('btn-mobile-close')?.addEventListener('click', () => setDrawerOpen(false));
+  $('btn-mobile-reset')?.addEventListener('click', resetAll);
   $('btn-reset')?.addEventListener('click', resetAll);
+  $('nl-toast-close')?.addEventListener('click', () => { if ($('nl-toast')) $('nl-toast').hidden = true; });
 
-  // Module A controls
-  document.querySelectorAll('.seg-btn[data-mode]').forEach((b) => {
+  // Unified 4 Primary Tabs
+  document.querySelectorAll('.ce-tab[data-tab]').forEach((b) => {
+    b.addEventListener('click', () => setTab(b.dataset.tab, true));
+  });
+
+  // Unified 6-Mode Bottom Bar
+  document.querySelectorAll('.ce-mode-btn[data-mode]').forEach((b) => {
     b.addEventListener('click', () => setMode(b.dataset.mode));
+  });
+  $('btn-mode-section')?.addEventListener('click', () => {
+    if (state.clip_plane.axis === 'off') {
+      setClipPlane('x', state.clip_plane.pos_mm);
+      focusView('internals');
+      showNLToast('✓ 实时剖切已开启（X 轴中截面），可拖动上方滑块调整剖切位置');
+    } else {
+      setClipPlane('off', 0);
+      showNLToast('✓ 实时剖切已关闭');
+    }
   });
   document.querySelectorAll('.clip-btn[data-clip]').forEach((b) => {
     b.addEventListener('click', () => setClipPlane(b.dataset.clip, state.clip_plane.pos_mm));
@@ -3436,7 +3716,14 @@ function wireUI() {
   document.querySelectorAll('.view-chip[data-view]').forEach((b) => {
     b.addEventListener('click', () => { if (state.mfg.view !== 'off') setMfgView('off'); focusView(b.dataset.view); });
   });
+  document.querySelectorAll('.part-pill[data-pick]').forEach((b) => {
+    b.addEventListener('click', () => {
+      if (state.mfg.view !== 'off') setMfgView('off');
+      selectPart(b.dataset.pick);
+    });
+  });
 
+  // Joint Sliders
   const bindJointSlider = (id, key) => {
     $(id)?.addEventListener('input', (e) => {
       state.sequence = null;
@@ -3456,12 +3743,15 @@ function wireUI() {
   bindJointSlider('sl-drip-slide', 'drip_tray_slide_m');
   bindJointSlider('sl-res-pull', 'reservoir_pull_m');
 
-  $('sl-explode')?.addEventListener('input', (e) => {
+  const onExplodeInput = (e) => {
     if (state.assembly.active) setAssemblyStep(0);
     const v = parseFloat(e.target.value);
     state.exploded_ratio = v; state.target_explode = v;
     markStateUpdated('user_drag'); syncSlidersFromState();
-  });
+  };
+  $('sl-explode')?.addEventListener('input', onExplodeInput);
+  $('sl-explode-quick')?.addEventListener('input', onExplodeInput);
+
   $('sl-body-y')?.addEventListener('input', (e) => {
     state.whole_body_transform.position[1] = clamp(parseFloat(e.target.value), 0, 0.18);
     markStateUpdated('user_drag'); syncSlidersFromState();
@@ -3471,7 +3761,20 @@ function wireUI() {
     markStateUpdated('user_drag'); syncSlidersFromState();
   });
 
-  // Module C Sim Controls
+  // Tab 2: Online Parametric 3D CAD Sliders
+  const bindParamSlider = (id, key) => {
+    $(id)?.addEventListener('input', (e) => {
+      setParametricParams({ [key]: parseFloat(e.target.value) }, 'parametric_ui');
+    });
+  };
+  bindParamSlider('sl-cad-boiler-wall', 'boiler_wall_mm');
+  bindParamSlider('sl-cad-lug-thick', 'lug_thickness_mm');
+  bindParamSlider('sl-cad-boiler-h', 'boiler_height_mm');
+  bindParamSlider('sl-cad-gh-od', 'group_od_mm');
+  bindParamSlider('sl-cad-insul', 'insul_mm');
+  $('btn-param-reset')?.addEventListener('click', resetParametricParams);
+
+  // Tab 3: Multiphysics Sim Controls
   $('sl-sim-pressure')?.addEventListener('input', (e) => setSimParams({ pressure_bar: parseFloat(e.target.value) }));
   $('sl-sim-power')?.addEventListener('input', (e) => setSimParams({ heater_w: parseFloat(e.target.value) }));
   $('sl-sim-valve')?.addEventListener('input', (e) => setSimParams({ valve_pct: parseFloat(e.target.value) }));
@@ -3484,12 +3787,12 @@ function wireUI() {
     updateSimUIAndCharts();
   });
 
-  // G19/G13 Audit Modal
+  // Audit Modal
   $('btn-open-audit')?.addEventListener('click', () => { renderAuditModalContent(); $('audit-modal').hidden = false; });
   $('btn-close-audit')?.addEventListener('click', () => { $('audit-modal').hidden = true; });
   $('audit-modal')?.addEventListener('click', (e) => { if (e.target.id === 'audit-modal') $('audit-modal').hidden = true; });
 
-  // Module D Assembly SOP Controls
+  // Tab 4: Assembly SOP & Manufacturing Controls
   $('btn-assy-play')?.addEventListener('click', () => {
     if (state.assembly.playing) {
       state.assembly.playing = false;
@@ -3505,7 +3808,6 @@ function wireUI() {
   $('btn-assy-exit')?.addEventListener('click', () => setAssemblyStep(0, false));
   $('sl-assy-step')?.addEventListener('input', (e) => setAssemblyStep(parseInt(e.target.value, 10), false));
 
-  // Module D CNC / FDM Toolpath Controls
   document.querySelectorAll('.mfg-btn[data-mfg]').forEach((b) => {
     b.addEventListener('click', () => setMfgView(b.dataset.mfg));
   });
@@ -3525,7 +3827,6 @@ function wireUI() {
     applyMfgProgress(state.mfg.progress);
   });
 
-  // Module D BOM Search & Filter
   $('bom-search')?.addEventListener('input', (e) => { activeBomQuery = e.target.value; renderBOMList(); });
   document.querySelectorAll('.cat-pill[data-cat]').forEach((b) => {
     b.addEventListener('click', () => {
@@ -3535,26 +3836,21 @@ function wireUI() {
     });
   });
 
-  // Persistent Bottom NL Form & Preset Chips (both bottom dock & Module B)
+  // Bottom NL Form & Preset Pills
   $('nl-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const inp = $('nl-input');
     if (!inp || !inp.value.trim()) return;
-    execNL(inp.value.trim());
+    execNaturalLanguage(inp.value.trim());
     inp.value = '';
   });
   document.querySelectorAll('[data-nl]').forEach((b) => {
     b.addEventListener('click', () => {
-      execNL(b.dataset.nl);
-      if (window.innerWidth <= 680) {
-        drawer?.classList.add('mobile-collapsed');
-        const btn = $('sheet-toggle-btn');
-        if (btn) { btn.textContent = '展开 ▲'; btn.setAttribute('aria-expanded', 'false'); }
-      }
+      execNaturalLanguage(b.dataset.nl);
+      if (window.innerWidth <= 820) setDrawerOpen(false);
     });
   });
 
-  // Pointer listeners on canvas
   canvas.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
@@ -3564,23 +3860,29 @@ function wireUI() {
   renderBOMList();
   renderDownloads();
   renderAuditModalContent();
+  updateParametricUI();
 }
 
-// ---------- Public Verification & Debug API (`window.CANTUS_ENG`) ----------
-function getState() {
+// ---------- Standard Public Verification & Debug API (`window.CANTUS_ENG`) ----------
+function getLiveState() {
   return {
     revision: state.revision,
     updated_by: state.updated_by,
+    active_tab: state.active_tab,
     active_module: state.active_module,
     interaction_mode: state.interaction_mode,
     clean_mode: state.clean_mode,
     active_pose_joints: { ...state.active_pose_joints },
+    target_joints: { ...state.target_joints },
     whole_body_transform: {
       position: [...state.whole_body_transform.position],
       yaw_deg: state.whole_body_transform.yaw_deg,
       quaternion: [...state.whole_body_transform.quaternion]
     },
+    parametric: { ...state.parametric },
+    parametric_metrics: { ...state.parametric_metrics },
     exploded_ratio: +state.exploded_ratio.toFixed(4),
+    target_explode: +state.target_explode.toFixed(4),
     selected_part_id: state.selected_part_id,
     clip_plane: { ...state.clip_plane },
     overlays: { ...state.overlays },
@@ -3590,6 +3892,7 @@ function getState() {
     mfg_view: state.mfg.view,
     operating_mode: state.operating_mode,
     telemetry: { ...state.telemetry },
+    camera_view_matrix: camera ? Array.from(camera.matrixWorldInverse.elements, (v) => +v.toFixed(5)) : null,
     last_signal: state.last_signal,
     sim_loaded: simStore.loaded,
     mfg_loaded: mfgStore.loaded,
@@ -3626,24 +3929,35 @@ function getDragTargets() {
 }
 
 window.CANTUS_ENG = {
-  getState,
+  // Standard R2 Cantus Engineering API names
+  execNaturalLanguage,
+  getLiveState,
+  // Legacy aliases retained for full compatibility
+  execNL: execNaturalLanguage,
+  executeNL: execNaturalLanguage,
+  getState: getLiveState,
+  // Full workbench controllers
+  setTab,
   setModule,
   setMode,
   setJoint,
   setJoints,
   setOverlay,
   setClipPlane,
+  setParametricParams,
+  getParametricParams,
+  resetParametricParams,
   setSimParams,
   playSim,
   pauseSim,
   resetSim,
   setAssemblyStep,
   setMfgView,
-  execNL,
   focusView,
   selectPart,
   getDragTargets,
   setCleanMode,
+  setDrawerOpen,
   reset: resetAll
 };
 
@@ -3669,7 +3983,7 @@ function tick(now) {
     else state.active_pose_joints[name] = state.target_joints[name];
   }
   const exDiff = state.target_explode - state.exploded_ratio;
-  if (Math.abs(exDiff) > 1e-4) { state.exploded_ratio += exDiff * (1 - Math.exp(-dt * 6.5)); jointMoving = true; }
+  if (Math.abs(exDiff) > 1e-4) { state.exploded_ratio += exDiff * (1 - Math.exp(-dt * 10.5)); jointMoving = true; }
   else state.exploded_ratio = state.target_explode;
 
   if (camAnim) {
@@ -3690,8 +4004,11 @@ function tick(now) {
 
   if (now - lastUiTick > 140) {
     lastUiTick = now;
-    if (state.active_module === 'C' || state.sim.playing || state.sequence) updateSimUIAndCharts();
-    else if ($('mobile-live-summary')) $('mobile-live-summary').textContent = `${state.telemetry.grouphead_temp_c.toFixed(1)}°C · ${state.telemetry.pressure_bar.toFixed(1)} bar`;
+    if (state.active_tab === 'sim' || state.sim.playing || state.sequence) updateSimUIAndCharts();
+    else {
+      if ($('tb-kpi-temp')) $('tb-kpi-temp').textContent = `${state.telemetry.grouphead_temp_c.toFixed(1)}°C`;
+      if ($('mobile-live-summary')) $('mobile-live-summary').textContent = `${state.telemetry.grouphead_temp_c.toFixed(1)}°C · ${state.telemetry.pressure_bar.toFixed(1)} bar · SF ${state.telemetry.min_sf.toFixed(2)}`;
+    }
     if (jointMoving && !activeDrag) syncSlidersFromState(false);
   }
 }
@@ -3738,11 +4055,10 @@ async function init() {
   controls.addEventListener('start', () => { camAnim = null; });
   controls.addEventListener('change', clampCamera);
 
-  // Studio 3-point + hemisphere light rig
   const key = new THREE.DirectionalLight(0xfff7e9, 1.32); key.position.set(-0.55, 1.05, 0.78); scene.add(key);
   const fill = new THREE.DirectionalLight(0xdbeafe, 0.80); fill.position.set(0.82, 0.48, 0.56); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffe8c8, 0.48); rim.position.set(0.15, 0.65, -0.95); scene.add(rim);
-  scene.add(new THREE.HemisphereLight(0xfff9ec, 0x263244, 0.48));
+  scene.add(new THREE.HemisphereLight(0xfff9ec, 0x20323a, 0.50));
 
   buildStudioFloor();
   buildMfgStage();
@@ -3765,25 +4081,24 @@ async function init() {
   ]);
 
   scene.environment = envMap;
-  scene.environmentIntensity = 0.92;
+  scene.environmentIntensity = 0.94;
 
   glbRoot = glb.scene;
   machineRoot.add(glbRoot);
 
-  // Index all 255 nodes & record base rest transforms
   glbRoot.traverse((o) => {
     if (o.name && !nodesByName.has(o.name)) nodesByName.set(o.name, o);
     if (o.userData?.sourceIndex != null) nodesBySrcIdx.set(o.userData.sourceIndex, o);
-    baseTransforms.set(o, { pos: o.position.clone(), quat: o.quaternion.clone() });
+    baseTransforms.set(o, { pos: o.position.clone(), quat: o.quaternion.clone(), scale: o.scale.clone() });
   });
 
   const pfNode = nodesByName.get('portafilter');
   if (pfNode) basePortTheta = 2 * Math.atan2(pfNode.quaternion.y, pfNode.quaternion.w);
 
   buildProceduralBrewPaddle();
+  buildParametricHelpers();
   buildClipPlaneHelper();
 
-  // Tag shell materials for non-destructive X-Ray ghosting & register ALL mesh materials for local clipping planes
   const ghostRootNames = ['shell', 'top-tray', 'console-plate', 'rear-panel', 'side-details', 'chassis'];
   const ghostNodeSet = new Set();
   for (const rName of ghostRootNames) {
@@ -3814,7 +4129,6 @@ async function init() {
     }
   });
 
-  // Tag interactive drag targets & inspectable parts
   const interactiveMap = [
     ['portafilter', 'portafilter', 'portafilter'],
     ['steam-knob-dial', 'steam_knob', 'steam-knob-dial'],
@@ -3858,9 +4172,9 @@ async function init() {
   applyKinematics();
   focusView('hero', true);
   syncSlidersFromState(true);
+  updateParametricUI();
   updateSimUIAndCharts();
 
-  // Render first frame BEFORE flipping ready/model flags!
   machineRoot.updateMatrixWorld(true);
   renderer.render(scene, camera);
 

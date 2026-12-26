@@ -408,23 +408,23 @@ export class SimEngine {
     const limY = yOf(82);
 
     svgEl.innerHTML = `
-      <rect x="${pL}" y="${pT}" width="${W - pL - pR}" height="${H - pT - pB}" fill="#f8fbf9" rx="4"/>
-      <line x1="${pL}" y1="${limY.toFixed(1)}" x2="${W - pR}" y2="${limY.toFixed(1)}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4 3"/>
-      <text x="${W - pR - 2}" y="${(limY - 3).toFixed(1)}" text-anchor="end" font-size="8" font-weight="700" fill="#dc2626">82°C 上限</text>
-      <path d="${pathOf(series.tw_out)}" fill="none" stroke="#0284c7" stroke-width="1.7"/>
+      <rect x="${pL}" y="${pT}" width="${W - pL - pR}" height="${H - pT - pB}" fill="rgba(9,15,18,0.65)" rx="4"/>
+      <line x1="${pL}" y1="${limY.toFixed(1)}" x2="${W - pR}" y2="${limY.toFixed(1)}" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="${W - pR - 2}" y="${(limY - 3).toFixed(1)}" text-anchor="end" font-size="8" font-weight="700" fill="#ef4444">82°C 上限</text>
+      <path d="${pathOf(series.tw_out)}" fill="none" stroke="#38bdf8" stroke-width="1.7"/>
       <path d="${pathOf(series.vrm)}" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3 2"/>
-      <path d="${pathOf(series.tj)}" fill="none" stroke="#dc2626" stroke-width="2.1"/>
-      <line x1="${cx.toFixed(1)}" y1="${pT}" x2="${cx.toFixed(1)}" y2="${H - pB}" stroke="#17221d" stroke-width="1.1" stroke-dasharray="2 2"/>
-      <circle cx="${cx.toFixed(1)}" cy="${yOf(samp.tj_c).toFixed(1)}" r="3.6" fill="#dc2626" stroke="#fff" stroke-width="1.4"/>
-      <circle cx="${cx.toFixed(1)}" cy="${yOf(samp.tw_out_c).toFixed(1)}" r="3.0" fill="#0284c7" stroke="#fff" stroke-width="1.2"/>
-      <line x1="${pL}" y1="${H - pB}" x2="${W - pR}" y2="${H - pB}" stroke="#94a3b8" stroke-width="1"/>
-      <line x1="${pL}" y1="${pT}" x2="${pL}" y2="${H - pB}" stroke="#94a3b8" stroke-width="1"/>
-      <text x="${pL}" y="${H - 6}" font-size="8" fill="#52645d">0s</text>
-      <text x="${xOf(90).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="8" fill="#52645d">90s</text>
-      <text x="${W - pR}" y="${H - 6}" text-anchor="end" font-size="8" fill="#52645d">180s</text>
-      <text x="${pL - 3}" y="${pT + 7}" text-anchor="end" font-size="8" fill="#52645d">${yMax}°</text>
-      <text x="${pL - 3}" y="${H - pB}" text-anchor="end" font-size="8" fill="#52645d">${yMin}°</text>
-      <text x="${pL + 4}" y="${pT + 9}" font-size="8" font-weight="700" fill="#17221d">t=${samp.t_s}s · Tj ${samp.tj_c}°C · Tw ${samp.tw_out_c}°C</text>
+      <path d="${pathOf(series.tj)}" fill="none" stroke="#ef4444" stroke-width="2.1"/>
+      <line x1="${cx.toFixed(1)}" y1="${pT}" x2="${cx.toFixed(1)}" y2="${H - pB}" stroke="#ebf4f1" stroke-width="1.1" stroke-dasharray="2 2"/>
+      <circle cx="${cx.toFixed(1)}" cy="${yOf(samp.tj_c).toFixed(1)}" r="3.6" fill="#ef4444" stroke="#fff" stroke-width="1.4"/>
+      <circle cx="${cx.toFixed(1)}" cy="${yOf(samp.tw_out_c).toFixed(1)}" r="3.0" fill="#38bdf8" stroke="#fff" stroke-width="1.2"/>
+      <line x1="${pL}" y1="${H - pB}" x2="${W - pR}" y2="${H - pB}" stroke="rgba(176,212,204,0.28)" stroke-width="1"/>
+      <line x1="${pL}" y1="${pT}" x2="${pL}" y2="${H - pB}" stroke="rgba(176,212,204,0.28)" stroke-width="1"/>
+      <text x="${pL}" y="${H - 6}" font-size="8" fill="#8ea59f">0s</text>
+      <text x="${xOf(90).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="8" fill="#8ea59f">90s</text>
+      <text x="${W - pR}" y="${H - 6}" text-anchor="end" font-size="8" fill="#8ea59f">180s</text>
+      <text x="${pL - 3}" y="${pT + 7}" text-anchor="end" font-size="8" fill="#8ea59f">${yMax}°</text>
+      <text x="${pL - 3}" y="${H - pB}" text-anchor="end" font-size="8" fill="#8ea59f">${yMin}°</text>
+      <text x="${pL + 4}" y="${pT + 9}" font-size="8" font-weight="700" fill="#ebf4f1">t=${samp.t_s}s · Tj ${samp.tj_c}°C · Tw ${samp.tw_out_c}°C</text>
     `;
   }
 
@@ -452,20 +452,20 @@ export class SimEngine {
       impPts.push(`${xOf(q).toFixed(1)},${yOf(Math.min(155, kSys * q * q)).toFixed(1)}`);
     }
     const ox = xOf(tele.air_cfm), oy = yOf(tele.dp_air_pa);
-    const dotCol = tele.status === 'OVERLOAD' ? '#dc2626' : tele.status === 'WARN' ? '#d97706' : '#65b800';
+    const dotCol = tele.status === 'OVERLOAD' ? '#ef4444' : tele.status === 'WARN' ? '#f59e0b' : '#0fb59b';
 
     svgEl.innerHTML = `
-      <line x1="${pL}" y1="${H - pB}" x2="${W - pR}" y2="${H - pB}" stroke="#9fb0a8" stroke-width="1"/>
-      <line x1="${pL}" y1="${pT}" x2="${pL}" y2="${H - pB}" stroke="#9fb0a8" stroke-width="1"/>
-      <path d="${curvePath(1500)}" fill="none" stroke="#93c5fd" stroke-width="1.2"/>
-      <path d="${curvePath(2200)}" fill="none" stroke="#0284c7" stroke-width="1.8"/>
-      <path d="${curvePath(3000)}" fill="none" stroke="#1e3a8a" stroke-width="1.4" stroke-dasharray="3 2"/>
-      <path d="M ${impPts.join(' L ')}" fill="none" stroke="#5ca600" stroke-width="1.7"/>
+      <line x1="${pL}" y1="${H - pB}" x2="${W - pR}" y2="${H - pB}" stroke="rgba(176,212,204,0.28)" stroke-width="1"/>
+      <line x1="${pL}" y1="${pT}" x2="${pL}" y2="${H - pB}" stroke="rgba(176,212,204,0.28)" stroke-width="1"/>
+      <path d="${curvePath(1500)}" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="1.2"/>
+      <path d="${curvePath(2200)}" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+      <path d="${curvePath(3000)}" fill="none" stroke="#7dd3fc" stroke-width="1.4" stroke-dasharray="3 2"/>
+      <path d="M ${impPts.join(' L ')}" fill="none" stroke="#0fb59b" stroke-width="1.7"/>
       <circle cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="4.2" fill="${dotCol}" stroke="#fff" stroke-width="1.5"/>
-      <text x="${pL + 2}" y="${H - 4}" font-size="8" fill="#52645d">0</text>
-      <text x="${W - pR}" y="${H - 4}" text-anchor="end" font-size="8" fill="#52645d">320 CFM</text>
-      <text x="${pL - 3}" y="${pT + 7}" text-anchor="end" font-size="8" fill="#52645d">150Pa</text>
-      <text x="${Math.min(W - 88, ox + 6).toFixed(1)}" y="${Math.max(15, oy - 5).toFixed(1)}" font-size="8.5" font-weight="700" fill="#16201c">${tele.air_cfm} CFM @ ${tele.dp_air_pa} Pa</text>
+      <text x="${pL + 2}" y="${H - 4}" font-size="8" fill="#8ea59f">0</text>
+      <text x="${W - pR}" y="${H - 4}" text-anchor="end" font-size="8" fill="#8ea59f">320 CFM</text>
+      <text x="${pL - 3}" y="${pT + 7}" text-anchor="end" font-size="8" fill="#8ea59f">150Pa</text>
+      <text x="${Math.min(W - 88, ox + 6).toFixed(1)}" y="${Math.max(15, oy - 5).toFixed(1)}" font-size="8.5" font-weight="700" fill="#ebf4f1">${tele.air_cfm} CFM @ ${tele.dp_air_pa} Pa</text>
     `;
   }
 

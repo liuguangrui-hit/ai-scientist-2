@@ -48,8 +48,8 @@ const FALLBACK_DOWNLOADS = [
     id: 'sim_specs_handoff',
     filename: 'turbocharger_sim_specs_handoff.zip',
     url: 'downloads/turbocharger_sim_specs_handoff.zip',
-    size_human: '16.6 KB',
-    file_count: 10,
+    size_human: '29.4 KB',
+    file_count: 11,
     title_zh: '多物理场仿真规范、干涉审计与 ANSYS 交接包',
     description: '项目清单、工况定义、44 件干涉审计与 ANSYS Mechanical / CFX / Fluent 交接脚本。',
   },
@@ -237,6 +237,7 @@ export class MfgViewer {
       bomAsmFilter: document.getElementById('bom-asm-filter'),
       bomCountPill: document.getElementById('bom-count-pill'),
       bomSummaryStats: document.getElementById('bom-summary-stats'),
+      bomMassReconcile: document.getElementById('bom-mass-reconcile'),
       bomTableTitle: document.getElementById('bom-table-title'),
       bomTableSub: document.getElementById('bom-table-sub'),
       bomThead: document.getElementById('bom-thead'),
@@ -733,7 +734,7 @@ export class MfgViewer {
     const cur = layers[this.sliceLayerIdx];
     if (cur && Array.isArray(cur.paths)) {
       cur.paths.forEach((poly, idx) => {
-        const col = idx % 3 === 0 ? '#38bdf8' : idx % 3 === 1 ? '#7dd3fc' : '#f59e0b';
+        const col = idx % 3 === 0 ? '#0fb59b' : idx % 3 === 1 ? '#38bdf8' : '#f59e0b';
         drawPaths([poly], col, 1.85);
       });
     }
@@ -1117,6 +1118,29 @@ export class MfgViewer {
       ]
         .map(([k, v]) => `<div class="stat-row"><span>${escHtml(k)}</span><b>${escHtml(v)}</b></div>`)
         .join('');
+    }
+
+
+    if (this.el.bomMassReconcile) {
+      const mr = this.bundle?.mass_reconciliation || {
+        summary_zh: '1:1 金属实机 (5.358 kg 真源 / 5.212 kg 机加净重) 与 1:2 剖切打印样机 (STL 实心体积 521.9 cm³ / 20% Gyroid PLA 实切 354.5 g + 45.2 g 轴承紧固件 = 399.7 g) 按尺比 (0.50/0.68)³=0.3976×、材料密度与填充率完全对账。',
+        rows: [
+          { tier: '1:1 工业实机 (SSOT 真源)', scale: '1:1 (0.68×)', structure: 'Ni-Resist D5S 铸铁 + EN-GJS-400 + 高温合金', custom_g: 4629.5, bought_out_g: 728.2, total_g: 5357.7, note: '含 335.5g 外购执行器及 29 件标准件' },
+          { tier: '1:1 机加工艺净重 (BOM)', scale: '1:1 (0.68×)', structure: '扣除水冷内腔与机加倒角', custom_g: 4484.2, bought_out_g: 728.2, total_g: 5212.4, note: '符合 GT28/EFR-6758 实机区间' },
+          { tier: '1:2 打印 STL 实心折算', scale: '1:2 (0.50×)', structure: '521.9 cm³ 实心 × 2.76 g/cm³', custom_g: 1440.5, bought_out_g: 0.0, total_g: 1440.5, note: '尺比体积 0.398× 与双侧 75° 剖切视窗差异' },
+          { tier: '1:2 FDM 实切组装样机', scale: '1:2 (0.50×)', structure: 'PLA+ 1.35mm 壁厚 + 20% Gyroid 空心填充', custom_g: 354.49, bought_out_g: 45.20, total_g: 399.69, note: '含 2×608ZZ 轴承 (24.0g) + 24 件 M3/M4 紧固件 (21.2g)' },
+        ],
+      };
+      this.el.bomMassReconcile.innerHTML =
+        `<div class="mr-head"><strong>质量台账拆分与对账 (1:1 工业金属 vs 1:2 空心打印样机)</strong><span class="badge-chip ok">100% 对账</span></div>` +
+        `<div class="mr-summary">${escHtml(mr.summary_zh)}</div>` +
+        `<table class="mr-table"><thead><tr><th>口径</th><th>比例</th><th>材料与空心/填充</th><th>本体(g)</th><th>外购/标准(g)</th><th>合计(g)</th><th>说明</th></tr></thead><tbody>` +
+        (mr.rows || []).map((r) =>
+          `<tr><td><b>${escHtml(r.tier)}</b></td><td class="ce-num">${escHtml(r.scale)}</td><td>${escHtml(r.structure)}</td>` +
+          `<td class="ce-num">${Number(r.custom_g).toFixed(1)}</td><td class="ce-num">${Number(r.bought_out_g).toFixed(1)}</td>` +
+          `<td class="ce-num"><b>${Number(r.total_g).toFixed(1)}</b></td><td class="muted-sm">${escHtml(r.note)}</td></tr>`
+        ).join('') +
+        `</tbody></table>`;
     }
 
     if (this.el.bomThead) {

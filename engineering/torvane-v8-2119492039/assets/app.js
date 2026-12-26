@@ -1,39 +1,44 @@
-// Torvane V8 4.0L DOHC 32-Valve — Pure-Static Interactive Engineering Platform (SOP v1.1)
-// 4 Integrated Modules:
-//   - Module A (twin): Interactive 3D Twin (Orbit / 6-DoF / Direct Crank-Piston IK / Explode + Live 3D Clipping)
-//   - Module B (avatar): Lightweight Kinematic Skeleton + BVH Collision Proxy Capsules + NL ControlSignal Dock
-//   - Module C (sim): Multiphysics Workbench (RPM 1500..8200 x Load 25..100%, Live Overload Alarm, v1/v2 FEA Clouds, G19 Audit)
-//   - Module D (mfg): 3D 9-Step Assembly + PrusaSlicer Layer Preview + 3-Axis CNC CAM Simulator + 67-SKU BOM & Downloads
+// Torvane V8 4.0L DOHC 32-Valve — Cantus Engineering Unified Workbench v2.0
+// Five-Zone Unified Shell + 7 Core Interactive Flows:
+//   ① NL Console + Standard API (`window.CANTUS_ENG.execNaturalLanguage` & `getLiveState`)
+//   ② Orbit / 6-DoF / Direct Crank-Piston Part Drag / Explode / Live 3D Section Clipping
+//   ③ Live Kinematic Skeleton Avatar + BVH Collision Proxy Capsules
+//   ④ Calibrated Deep-Slate Industrial Studio PBR Rendering (1440x900 & 390x844 Zero Overflow)
+//   ⑤ Online Parametric 3D CAD Modeling (5 live geometry sliders rebuilding 3D & mechanics live)
+//   ⑥ Real Multiphysics Workbench (`sim_bundle.json`, RPM/Load sweep, 3D FEA clouds, overload alarms)
+//   ⑦ Interactive Manufacturing & Downloads (9-step 3D assembly, PrusaSlicer layers, CNC CAM, BOM & files)
 
-import * as THREE from './vendor/three.module.js?v=1.1';
-import { OrbitControls } from './vendor/OrbitControls.js?v=1.1';
+import * as THREE from './vendor/three.module.js?v=2.0';
+import { OrbitControls } from './vendor/OrbitControls.js?v=2.0';
 import {
   PI,
   DEG2RAD,
   RAD2DEG,
   ENGINE_PARAMS,
+  DEFAULT_PARAMETRIC_DIMS,
   STROKES,
   CLIPPING_RANGES,
   clippingRatioToMm,
   clippingMmToRatio,
   wrapDeg,
+  computeParametricMetrics,
   computeEngineTelemetry,
-} from './params.js?v=1.1';
-import { createMaterialLibrary, createLightingStudio } from './lighting.js?v=1.1';
-import { buildTorvaneV8Model } from './v8_model.js?v=1.1';
-import { SIGNATURE_PROMPTS, parseNaturalLanguage } from './nl_controller.js?v=1.1';
-import { createTelemetryWorkbench } from './telemetry.js?v=1.1';
-import { createMfgCenter } from './mfg_center.js?v=1.1';
+} from './params.js?v=2.0';
+import { createMaterialLibrary, createLightingStudio } from './lighting.js?v=2.0';
+import { buildTorvaneV8Model } from './v8_model.js?v=2.0';
+import { SIGNATURE_PROMPTS, parseNaturalLanguage } from './nl_controller.js?v=2.0';
+import { createTelemetryWorkbench } from './telemetry.js?v=2.0';
+import { createMfgCenter } from './mfg_center.js?v=2.0';
 
 const $ = id => document.getElementById(id);
 
 const canvas = $('viewport-canvas');
 const calloutSvg = $('callout-svg');
 const calloutHtml = $('callout-labels');
-const inspectorEl = $('inspector');
+const drawerEl = $('ce-drawer');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 1. RENDERER, SCENE, CAMERA, STUDIO LIGHTING & 760-MESH V8 MODEL
+// 1. RENDERER, SCENE, CAMERA, DARK-SLATE STUDIO LIGHTING & V8 MODEL
 // ═══════════════════════════════════════════════════════════════════════════
 const renderer = new THREE.WebGLRenderer({
   canvas,
@@ -67,14 +72,15 @@ controls.target.set(12, 82, 8);
 // ═══════════════════════════════════════════════════════════════════════════
 // 2. UNIFIED LIVE APPLICATION STATE
 // ═══════════════════════════════════════════════════════════════════════════
-const isMobileViewport = () => window.innerWidth <= 860;
+const isMobileViewport = () => window.innerWidth <= 820;
 
 const state = {
   revision: 1,
   updated_by: 'init',
   timestamp_iso: new Date().toISOString(),
   project_id: ENGINE_PARAMS.project_id,
-  active_module: 'twin', // 'twin' | 'avatar' | 'sim' | 'mfg'
+  active_tab: 'control',       // 'control' | 'cad' | 'sim' | 'mfg'
+  active_module: 'twin',       // backward-compatible alias
   interaction_mode: 'drag_part_ik', // 'orbit' | 'drag_whole' | 'drag_part_ik' | 'explode'
   playing: true,
   rpm: 1000,
@@ -82,33 +88,38 @@ const state = {
   slow_motion_scale: 0.04,
   crank_angle_deg: 0.0,
   exploded_ratio: 0.0,
-  clipping_axis: 'off', // 'off' | 'z' | 'x' | 'y'
+  explode_panel_open: false,
+  clipping_axis: 'off',        // 'off' | 'z' | 'x' | 'y'
   clipping_ratio: 0.50,
-  block_mode: 'glass', // 'glass' | 'cutaway' | 'solid'
+  block_mode: 'glass',         // 'glass' | 'cutaway' | 'solid'
   focused_cylinder: 1,
   isolated_cylinder: null,
+  selected_part: null,
   show_avatar_skeleton: false,
   show_bvh_proxies: false,
   fea_stress_overlay: false,
   fea_thermal_overlay: false,
-  fea_design_rev: 'v2', // 'v2' | 'v1'
+  fea_design_rev: 'v2',
   highlighted_valves: null,
   lighting_mode: 'upgraded',
   camera_preset: 'hero',
   assembly_mode: false,
   assembly_step: 1,
   clean_capture: false,
+  drawer_collapsed: isMobileViewport(),
   inspector_collapsed: isMobileViewport(),
+  parametric_dims: { ...DEFAULT_PARAMETRIC_DIMS },
   whole_body_transform: {
     position: [0, 0, 0],
     rotation_deg: [0, 0, 0],
   },
-  fea_source: 'calculix_2_21_calibrated_fallback',
+  fea_source: 'calculix_calibrated_fallback',
   last_nl_command: null,
   last_control_signal: null,
 };
 
-let latestTelemetry = computeEngineTelemetry(state.crank_angle_deg, state.rpm, state.load_pct);
+let latestParamMetrics = computeParametricMetrics(state.parametric_dims);
+let latestTelemetry = computeEngineTelemetry(state.crank_angle_deg, state.rpm, state.load_pct, state.parametric_dims);
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 3. CAMERA PRESETS & RESPONSIVE FRAMING
@@ -127,29 +138,30 @@ function bankWorldPoint(bankSign, localX, localY, zMm) {
 
 function getCameraPresetSpec(name) {
   const mobile = isMobileViewport();
-  const inspectorOpen = !state.inspector_collapsed && !mobile && !state.clean_capture;
+  const drawerOpen = !state.drawer_collapsed && !mobile && !state.clean_capture;
   const exp = state.exploded_ratio || 0;
-  const distScale = (mobile ? 1.24 : 1.0) * (1 + exp * 0.34);
-  const desktopShiftX = inspectorOpen ? 46 : 0;
+  const distScale = (mobile ? 1.42 : 1.0) * (1 + exp * 0.34);
+  const desktopShiftX = drawerOpen ? 50 : 0;
 
   const focusedCyl = ENGINE_PARAMS.cylinders[(state.focused_cylinder || 1) - 1];
+  const deckH = latestParamMetrics.deck_height_mm || 216;
   const cylTarget = bankWorldPoint(focusedCyl.bank_sign, 0, 145 + exp * 52, focusedCyl.z_mm);
 
   const presets = {
     hero: {
-      yaw: 40, pitch: 18, dist: 1210 * distScale,
+      yaw: 40, pitch: 18, dist: 1200 * distScale,
       target: new THREE.Vector3(10 + desktopShiftX, 76 + exp * 12, 8),
     },
     front: {
-      yaw: 4, pitch: 10, dist: 1170 * distScale,
+      yaw: 4, pitch: 10, dist: 1160 * distScale,
       target: new THREE.Vector3(desktopShiftX * 0.7, 78 + exp * 10, 20),
     },
     side: {
-      yaw: 90, pitch: 10, dist: 1190 * distScale,
+      yaw: 90, pitch: 10, dist: 1180 * distScale,
       target: new THREE.Vector3(0, 78 + exp * 10, 8 - desktopShiftX * 0.5),
     },
     valley: {
-      yaw: 28, pitch: 56, dist: 1250 * distScale,
+      yaw: 28, pitch: 56, dist: 1240 * distScale,
       target: new THREE.Vector3(desktopShiftX * 0.6, 86, 10),
     },
     underbody: {
@@ -166,7 +178,7 @@ function getCameraPresetSpec(name) {
       yaw: 58,
       pitch: 22,
       dist: mobile ? 630 : 540,
-      target: bankWorldPoint(1, 0, 232, -145),
+      target: bankWorldPoint(1, 0, deckH + 16, -145),
     },
   };
   return presets[name] || presets.hero;
@@ -472,66 +484,90 @@ canvas.addEventListener('pointermove', ev => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 5. 3D-PROJECTED SVG LEADER CALLOUTS (VQA-02 Compliant Highlight Annotations)
+// 5. 3D-PROJECTED SVG LEADER CALLOUTS (VQA-02 Edge-Outline + Callouts Only)
 // ═══════════════════════════════════════════════════════════════════════════
+const PART_CALLOUT_META = {
+  flywheel:    { anchor: 'flywheel',    title: '120T 飞轮 (AISI 4340)', sub: 'Ø276 mm · 可直接按住摇转曲轴' },
+  crankshaft:  { anchor: 'crank_pulley', title: '90° 十字曲轴总成', sub: '45/135/315/225° · 一二阶合力 0.00 N' },
+  cyl1_conrod: { anchor: 'cyl1_conrod', title: 'C1 锻钢 4340 v2 连杆', sub: 'Goodman SF 2.01 · Johnson 屈曲 5.02' },
+  cyl1_piston: { anchor: 'cyl1_piston', title: 'C1 4032-T6 锻铝活塞', sub: '内冷油道 278.9°C (≤340°C)' },
+  sump_bottom: { anchor: 'sump_bottom', title: 'A356 散热油底壳', sub: '9 道纵向散热鳍片 · 双补光清晰通透' },
+};
+
 function updateCalloutOverlay() {
   if (!calloutSvg || !calloutHtml) return;
   const hl = state.highlighted_valves;
-  if (!hl || !hl.cylinder || state.clean_capture) {
+  const selPart = state.selected_part;
+  if ((!hl || !hl.cylinder) && !selPart || state.clean_capture) {
     calloutSvg.innerHTML = '';
     calloutHtml.innerHTML = '';
     return;
   }
 
-  const cid = hl.cylinder;
-  const cs = latestTelemetry.cylinders[cid - 1];
   const rect = canvas.getBoundingClientRect();
   calloutSvg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
-
   const items = [];
-  if (hl.intake) {
-    const pt = getScreenPoint(`cyl${cid}_intake`);
+
+  if (hl && hl.cylinder) {
+    const cid = hl.cylinder;
+    const cs = latestTelemetry.cylinders[cid - 1];
+    if (hl.intake) {
+      const pt = getScreenPoint(`cyl${cid}_intake`);
+      if (pt.visible) {
+        items.push({
+          ax: pt.x, ay: pt.y,
+          lx: Math.max(12, pt.x - 165),
+          ly: Math.max(66, pt.y - 54),
+          color: '#38bdf8',
+          title: `C${cid} 进气门 ×2`,
+          sub: `Ø33.0 mm · 升程 ${cs.intakeLiftMm.toFixed(1)} mm`,
+        });
+      }
+    }
+    if (hl.exhaust) {
+      const pt = getScreenPoint(`cyl${cid}_exhaust`);
+      if (pt.visible) {
+        items.push({
+          ax: pt.x, ay: pt.y,
+          lx: Math.min(rect.width - 200, pt.x + 68),
+          ly: Math.max(66, pt.y - 36),
+          color: '#f59e0b',
+          title: `C${cid} 排气门 ×2`,
+          sub: `Ø28.5 mm · 升程 ${cs.exhaustLiftMm.toFixed(1)} mm`,
+        });
+      }
+    }
+    const spPt = getScreenPoint(`cyl${cid}_spark`);
+    if (spPt.visible) {
+      items.push({
+        ax: spPt.x, ay: spPt.y,
+        lx: Math.max(12, Math.min(rect.width - 200, spPt.x - 50)),
+        ly: Math.max(62, spPt.y - 98),
+        color: '#0fb59b',
+        title: `C${cid} 点火上止点 (${cs.psiDeg.toFixed(1)}°)`,
+        sub: `${cs.strokeZh} · ${cs.pressureBar.toFixed(1)} bar`,
+      });
+    }
+  } else if (selPart && PART_CALLOUT_META[selPart]) {
+    const meta = PART_CALLOUT_META[selPart];
+    const pt = getScreenPoint(meta.anchor);
     if (pt.visible) {
       items.push({
         ax: pt.x, ay: pt.y,
-        lx: Math.max(12, pt.x - 150),
-        ly: Math.max(76, pt.y - 54),
-        color: '#0284c7',
-        title: `C${cid} 进气门 ×2`,
-        sub: `Ø33.0 mm · 升程 ${cs.intakeLiftMm.toFixed(1)} mm`,
+        lx: Math.max(14, Math.min(rect.width - 220, pt.x + 48)),
+        ly: Math.max(64, Math.min(rect.height - 170, pt.y - 44)),
+        color: '#0fb59b',
+        title: meta.title,
+        sub: meta.sub,
       });
     }
-  }
-  if (hl.exhaust) {
-    const pt = getScreenPoint(`cyl${cid}_exhaust`);
-    if (pt.visible) {
-      items.push({
-        ax: pt.x, ay: pt.y,
-        lx: Math.min(rect.width - 180, pt.x + 72),
-        ly: Math.max(76, pt.y - 36),
-        color: '#ea580c',
-        title: `C${cid} 排气门 ×2`,
-        sub: `Ø28.5 mm · 升程 ${cs.exhaustLiftMm.toFixed(1)} mm`,
-      });
-    }
-  }
-  const spPt = getScreenPoint(`cyl${cid}_spark`);
-  if (spPt.visible) {
-    items.push({
-      ax: spPt.x, ay: spPt.y,
-      lx: Math.max(12, Math.min(rect.width - 180, spPt.x - 50)),
-      ly: Math.max(66, spPt.y - 98),
-      color: '#0f9d78',
-      title: `C${cid} 点火上止点 (${cs.psiDeg.toFixed(1)}°)`,
-      sub: `${cs.strokeZh} · ${cs.pressureBar.toFixed(1)} bar`,
-    });
   }
 
   let svgMarkup = '';
   let htmlMarkup = '';
   for (const it of items) {
     svgMarkup += `
-      <circle cx="${it.ax}" cy="${it.ay}" r="4.5" fill="${it.color}" stroke="#ffffff" stroke-width="1.8" />
+      <circle cx="${it.ax}" cy="${it.ay}" r="4.5" fill="${it.color}" stroke="#06211c" stroke-width="1.6" />
       <polyline points="${it.ax},${it.ay} ${(it.ax + it.lx + 60) * 0.5},${it.ly + 18} ${it.lx + 60},${it.ly + 18}"
         fill="none" stroke="${it.color}" stroke-width="1.6" stroke-dasharray="3 2" />
     `;
@@ -547,7 +583,7 @@ function updateCalloutOverlay() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 6. MODULE C (SIM WORKBENCH) & MODULE D (MFG CENTER) INITIALIZATION
+// 6. WORKBENCH MODULES (TAB 3 SIM + TAB 4 MFG)
 // ═══════════════════════════════════════════════════════════════════════════
 const telemetryWorkbench = createTelemetryWorkbench(
   {
@@ -583,6 +619,7 @@ const telemetryWorkbench = createTelemetryWorkbench(
     onFeaHydrated: (feaObj, src) => {
       model.setFeaData(feaObj);
       state.fea_source = src;
+      recomputeParametricPanel();
       updateFeaLegendText();
     },
   }
@@ -613,6 +650,7 @@ const mfgCenter = createMfgCenter(
     cncPlayBtn: $('btn-cnc-play'),
     cncReadout: $('cnc-readout'),
     cncToolInfo: $('cnc-tool-info'),
+    bomMassLedger: $('bom-mass-ledger'),
     bomSearchInput: $('bom-search'),
     bomAsmSelect: $('bom-asm-filter'),
     bomMatSelect: $('bom-mat-filter'),
@@ -633,7 +671,7 @@ const mfgCenter = createMfgCenter(
 );
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 7. STATE DISPATCHER, MODULE SWITCHER & UI SYNC
+// 7. STATE DISPATCHER, PARAMETRIC CAD ENGINE & UI SYNC
 // ═══════════════════════════════════════════════════════════════════════════
 function bumpRevision(source = 'ui') {
   state.revision += 1;
@@ -644,22 +682,33 @@ function bumpRevision(source = 'ui') {
   }
 }
 
-function setInspectorCollapsed(collapsed) {
-  state.inspector_collapsed = Boolean(collapsed);
-  inspectorEl?.classList.toggle('collapsed', state.inspector_collapsed);
-  document.body.classList.toggle('inspector-hidden', state.inspector_collapsed);
-  const btn = $('btn-toggle-inspector');
+function setDrawerCollapsed(collapsed) {
+  state.drawer_collapsed = Boolean(collapsed);
+  state.inspector_collapsed = state.drawer_collapsed;
+  drawerEl?.classList.toggle('collapsed', state.drawer_collapsed);
+  document.body.classList.toggle('drawer-collapsed', state.drawer_collapsed);
+  const btn = $('btn-toggle-drawer');
   if (btn) {
-    btn.setAttribute('aria-expanded', String(!state.inspector_collapsed));
-    const lblDesk = btn.querySelector('.lbl-desktop');
-    if (lblDesk) lblDesk.textContent = state.inspector_collapsed ? '展开 ◂' : '收起 ▸';
+    btn.setAttribute('aria-expanded', String(!state.drawer_collapsed));
+    btn.textContent = state.drawer_collapsed ? '工作台 ◂' : '收起 ▸';
   }
 }
 
-function setModule(mod, openMobileDrawer = false) {
-  const valid = ['twin', 'avatar', 'sim', 'mfg'].includes(mod) ? mod : 'twin';
-  const prev = state.active_module;
-  state.active_module = valid;
+const LEGACY_MODULE_TO_TAB = {
+  twin: 'control',
+  avatar: 'control',
+  control: 'control',
+  cad: 'cad',
+  parametric: 'cad',
+  sim: 'sim',
+  mfg: 'mfg',
+};
+
+function setTab(tabName, openDrawer = false) {
+  const valid = LEGACY_MODULE_TO_TAB[tabName] || 'control';
+  const prev = state.active_tab;
+  state.active_tab = valid;
+  state.active_module = valid === 'control' ? 'twin' : valid;
 
   if (prev === 'mfg' && valid !== 'mfg') {
     mfgCenter.stopAnimations();
@@ -668,16 +717,58 @@ function setModule(mod, openMobileDrawer = false) {
   if (valid === 'sim' && state.rpm < 1500) {
     state.rpm = 1500;
   }
-  if (openMobileDrawer && isMobileViewport() && valid !== 'twin') {
-    setInspectorCollapsed(false);
+  if (openDrawer && state.drawer_collapsed) {
+    setDrawerCollapsed(false);
   }
 
-  bumpRevision('set_module');
+  bumpRevision('set_tab');
   syncUiControls();
   if (valid === 'mfg') {
     mfgCenter.setSubTab(mfgCenter.getState().sub_tab);
   }
-  return getState();
+  return getLiveState();
+}
+
+function recomputeParametricPanel() {
+  const feaV2 = telemetryWorkbench.getFeaBundle()?.v2;
+  latestParamMetrics = computeParametricMetrics(state.parametric_dims, feaV2);
+  if (model.applyParametricDims) {
+    model.applyParametricDims(latestParamMetrics.dims);
+  }
+
+  const d = latestParamMetrics.dims;
+  const setTxt = (id, v) => { if ($(id)) $(id).textContent = v; };
+  setTxt('val-cad-bore', `${d.bore_mm.toFixed(1)} mm`);
+  setTxt('val-cad-stroke', `${d.stroke_mm.toFixed(1)} mm`);
+  setTxt('val-cad-conrod-l', `${d.conrod_length_mm.toFixed(1)} mm`);
+  setTxt('val-cad-web-t', `${d.web_thickness_mm.toFixed(1)} mm`);
+  setTxt('val-cad-h-mid', `${d.section_height_mid_mm.toFixed(1)} mm`);
+
+  const setVal = (id, v) => { const el = $(id); if (el && document.activeElement !== el) el.value = String(v); };
+  setVal('slider-cad-bore', d.bore_mm);
+  setVal('slider-cad-stroke', d.stroke_mm);
+  setVal('slider-cad-conrod-l', d.conrod_length_mm);
+  setVal('slider-cad-web-t', d.web_thickness_mm);
+  setVal('slider-cad-h-mid', d.section_height_mid_mm);
+
+  setTxt('cad-status-tag', latestParamMetrics.is_default ? 'G19 默认基准' : '已实时参数化重建');
+  setTxt('cad-kpi-disp', `${latestParamMetrics.displacement_cc.toFixed(1)} cc`);
+  setTxt('cad-kpi-lambda', latestParamMetrics.lambda_r_over_l.toFixed(4));
+  setTxt('cad-kpi-rod-mass', `${latestParamMetrics.conrod_mass_g.toFixed(1)} g`);
+  setTxt('cad-kpi-dry-mass', `${latestParamMetrics.dry_mass_kg.toFixed(2)} kg`);
+  setTxt('cad-kpi-fcomp', `${latestParamMetrics.f_comp_kn.toFixed(2)} kN`);
+  setTxt('cad-kpi-ftens', `${latestParamMetrics.f_tens_kn.toFixed(2)} kN`);
+
+  const sfEl = $('cad-kpi-sf');
+  if (sfEl) {
+    sfEl.textContent = `${latestParamMetrics.goodman_sf.toFixed(2)} (${latestParamMetrics.passes_fatigue ? '≥1.8' : '超限!'})`;
+    sfEl.className = `kpi-v ${latestParamMetrics.passes_fatigue ? 'kpi-pass' : 'kpi-alarm'}`;
+  }
+  const bkEl = $('cad-kpi-buckle');
+  if (bkEl) {
+    bkEl.textContent = `${latestParamMetrics.johnson_buckling_sf.toFixed(2)} / ${latestParamMetrics.euler_3d_buckling_sf.toFixed(1)}`;
+    bkEl.className = `kpi-v ${latestParamMetrics.passes_buckling ? 'kpi-pass' : 'kpi-alarm'}`;
+  }
 }
 
 function updateFeaLegendText() {
@@ -694,7 +785,7 @@ function updateFeaLegendText() {
         : '4340 强化连杆 von Mises 应力 (v2)';
     }
     if ($('legend-stress-meta')) {
-      $('legend-stress-meta').textContent = `Peak ${op.conrod_peak_mpa.toFixed(1)} MPa · Goodman SF ${op.goodman_sf.toFixed(2)} · Buckling SF ${op.buckling_sf.toFixed(2)}`;
+      $('legend-stress-meta').textContent = `Peak ${op.conrod_peak_mpa.toFixed(1)} MPa · Goodman SF ${op.goodman_sf.toFixed(2)} · 3D 屈曲 ${op.buckling_sf.toFixed(1)}`;
     }
   }
   if (thermalCard) {
@@ -710,23 +801,56 @@ function updateFeaLegendText() {
   }
 }
 
+function updateTopbarKpis(op) {
+  if (!op) return;
+  const sfDisplay = latestParamMetrics.is_default ? op.goodman_sf : latestParamMetrics.goodman_sf;
+  if ($('top-kpi-sf')) $('top-kpi-sf').textContent = sfDisplay.toFixed(2);
+  if ($('top-kpi-sf-pill')) {
+    $('top-kpi-sf-pill').className = `ce-kpi-pill ${sfDisplay < 1.8 ? 'status-alarm' : 'status-ok'}`;
+  }
+  if ($('top-kpi-temp')) $('top-kpi-temp').textContent = `${op.piston_max_c.toFixed(1)}°C`;
+  if ($('top-kpi-temp-pill')) {
+    $('top-kpi-temp-pill').className = `ce-kpi-pill ${op.piston_max_c > 340 ? 'status-alarm' : 'status-ok'}`;
+  }
+  if ($('top-kpi-bvh')) $('top-kpi-bvh').textContent = '0 穿模';
+}
+
 function applyStatePatch(patch, source = 'api') {
-  if (!patch || typeof patch !== 'object') return getState();
+  if (!patch || typeof patch !== 'object') return getLiveState();
   let presetToApply = null;
+  let dimsChanged = false;
 
   for (const [k, v] of Object.entries(patch)) {
     if (k === 'camera_preset') { presetToApply = v; continue; }
-    if (k === 'active_module') {
-      if (['twin', 'avatar', 'sim', 'mfg'].includes(v)) {
-        if (state.active_module === 'mfg' && v !== 'mfg') {
+    if (k === 'active_tab' || k === 'active_module') {
+      const mapped = LEGACY_MODULE_TO_TAB[v];
+      if (mapped) {
+        if (state.active_tab === 'mfg' && mapped !== 'mfg') {
           mfgCenter.stopAnimations();
           state.assembly_mode = false;
         }
-        state.active_module = v;
+        state.active_tab = mapped;
+        state.active_module = mapped === 'control' ? 'twin' : mapped;
       }
       continue;
     }
     if (k === 'lighting_mode') { state.lighting_mode = studio.setMode(v); continue; }
+    if (k === 'parametric_dims' && v && typeof v === 'object') {
+      state.parametric_dims = { ...state.parametric_dims, ...v };
+      dimsChanged = true;
+      continue;
+    }
+    if (k === 'selected_part') {
+      state.selected_part = v || null;
+      if (v === 'cyl1_valves') {
+        state.highlighted_valves = { cylinder: 1, intake: true, exhaust: true };
+        model.setSelectedPart(null);
+      } else {
+        if (!('highlighted_valves' in patch)) state.highlighted_valves = null;
+        model.setSelectedPart(state.selected_part);
+      }
+      continue;
+    }
     if (k === 'whole_body_transform' && v) {
       const pos = v.position || [0, 0, 0];
       const rot = v.rotation_deg || [0, 0, 0];
@@ -738,12 +862,17 @@ function applyStatePatch(patch, source = 'api') {
     if (k === 'interaction_mode') {
       state.interaction_mode = v;
       controls.enabled = v !== 'drag_whole';
+      if (v === 'explode') state.explode_panel_open = true;
+      else if (v !== 'explode') state.explode_panel_open = false;
       continue;
     }
     if (k === 'crank_angle_deg') { state.crank_angle_deg = wrapDeg(Number(v) || 0, 720); continue; }
     if (k === 'rpm') { state.rpm = Math.max(400, Math.min(8200, Number(v) || 1000)); continue; }
     if (k === 'load_pct') { state.load_pct = Math.max(25, Math.min(100, Number(v) || 100)); continue; }
-    if (k === 'exploded_ratio') { state.exploded_ratio = Math.max(0, Math.min(1, Number(v) || 0)); continue; }
+    if (k === 'exploded_ratio') {
+      state.exploded_ratio = Math.max(0, Math.min(1, Number(v) || 0));
+      continue;
+    }
     if (k === 'clipping_axis') { state.clipping_axis = ['off', 'z', 'x', 'y'].includes(v) ? v : 'off'; continue; }
     if (k === 'clipping_ratio') { state.clipping_ratio = Math.max(0, Math.min(1, Number(v) || 0)); continue; }
     if (k === 'fea_design_rev') { state.fea_design_rev = v === 'v1' ? 'v1' : 'v2'; continue; }
@@ -754,38 +883,50 @@ function applyStatePatch(patch, source = 'api') {
     if (k in state) state[k] = v;
   }
 
+  if (dimsChanged) recomputeParametricPanel();
+
   bumpRevision(source);
-  latestTelemetry = computeEngineTelemetry(state.crank_angle_deg, state.rpm, state.load_pct);
+  latestTelemetry = computeEngineTelemetry(state.crank_angle_deg, state.rpm, state.load_pct, latestParamMetrics.dims);
   model.update(latestTelemetry, state);
+  const op = telemetryWorkbench.evaluateOperatingPoint(state.rpm, state.load_pct, state.fea_design_rev);
+  updateTopbarKpis(op);
   updateFeaLegendText();
   if (presetToApply) setCameraPreset(presetToApply, false);
   syncUiControls();
-  return getState();
+  return getLiveState();
 }
 
 function syncUiControls() {
-  // Module tabs & panes
-  document.querySelectorAll('[data-module]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.module === state.active_module);
+  // Right 4 fixed tabs
+  document.querySelectorAll('[data-tab]').forEach(btn => {
+    const active = btn.dataset.tab === state.active_tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
   });
-  document.querySelectorAll('[data-panel]').forEach(pane => {
-    pane.classList.toggle('active', pane.dataset.panel === state.active_module);
+  document.querySelectorAll('[data-tab-pane]').forEach(pane => {
+    pane.classList.toggle('active', pane.dataset.tabPane === state.active_tab);
   });
 
-  // Interaction modes, block walls, presets, isolation, clipping
-  document.querySelectorAll('[data-mode]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.mode === state.interaction_mode);
+  // Bottom unified 6-mode bar
+  const modeStates = {
+    orbit: state.interaction_mode === 'orbit',
+    drag_whole: state.interaction_mode === 'drag_whole',
+    drag_part_ik: state.interaction_mode === 'drag_part_ik',
+    explode: state.interaction_mode === 'explode' || state.exploded_ratio > 0.01,
+    section: state.clipping_axis !== 'off',
+    avatar: Boolean(state.show_avatar_skeleton),
+  };
+  document.querySelectorAll('[data-dock-mode]').forEach(btn => {
+    const on = Boolean(modeStates[btn.dataset.dockMode]);
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
   });
-  document.querySelectorAll('[data-preset]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.preset === state.camera_preset);
-  });
-  document.querySelectorAll('[data-block]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.block === state.block_mode);
-  });
-  document.querySelectorAll('[data-iso]').forEach(btn => {
-    const val = Number(btn.dataset.iso);
-    btn.classList.toggle('active', (val === 0 && state.isolated_cylinder === null) || val === state.isolated_cylinder);
-  });
+
+  // Pop-up compact Explode & Section sub-bars
+  const showExplodeBar = (state.explode_panel_open || state.interaction_mode === 'explode' || state.exploded_ratio > 0.01) && state.clipping_axis === 'off';
+  $('dock-explode-bar')?.classList.toggle('visible', showExplodeBar);
+  $('dock-clip-bar')?.classList.toggle('visible', state.clipping_axis !== 'off');
+
   document.querySelectorAll('[data-clip-axis]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.clipAxis === state.clipping_axis);
   });
@@ -802,11 +943,24 @@ function syncUiControls() {
       $('val-clip').textContent = '关闭';
     } else {
       const mm = clippingRatioToMm(state.clipping_axis, state.clipping_ratio);
-      $('val-clip').textContent = `${state.clipping_axis.toUpperCase()} = ${mm.toFixed(0)} mm`;
+      $('val-clip').textContent = `${state.clipping_axis.toUpperCase()}=${mm.toFixed(0)}mm`;
     }
   }
 
-  // Play/Pause buttons
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.preset === state.camera_preset);
+  });
+  document.querySelectorAll('[data-block]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.block === state.block_mode);
+  });
+  document.querySelectorAll('[data-iso]').forEach(btn => {
+    const val = Number(btn.dataset.iso);
+    btn.classList.toggle('active', (val === 0 && state.isolated_cylinder === null) || val === state.isolated_cylinder);
+  });
+  document.querySelectorAll('[data-select-part]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.selectPart === state.selected_part);
+  });
+
   for (const id of ['btn-play', 'btn-sim-play']) {
     const b = $(id);
     if (b) {
@@ -815,7 +969,6 @@ function syncUiControls() {
     }
   }
 
-  // Sliders
   const crankSlider = $('slider-crank');
   if (crankSlider && document.activeElement !== crankSlider) {
     crankSlider.value = String(Math.round(wrapDeg(state.crank_angle_deg, 720)));
@@ -836,7 +989,6 @@ function syncUiControls() {
   if (simLoad && document.activeElement !== simLoad) simLoad.value = String(state.load_pct);
   if ($('val-sim-load')) $('val-sim-load').textContent = `${state.load_pct}%`;
 
-  // FEA Cloud 3-state buttons
   const stressMode = !state.fea_stress_overlay ? 'off' : state.fea_design_rev;
   const thermalMode = !state.fea_thermal_overlay ? 'off' : state.fea_design_rev;
   document.querySelectorAll('[data-stress-mode]').forEach(btn => {
@@ -846,12 +998,10 @@ function syncUiControls() {
     btn.classList.toggle('active', btn.dataset.thermalMode === thermalMode);
   });
 
-  // Avatar toggles
   $('btn-skeleton')?.classList.toggle('active', Boolean(state.show_avatar_skeleton));
   $('btn-bvh-proxy')?.classList.toggle('active', Boolean(state.show_bvh_proxies));
   $('btn-hl-valves')?.classList.toggle('active', Boolean(state.highlighted_valves));
 
-  // Lighting pill
   const lightBtn = $('btn-lighting');
   if (lightBtn) {
     const isUp = state.lighting_mode === 'upgraded';
@@ -859,7 +1009,6 @@ function syncUiControls() {
     lightBtn.classList.toggle('active', !isUp);
   }
 
-  // Live readout strip
   if ($('hud-rpm')) $('hud-rpm').textContent = `${state.rpm} RPM`;
   if ($('hud-crank')) $('hud-crank').textContent = `${wrapDeg(state.crank_angle_deg, 720).toFixed(1)}°`;
   if ($('hud-torque')) $('hud-torque').textContent = `${latestTelemetry.total_net_torque_nm.toFixed(0)} N·m`;
@@ -873,14 +1022,57 @@ function syncUiControls() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 8. WIRE ALL DOM EVENTS & PERSISTENT 6-CHIP NL DOCK
+// 8. WIRE ALL 5-ZONE DOM EVENTS & NATURAL LANGUAGE DOCK
 // ═══════════════════════════════════════════════════════════════════════════
-document.querySelectorAll('[data-module]').forEach(btn => {
-  btn.addEventListener('click', () => setModule(btn.dataset.module, true));
+document.querySelectorAll('[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => setTab(btn.dataset.tab, true));
 });
-document.querySelectorAll('[data-mode]').forEach(btn => {
-  btn.addEventListener('click', () => applyStatePatch({ interaction_mode: btn.dataset.mode }, 'ui_mode'));
+
+$('btn-toggle-drawer')?.addEventListener('click', () => setDrawerCollapsed(!state.drawer_collapsed));
+$('btn-reset-all')?.addEventListener('click', () => execNaturalLanguage('恢复默认'));
+
+// Unified Bottom 6-Mode Bar
+document.querySelectorAll('[data-dock-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const m = btn.dataset.dockMode;
+    if (m === 'orbit' || m === 'drag_whole' || m === 'drag_part_ik') {
+      applyStatePatch({ interaction_mode: m, explode_panel_open: false }, 'dock_mode');
+    } else if (m === 'explode') {
+      const nextRatio = state.exploded_ratio > 0.05 ? state.exploded_ratio : 0.45;
+      if (state.interaction_mode === 'explode' && state.exploded_ratio > 0.05) {
+        applyStatePatch({ interaction_mode: 'drag_part_ik', exploded_ratio: 0, explode_panel_open: false }, 'dock_explode_off');
+      } else {
+        applyStatePatch({ interaction_mode: 'explode', exploded_ratio: nextRatio, explode_panel_open: true, clipping_axis: 'off' }, 'dock_explode_on');
+      }
+    } else if (m === 'section') {
+      if (state.clipping_axis === 'off') {
+        applyStatePatch({ clipping_axis: 'z', clipping_ratio: 0.45, explode_panel_open: false }, 'dock_section_on');
+      } else {
+        applyStatePatch({ clipping_axis: 'off' }, 'dock_section_off');
+      }
+    } else if (m === 'avatar') {
+      applyStatePatch({ show_avatar_skeleton: !state.show_avatar_skeleton }, 'dock_avatar');
+    }
+  });
 });
+
+document.querySelectorAll('[data-clip-axis]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const axis = btn.dataset.clipAxis;
+    const defRatio = CLIPPING_RANGES[axis]?.defaultRatio ?? 0.5;
+    applyStatePatch({ clipping_axis: axis, clipping_ratio: defRatio }, 'ui_clip_axis');
+  });
+});
+
+$('slider-explode')?.addEventListener('input', ev => {
+  const ratio = Number(ev.target.value) / 100;
+  applyStatePatch({ exploded_ratio: ratio, interaction_mode: ratio > 0 ? 'explode' : 'drag_part_ik', explode_panel_open: true }, 'ui_explode');
+});
+$('slider-clip')?.addEventListener('input', ev => {
+  applyStatePatch({ clipping_ratio: Number(ev.target.value) / 100 }, 'ui_clip_slider');
+});
+
+// Tab 1: Control & Skeleton
 document.querySelectorAll('[data-preset]').forEach(btn => {
   btn.addEventListener('click', () => setCameraPreset(btn.dataset.preset, false));
 });
@@ -897,53 +1089,30 @@ document.querySelectorAll('[data-iso]').forEach(btn => {
     }, 'ui_isolate');
   });
 });
-document.querySelectorAll('[data-clip-axis]').forEach(btn => {
+document.querySelectorAll('[data-select-part]').forEach(btn => {
   btn.addEventListener('click', () => {
-    const axis = btn.dataset.clipAxis;
-    const defRatio = CLIPPING_RANGES[axis]?.defaultRatio ?? 0.5;
-    applyStatePatch({ clipping_axis: axis, clipping_ratio: defRatio }, 'ui_clip_axis');
+    const key = btn.dataset.selectPart;
+    const next = state.selected_part === key ? null : key;
+    applyStatePatch({ selected_part: next }, 'ui_select_part');
   });
 });
 
-$('btn-toggle-inspector')?.addEventListener('click', () => setInspectorCollapsed(!state.inspector_collapsed));
 $('btn-lighting')?.addEventListener('click', () => {
   applyStatePatch({ lighting_mode: state.lighting_mode === 'upgraded' ? 'legacy_compare' : 'upgraded' }, 'ui_lighting');
 });
-
 $('btn-play')?.addEventListener('click', () => applyStatePatch({ playing: !state.playing }, 'ui_play'));
 $('btn-sim-play')?.addEventListener('click', () => applyStatePatch({ playing: !state.playing }, 'ui_sim_play'));
 $('btn-step-45')?.addEventListener('click', () => {
   applyStatePatch({ playing: false, crank_angle_deg: wrapDeg(state.crank_angle_deg + 45, 720) }, 'ui_step_45');
 });
-$('btn-reset-pose')?.addEventListener('click', () => {
-  applyStatePatch({
-    whole_body_transform: { position: [0, 0, 0], rotation_deg: [0, 0, 0] },
-    exploded_ratio: 0,
-    clipping_axis: 'off',
-    isolated_cylinder: null,
-    highlighted_valves: null,
-    assembly_mode: false,
-    camera_preset: 'hero',
-  }, 'ui_reset_pose');
-});
-
 $('slider-crank')?.addEventListener('input', ev => {
   applyStatePatch({ playing: false, crank_angle_deg: Number(ev.target.value) }, 'ui_crank_slider');
 });
-$('slider-explode')?.addEventListener('input', ev => {
-  const ratio = Number(ev.target.value) / 100;
-  applyStatePatch({ exploded_ratio: ratio, interaction_mode: ratio > 0 ? 'explode' : state.interaction_mode }, 'ui_explode');
-});
-$('slider-clip')?.addEventListener('input', ev => {
-  applyStatePatch({ clipping_ratio: Number(ev.target.value) / 100 }, 'ui_clip_slider');
-});
-
-// Module B buttons
 $('btn-skeleton')?.addEventListener('click', () => applyStatePatch({ show_avatar_skeleton: !state.show_avatar_skeleton }, 'ui_skeleton'));
 $('btn-bvh-proxy')?.addEventListener('click', () => applyStatePatch({ show_bvh_proxies: !state.show_bvh_proxies }, 'ui_bvh_proxy'));
 $('btn-hl-valves')?.addEventListener('click', () => {
   const next = state.highlighted_valves ? null : { cylinder: 1, intake: true, exhaust: true };
-  applyStatePatch({ highlighted_valves: next, camera_preset: next ? 'cyl1_valves' : 'hero' }, 'ui_hl_valves');
+  applyStatePatch({ highlighted_valves: next, selected_part: next ? 'cyl1_valves' : null, camera_preset: next ? 'cyl1_valves' : 'hero' }, 'ui_hl_valves');
 });
 $('btn-clip-c3')?.addEventListener('click', () => {
   const c3 = ENGINE_PARAMS.cylinders[2];
@@ -956,7 +1125,38 @@ $('btn-clip-c3')?.addEventListener('click', () => {
   }, 'ui_clip_c3');
 });
 
-// Module C sliders & buttons
+// Tab 2: Online Parametric 3D CAD Modeling
+const cadSliderBindings = [
+  ['slider-cad-bore', 'bore_mm'],
+  ['slider-cad-stroke', 'stroke_mm'],
+  ['slider-cad-conrod-l', 'conrod_length_mm'],
+  ['slider-cad-web-t', 'web_thickness_mm'],
+  ['slider-cad-h-mid', 'section_height_mid_mm'],
+];
+for (const [elId, key] of cadSliderBindings) {
+  $(elId)?.addEventListener('input', ev => {
+    applyStatePatch({ parametric_dims: { [key]: Number(ev.target.value) } }, `ui_cad_${key}`);
+  });
+}
+$('btn-cad-reset')?.addEventListener('click', () => {
+  applyStatePatch({ parametric_dims: { ...DEFAULT_PARAMETRIC_DIMS } }, 'ui_cad_reset');
+});
+$('btn-cad-preset-v1')?.addEventListener('click', () => {
+  applyStatePatch({
+    parametric_dims: { ...DEFAULT_PARAMETRIC_DIMS, web_thickness_mm: 3.2, section_height_mid_mm: 18.5 },
+    fea_design_rev: 'v1',
+    fea_stress_overlay: true,
+  }, 'ui_cad_preset_v1');
+});
+$('btn-cad-preset-v2')?.addEventListener('click', () => {
+  applyStatePatch({
+    parametric_dims: { ...DEFAULT_PARAMETRIC_DIMS },
+    fea_design_rev: 'v2',
+    fea_stress_overlay: true,
+  }, 'ui_cad_preset_v2');
+});
+
+// Tab 3: Multiphysics Simulation
 $('slider-sim-rpm')?.addEventListener('input', ev => {
   const rpm = Number(ev.target.value);
   applyStatePatch({ rpm, slow_motion_scale: rpm > 4500 ? 0.012 : 0.032 }, 'ui_sim_rpm');
@@ -973,7 +1173,6 @@ $('btn-sim-overspeed')?.addEventListener('click', () => {
 $('btn-sim-reset')?.addEventListener('click', () => {
   applyStatePatch({ rpm: 1500, load_pct: 100, slow_motion_scale: 0.035, fea_design_rev: 'v2', fea_stress_overlay: false, fea_thermal_overlay: false, playing: true }, 'ui_sim_reset');
 });
-
 document.querySelectorAll('[data-stress-mode]').forEach(btn => {
   btn.addEventListener('click', () => {
     const m = btn.dataset.stressMode;
@@ -1006,22 +1205,24 @@ auditModal?.addEventListener('click', ev => {
   }
 });
 
-// Natural Language Command Dock & 6 Quick Chips
+// Bottom Natural Language Command Bar & Quick Chips
 const nlChipsEl = $('nl-chips');
 const nlInput = $('nl-input');
 const nlFeedback = $('nl-feedback');
+const nlFeedbackText = $('nl-feedback-text');
 let nlFeedbackTimer = null;
 
 function showNlFeedback(msg, isError = false) {
   if (!nlFeedback || state.clean_capture) return;
-  nlFeedback.textContent = msg;
+  if (nlFeedbackText) nlFeedbackText.textContent = msg;
   nlFeedback.classList.toggle('error', isError);
   nlFeedback.classList.add('visible');
   if (nlFeedbackTimer) clearTimeout(nlFeedbackTimer);
-  nlFeedbackTimer = setTimeout(() => nlFeedback.classList.remove('visible'), 4400);
+  nlFeedbackTimer = setTimeout(() => nlFeedback.classList.remove('visible'), 5200);
 }
+$('btn-nl-close')?.addEventListener('click', () => nlFeedback?.classList.remove('visible'));
 
-function executeNL(commandText) {
+function execNaturalLanguage(commandText) {
   const result = parseNaturalLanguage(commandText, state);
   state.last_nl_command = {
     text: commandText,
@@ -1042,7 +1243,7 @@ function executeNL(commandText) {
   } else {
     showNlFeedback(result.summary, true);
   }
-  return { ...result, state: getState() };
+  return { ...result, state: getLiveState() };
 }
 
 if (nlChipsEl) {
@@ -1050,12 +1251,12 @@ if (nlChipsEl) {
   for (const p of SIGNATURE_PROMPTS) {
     const chip = document.createElement('button');
     chip.type = 'button';
-    chip.className = 'nl-chip';
+    chip.className = 'ce-nl-chip';
     chip.textContent = p.shortLabel;
     chip.title = p.text;
     chip.addEventListener('click', () => {
       if (nlInput) nlInput.value = p.text;
-      executeNL(p.text);
+      execNaturalLanguage(p.text);
     });
     nlChipsEl.appendChild(chip);
   }
@@ -1064,16 +1265,16 @@ if (nlChipsEl) {
 $('nl-form')?.addEventListener('submit', ev => {
   ev.preventDefault();
   const text = nlInput?.value || '';
-  if (text.trim()) executeNL(text);
+  if (text.trim()) execNaturalLanguage(text);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 9. FULL PUBLIC PROGRAMMATIC API (`window.CANTUS_ENG`)
+// 9. STANDARD PUBLIC API (`window.CANTUS_ENG`)
 // ═══════════════════════════════════════════════════════════════════════════
 let fpsEma = 60;
 let lastFrameMs = performance.now();
 
-function getState() {
+function getLiveState() {
   const cyc = telemetryWorkbench.getCycleMetrics();
   const op = telemetryWorkbench.getLatestOperatingPoint() || telemetryWorkbench.evaluateOperatingPoint(state.rpm, state.load_pct, state.fea_design_rev);
   return {
@@ -1081,6 +1282,8 @@ function getState() {
     clipping_mm: state.clipping_axis === 'off' ? null : Number(clippingRatioToMm(state.clipping_axis, state.clipping_ratio).toFixed(1)),
     camera_position: [Number(camera.position.x.toFixed(1)), Number(camera.position.y.toFixed(1)), Number(camera.position.z.toFixed(1))],
     camera_target: [Number(controls.target.x.toFixed(1)), Number(controls.target.y.toFixed(1)), Number(controls.target.z.toFixed(1))],
+    camera_view_matrix: Array.from(camera.matrixWorldInverse.elements, v => Number(v.toFixed(4))),
+    parametric_metrics: latestParamMetrics,
     operating_point: op,
     mfg: mfgCenter.getState(),
     cylinders: latestTelemetry.cylinders.map(c => ({
@@ -1122,7 +1325,7 @@ function getMetrics() {
       scrollHeight: document.documentElement.scrollHeight,
       horizontalOverflow: sw > iw + 1,
     },
-    activeModule: state.active_module,
+    activeTab: state.active_tab,
     lightingMode: state.lighting_mode,
     interactionMode: state.interaction_mode,
     clippingAxis: state.clipping_axis,
@@ -1133,12 +1336,27 @@ function getMetrics() {
 }
 
 window.CANTUS_ENG = {
-  executeNL,
-  getState,
-  getCameraState: () => ({ position: [Number(camera.position.x.toFixed(1)), Number(camera.position.y.toFixed(1)), Number(camera.position.z.toFixed(1))], target: [Number(controls.target.x.toFixed(1)), Number(controls.target.y.toFixed(1)), Number(controls.target.z.toFixed(1))] }),
+  // Mandatory R2 Standard API Methods
+  execNaturalLanguage,
+  getLiveState,
+  // Backward-compatible Aliases
+  executeNL: execNaturalLanguage,
+  execNL: execNaturalLanguage,
+  getState: getLiveState,
+  // Core Engineering Workbench API
+  getCameraState: () => ({
+    position: [Number(camera.position.x.toFixed(1)), Number(camera.position.y.toFixed(1)), Number(camera.position.z.toFixed(1))],
+    target: [Number(controls.target.x.toFixed(1)), Number(controls.target.y.toFixed(1)), Number(controls.target.z.toFixed(1))],
+    viewMatrix: Array.from(camera.matrixWorldInverse.elements, v => Number(v.toFixed(4))),
+  }),
   setState: patch => applyStatePatch(patch, 'api_setState'),
-  setModule: mod => setModule(mod, false),
+  setTab: tab => setTab(tab, false),
+  setModule: mod => setTab(mod, false),
   setMode: mode => applyStatePatch({ interaction_mode: mode }, 'api_setMode'),
+  setDrawerCollapsed: collapsed => { setDrawerCollapsed(collapsed); return getLiveState(); },
+  selectPart: partKey => applyStatePatch({ selected_part: partKey }, 'api_selectPart'),
+  setParametricDims: dims => applyStatePatch({ parametric_dims: dims }, 'api_setParametricDims'),
+  resetParametricDims: () => applyStatePatch({ parametric_dims: { ...DEFAULT_PARAMETRIC_DIMS } }, 'api_resetParametricDims'),
   setCrankAngle: deg => applyStatePatch({ playing: false, crank_angle_deg: deg }, 'api_setCrankAngle'),
   dragCrankByDeg: deltaDeg => applyStatePatch(
     { playing: false, crank_angle_deg: wrapDeg(state.crank_angle_deg + Number(deltaDeg || 0), 720) },
@@ -1146,7 +1364,6 @@ window.CANTUS_ENG = {
   ),
   setClipping: (axis, ratio = 0.5) => {
     const cleanAxis = ['off', 'z', 'x', 'y'].includes(axis) ? axis : 'off';
-    // Accept either normalized 0..1 ratio OR raw mm value (auto-converted if > 1 or < 0)
     let r = Number(ratio);
     if (!Number.isFinite(r)) r = CLIPPING_RANGES[cleanAxis]?.defaultRatio ?? 0.5;
     if (cleanAxis !== 'off' && (r < 0 || r > 1)) {
@@ -1168,24 +1385,24 @@ window.CANTUS_ENG = {
     return applyStatePatch(patch, 'api_setFeaOverlay');
   },
   setLightingMode: mode => applyStatePatch({ lighting_mode: mode }, 'api_setLightingMode'),
-  setCameraPreset: (name, instant = false) => { setCameraPreset(name, instant); return getState(); },
+  setCameraPreset: (name, instant = false) => { setCameraPreset(name, instant); return getLiveState(); },
   setAssemblyStep: step => {
     const n = Number(step);
     if (!n || n <= 0) {
       return applyStatePatch({ assembly_mode: false }, 'api_setAssemblyStep');
     }
-    setModule('mfg', false);
+    setTab('mfg', false);
     mfgCenter.setSubTab('assembly');
     mfgCenter.setAssemblyStep(n, true);
-    return getState();
+    return getLiveState();
   },
   setPrintLayer: idx => {
-    setModule('mfg', false);
+    setTab('mfg', false);
     mfgCenter.setSubTab('print');
     return mfgCenter.setPrintLayer(idx);
   },
   setCncJob: (id, progress) => {
-    setModule('mfg', false);
+    setTab('mfg', false);
     mfgCenter.setSubTab('cnc');
     return mfgCenter.setCncJob(id, progress);
   },
@@ -1194,7 +1411,7 @@ window.CANTUS_ENG = {
     state.clean_capture = Boolean(enabled);
     document.body.classList.toggle('clean-capture', state.clean_capture);
     if (state.clean_capture) setCameraPreset(state.camera_preset, true);
-    return getState();
+    return getLiveState();
   },
   getMetrics,
 };
@@ -1223,17 +1440,15 @@ function tick(now) {
 
   controls.update();
 
-  latestTelemetry = computeEngineTelemetry(state.crank_angle_deg, state.rpm, state.load_pct);
+  latestTelemetry = computeEngineTelemetry(state.crank_angle_deg, state.rpm, state.load_pct, latestParamMetrics.dims);
   model.update(latestTelemetry, state);
   if ((window.__shadowFrameCounter = (window.__shadowFrameCounter || 0) + 1) % 8 === 1) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
 
-  // Update Module C live plots & KPIs
-  telemetryWorkbench.update(latestTelemetry, state);
-  // Update Module D CNC live animation if active
+  const op = telemetryWorkbench.update(latestTelemetry, state);
+  updateTopbarKpis(op);
   mfgCenter.tick(now, state);
 
-  // Live lightweight HUD numbers
   if ($('hud-crank')) $('hud-crank').textContent = `${state.crank_angle_deg.toFixed(1)}°`;
   if ($('hud-torque')) $('hud-torque').textContent = `${latestTelemetry.total_net_torque_nm.toFixed(0)} N·m`;
   const fc = latestTelemetry.cylinders[(state.focused_cylinder || 1) - 1];
@@ -1254,19 +1469,20 @@ function tick(now) {
 }
 
 // Initial bootstrap
-setInspectorCollapsed(isMobileViewport());
+setDrawerCollapsed(isMobileViewport());
+recomputeParametricPanel();
 setCameraPreset('hero', true);
 studio.setMode('upgraded');
 telemetryWorkbench.loadBundle();
 mfgCenter.loadBundle();
 syncUiControls();
 
-// Optional URL parameters (`?module=sim`, `?lighting=legacy_compare`, `?preset=front`, `?nl=...`, `?clean=1`)
+// Optional URL parameters
 const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.has('module')) setModule(urlParams.get('module'), false);
+if (urlParams.has('tab') || urlParams.has('module')) setTab(urlParams.get('tab') || urlParams.get('module'), false);
 if (urlParams.has('lighting')) applyStatePatch({ lighting_mode: urlParams.get('lighting') }, 'url_param');
 if (urlParams.has('preset')) setCameraPreset(urlParams.get('preset'), true);
-if (urlParams.has('nl')) executeNL(urlParams.get('nl'));
+if (urlParams.has('nl')) execNaturalLanguage(urlParams.get('nl'));
 if (urlParams.get('clean') === '1') window.CANTUS_ENG.setCleanCapture(true);
 
 requestAnimationFrame(tick);

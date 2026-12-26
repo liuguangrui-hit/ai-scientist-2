@@ -8,8 +8,6 @@ const PI = Math.PI, TAU = 2*PI, R = 58, PIN = 3.7;
 const smooth = (a,b,x) => { const u = T.MathUtils.clamp((x-a)/(b-a),0,1); return u*u*(3-2*u); };
 const lerp = T.MathUtils.lerp;
 
-// Pitch and camber are opposite for CW and CCW props. The airfoil is lofted
-// along the radius. The short white safety marking follows the upper surface.
 function propGeometry(hand) {
   const sections = [
     [0,4.4,1.9],[3,4.6,1.8],[11,6.6,1.65],[24,9.2,1.5],
@@ -35,7 +33,6 @@ function propGeometry(hand) {
     }
   }
   for(const k of [0,s.length-1]){
-    // Split the cap normals from the loft so both ends retain their edge.
     const base=p.length/3;
     p.push(...p.slice(3*k*N,3*(k+1)*N),...xyz(s[k],0,0));
     for(let j=0;j<N;j++){
@@ -60,8 +57,6 @@ function propGeometry(hand) {
   return {geo,patch};
 }
 
-// The black core shows through actual slots cut into the cylindrical bell.
-// Each arc has its own inset end walls. The adjacent collars close the slots.
 function motorSleeve() {
   const p=[],n=[],f=[],r=11.28,inner=10.45;
   function vert(a,y,radius,da=0) {
@@ -89,8 +84,6 @@ function motorSleeve() {
   g.setIndex(f);return g;
 }
 
-// A soft radial exposure envelope complements the spinning, translucent
-// physical blades in the realtime viewer. It is excluded from mesh exports.
 function exposureDisc() {
   const g=new T.RingGeometry(.1,R,96,32);
   const v=g.getAttribute('position'),colors=[];
@@ -120,22 +113,22 @@ export function buildArms(root,part) {
   blur.name='Realtime | exposure';blur.forceSinglePass=true;
   const discGeo=exposureDisc(), vents=motorSleeve();
   const props=[propGeometry(-1),propGeometry(1)], axes=[], rotors=[];
-  // Leave the full width of a boom outside the body when stowed. The hinge
-  // itself straddles the shell seam, as the lower housing supports the pin.
-  const pivot=55.75, dx=136-pivot, span=Math.hypot(dx,48);
+  const pivot=55.75, dx=136-pivot, baseSpan=Math.hypot(dx,48);
+  let curSpan = baseSpan;
+
   for(const end of [1,-1])for(const side of [-1,1]) {
     const front=end===1, right=side===1, hand=end*side;
     const label=(front?'Front':'Rear')+' '+(right?'right':'left');
     const arm=part(root,label+' arm',side*pivot,front?-6:-21,end*52);
     const bearing=group(arm,'Folding joint');
     const shaft=group(bearing,'Carbon spar');
-    cyl(shaft,'Hinge knuckle',8.9,9.2,12,graphite);
-    cyl(shaft,'Pivot cap',5.85,5.95,.54,spar,0,6.20);
-    box(shaft,'Pivot drive slot',6,.25,1.04,.12,recess,0,6.47,0);
-    cyl(shaft,'Pivot bearing',5.7,5.5,.96,bell,0,-6.3,0);
-    box(shaft,'Boom',span-11.4,10.5,13.6,4.45,spar,span*.5-.82);
-    box(shaft,'Spine',span-26,.68,6.6,.31,inlay,span*.5-.5,5.47);
-    const motor=group(shaft,'Brushless motor',span,0,0);
+    const knuckle = cyl(shaft,'Hinge knuckle',8.9,9.2,12,graphite);
+    const pivotCap = cyl(shaft,'Pivot cap',5.85,5.95,.54,spar,0,6.20);
+    const driveSlot = box(shaft,'Pivot drive slot',6,.25,1.04,.12,recess,0,6.47,0);
+    const pivotBear = cyl(shaft,'Pivot bearing',5.7,5.5,.96,bell,0,-6.3,0);
+    const boom = box(shaft,'Boom',baseSpan-11.4,10.5,13.6,4.45,spar,baseSpan*.5-.82);
+    const spine = box(shaft,'Spine',baseSpan-26,.68,6.6,.31,inlay,baseSpan*.5-.5,5.47);
+    const motor=group(shaft,'Brushless motor',baseSpan,0,0);
     cyl(motor,'Lower bell',11.28,11.23,3.8,graphite,0,-5.9,0,96);
     cyl(motor,'Upper bell',11.22,11.28,4.65,graphite,0,2.925,0,96);
     cyl(motor,'Inset stator',10.6,10.6,4.66,recess,0,-1.7,0,64);
@@ -162,7 +155,39 @@ export function buildArms(root,part) {
     const disc=mesh(rotor,'Exposure',discGeo,blur);
     disc.userData.fx=true;disc.renderOrder=2;disc.castShadow=false;disc.receiveShadow=false;
     const home=front ? (right ? .84 : 2.01) : (right ? -.32 : 2.78);
-    axes.push({arm,bearing,shaft,rotor,disc,blades,home,side,end,hand,front});
+    axes.push({arm,bearing,shaft,knuckle,pivotCap,driveSlot,pivotBear,boom,spine,motor,rotor,disc,blades,home,side,end,hand,front});
+  }
+
+  // Real-time parametric 3D geometry updater (wired to Tab 2 参数化建模)
+  function setParametric({ wall_mm = 2.0, arm_h_mm = 11.2, pin_d_mm = 6.0, arm_span_mm = 93.51, prop_r_mm = 58.0 } = {}) {
+    curSpan = T.MathUtils.clamp(arm_span_mm, 82.0, 112.0);
+    const spanRatio = curSpan / baseSpan;
+    const hScale = T.MathUtils.clamp(arm_h_mm / 11.2, 0.80, 1.35);
+    const wallWidthScale = T.MathUtils.clamp(1.0 + (wall_mm - 2.0) * 0.14, 0.86, 1.24);
+    const spineThickScale = T.MathUtils.clamp(wall_mm / 2.0, 0.60, 1.85);
+    const pinScale = T.MathUtils.clamp(pin_d_mm / 6.0, 0.66, 1.38);
+    const knuckRad = 0.84 + 0.16 * pinScale;
+    const propScale = T.MathUtils.clamp(prop_r_mm / R, 0.84, 1.14);
+    const chordScale = 0.90 + 0.10 * propScale;
+
+    for (const a of axes) {
+      a.boom.scale.set((curSpan - 11.4) / (baseSpan - 11.4), hScale, wallWidthScale);
+      a.boom.position.x = curSpan * 0.5 - 0.82;
+      a.spine.scale.set((curSpan - 26.0) / (baseSpan - 26.0), spineThickScale, 0.92 + 0.08 * wallWidthScale);
+      a.spine.position.set(curSpan * 0.5 - 0.5, 5.47 * hScale, 0);
+      a.knuckle.scale.set(knuckRad, hScale, knuckRad);
+      a.pivotCap.scale.set(pinScale, 1, pinScale);
+      a.pivotCap.position.y = 6.20 * hScale;
+      a.driveSlot.scale.set(pinScale, 1, pinScale);
+      a.driveSlot.position.y = 6.47 * hScale;
+      a.pivotBear.scale.set(pinScale, 1, pinScale);
+      a.pivotBear.position.y = -6.30 * hScale;
+      a.motor.position.x = curSpan;
+      a.blades[0].scale.set(propScale, 1, chordScale);
+      a.blades[1].scale.set(propScale, 1, chordScale);
+      a.disc.scale.set(propScale, 1, propScale);
+    }
+    return { curSpan, spanRatio, hScale, pinScale, propScale };
   }
 
   function update(open,explode,angle,speed) {
@@ -176,14 +201,14 @@ export function buildArms(root,part) {
     }
     blur.opacity=.126*s;
     let index=0;
+    const unfoldAngle = -Math.atan2(48, dx);
     for (const {arm,bearing,shaft,rotor,disc,blades,side,end,front,home,hand} of axes) {
-      // Stagger the hinges. The aft spars cam down into the lower tier before
-      // they park, leaving room for the forward booms to fold over them.
       const u=typeof open==='number'
         ? (front?smooth(0,.64,open):smooth(.39,1,open))
         : T.MathUtils.clamp(open[index],0,1);
       index++;
-      const yaw=side*end*lerp(Math.acos((front?15:5.65)/span),-Math.atan2(48,dx),u)+(side<0?PI:0);
+      const stowCos = T.MathUtils.clamp((front?15:5.65)/curSpan, -0.95, 0.95);
+      const yaw=side*end*lerp(Math.acos(stowCos),unfoldAngle,u)+(side<0?PI:0);
       arm.position.set(side*(pivot+74*e),front?-6-18*e:-21-3*e,end*(52+46*e));
       bearing.rotation.y=yaw;
       shaft.rotation.z=front?0:-.068*(1-smooth(.37,.86,u));
@@ -200,5 +225,5 @@ export function buildArms(root,part) {
     }
   }
   update(0,0,0,0);
-  return {update,rotors};
+  return {update,rotors,setParametric,getSpan:()=>curSpan};
 }

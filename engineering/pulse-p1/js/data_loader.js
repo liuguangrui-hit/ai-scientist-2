@@ -4,7 +4,7 @@
  * with calibrated physics/BOM/MFG fallbacks matching the locked G19 baseline.
  */
 
-const CACHE_VER = '20261225';
+const CACHE_VER = '20261226';
 
 export async function loadGzippedGLB(url, gltfLoader) {
   const res = await fetch(url, { cache: 'default' });

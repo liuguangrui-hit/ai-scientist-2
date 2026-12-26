@@ -1,7 +1,7 @@
-import * as T from '../assets/vendor/three.module.js?v=20261225';
-import { OrbitControls } from '../assets/vendor/OrbitControls.js?v=20261225';
-import { GLTFLoader } from '../assets/vendor/GLTFLoader.js?v=20261225';
-import { RoomEnvironment } from '../assets/vendor/RoomEnvironment.js?v=20261225';
+import * as T from '../assets/vendor/three.module.js?v=20261226';
+import { OrbitControls } from '../assets/vendor/OrbitControls.js?v=20261226';
+import { GLTFLoader } from '../assets/vendor/GLTFLoader.js?v=20261226';
+import { RoomEnvironment } from '../assets/vendor/RoomEnvironment.js?v=20261226';
 
 import {
   loadGzippedGLB,
@@ -10,7 +10,7 @@ import {
   getSiEmiState,
   getStructuralCase,
   getG19AndClaims,
-} from './data_loader.js?v=20261225';
+} from './data_loader.js?v=20261226';
 
 import {
   buildPcbStackup,
@@ -20,7 +20,7 @@ import {
   buildJumperCaps,
   buildEnclosurePair,
   buildAl6061HeatsinkBaseplate,
-} from './procedural_parts.js?v=20261225';
+} from './procedural_parts.js?v=20261226';
 
 import {
   buildPowerTreeOverlay,
@@ -37,16 +37,24 @@ import {
   drawThermalChart,
   drawSiEmiChart,
   drawStructuralChart,
-} from './physics_viz.js?v=20261225';
+} from './physics_viz.js?v=20261226';
 
-import { SlicePreview3D, CncToolpath3D } from './mfg_viz.js?v=20261225';
-import { compileNaturalLanguage } from './nl_compiler.js?v=20261225';
+import { SlicePreview3D, CncToolpath3D } from './mfg_viz.js?v=20261226';
+import { compileNaturalLanguage } from './nl_compiler.js?v=20261226';
 
 const el = (id) => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 const POWER_STEPS = [2.5, 4.5, 6.5, 8.0];
 const LOAD_STEPS = [5, 15, 25, 35, 45];
+
+const PARAM_DEFAULTS = {
+  ENC_WALL: 2.20,
+  HS_FIN_H: 4.00,
+  SNAP_CLEARANCE: 0.25,
+  W_USB_MM: 0.235,
+  CU_OZ: 1.0,
+};
 
 const JOINT_SPECS = {
   ENCLOSURE_TOP:             { label: '防尘百叶上壳 (+Z)', axis: new T.Vector3(0, 0, 1), min: 0,   max: 40,  def: 40,  detents: [0, 18, 40],   tol: 1.8 },
@@ -60,29 +68,43 @@ const JOINT_SPECS = {
 
 const CLICK_SWITCHES = new Set(['RUN', 'KEY_GP20', 'KEY_GP21', 'KEY_GP22', 'PICO_BOOT', 'SW_MUTE']);
 
+const DIRECTORY_PARTS = [
+  ['PICO_MCU', 'RP2040 MCU'],
+  ['U2_RF_SOC', 'RF SoC'],
+  ['RF_SHIELD_CAN', 'RF 屏蔽罩'],
+  ['USBC_RECEPTACLE', 'Type-C 座'],
+  ['USBC_CABLE_PLUG', 'Type-C 插头'],
+  ['U3_BUCK_5V_3V3', 'DC-DC Buck'],
+  ['ENCLOSURE_TOP', 'PETG 上壳'],
+  ['ENCLOSURE_BOTTOM', 'PETG 底壳'],
+  ['AL6061_HEATSINK_BASEPLATE', 'AL6061 底座'],
+];
+
 const CAMERA_PRESETS = {
-  whole:            { label: '整机视角',   pos: [-74, -156, 130], target: [0, -2, -2] },
-  stackup:          { label: '四层叠层',   pos: [-112, -138, 62], target: [0, 2, 0] },
-  thermal:          { label: '热力场俯视', pos: [16, -96, 146],   target: [6, 6, 2] },
-  enclosure_cutout: { label: '外壳开孔',   pos: [-52, 122, 82],   target: [0, 16, 2] },
-  rf_emi:           { label: 'RF/EMI区',  pos: [-36, -78, 58],   target: [-1, -11, 4] },
-  usbc:             { label: 'Type-C口',  pos: [-36, 94, 54],    target: [-1, 32, 4] },
-  power:            { label: 'DC-DC电源', pos: [76, -34, 62],    target: [32, 22, 3] },
-  exploded:         { label: '爆炸总成',   pos: [-152, -214, 168], target: [0, 0, 18] },
-  slice:            { label: '3D打印切片', pos: [-92, -126, 94],  target: [0, 0, 6] },
-  cnc:              { label: 'CNC刀路俯视', pos: [-84, -122, 104], target: [0, 0, 4] },
+  whole:            { label: '整机',   pos: [-74, -156, 130], target: [0, -2, -2] },
+  stackup:          { label: '四层叠层', pos: [-112, -138, 62], target: [0, 2, 0] },
+  thermal:          { label: '热场俯视', pos: [16, -96, 146],   target: [6, 6, 2] },
+  enclosure_cutout: { label: '外壳开孔', pos: [-52, 122, 82],   target: [0, 16, 2] },
+  rf_emi:           { label: 'RF/EMI',  pos: [-36, -78, 58],   target: [-1, -11, 4] },
+  usbc:             { label: 'Type-C',  pos: [-36, 94, 54],    target: [-1, 32, 4] },
+  power:            { label: 'DC-DC',   pos: [76, -34, 62],    target: [32, 22, 3] },
+  exploded:         { label: '爆炸总成', pos: [-152, -214, 168], target: [0, 0, 18] },
+  slice:            { label: '3D切片',  pos: [-92, -126, 94],  target: [0, 0, 6] },
+  cnc:              { label: 'CNC刀路', pos: [-84, -122, 104], target: [0, 0, 4] },
 };
 
 const state = {
   ready: false,
   revision: 1,
   updated_by: 'init',
-  active_module: 'A',
-  interaction_mode: 'orbit',
+  active_tab: 'control', // 'control' | 'parametric' | 'sim' | 'mfg'
+  drawer_open: true,
+  interaction_mode: 'orbit', // 'orbit' | 'drag_whole' | 'drag_part' | 'explode'
+  section_bar_open: false,
   clean_hero: false,
   g19_modal_open: false,
 
-  // Module A
+  // 3D Manipulation & Sectioning
   stackup_explode: 0.0,
   exploded_ratio: 0.0,
   enclosure_xray: true,
@@ -107,7 +129,7 @@ const state = {
   selected_part_id: null,
   sw_mute_on: false,
 
-  // Module B
+  // Universal Avatar & Topology
   avatar_display: {
     skeleton: false,
     proxies: false,
@@ -115,7 +137,20 @@ const state = {
     signal: false,
   },
 
-  // Module C
+  // Flow ⑤ Online Parametric 3D CAD Parameters & Coupled Metrics
+  parametric_params: { ...PARAM_DEFAULTS },
+  parametric_metrics: {
+    mass_total_g: 198.63,
+    mass_petg_g: 56.33,
+    mass_al_g: 73.90,
+    mass_pcb_g: 68.40,
+    est_tj_c: 83.90,
+    est_zdiff_ohm: 90.13,
+    est_snap_sf: 2.18,
+    all_pass: true,
+  },
+
+  // Flow ⑥ Multi-Physics Solver State
   sim_field: 'none', // 'thermal' | 'si_emi' | 'structural' | 'none'
   sim_playing: false,
   sim_warmup_frac: 1.0,
@@ -131,12 +166,12 @@ const state = {
   },
   sim_verdict: { pass: true, overload_alarm: false, summary: 'PASS · 83.9 °C < 85.0 °C' },
 
-  // Module D
+  // Flow ⑦ Manufacturing & Downloads State
   mfg_view: 'assembly', // 'assembly' | 'slice' | 'cnc' | 'bom'
   assembly_step: 60,
   assembly_playing: false,
   slice_part: 'enclosure_bottom',
-  slice_layer: 59,
+  slice_layer: 96,
   cnc_op: 'ALL',
   cnc_progress: 1.0,
   bom_cat: 'all',
@@ -145,10 +180,9 @@ const state = {
   serial_log: [],
 };
 
-// Datasets loaded from ./data/*.json (or calibrated fallbacks)
 let engData = null;
 
-// Scene & Three.js handles
+// Three.js handles
 let renderer, scene, camera, ctl, halo;
 let rootAssembly, boardHolder, glbBoard, stackupGroup, floorGrid, floorShadow;
 let powerOverlay, signalOverlay, avatarSkeleton, collisionProxies;
@@ -160,21 +194,21 @@ let glbNodes = [];
 let boardParts = [];
 let scanItems = [];
 let upgradedBoardParts = [];
-let assemblySequenceList = []; // 60-step ordered references
+let assemblySequenceList = [];
 let gpioLeds = [];
 let rgbLedMat = null;
 let vbusRingMat = null;
 let switchAnim = {};
 
-// Animations & interaction state
 let activeTweens = [];
 let cameraFlight = null;
-let scanRun = { active: false, paused: false, t: 0, duration: 3.6, resolve: null };
+let scanRun = { active: false, paused: false, t: 0, duration: 3.4, resolve: null };
 let flashRun = { active: false, phase: 'idle', t: 0 };
 let ledOverrideUntil = 0;
 let ledFlashGpio = -1;
 let scopeMode = 'idle';
 let asmPlayAccum = 0;
+let nlToastTimer = null;
 
 const raycaster = new T.Raycaster();
 const pointerNDC = new T.Vector2();
@@ -188,7 +222,7 @@ const dragState = {
 function logSerial(line) {
   const ts = new Date().toISOString().slice(11, 19);
   state.serial_log.push(`[${ts}] ${line}`);
-  if (state.serial_log.length > 160) state.serial_log.shift();
+  if (state.serial_log.length > 140) state.serial_log.shift();
   const box = el('serial-console');
   if (box) {
     box.textContent = state.serial_log.join('\n');
@@ -196,15 +230,21 @@ function logSerial(line) {
   }
 }
 
+function showNlToast(msg) {
+  const box = el('nl-toast');
+  const txt = el('nl-toast-text');
+  if (!box || !txt) return;
+  txt.textContent = msg;
+  box.classList.remove('hidden');
+  if (nlToastTimer) clearTimeout(nlToastTimer);
+  nlToastTimer = setTimeout(() => box.classList.add('hidden'), 6500);
+}
+
 function bumpRevision(by = 'ui') {
   state.revision += 1;
   state.updated_by = by;
   const b = el('rev-badge');
   if (b) b.textContent = `rev ${state.revision}`;
-  const bRev = el('b-rev');
-  if (bRev) bRev.textContent = `rev ${state.revision}`;
-  const srcPill = el('sync-source-pill');
-  if (srcPill) srcPill.textContent = by;
 }
 
 function computeEnclosureState() {
@@ -216,16 +256,113 @@ function computeEnclosureState() {
   return 'partial';
 }
 
-/* ---------- Core Simulation Evaluation & UI Rendering ---------- */
+/* ---------- Flow ⑤: Parametric 3D CAD Geometry Rebuild & Coupled Recalculation ---------- */
+
+function evaluateParametricMetrics(p) {
+  // Exact 0.00% identity at PARAM_DEFAULTS (ENC_WALL=2.20, HS_FIN_H=4.00, SNAP_CLEARANCE=0.25, W_USB_MM=0.235, CU_OZ=1.0)
+  const dWall = p.ENC_WALL - PARAM_DEFAULTS.ENC_WALL;
+  const dFin = p.HS_FIN_H - PARAM_DEFAULTS.HS_FIN_H;
+  const dGap = p.SNAP_CLEARANCE - PARAM_DEFAULTS.SNAP_CLEARANCE;
+  const dWusb = p.W_USB_MM - PARAM_DEFAULTS.W_USB_MM;
+  const dCu = p.CU_OZ - PARAM_DEFAULTS.CU_OZ;
+
+  // Mass coupling:
+  // PETG shell scales with wall thickness (~20.8 g/mm around 56.33 g at 2.20 mm, 20% gyroid infill)
+  const massPetg = Number(Math.max(32.0, 56.33 + dWall * 20.8).toFixed(2));
+  // AL6061 12 fins: 12 * 2.0mm * 74.5mm * delta_h * 2.70e-3 g/mm^3 = 4.828 g/mm fin height
+  const massAl = Number(Math.max(48.0, 73.90 + dFin * 4.83).toFixed(2));
+  // 4L PCB copper weight: 99*69.5 mm^2 * 4 layers * 0.035 mm * 8.96 g/cm^3 * 0.65 fill ≈ 5.61 g/oz
+  const massPcb = Number((68.40 + dCu * 5.61).toFixed(2));
+  const massTotal = Number((massPetg + massAl + massPcb).toFixed(2));
+
+  // Coupled thermal junction temperature T_j (baseline 83.90 °C @ 6.5W / 35°C)
+  // Taller Bar-Cohen fins lower R_ca (~ -1.15 °C/mm with diminishing return), heavier Cu reduces lateral spreading R (-1.45 °C/oz), thicker PETG slightly impedes conduction (+0.55 °C/mm)
+  const finDeltaT = -4.60 * Math.log(1 + dFin / 4.20);
+  const cuDeltaT = -1.45 * dCu;
+  const wallDeltaT = 0.55 * dWall;
+  const estTj = Number(clamp(83.90 + finDeltaT + cuDeltaT + wallDeltaT, 64.0, 108.0).toFixed(2));
+
+  // Coupled USB-C differential impedance (baseline 90.13 Ω at W=0.235mm, 1oz Cu)
+  // Wider trace or thicker Cu increases C -> lowers Z_diff (dZ/dW ≈ -152 Ω/mm, dZ/dCu ≈ -3.2 Ω/oz)
+  const estZdiff = Number(clamp(90.13 - 152.0 * dWusb - 3.2 * dCu, 65.0, 125.0).toFixed(2));
+
+  // Coupled PETG snap-fit cantilever safety factor (baseline 2.18 at wall=2.20mm, clearance=0.25mm)
+  // Cantilever bending stress scales with deflection/thickness; too thin wall weakens root, too tight gap spikes engagement force
+  const wallFactor = Math.pow(p.ENC_WALL / 2.20, 0.72);
+  const gapFactor = clamp(1.0 + 1.15 * dGap, 0.72, 1.25);
+  const estSnapSf = Number(clamp(2.18 * wallFactor * gapFactor, 0.95, 3.80).toFixed(2));
+
+  const tjOk = estTj < 85.0;
+  const zOk = estZdiff >= 81.0 && estZdiff <= 99.0;
+  const sfOk = estSnapSf >= 1.5;
+
+  return {
+    mass_total_g: massTotal,
+    mass_petg_g: massPetg,
+    mass_al_g: massAl,
+    mass_pcb_g: massPcb,
+    est_tj_c: estTj,
+    est_zdiff_ohm: estZdiff,
+    est_snap_sf: estSnapSf,
+    tj_ok: tjOk,
+    z_ok: zOk,
+    sf_ok: sfOk,
+    all_pass: tjOk && zOk && sfOk,
+  };
+}
+
+function setParametricParams(partial = {}, by = 'parametric_ui') {
+  const p = state.parametric_params;
+  if (partial.ENC_WALL !== undefined) p.ENC_WALL = Number(clamp(Number(partial.ENC_WALL), 1.4, 3.4).toFixed(2));
+  if (partial.HS_FIN_H !== undefined) p.HS_FIN_H = Number(clamp(Number(partial.HS_FIN_H), 2.0, 8.0).toFixed(2));
+  if (partial.SNAP_CLEARANCE !== undefined) p.SNAP_CLEARANCE = Number(clamp(Number(partial.SNAP_CLEARANCE), 0.15, 0.45).toFixed(2));
+  if (partial.W_USB_MM !== undefined) p.W_USB_MM = Number(clamp(Number(partial.W_USB_MM), 0.16, 0.30).toFixed(3));
+  if (partial.CU_OZ !== undefined) p.CU_OZ = Number(clamp(Number(partial.CU_OZ), 0.5, 2.0).toFixed(1));
+
+  // Rebuild / update 3D geometry live
+  if (jointMeshes.ENCLOSURE_TOP?.userData?.rebuildParametric) {
+    jointMeshes.ENCLOSURE_TOP.userData.rebuildParametric(p.ENC_WALL, p.SNAP_CLEARANCE);
+  }
+  if (jointMeshes.ENCLOSURE_BOTTOM?.userData?.rebuildParametric) {
+    jointMeshes.ENCLOSURE_BOTTOM.userData.rebuildParametric(p.ENC_WALL, p.SNAP_CLEARANCE);
+  }
+  if (jointMeshes.AL6061_HEATSINK_BASEPLATE?.userData?.setFinHeight) {
+    jointMeshes.AL6061_HEATSINK_BASEPLATE.userData.setFinHeight(p.HS_FIN_H);
+  }
+  if (stackupGroup?.userData?.setCopperOz) {
+    stackupGroup.userData.setCopperOz(p.CU_OZ);
+  }
+  if (signalOverlay?.userData?.setUsbWidthMm) {
+    signalOverlay.userData.setUsbWidthMm(p.W_USB_MM);
+  }
+  // Re-apply active clipping plane if enabled so rebuilt enclosure meshes are clipped immediately
+  if (renderer && renderer.localClippingEnabled && clipHelper) {
+    applyClipPlaneToRoot(rootAssembly, clipHelper.plane);
+  }
+
+  state.parametric_metrics = evaluateParametricMetrics(p);
+  applyTransforms();
+  bumpRevision(by);
+  syncUI();
+  return { params: { ...p }, metrics: { ...state.parametric_metrics } };
+}
+
+function resetParametricParams() {
+  const res = setParametricParams({ ...PARAM_DEFAULTS }, 'parametric_reset');
+  logSerial('[CAD-PARAM] Parametric dimensions reset to locked CadQuery/G19 baseline (198.63 g, T_j=83.90 °C, Z=90.13 Ω).');
+  return res;
+}
+
+/* ---------- Flow ⑥: Core Multi-Physics Simulation Evaluation ---------- */
 
 function refreshSimulation(by = null) {
   if (!engData) return;
   const field = state.sim_field;
   const p = state.sim_params;
 
-  thermalOverlay.visible = (field === 'thermal') && rootAssembly.visible;
-  emiOverlay.visible = (field === 'si_emi') && rootAssembly.visible;
-  structuralOverlay.visible = (field === 'structural') && rootAssembly.visible;
+  if (thermalOverlay) thermalOverlay.visible = (field === 'thermal') && rootAssembly.visible;
+  if (emiOverlay) emiOverlay.visible = (field === 'si_emi') && rootAssembly.visible;
+  if (structuralOverlay) structuralOverlay.visible = (field === 'structural') && rootAssembly.visible;
 
   const alarmBanner = el('sim-alarm-banner');
   const simPill = el('hud-sim-pill');
@@ -233,18 +370,25 @@ function refreshSimulation(by = null) {
   const detailList = el('sim-detail-list');
   const chartCanvas = el('sim-chart-canvas');
 
-  // Always compute baseline thermal/SI metrics for Inspector KPIs
   const tCase = getThermalCase(engData.simBundle, p.cooling, p.power_w, p.t_amb_c);
   const siState = getSiEmiState(engData.simBundle, p.trace_mode, p.lift_mm);
   const sCase = getStructuralCase(engData.simBundle, p.support, p.load_n);
 
   const curTj = tCase.t_amb_c + (tCase.t_j_max_c - tCase.t_amb_c) * state.sim_warmup_frac;
-  el('kpi-tmax').textContent = `${curTj.toFixed(1)} °C`;
-  el('kpi-tmax').className = curTj < 85.0 ? 'ok-txt' : 'danger-txt';
-  el('kpi-zusb').textContent = `${siState.Z_diff_ohm.toFixed(2)} Ω`;
-  el('kpi-zrf').textContent = `${siState.Z_0_ohm.toFixed(2)} Ω`;
-  el('kpi-emi').textContent = `${siState.se_rms_db.toFixed(1)} dB`;
-  el('kpi-emi').className = siState.emi_pass ? 'ok-txt' : 'danger-txt';
+
+  // Update Zone [1] Top Bar 3 Core KPIs live
+  const topTj = el('top-kpi-tj');
+  if (topTj) {
+    const shownTj = (state.active_tab === 'parametric' && field === 'none') ? state.parametric_metrics.est_tj_c : curTj;
+    topTj.textContent = `${shownTj.toFixed(1)}°C`;
+    topTj.className = shownTj < 85.0 ? 'ce-num ok-txt' : 'ce-num danger-txt';
+  }
+  const topSf = el('top-kpi-sf');
+  if (topSf) {
+    const shownSf = sCase.sf_fatigue_5000;
+    topSf.textContent = `${shownSf.toFixed(2)}`;
+    topSf.className = shownSf >= 1.5 ? 'ce-num ok-txt' : 'ce-num danger-txt';
+  }
 
   if (field === 'thermal') {
     thermalOverlay.userData.applyCase(tCase, state.sim_warmup_frac);
@@ -257,19 +401,19 @@ function refreshSimulation(by = null) {
 
     el('sim-field-pill').textContent = 'THERMAL';
     el('sim-th-badge').textContent = overload ? 'OVERLOAD' : 'PASS';
-    el('sim-th-badge').className = overload ? 'pill danger' : 'pill ok';
-    el('sim-kpi-title').textContent = '3D FVM 热场求解指标';
+    el('sim-th-badge').className = overload ? 'ce-badge danger' : 'ce-badge ok';
+    el('sim-kpi-title').textContent = '3D FVM 热场求解读数';
     el('sim-kpi-verdict').textContent = overload ? '⚠ OVERLOAD' : 'PASS';
-    el('sim-kpi-verdict').className = overload ? 'pill danger' : 'pill ok';
+    el('sim-kpi-verdict').className = overload ? 'ce-badge danger' : 'ce-badge ok';
     el('sim-chart-title').textContent = '瞬态升温曲线 T_j(t)';
     el('sim-chart-meta').textContent = `${p.power_w.toFixed(1)}W · ${p.t_amb_c}°C`;
     el('sim-detail-title').textContent = '6 器件热点结温明细';
 
     kpiGrid.innerHTML = `
-      <div><span>最恶劣热点 IC</span><b>${tCase.worst_ic}</b></div>
-      <div><span>稳态峰值结温 T_j</span><b class="${overload ? 'danger-txt' : 'ok-txt'}">${curTj.toFixed(2)} °C</b></div>
-      <div><span>PCB L1 最高/最低</span><b>${tCase.t_board_max_c.toFixed(1)} / ${tCase.t_board_min_c.toFixed(1)} °C</b></div>
-      <div><span>距 85°C 安全余量</span><b class="${overload ? 'danger-txt' : 'ok-txt'}">${(85 - curTj) >= 0 ? '+' : ''}${(85 - curTj).toFixed(2)} °C</b></div>
+      <div><span>最恶劣热点 IC</span><strong class="ce-num">${tCase.worst_ic}</strong></div>
+      <div><span>稳态峰值结温 T_j</span><strong class="ce-num ${overload ? 'danger-txt' : 'ok-txt'}">${curTj.toFixed(2)} °C</strong></div>
+      <div><span>PCB L1 最高/最低</span><strong class="ce-num">${tCase.t_board_max_c.toFixed(1)} / ${tCase.t_board_min_c.toFixed(1)} °C</strong></div>
+      <div><span>距 85°C 安全余量</span><strong class="ce-num ${overload ? 'danger-txt' : 'ok-txt'}">${(85 - curTj) >= 0 ? '+' : ''}${(85 - curTj).toFixed(2)} °C</strong></div>
     `;
     detailList.innerHTML = (tCase.hotspots || []).map((h) => {
       const hT = tCase.t_amb_c + (h.t_j_c - tCase.t_amb_c) * state.sim_warmup_frac;
@@ -278,141 +422,155 @@ function refreshSimulation(by = null) {
     }).join('');
     drawThermalChart(chartCanvas, tCase, state.sim_warmup_frac);
 
-    simPill.classList.remove('hidden');
-    simPill.className = overload ? 'hud-pill danger' : 'hud-pill ok';
-    simPill.textContent = `THERMAL: ${curTj.toFixed(1)}°C (${p.power_w}W)`;
+    simPill.classList.add('hidden');
     alarmBanner.classList.remove('hidden');
-    alarmBanner.className = overload ? 'alarm-banner overload' : 'alarm-banner pass';
+    alarmBanner.className = overload ? 'ce-alarm-banner overload' : 'ce-alarm-banner pass';
     alarmBanner.textContent = summary;
 
   } else if (field === 'si_emi') {
     emiOverlay.userData.applyState(siState);
     const overload = siState.overload_alarm;
     const summary = overload
-      ? `⚠ 告警 OVERLOAD · Z_USB=${siState.Z_diff_ohm.toFixed(1)}Ω, SE=${siState.se_rms_db.toFixed(1)} dB (<30 dB)`
+      ? `⚠ EMI/阻抗告警 · Z_USB=${siState.Z_diff_ohm.toFixed(1)}Ω, SE=${siState.se_rms_db.toFixed(1)} dB (<30 dB)`
       : `PASS · Z_USB=${siState.Z_diff_ohm.toFixed(2)}Ω, Z_RF=${siState.Z_0_ohm.toFixed(2)}Ω, SE=${siState.se_rms_db.toFixed(1)} dB`;
     state.sim_verdict = { pass: !overload, overload_alarm: overload, summary };
 
     el('sim-field-pill').textContent = 'SI / EMI';
     el('sim-emi-badge').textContent = overload ? 'OVERLOAD' : 'PASS';
-    el('sim-emi-badge').className = overload ? 'pill danger' : 'pill ok';
+    el('sim-emi-badge').className = overload ? 'ce-badge danger' : 'ce-badge ok';
     el('sim-kpi-title').textContent = '2D Q1-FEM 阻抗 & Helmholtz EMI';
     el('sim-kpi-verdict').textContent = overload ? '⚠ OVERLOAD' : 'PASS';
-    el('sim-kpi-verdict').className = overload ? 'pill danger' : 'pill ok';
-    el('sim-chart-title').textContent = 'S11 回波损耗曲线 (0.1–5 GHz)';
+    el('sim-kpi-verdict').className = overload ? 'ce-badge danger' : 'ce-badge ok';
+    el('sim-chart-title').textContent = 'S11 回波损耗 (0.1–5 GHz)';
     el('sim-chart-meta').textContent = `${p.freq_ghz.toFixed(2)} GHz · Lift ${p.lift_mm.toFixed(1)}mm`;
-    el('sim-detail-title').textContent = '屏蔽罩抬升 SE 扫描点';
+    el('sim-detail-title').textContent = '屏蔽罩抬升 SE 扫描';
 
     kpiGrid.innerHTML = `
-      <div><span>USB 差分阻抗</span><b class="${(siState.Z_diff_ohm >= 81 && siState.Z_diff_ohm <= 99) ? 'ok-txt' : 'danger-txt'}">${siState.Z_diff_ohm.toFixed(2)} Ω</b></div>
-      <div><span>2.45G RF 阻抗</span><b class="${(siState.Z_0_ohm >= 47.5 && siState.Z_0_ohm <= 52.5) ? 'ok-txt' : 'danger-txt'}">${siState.Z_0_ohm.toFixed(2)} Ω</b></div>
-      <div><span>SE_rms / 最劣波瓣</span><b class="${siState.emi_pass ? 'ok-txt' : 'danger-txt'}">${siState.se_rms_db.toFixed(1)} / ${siState.se_worst_lobe_db.toFixed(1)} dB</b></div>
-      <div><span>近场辐射峰值</span><b class="${siState.emi_pass ? 'ok-txt' : 'danger-txt'}">${siState.e_peak_dbuv_m.toFixed(1)} dBµV/m</b></div>
+      <div><span>USB 差分阻抗</span><strong class="ce-num ${(siState.Z_diff_ohm >= 81 && siState.Z_diff_ohm <= 99) ? 'ok-txt' : 'danger-txt'}">${siState.Z_diff_ohm.toFixed(2)} Ω</strong></div>
+      <div><span>2.45G RF 阻抗</span><strong class="ce-num ${(siState.Z_0_ohm >= 47.5 && siState.Z_0_ohm <= 52.5) ? 'ok-txt' : 'danger-txt'}">${siState.Z_0_ohm.toFixed(2)} Ω</strong></div>
+      <div><span>SE_rms / 最劣波瓣</span><strong class="ce-num ${siState.emi_pass ? 'ok-txt' : 'danger-txt'}">${siState.se_rms_db.toFixed(1)} / ${siState.se_worst_lobe_db.toFixed(1)} dB</strong></div>
+      <div><span>近场辐射峰值</span><strong class="ce-num ${siState.emi_pass ? 'ok-txt' : 'danger-txt'}">${siState.e_peak_dbuv_m.toFixed(1)} dBµV/m</strong></div>
     `;
     detailList.innerHTML = (siState.sweep || []).map((pt) => {
       const ok = pt.se_rms_db >= 30;
-      return `<div class="detail-row"><span>Lift ${pt.lift_mm} mm</span><b class="${ok ? 'ok-txt' : 'danger-txt'}">SE ${pt.se_rms_db.toFixed(1)} dB (${pt.e_peak_dbuv_m.toFixed(1)} dBµV/m)</b></div>`;
+      return `<div class="detail-row"><span>Lift ${pt.lift_mm} mm</span><b class="${ok ? 'ok-txt' : 'danger-txt'}">SE ${pt.se_rms_db.toFixed(1)} dB</b></div>`;
     }).join('');
     drawSiEmiChart(chartCanvas, siState, p.freq_ghz);
 
-    simPill.classList.remove('hidden');
-    simPill.className = overload ? 'hud-pill danger' : 'hud-pill ok';
-    simPill.textContent = `EMI: SE ${siState.se_rms_db.toFixed(1)}dB (Lift ${p.lift_mm.toFixed(1)}mm)`;
+    simPill.classList.add('hidden');
     alarmBanner.classList.remove('hidden');
-    alarmBanner.className = overload ? 'alarm-banner overload' : 'alarm-banner pass';
+    alarmBanner.className = overload ? 'ce-alarm-banner overload' : 'ce-alarm-banner pass';
     alarmBanner.textContent = summary;
 
   } else if (field === 'structural') {
     structuralOverlay.userData.applyCase(sCase);
     const overload = sCase.overload_alarm;
     const summary = overload
-      ? `⚠ 结构过载 OVERLOAD · 应变 ${sCase.smt_strain_ue.toFixed(0)} με > 500 με (SF_s=${sCase.sf_static_solder.toFixed(2)})`
+      ? `⚠ 结构过载 OVERLOAD · 应变 ${sCase.smt_strain_ue.toFixed(0)} με > 500 με (SF=${sCase.sf_static_solder.toFixed(2)})`
       : `PASS · 应变 ${sCase.smt_strain_ue.toFixed(0)} με ≤ 500 με · SF_s=${sCase.sf_static_solder.toFixed(2)} · SF_f=${sCase.sf_fatigue_5000.toFixed(2)}`;
     state.sim_verdict = { pass: !overload, overload_alarm: overload, summary };
 
     el('sim-field-pill').textContent = 'STRUCTURAL';
     el('sim-str-badge').textContent = overload ? 'OVERLOAD' : 'PASS';
-    el('sim-str-badge').className = overload ? 'pill danger' : 'pill ok';
+    el('sim-str-badge').className = overload ? 'ce-badge danger' : 'ce-badge ok';
     el('sim-kpi-title').textContent = 'Q4-FEA 弯折刚度 & SAC305 疲劳';
     el('sim-kpi-verdict').textContent = overload ? '⚠ OVERLOAD' : 'PASS';
-    el('sim-kpi-verdict').className = overload ? 'pill danger' : 'pill ok';
-    el('sim-chart-title').textContent = 'SMT 主应变 vs 偏心载荷 (5–45N)';
+    el('sim-kpi-verdict').className = overload ? 'ce-badge danger' : 'ce-badge ok';
+    el('sim-chart-title').textContent = 'SMT 主应变 vs 载荷 (5–45N)';
     el('sim-chart-meta').textContent = `${p.load_n} N · M=${sCase.bending_moment_nm.toFixed(3)} N·m`;
     el('sim-detail-title').textContent = '力学安全系数明细';
 
     kpiGrid.innerHTML = `
-      <div><span>最大弯折挠度 |w|</span><b>${sCase.max_deflection_mm.toFixed(4)} mm</b></div>
-      <div><span>FR-4 von Mises 应力</span><b>${sCase.max_pcb_vm_mpa.toFixed(2)} MPa</b></div>
-      <div><span>SMT 引脚主应变</span><b class="${sCase.smt_strain_ue <= 500 ? 'ok-txt' : 'danger-txt'}">${sCase.smt_strain_ue.toFixed(1)} με</b></div>
-      <div><span>焊点静/疲劳 SF</span><b class="${(!overload) ? 'ok-txt' : 'danger-txt'}">${sCase.sf_static_solder.toFixed(2)} / ${sCase.sf_fatigue_5000.toFixed(2)}</b></div>
+      <div><span>最大弯折挠度 |w|</span><strong class="ce-num">${sCase.max_deflection_mm.toFixed(4)} mm</strong></div>
+      <div><span>FR-4 von Mises 应力</span><strong class="ce-num">${sCase.max_pcb_vm_mpa.toFixed(2)} MPa</strong></div>
+      <div><span>SMT 引脚主应变</span><strong class="ce-num ${sCase.smt_strain_ue <= 500 ? 'ok-txt' : 'danger-txt'}">${sCase.smt_strain_ue.toFixed(1)} με</strong></div>
+      <div><span>焊点静/疲劳 SF</span><strong class="ce-num ${!overload ? 'ok-txt' : 'danger-txt'}">${sCase.sf_static_solder.toFixed(2)} / ${sCase.sf_fatigue_5000.toFixed(2)}</strong></div>
     `;
     detailList.innerHTML = `
       <div class="detail-row"><span>偏心弯矩 M (@15mm)</span><b>${sCase.bending_moment_nm.toFixed(3)} N·m</b></div>
       <div class="detail-row"><span>Basquin-Goodman 寿命</span><b class="${sCase.fatigue_life_cycles >= 5000 ? 'ok-txt' : 'danger-txt'}">${sCase.fatigue_life_cycles.toExponential(2)} cyc</b></div>
       <div class="detail-row"><span>IPC-9704 应变门槛</span><b>≤ 500.0 με</b></div>
-      <div class="detail-row"><span>静态/疲劳安全系数</span><b>SF_s ≥ 2.0 / SF_f ≥ 1.5</b></div>
+      <div class="detail-row"><span>静/疲劳安全门槛</span><b>SF_s ≥ 2.0 / SF_f ≥ 1.5</b></div>
     `;
     drawStructuralChart(chartCanvas, sCase);
 
-    simPill.classList.remove('hidden');
-    simPill.className = overload ? 'hud-pill danger' : 'hud-pill ok';
-    simPill.textContent = `STRUCT: ${sCase.smt_strain_ue.toFixed(0)}με (${p.load_n}N)`;
+    simPill.classList.add('hidden');
     alarmBanner.classList.remove('hidden');
-    alarmBanner.className = overload ? 'alarm-banner overload' : 'alarm-banner pass';
+    alarmBanner.className = overload ? 'ce-alarm-banner overload' : 'ce-alarm-banner pass';
     alarmBanner.textContent = summary;
 
   } else {
+    el('sim-field-pill').textContent = 'OFF';
     simPill.classList.add('hidden');
     alarmBanner.classList.add('hidden');
+    // Still render baseline thermal chart cleanly in Tab 3 if user hasn't picked a field yet
+    drawThermalChart(chartCanvas, tCase, 1.0);
   }
 
   if (by) bumpRevision(by);
 }
 
-/* ---------- Core UI & Scene Sync ---------- */
+/* ---------- Unified 5-Zone UI Synchronization ---------- */
 
 function syncUI() {
   state.enclosure_state = computeEnclosureState();
   el('kpi-enc').textContent = state.enclosure_state.toUpperCase();
-  el('kpi-enc').className = state.enclosure_state === 'closed' ? 'ok-txt' : '';
-  const bEnc = el('b-enc');
-  if (bEnc) bEnc.textContent = state.enclosure_state.toUpperCase();
+  el('kpi-enc').className = state.enclosure_state === 'closed' ? 'ce-num ok-txt' : 'ce-num';
 
   const vbusOk = state.active_pose_joints.USBC_CABLE_PLUG < 2.0;
-  el('kpi-vbus').textContent = vbusOk ? '5.01 V (OK)' : '0.00 V (UNPLUG)';
-  el('kpi-vbus').className = vbusOk ? 'ok-txt' : 'warn-txt';
+  el('kpi-vbus').textContent = vbusOk ? '5.01 V (OK)' : '0.00 V (拔出)';
+  el('kpi-vbus').className = vbusOk ? 'ce-num ok-txt' : 'ce-num warn-txt';
   if (vbusRingMat) {
     vbusRingMat.emissiveIntensity = vbusOk ? 1.8 : 0.08;
-    vbusRingMat.color.setHex(vbusOk ? 0x22d3ee : 0x475569);
+    vbusRingMat.color.setHex(vbusOk ? 0x0fb59b : 0x475569);
   }
 
-  // Clash pill
-  const clashTxt = `CLASH: ${state.clash_count}`;
-  el('hud-clash-badge').textContent = clashTxt;
-  el('hud-clash-badge').className = state.clash_count === 0 ? 'hud-pill ok' : 'hud-pill danger';
+  // Clash status in Top Bar & Control Tab
+  const clashTxt = `BVH ${state.clash_count} 穿模`;
+  const topClash = el('top-kpi-clash');
+  if (topClash) {
+    topClash.textContent = clashTxt;
+    topClash.className = state.clash_count === 0 ? 'ce-num ok-txt' : 'ce-num danger-txt';
+  }
   const acp = el('avatar-clash-pill');
-  if (acp) { acp.textContent = clashTxt; acp.className = state.clash_count === 0 ? 'pill ok' : 'pill danger'; }
+  if (acp) {
+    acp.textContent = clashTxt;
+    acp.className = state.clash_count === 0 ? 'ce-badge ok ce-num' : 'ce-badge danger ce-num';
+  }
 
-  el('hud-mode-badge').textContent = `MOD ${state.active_module} · ${state.interaction_mode.toUpperCase()}`;
-  el('hud-parts-badge').textContent = state.active_module === 'D' && state.mfg_view === 'assembly'
-    ? `STEP: ${state.assembly_step} / 60`
-    : `PARTS: ${state.scan_assembly_count} / 39`;
+  // Right Drawer collapse state & Bottom Dock centering offset
+  const drawer = el('ce-drawer');
+  if (drawer) drawer.classList.toggle('collapsed', !state.drawer_open);
+  document.body.classList.toggle('drawer-collapsed', !state.drawer_open);
+  const dtBtn = el('btn-drawer-toggle');
+  if (dtBtn) {
+    dtBtn.setAttribute('aria-expanded', String(state.drawer_open));
+    dtBtn.textContent = state.drawer_open ? '收起' : '工作台';
+  }
 
-  // Module tabs & panes
-  document.querySelectorAll('.mod-tab').forEach((t) => {
-    const on = t.dataset.mod === state.active_module;
+  // Unified 4 Drawer Tabs
+  document.querySelectorAll('.ce-tab').forEach((t) => {
+    const on = t.dataset.tab === state.active_tab;
     t.classList.toggle('active', on);
     t.setAttribute('aria-selected', String(on));
   });
-  document.querySelectorAll('.mod-pane').forEach((p) => {
-    p.classList.toggle('active', p.dataset.pane === state.active_module);
+  document.querySelectorAll('.ce-tab-pane').forEach((p) => {
+    p.classList.toggle('active', p.dataset.pane === state.active_tab);
   });
-  el('right-ab-wrap').classList.toggle('hidden', state.active_module === 'C' || state.active_module === 'D');
-  el('right-c-wrap').classList.toggle('hidden', state.active_module !== 'C');
-  el('right-d-wrap').classList.toggle('hidden', state.active_module !== 'D');
 
-  // Module A controls
-  document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.interaction_mode));
+  // Zone [2] Unified 6-Mode Bar + Contextual Explode / Section Sub-bars
+  document.querySelectorAll('.ce-mode-btn').forEach((b) => {
+    const m = b.dataset.mode;
+    let active = false;
+    if (m === 'avatar') active = state.avatar_display.skeleton;
+    else if (m === 'section') active = state.section_bar_open || state.clip_axis !== 'off';
+    else active = state.interaction_mode === m;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  el('subbar-explode').classList.toggle('hidden', state.interaction_mode !== 'explode');
+  el('subbar-section').classList.toggle('hidden', !state.section_bar_open);
+
   const slS = el('sl-stackup');
   if (slS && !slS.matches(':active')) slS.value = Math.round(state.stackup_explode * 100);
   el('val-stackup').textContent = `${Math.round(state.stackup_explode * 100)}%`;
@@ -427,8 +585,14 @@ function syncUI() {
     slClip.disabled = state.clip_axis === 'off';
     if (!slClip.matches(':active')) slClip.value = Math.round(state.clip_norm_pos * 100);
   }
+
+  // Control Tab switches & 7 Joint Sliders
   el('tog-enc-xray').checked = state.enclosure_xray;
   el('tog-wire').checked = state.wireframe;
+  el('tog-skeleton').checked = state.avatar_display.skeleton;
+  el('tog-proxies').checked = state.avatar_display.proxies;
+  el('tog-power').checked = state.avatar_display.power;
+  el('tog-signal').checked = state.avatar_display.signal;
 
   for (const [k, v] of Object.entries(state.active_pose_joints)) {
     const inp = el(`jsl-${k}`);
@@ -437,13 +601,41 @@ function syncUI() {
     if (out) out.textContent = `${v.toFixed(1)} mm`;
   }
 
-  // Module B controls
-  el('tog-skeleton').checked = state.avatar_display.skeleton;
-  el('tog-proxies').checked = state.avatar_display.proxies;
-  el('tog-power').checked = state.avatar_display.power;
-  el('tog-signal').checked = state.avatar_display.signal;
+  document.querySelectorAll('.ce-part-tag').forEach((t) => {
+    t.classList.toggle('active', t.dataset.part === state.selected_part_id);
+  });
 
-  // Module C controls
+  // Tab 2: Parametric Modeling Sliders & Coupled Readouts
+  const pp = state.parametric_params;
+  const pm = state.parametric_metrics;
+  if (!el('psl-enc-wall').matches(':active')) el('psl-enc-wall').value = pp.ENC_WALL.toFixed(1);
+  el('pval-enc-wall').textContent = `${pp.ENC_WALL.toFixed(2)} mm`;
+  if (!el('psl-fin-h').matches(':active')) el('psl-fin-h').value = pp.HS_FIN_H.toFixed(1);
+  el('pval-fin-h').textContent = `${pp.HS_FIN_H.toFixed(2)} mm`;
+  if (!el('psl-snap-gap').matches(':active')) el('psl-snap-gap').value = pp.SNAP_CLEARANCE.toFixed(2);
+  el('pval-snap-gap').textContent = `${pp.SNAP_CLEARANCE.toFixed(2)} mm`;
+  if (!el('psl-w-usb').matches(':active')) el('psl-w-usb').value = pp.W_USB_MM.toFixed(3);
+  el('pval-w-usb').textContent = `${pp.W_USB_MM.toFixed(3)} mm`;
+  if (!el('psl-cu-oz').matches(':active')) el('psl-cu-oz').value = pp.CU_OZ.toFixed(1);
+  el('pval-cu-oz').textContent = `${pp.CU_OZ.toFixed(1)} oz (${Math.round(pp.CU_OZ * 35)} µm)`;
+
+  el('pm-mass').textContent = `${pm.mass_total_g.toFixed(2)} g`;
+  el('pm-m-petg').textContent = `${pm.mass_petg_g.toFixed(2)} g`;
+  el('pm-m-al').textContent = `${pm.mass_al_g.toFixed(2)} g`;
+  el('pm-m-pcb').textContent = `${pm.mass_pcb_g.toFixed(2)} g`;
+  el('pm-tj').textContent = `${pm.est_tj_c.toFixed(2)} °C`;
+  el('pm-tj').className = `ce-num ${pm.tj_ok ? 'ok-txt' : 'danger-txt'}`;
+  el('pm-zusb').textContent = `${pm.est_zdiff_ohm.toFixed(2)} Ω`;
+  el('pm-zusb').className = `ce-num ${pm.z_ok ? 'ok-txt' : 'danger-txt'}`;
+  el('pm-sf').textContent = `${pm.est_snap_sf.toFixed(2)}`;
+  el('pm-sf').className = `ce-num ${pm.sf_ok ? 'ok-txt' : 'danger-txt'}`;
+  const psPill = el('param-status-pill');
+  const isDefault = Math.abs(pp.ENC_WALL - 2.2) < 1e-3 && Math.abs(pp.HS_FIN_H - 4.0) < 1e-3
+    && Math.abs(pp.SNAP_CLEARANCE - 0.25) < 1e-3 && Math.abs(pp.W_USB_MM - 0.235) < 1e-4 && Math.abs(pp.CU_OZ - 1.0) < 1e-3;
+  psPill.textContent = pm.all_pass ? (isDefault ? 'BASELINE PASS' : 'CUSTOM PASS') : '⚠ OUT OF SPEC';
+  psPill.className = pm.all_pass ? 'ce-badge ok' : 'ce-badge danger';
+
+  // Tab 3: Multi-Physics Controls
   document.querySelectorAll('.sim-tab').forEach((b) => b.classList.toggle('active', b.dataset.field === state.sim_field));
   const activeSimPane = state.sim_field === 'none' ? 'thermal' : state.sim_field;
   document.querySelectorAll('.sim-ctrl-pane').forEach((p) => p.classList.toggle('active', p.dataset.simPane === activeSimPane));
@@ -455,7 +647,7 @@ function syncUI() {
   const pIdx = POWER_STEPS.indexOf(state.sim_params.power_w);
   if (pIdx >= 0 && !el('sl-power').matches(':active')) el('sl-power').value = pIdx;
   el('val-power').textContent = `${state.sim_params.power_w.toFixed(1)} W`;
-  el('btn-sim-play').textContent = state.sim_playing ? '⏸ 暂停回放' : '▶ 瞬态升温回放';
+  el('btn-sim-play').textContent = state.sim_playing ? '⏸ 暂停回放' : '▶ 瞬态升温';
 
   if (!el('sl-emi-lift').matches(':active')) el('sl-emi-lift').value = state.sim_params.lift_mm.toFixed(1);
   el('val-emi-lift').textContent = `${state.sim_params.lift_mm.toFixed(1)} mm`;
@@ -466,7 +658,7 @@ function syncUI() {
   if (lIdx >= 0 && !el('sl-str-load').matches(':active')) el('sl-str-load').value = lIdx;
   el('val-str-load').textContent = `${state.sim_params.load_n} N`;
 
-  // Module D controls
+  // Tab 4: Manufacturing Controls
   document.querySelectorAll('.mfg-tab').forEach((b) => b.classList.toggle('active', b.dataset.mfg === state.mfg_view));
   document.querySelectorAll('.mfg-ctrl-pane').forEach((p) => p.classList.toggle('active', p.dataset.mfgPane === state.mfg_view));
   el('mfg-view-pill').textContent = state.mfg_view.toUpperCase();
@@ -492,7 +684,7 @@ function applyTransforms() {
   if (renderer && renderer.shadowMap) renderer.shadowMap.needsUpdate = true;
   const s = state.stackup_explode;
   const ex = state.exploded_ratio;
-  const inAsmMode = state.active_module === 'D' && state.mfg_view === 'assembly' && state.assembly_step < 60;
+  const inAsmMode = state.active_tab === 'mfg' && state.mfg_view === 'assembly' && state.assembly_step < 60;
 
   if (stackupGroup) stackupGroup.userData.updatePeel(s);
   const p1Board = glbNodes[0];
@@ -538,7 +730,8 @@ function applyTransforms() {
   }
   if (jointMeshes.AL6061_HEATSINK_BASEPLATE) {
     if (!inAsmMode) jointMeshes.AL6061_HEATSINK_BASEPLATE.visible = true;
-    jointMeshes.AL6061_HEATSINK_BASEPLATE.position.z = jv.AL6061_HEATSINK_BASEPLATE;
+    const extraWall = Math.max(0, state.parametric_params.ENC_WALL - 2.2);
+    jointMeshes.AL6061_HEATSINK_BASEPLATE.position.z = jv.AL6061_HEATSINK_BASEPLATE - extraWall;
   }
   if (jointMeshes.USBC_CABLE_PLUG) {
     if (!inAsmMode) jointMeshes.USBC_CABLE_PLUG.visible = true;
@@ -562,7 +755,6 @@ function applyTransforms() {
     jointMeshes.JUMPER_CAP_2.position.z = jointMeshes.JUMPER_CAP_2.userData.restPos.z + jv.JUMPER_CAP_2 + j2Lift;
   }
 
-  // Apply 60-step sequential assembly visibility & seating lift when scrubbing Module D assembly
   if (inAsmMode && assemblySequenceList.length) {
     const step = state.assembly_step;
     assemblySequenceList.forEach((entry, idx) => {
@@ -582,7 +774,6 @@ function applyTransforms() {
     if (asmLbl) asmLbl.textContent = '当前部件：全部 60 装配总成已就位';
   }
 
-  // Enclosure material opacity
   if (encMats.top && encMats.bottom) {
     encMats.top.opacity = state.enclosure_xray ? 0.40 : 0.92;
     encMats.bottom.opacity = state.enclosure_xray ? 0.48 : 0.94;
@@ -590,14 +781,14 @@ function applyTransforms() {
     encMats.bottom.depthWrite = !state.enclosure_xray;
   }
 
-  // Studio floor always safely beneath lowest piece (no clipping!)
+  // Keep studio floor cleanly beneath lowest fin / bottom shell
+  const finExtra = Math.max(0, state.parametric_params.HS_FIN_H - 4.0);
   const lowestZ = rootAssembly.visible
-    ? Math.min(-18.0, -16.2 + jv.AL6061_HEATSINK_BASEPLATE - 2.5, -10.0 + jv.ENCLOSURE_BOTTOM - 2.5, -24.0 * s - 10.0)
+    ? Math.min(-18.0, -16.2 - finExtra + jv.AL6061_HEATSINK_BASEPLATE - 3.0, -10.0 + jv.ENCLOSURE_BOTTOM - 3.0, -24.0 * s - 10.0)
     : -1.5;
   if (floorGrid) floorGrid.position.z = lowestZ;
   if (floorShadow) floorShadow.position.z = lowestZ + 0.08;
 
-  // Module B avatar overlays
   if (avatarSkeleton) avatarSkeleton.visible = state.avatar_display.skeleton && rootAssembly.visible;
   if (collisionProxies) {
     collisionProxies.visible = state.avatar_display.proxies && rootAssembly.visible;
@@ -628,7 +819,7 @@ function tweenValue(from, to, durationSec, onUpdate, key = null) {
   });
 }
 
-function setCameraPreset(name, duration = 0.68) {
+function setCameraPreset(name, duration = 0.6) {
   const pre = CAMERA_PRESETS[name];
   if (!pre) return;
   const lbl = el('cam-label');
@@ -648,15 +839,21 @@ function setCameraPreset(name, duration = 0.68) {
   cameraFlight = { fromPos: camera.position.clone(), toPos, fromTarget: ctl.target.clone(), toTarget, t0: performance.now() / 1000, dur: duration };
 }
 
-/* ---------- Public Workspace Controllers (wired to UI + window.CANTUS_ENG) ---------- */
+/* ---------- Public Workspace Controllers ---------- */
 
-function setModule(mod) {
-  const m = String(mod || 'A').toUpperCase();
-  if (!['A', 'B', 'C', 'D'].includes(m)) return;
-  state.active_module = m;
+function setDrawerOpen(open) {
+  state.drawer_open = Boolean(open);
+  syncUI();
+  return state.drawer_open;
+}
 
-  // Switching out of Module D restores main 3D assembly cleanly
-  if (m !== 'D') {
+function setTab(tabName) {
+  const mapLegacy = { A: 'control', B: 'control', C: 'sim', D: 'mfg' };
+  const tab = mapLegacy[String(tabName || '').toUpperCase()] || String(tabName || 'control').toLowerCase();
+  if (!['control', 'parametric', 'sim', 'mfg'].includes(tab)) return;
+  state.active_tab = tab;
+
+  if (tab !== 'mfg') {
     rootAssembly.visible = true;
     if (sliceViz) { sliceViz.group.visible = false; sliceViz.playing = false; }
     if (cncViz) { cncViz.group.visible = false; cncViz.playing = false; }
@@ -665,36 +862,43 @@ function setModule(mod) {
     setMfgView(state.mfg_view, { quiet: true });
   }
 
-  // Entering Module C activates Thermal field if currently 'none'
-  if (m === 'C' && state.sim_field === 'none') {
+  if (tab === 'sim' && state.sim_field === 'none') {
     state.sim_field = 'thermal';
   }
 
   applyTransforms();
   refreshSimulation();
-  bumpRevision('module_switch');
+  bumpRevision('tab_switch');
   syncUI();
 }
 
 function setMode(mode) {
+  if (mode === 'avatar') {
+    setAvatarDisplay({ skeleton: !state.avatar_display.skeleton });
+    return;
+  }
+  if (mode === 'section') {
+    state.section_bar_open = !state.section_bar_open;
+    if (state.section_bar_open && state.clip_axis === 'off') {
+      setClipPlane('x', 0.0);
+    } else if (!state.section_bar_open && state.clip_axis !== 'off') {
+      setClipPlane('off', 0.0);
+    } else {
+      syncUI();
+    }
+    return;
+  }
   if (!['orbit', 'drag_whole', 'drag_part', 'explode'].includes(mode)) return;
   state.interaction_mode = mode;
   bumpRevision('mode_switch');
   syncUI();
-  const tips = {
-    orbit: '轨道观察：左键旋转 · 滚轮缩放 · 右键平移 · 单击部件描边检视',
-    drag_whole: '整机 6-DoF：按住主板拖动平移（Shift 升降 Z / Alt 旋转），空白处拖旋转视角',
-    drag_part: '零件拖拽/按键：拖上/底壳、6061铝底座、Type-C插头、屏蔽罩、跳线帽；点击按键触发串口',
-    explode: '叠层/剖切拆解：滑块展开 4 层 PCB 或启用 X/Y/Z 3D 实时剖切面',
-  };
-  el('hud-caption').textContent = tips[mode];
 }
 
 function setJoint(name, valueMm, opts = {}) {
   const spec = JOINT_SPECS[name];
   if (!spec) return Promise.resolve();
   const clamped = clamp(Number(valueMm), spec.min, spec.max);
-  const dur = opts.duration ?? 0.6;
+  const dur = opts.duration ?? 0.55;
   const from = state.active_pose_joints[name];
   return tweenValue(from, clamped, dur, (v) => {
     state.active_pose_joints[name] = Number(v.toFixed(2));
@@ -714,16 +918,16 @@ function setClipPlane(axis = 'off', normPos = 0.0) {
   const a = String(axis || 'off').toLowerCase();
   state.clip_axis = ['x', 'y', 'z'].includes(a) ? a : 'off';
   state.clip_norm_pos = clamp(Number(normPos) || 0, -1, 1);
+  if (state.clip_axis !== 'off') state.section_bar_open = true;
 
   const res = clipHelper.update(state.clip_axis, state.clip_norm_pos);
   renderer.localClippingEnabled = res.enabled;
   applyClipPlaneToRoot(rootAssembly, res.enabled ? clipHelper.plane : null);
 
-  el('clip-badge').textContent = res.enabled ? `CLIP ${state.clip_axis.toUpperCase()}` : 'CLIP OFF';
   el('val-clip').textContent = res.enabled ? `${res.posMm.toFixed(1)} mm` : '0.0 mm';
   bumpRevision('clip_plane');
   syncUI();
-  return { axis: state.clip_axis, norm_pos: state.clip_norm_pos, pos_mm: Number(res.posMm.toFixed(2)) };
+  return { axis: state.clip_axis, norm_pos: state.clip_norm_pos, pos_mm: Number(res.posMm.toFixed(2)), local_clipping_enabled: res.enabled };
 }
 
 function setAvatarDisplay(opts = {}) {
@@ -797,7 +1001,6 @@ function resetSim() {
   applyTransforms();
   refreshSimulation('sim_reset');
   syncUI();
-  logSerial('[SIM] Multi-physics parameters reset to locked G19 baseline (6.5W / 35°C / AL6061 / 25N).');
 }
 
 function openG19Modal(open) {
@@ -815,7 +1018,7 @@ function renderG19ModalContent() {
   el('g19-param-tbody').innerHTML = parameters.map((row) => `
     <tr>
       <td><b>${row.parameter || row.name || ''}</b></td>
-      <td><code>${row.value ?? ''}</code></td>
+      <td class="ce-num"><code>${row.value ?? ''}</code></td>
       <td>${row.unit || ''}</td>
       <td>${row.tolerance_or_limit || row.limit || ''}</td>
       <td>${row.basis_standard || row.standard || ''}</td>
@@ -825,14 +1028,14 @@ function renderG19ModalContent() {
     <div class="claim-card">
       <div class="claim-top">
         <span>${c.id || `C${idx + 1}`} · ${c.title || c.claim || ''}</span>
-        <span class="pill ok">${c.status || c.verdict || 'PASS'}</span>
+        <span class="ce-badge ok">${c.status || c.verdict || 'PASS'}</span>
       </div>
       <div class="claim-detail">${c.evidence || c.detail || c.rationale || ''}</div>
     </div>
   `).join('');
 }
 
-/* ---------- Module D: Assembly, Slice, CNC & BOM ---------- */
+/* ---------- Flow ⑦: Manufacturing Views & BOM ---------- */
 
 function renderMfgRightPanel() {
   if (!engData) return;
@@ -846,16 +1049,12 @@ function renderMfgRightPanel() {
     title.textContent = 'PrusaSlicer PETG 切片统计';
     pill.textContent = `${info.layer} / ${info.totalLayers} 层`;
     body.innerHTML = `
-      <div class="ins-kv">
-        <div><span>当前部件</span><b>${info.part === 'enclosure_top' ? '上壳 TOP' : '底壳 BOTTOM'}</b></div>
-        <div><span>当前层高 Z</span><b>${Number(info.zMm).toFixed(2)} mm</b></div>
-        <div><span>耗材质量</span><b>${st.filament_g ?? 29.45} g PETG</b></div>
-        <div><span>预计打印耗时</span><b>${st.print_time ?? '3h 04m'}</b></div>
+      <div class="ce-kv-2">
+        <div><span>当前部件</span><strong>${info.part === 'enclosure_top' ? '上壳 TOP' : '底壳 BOTTOM'}</strong></div>
+        <div><span>当前层高 Z</span><strong class="ce-num">${Number(info.zMm).toFixed(2)} mm</strong></div>
+        <div><span>单壳耗材</span><strong class="ce-num">${st.filament_g ?? (info.part === 'enclosure_top' ? 26.43 : 29.90)} g PETG</strong></div>
+        <div><span>单壳耗时</span><strong class="ce-num">${st.print_time ?? (info.part === 'enclosure_top' ? '2h 43m' : '3h 15m')}</strong></div>
       </div>
-    `;
-    el('slice-stats').innerHTML = `
-      <div><span>总耗材(上下壳)</span><b>56.03 g PETG</b></div>
-      <div><span>总耗时</span><b>5h 53m</b></div>
     `;
   } else if (state.mfg_view === 'cnc') {
     const st = engData.cncToolpath.stats || {};
@@ -863,21 +1062,23 @@ function renderMfgRightPanel() {
     title.textContent = '6061-T6 铝底座刀具表';
     pill.textContent = `${Math.round(state.cnc_progress * 100)}%`;
     body.innerHTML = `
-      <div class="ins-kv">
-        <div><span>毛坯材料</span><b>${st.material || 'AL6061-T6'}</b></div>
-        <div><span>控制器兼容</span><b>${st.controller || 'LinuxCNC/UGS'}</b></div>
+      <div class="ce-kv-2" style="margin-bottom:6px">
+        <div><span>毛坯材料</span><strong>${st.material || 'AL6061-T6'}</strong></div>
+        <div><span>控制器兼容</span><strong>${st.controller || 'LinuxCNC/UGS'}</strong></div>
       </div>
-      ${tools.map((t) => `<div class="detail-row"><span>${t.tool} · ${t.desc || t.name || ''}</span><b>${t.rpm || 12000} RPM</b></div>`).join('')}
+      <div class="ce-detail-list">
+        ${tools.map((t) => `<div class="detail-row"><span>${t.tool} · ${t.desc || t.name || ''}</span><b>${t.rpm || 12000} RPM</b></div>`).join('')}
+      </div>
     `;
   } else {
-    title.textContent = '脉冲板 60 件装配工艺摘要';
+    title.textContent = 'PULSE P1 60 件装配与整机摘要';
     pill.textContent = `STEP ${state.assembly_step}/60`;
     body.innerHTML = `
-      <div class="ins-kv">
-        <div><span>4层 PCB 叠层</span><b>99×69.5×1.6mm</b></div>
-        <div><span>贴片 / 直插 BOM</span><b>${engData.bomBundle.bom_lines.length} 类器件</b></div>
-        <div><span>外壳制造</span><b>PETG 0.2mm FDM</b></div>
-        <div><span>散热底座</span><b>6061-T6 3轴CNC</b></div>
+      <div class="ce-kv-2">
+        <div><span>4层 PCB 叠层</span><strong class="ce-num">99×69.5×1.6mm</strong></div>
+        <div><span>贴片/直插 BOM</span><strong class="ce-num">${engData.bomBundle.bom_lines.length} 类 / 97 颗</strong></div>
+        <div><span>PETG 壳体(20%填充)</span><strong class="ce-num">56.33 g</strong></div>
+        <div><span>整机总质量</span><strong class="ce-num">198.63 g</strong></div>
       </div>
     `;
   }
@@ -913,24 +1114,24 @@ function renderBomList() {
   }
 
   const filtered = q ? rows.filter((r) => r.search.includes(q)) : rows;
-  el('bom-count-pill').textContent = `${filtered.length} 项`;
-  el('bom-total-pill').textContent = `${filtered.length} / ${rows.length}`;
+  el('bom-count-pill').textContent = `${filtered.length} / ${rows.length} 项`;
   el('bom-list').innerHTML = filtered.slice(0, 80).map((r) => `
     <div class="bom-item">
-      <div class="bom-item-top"><span>${r.title}</span><span class="pill">${r.subR}</span></div>
-      <div class="bom-item-sub"><span>${r.subL}</span></div>
+      <div class="bom-item-top"><span>${r.title}</span><span class="ce-badge ce-num">${r.subR}</span></div>
+      <div class="bom-item-sub">${r.subL}</div>
     </div>
-  `).join('') || '<div class="ins-meta">无匹配物料</div>';
+  `).join('') || '<div class="ce-ins-meta">无匹配物料</div>';
 }
 
 function setMfgView(mode, opts = {}) {
   const m = ['assembly', 'slice', 'cnc', 'bom'].includes(mode) ? mode : 'assembly';
   state.mfg_view = m;
-  if (!opts.quiet) state.active_module = 'D';
+  if (!opts.quiet) state.active_tab = 'mfg';
 
   const isSlice = m === 'slice';
   const isCnc = m === 'cnc';
   rootAssembly.visible = !isSlice && !isCnc;
+  if (isSlice || isCnc) selectObject(null);
   if (sliceViz) { sliceViz.group.visible = isSlice; if (!isSlice) sliceViz.playing = false; }
   if (cncViz) { cncViz.group.visible = isCnc; if (!isCnc) cncViz.playing = false; }
 
@@ -959,9 +1160,7 @@ function setMfgView(mode, opts = {}) {
 
 function setAssemblyStep(step) {
   state.assembly_step = clamp(Math.round(Number(step)), 0, 60);
-  if (state.active_module === 'D' && state.mfg_view !== 'assembly') {
-    setMfgView('assembly');
-  }
+  if (state.active_tab === 'mfg' && state.mfg_view !== 'assembly') setMfgView('assembly');
   applyTransforms();
   renderMfgRightPanel();
   syncUI();
@@ -999,11 +1198,11 @@ function setCleanHeroMode(enabled) {
   return state.clean_hero;
 }
 
-/* ---------- Hardware Buttons, Scan Assembly (0->39) & Flash Readback (26 GPIO) ---------- */
+/* ---------- Hardware Buttons, Scan Assembly & Flash Readback ---------- */
 
 function pressButton(name) {
   if (!CLICK_SWITCHES.has(name)) return;
-  const btnEl = document.querySelector(`.hw-btn[data-act="${name}"]`);
+  const btnEl = document.querySelector(`.ce-hw-btn[data-act="${name}"]`);
   if (btnEl) { btnEl.classList.add('pressed'); setTimeout(() => btnEl.classList.remove('pressed'), 280); }
   if (name === 'SW_MUTE') {
     state.sw_mute_on = !state.sw_mute_on;
@@ -1027,18 +1226,19 @@ function pressButton(name) {
 }
 
 async function runScanAssembly(opts = {}) {
-  const dur = opts.durationMs ? opts.durationMs / 1000 : 3.4;
-  setModule('A');
+  const dur = opts.durationMs ? opts.durationMs / 1000 : 3.2;
+  setTab('control');
   setSimField('none');
   state.stackup_explode = 0;
   state.exploded_ratio = 0;
   await Promise.all([
-    setJoint('ENCLOSURE_TOP', 40.0, { duration: 0.3, by: 'scan' }),
-    setJoint('ENCLOSURE_BOTTOM', -26.0, { duration: 0.3, by: 'scan' }),
-    setJoint('AL6061_HEATSINK_BASEPLATE', -38.0, { duration: 0.3, by: 'scan' }),
+    setJoint('ENCLOSURE_TOP', 40.0, { duration: 0.25, by: 'scan' }),
+    setJoint('ENCLOSURE_BOTTOM', -26.0, { duration: 0.25, by: 'scan' }),
+    setJoint('AL6061_HEATSINK_BASEPLATE', -38.0, { duration: 0.25, by: 'scan' }),
   ]);
-  setCameraPreset('whole', 0.45);
+  setCameraPreset('whole', 0.4);
   el('scan-bar').classList.remove('hidden');
+  el('scan-label').textContent = 'SMT 激光扫描贴片';
   el('btn-scan-pause').textContent = '暂停';
   logSerial('[SMT-SCAN] Laser-guided SMT placement started (0 -> 39 parts)...');
 
@@ -1056,16 +1256,15 @@ function pauseScanAssembly() {
   if (!scanRun.active) return;
   scanRun.paused = !scanRun.paused;
   el('btn-scan-pause').textContent = scanRun.paused ? '继续' : '暂停';
-  logSerial(`[SMT-SCAN] ${scanRun.paused ? 'Paused' : 'Resumed'} at ${state.scan_assembly_count} / 39.`);
 }
 
 async function runFlashReadback(opts = {}) {
   const fast = Boolean(opts.fast);
-  const flashDur = fast ? 0.85 : 1.8;
-  const gpioDur = fast ? 1.0 : 2.1;
+  const flashDur = fast ? 0.75 : 1.5;
+  const gpioDur = fast ? 0.85 : 1.7;
 
   if (state.active_pose_joints.USBC_CABLE_PLUG > 0.5) {
-    await setJoint('USBC_CABLE_PLUG', 0.0, { duration: 0.3, by: 'flash' });
+    await setJoint('USBC_CABLE_PLUG', 0.0, { duration: 0.25, by: 'flash' });
   }
   state.flash_mb = 0;
   state.gpio_readback = 0;
@@ -1120,41 +1319,46 @@ async function resetAll() {
   state.whole_body_transform = { position_mm: [0, 0, 0], quaternion: [0, 0, 0, 1] };
   state.sw_mute_on = false;
   state.interaction_mode = 'orbit';
-  state.selected_part_id = null;
-  halo.setTarget(null);
-  el('ins-name').textContent = 'PULSE P1 主板总成';
-  el('ins-meta').textContent = '单击 3D 部件仅描边检视（保留原材质）';
+  state.section_bar_open = false;
+  selectObject(null);
 
   if (sliceViz) { sliceViz.group.visible = false; sliceViz.playing = false; }
   if (cncViz) { cncViz.group.visible = false; cncViz.playing = false; }
   setClipPlane('off', 0);
   setAvatarDisplay({ skeleton: false, proxies: false, power: false, signal: false });
   openG19Modal(false);
+  resetParametricParams();
   resetSim();
   setSimField('none');
   state.enclosure_xray = true;
   state.wireframe = false;
   if (glbBoard) glbBoard.traverse((o) => { if (o.isMesh && o.material) o.material.wireframe = false; });
 
-  const pStack = tweenValue(state.stackup_explode, 0, 0.5, (v) => { state.stackup_explode = v; applyTransforms(); syncUI(); });
-  const pExp = tweenValue(state.exploded_ratio, 0, 0.5, (v) => { state.exploded_ratio = v; applyTransforms(); syncUI(); });
-  const pJoints = Object.entries(JOINT_SPECS).map(([k, sp]) => setJoint(k, sp.def, { duration: 0.5, by: 'reset' }));
-  setCameraPreset('whole', 0.6);
+  const pStack = tweenValue(state.stackup_explode, 0, 0.4, (v) => { state.stackup_explode = v; applyTransforms(); syncUI(); });
+  const pExp = tweenValue(state.exploded_ratio, 0, 0.4, (v) => { state.exploded_ratio = v; applyTransforms(); syncUI(); });
+  const pJoints = Object.entries(JOINT_SPECS).map(([k, sp]) => setJoint(k, sp.def, { duration: 0.4, by: 'reset' }));
+  setCameraPreset('whole', 0.45);
   await Promise.all([pStack, pExp, ...pJoints]);
-  logSerial('[SYS] All poses, clipping plane, overlays, multi-physics & camera reset.');
+  logSerial('[SYS] All poses, parametric dims, clipping plane, overlays & camera reset.');
 }
 
-async function execNL(text) {
-  const signal = compileNaturalLanguage(text, getState());
+/* ---------- Standard Natural Language Execution (execNaturalLanguage) ---------- */
+
+async function execNaturalLanguage(text) {
+  const signal = compileNaturalLanguage(text, getLiveState());
   logSerial(`[NL->CTRL] ${signal.command_id} (${signal.mode}): "${signal.natural_language}"`);
   const pl = signal.payload || {};
 
-  if (pl.module) setModule(pl.module);
+  if (pl.tab) setTab(pl.tab);
   if (pl.scene_ops?.interaction_mode) setMode(pl.scene_ops.interaction_mode);
   if (pl.scene_ops?.open_g19_modal) openG19Modal(true);
   if ('enclosure_xray' in (pl.scene_ops || {})) state.enclosure_xray = Boolean(pl.scene_ops.enclosure_xray);
-  if (pl.clip_ops) setClipPlane(pl.clip_ops.axis, pl.clip_ops.norm_pos);
+  if (pl.clip_ops) {
+    state.section_bar_open = pl.clip_ops.axis !== 'off';
+    setClipPlane(pl.clip_ops.axis, pl.clip_ops.norm_pos);
+  }
   if (pl.avatar_ops) setAvatarDisplay(pl.avatar_ops);
+  if (pl.parametric_ops) setParametricParams(pl.parametric_ops, 'agent_chat');
 
   if (pl.sim_ops) {
     if (pl.sim_ops.field) setSimField(pl.sim_ops.field);
@@ -1171,15 +1375,15 @@ async function execNL(text) {
 
   const tasks = [];
   if ('stackup_explode' in (pl.scene_ops || {})) {
-    tasks.push(tweenValue(state.stackup_explode, pl.scene_ops.stackup_explode, 0.7, (v) => { state.stackup_explode = v; applyTransforms(); syncUI(); }));
+    tasks.push(tweenValue(state.stackup_explode, pl.scene_ops.stackup_explode, 0.55, (v) => { state.stackup_explode = v; applyTransforms(); syncUI(); }));
   }
   if ('exploded_ratio' in (pl.scene_ops || {})) {
-    tasks.push(tweenValue(state.exploded_ratio, pl.scene_ops.exploded_ratio, 0.7, (v) => { state.exploded_ratio = v; applyTransforms(); syncUI(); }));
+    tasks.push(tweenValue(state.exploded_ratio, pl.scene_ops.exploded_ratio, 0.55, (v) => { state.exploded_ratio = v; applyTransforms(); syncUI(); }));
   }
   for (const [k, targetVal] of Object.entries(pl.joint_targets || {})) {
-    tasks.push(setJoint(k, targetVal, { duration: 0.7, by: 'agent_chat' }));
+    tasks.push(setJoint(k, targetVal, { duration: 0.55, by: 'agent_chat' }));
   }
-  if (pl.scene_ops?.camera_preset) setCameraPreset(pl.scene_ops.camera_preset, 0.7);
+  if (pl.scene_ops?.camera_preset) setCameraPreset(pl.scene_ops.camera_preset, 0.55);
   await Promise.all(tasks);
 
   for (const step of (pl.sequence || [])) {
@@ -1190,32 +1394,41 @@ async function execNL(text) {
       setMfgView('cnc');
       setCncProgress(0.15);
       cncViz.playing = true;
-      logSerial('[MFG] Playing 3-Axis 6061-T6 CNC toolpath (switch to 3D Print Slice tab anytime).');
     } else if (step.startsWith('press:')) pressButton(step.slice(6));
   }
 
   bumpRevision('agent_chat');
   syncUI();
-  return { signal, state: getState() };
+  const live = getLiveState();
+  showNlToast(`✓ ${signal.natural_language} (rev ${live.revision})`);
+  return { signal, state: live };
 }
 
-function getState() {
+function getLiveState() {
   return {
     ready: state.ready,
     revision: state.revision,
     updated_by: state.updated_by,
-    active_module: state.active_module,
+    active_tab: state.active_tab,
+    drawer_open: state.drawer_open,
     interaction_mode: state.interaction_mode,
     clean_hero: state.clean_hero,
     g19_modal_open: state.g19_modal_open,
     clip_axis: state.clip_axis,
     clip_norm_pos: Number(state.clip_norm_pos.toFixed(2)),
+    local_clipping_enabled: Boolean(renderer?.localClippingEnabled),
     stackup_explode: Number(state.stackup_explode.toFixed(3)),
     exploded_ratio: Number(state.exploded_ratio.toFixed(3)),
     enclosure_state: state.enclosure_state,
     clash_count: state.clash_count,
     active_pose_joints: { ...state.active_pose_joints },
+    whole_body_transform: {
+      position_mm: state.whole_body_transform.position_mm.map((v) => Number(v.toFixed(2))),
+      quaternion: state.whole_body_transform.quaternion.map((v) => Number(v.toFixed(4))),
+    },
     avatar_display: { ...state.avatar_display },
+    parametric_params: { ...state.parametric_params },
+    parametric_metrics: { ...state.parametric_metrics },
     sim_field: state.sim_field,
     sim_playing: state.sim_playing,
     sim_params: { ...state.sim_params },
@@ -1230,18 +1443,22 @@ function getState() {
     gpio_readback: state.gpio_readback,
     selected_part_id: state.selected_part_id,
     data_sources: engData?.loadedSources || {},
-    camera_pos: camera ? [Number(camera.position.x.toFixed(1)), Number(camera.position.y.toFixed(1)), Number(camera.position.z.toFixed(1))] : [0, 0, 0],
+    camera_pos: camera ? [Number(camera.position.x.toFixed(2)), Number(camera.position.y.toFixed(2)), Number(camera.position.z.toFixed(2))] : [0, 0, 0],
+    view_matrix: camera ? Array.from(camera.matrixWorldInverse.elements, (v) => Number(v.toFixed(4))) : [],
   };
 }
 
-/* ---------- Selection & Pointer Dragging (VQA-01 / VQA-02) ---------- */
+/* ---------- Selection Halo (Outline-Only) & 3D Pointer Dragging ---------- */
 
 function selectObject(obj) {
+  const pill = el('hud-selection-pill');
   if (!obj) {
     state.selected_part_id = null;
-    halo.setTarget(null);
-    el('ins-name').textContent = 'PULSE P1 主板总成';
-    el('ins-meta').textContent = '单击 3D 部件仅描边检视（保留原材质）';
+    if (halo) halo.setTarget(null);
+    if (el('ins-name')) el('ins-name').textContent = 'PULSE P1 主板总成';
+    if (el('ins-meta')) el('ins-meta').textContent = '单击 3D 部件仅青绿描边检视（保留原 PBR 材质）';
+    if (pill) pill.classList.add('hidden');
+    syncUI();
     return;
   }
   state.selected_part_id = obj.name;
@@ -1250,8 +1467,19 @@ function selectObject(obj) {
   const size = box.getSize(new T.Vector3());
   const cen = box.getCenter(new T.Vector3());
   el('ins-name').textContent = obj.userData.displayName || obj.name;
-  el('ins-meta').textContent = `${obj.name} · 中心 (${cen.x.toFixed(1)}, ${cen.y.toFixed(1)}, ${cen.z.toFixed(1)}) mm · ${size.x.toFixed(1)}×${size.y.toFixed(1)}×${size.z.toFixed(1)} mm`;
-  el('hud-caption').textContent = `SELECTED: ${obj.name} (Outline halo only — PBR preserved)`;
+  el('ins-meta').textContent = `${obj.name} · (${cen.x.toFixed(1)}, ${cen.y.toFixed(1)}, ${cen.z.toFixed(1)}) mm · ${size.x.toFixed(1)}×${size.y.toFixed(1)}×${size.z.toFixed(1)} mm`;
+  if (pill) {
+    pill.textContent = `选中 ${obj.name} · 仅描边`;
+    pill.classList.remove('hidden');
+  }
+  syncUI();
+}
+
+function findObjectByName(partName) {
+  if (jointMeshes[partName]) return jointMeshes[partName];
+  const up = upgradedBoardParts.find((u) => u.name === partName);
+  if (up) return up;
+  return glbNodes.find((n) => n.name === partName) || null;
 }
 
 function findSelectableAncestor(obj) {
@@ -1291,9 +1519,21 @@ function setupPointerInteraction() {
     dragState.moved = false;
     setRayFromEvent(ev);
     const hits = getVisibleHits();
-    if (!hits.length) return; // Empty canvas -> OrbitControls handles camera!
+    if (!hits.length) return; // Empty canvas -> OrbitControls always handles camera!
 
-    const target = findSelectableAncestor(hits[0].object);
+    // In drag_part mode, prefer the first hit that belongs to a draggable joint
+    let chosenHit = hits[0];
+    let target = findSelectableAncestor(chosenHit.object);
+    if (state.interaction_mode === 'drag_part') {
+      for (const h of hits) {
+        const anc = findSelectableAncestor(h.object);
+        if (anc && anc.userData.draggable && anc.userData.jointName) {
+          chosenHit = h;
+          target = anc;
+          break;
+        }
+      }
+    }
     if (!target) return;
 
     if (state.interaction_mode === 'drag_part' && target.userData.draggable && target.userData.jointName) {
@@ -1307,24 +1547,23 @@ function setupPointerInteraction() {
       const viewDir = camera.getWorldDirection(new T.Vector3());
       const planeNormal = new T.Vector3().crossVectors(dragState.axisWorld, viewDir).cross(dragState.axisWorld).normalize();
       if (planeNormal.lengthSq() < 1e-4) planeNormal.copy(viewDir).negate();
-      dragState.plane.setFromNormalAndCoplanarPoint(planeNormal, hits[0].point);
+      dragState.plane.setFromNormalAndCoplanarPoint(planeNormal, chosenHit.point);
       raycaster.ray.intersectPlane(dragState.plane, dragState.startHit);
       ctl.enabled = false;
       selectObject(target);
-      dom.setPointerCapture(ev.pointerId);
+      try { dom.setPointerCapture(ev.pointerId); } catch {}
       const pill = el('hud-drag-pill');
       pill.classList.remove('hidden');
-      pill.className = 'hud-pill accent';
-      pill.textContent = `DRAG ${jn}: ${dragState.startVal.toFixed(1)} mm`;
+      pill.textContent = `拖拽 ${jn}: ${dragState.startVal.toFixed(1)} mm`;
     } else if (state.interaction_mode === 'drag_whole') {
       dragState.active = true;
       dragState.kind = 'whole';
       dragState.startPos.copy(rootAssembly.position);
       const pn = ev.shiftKey ? camera.getWorldDirection(new T.Vector3()).setZ(0).normalize() : new T.Vector3(0, 0, 1);
-      dragState.plane.setFromNormalAndCoplanarPoint(pn.lengthSq() > 0.01 ? pn : new T.Vector3(0, 1, 0), hits[0].point);
+      dragState.plane.setFromNormalAndCoplanarPoint(pn.lengthSq() > 0.01 ? pn : new T.Vector3(0, 1, 0), chosenHit.point);
       raycaster.ray.intersectPlane(dragState.plane, dragState.startHit);
       ctl.enabled = false;
-      dom.setPointerCapture(ev.pointerId);
+      try { dom.setPointerCapture(ev.pointerId); } catch {}
     }
   });
 
@@ -1347,7 +1586,7 @@ function setupPointerInteraction() {
       }
       applyTransforms();
       syncUI();
-      el('hud-drag-pill').textContent = `DRAG ${jn}: ${val.toFixed(1)} mm`;
+      el('hud-drag-pill').textContent = `拖拽 ${jn}: ${val.toFixed(1)} mm`;
     } else if (dragState.kind === 'whole') {
       if (ev.altKey || ev.ctrlKey) {
         const dxPx = ev.clientX - dragState.downXY[0];
@@ -1413,91 +1652,65 @@ function setupPointerInteraction() {
     const c = box.getCenter(new T.Vector3());
     const dist = clamp(box.getSize(new T.Vector3()).length() * 2.8, 48, 220);
     const dir = camera.position.clone().sub(ctl.target).normalize();
-    cameraFlight = { fromPos: camera.position.clone(), toPos: c.clone().addScaledVector(dir, dist), fromTarget: ctl.target.clone(), toTarget: c, t0: performance.now() / 1000, dur: 0.52 };
+    cameraFlight = { fromPos: camera.position.clone(), toPos: c.clone().addScaledVector(dir, dist), fromTarget: ctl.target.clone(), toTarget: c, t0: performance.now() / 1000, dur: 0.48 };
   });
 }
 
 function drawOscilloscope(t) {
   const cvs = el('scope-canvas');
-  if (!cvs || el('right-ab-wrap').classList.contains('hidden')) return;
+  if (!cvs || state.active_tab !== 'control' || !state.drawer_open) return;
   const ctx = cvs.getContext('2d');
   const w = cvs.width, h = cvs.height;
-  ctx.fillStyle = '#070d19';
+  ctx.fillStyle = '#070f13';
   ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = '#16243d';
+  ctx.strokeStyle = '#14262d';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let x = 0; x <= w; x += 27.2) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-  for (let y = 0; y <= h; y += 23) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+  for (let x = 0; x <= w; x += 28) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+  for (let y = 0; y <= h; y += 18) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
   ctx.stroke();
 
   const vbusOk = state.active_pose_joints.USBC_CABLE_PLUG < 2.0;
-  ctx.strokeStyle = vbusOk ? '#22d3ee' : '#475569';
+  ctx.strokeStyle = vbusOk ? '#0fb59b' : '#475569';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   for (let x = 0; x <= w; x++) {
     let y = h * 0.34;
     if (vbusOk) {
-      if (scopeMode === 'flash') y += (Math.sin((x + t * 240) * 0.35) * Math.cos((x - t * 90) * 0.11) > 0) ? -14 : 14;
-      else if (scopeMode === 'gpio') y += (((x + Math.round(t * 140)) % 24) < 12) ? -13 : 13;
-      else y += (((x + Math.round(t * 50)) % 36) < 16) ? -11 : 11;
+      if (scopeMode === 'flash') y += (Math.sin((x + t * 240) * 0.35) * Math.cos((x - t * 90) * 0.11) > 0) ? -12 : 12;
+      else if (scopeMode === 'gpio') y += (((x + Math.round(t * 140)) % 24) < 12) ? -11 : 11;
+      else y += (((x + Math.round(t * 50)) % 36) < 16) ? -9 : 9;
     }
     x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   }
   ctx.stroke();
 
-  ctx.strokeStyle = state.sw_mute_on ? '#64748b' : '#4ade80';
+  ctx.strokeStyle = state.sw_mute_on ? '#64748b' : '#38bdf8';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   for (let x = 0; x <= w; x++) {
     let y = h * 0.74;
-    if (vbusOk && !state.sw_mute_on) y += Math.sin(x * 0.14 + t * 14) * (scopeMode === 'flash' ? 9 : 11);
+    if (vbusOk && !state.sw_mute_on) y += Math.sin(x * 0.14 + t * 14) * (scopeMode === 'flash' ? 8 : 9);
     x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   }
   ctx.stroke();
 }
 
 function bindUI() {
-  // Module Tabs
-  document.querySelectorAll('.mod-tab').forEach((b) => { b.onclick = () => setModule(b.dataset.mod); });
+  // Default mobile drawer to collapsed so >= 80% 3D viewport is unobstructed
+  state.drawer_open = window.innerWidth > 820;
 
-  // Camera Presets (exclude slice/cnc internal presets from Module A grid)
-  const pg = el('preset-grid');
-  pg.innerHTML = Object.entries(CAMERA_PRESETS)
-    .filter(([k]) => !['slice', 'cnc'].includes(k))
-    .map(([k, v]) => `<button class="chip-btn${k === 'whole' ? ' active' : ''}" data-preset="${k}">${v.label}</button>`)
-    .join('');
-  pg.querySelectorAll('.chip-btn').forEach((b) => { b.onclick = () => setCameraPreset(b.dataset.preset); });
-
-  // 7 Joint Sliders
-  el('joint-sliders').innerHTML = Object.entries(JOINT_SPECS).map(([k, sp]) => `
-    <div class="slider-row">
-      <div class="sl-head"><label for="jsl-${k}">${sp.label}</label><output id="jval-${k}">${sp.def.toFixed(1)} mm</output></div>
-      <input id="jsl-${k}" type="range" min="${sp.min}" max="${sp.max}" step="0.5" value="${sp.def}" />
-    </div>
-  `).join('');
-  Object.keys(JOINT_SPECS).forEach((k) => {
-    el(`jsl-${k}`).addEventListener('input', (ev) => {
-      state.active_pose_joints[k] = Number(ev.target.value);
-      if (k === 'RF_SHIELD_CAN') { state.sim_params.lift_mm = state.active_pose_joints[k]; refreshSimulation(); }
-      applyTransforms();
-      bumpRevision('user_drag');
-      syncUI();
-    });
-  });
-
-  // 26 GPIO LED dots
-  el('gpio-dots').innerHTML = Array.from({ length: 26 }, (_, i) => `<i class="gpio-dot" title="GPIO ${i}"></i>`).join('');
-
-  // Module A Events
-  document.querySelectorAll('.mode-btn').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
-  el('btn-scan').onclick = () => runScanAssembly();
-  el('btn-flash').onclick = () => runFlashReadback();
+  // Top Bar Controls
   el('btn-reset').onclick = () => resetAll();
-  el('btn-scan-pause').onclick = () => pauseScanAssembly();
-  el('btn-scan-replay').onclick = () => runScanAssembly();
-  el('btn-clear-log').onclick = () => { state.serial_log = []; el('serial-console').textContent = ''; };
+  el('btn-drawer-toggle').onclick = () => setDrawerOpen(!state.drawer_open);
 
+  // Unified 4 Drawer Tabs
+  document.querySelectorAll('.ce-tab').forEach((b) => { b.onclick = () => setTab(b.dataset.tab); });
+
+  // Zone [2] Unified 6-Mode Bar
+  document.querySelectorAll('.ce-mode-btn').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
+
+  // Contextual Explode / Stackup / Section Sub-Bars
   el('sl-stackup').oninput = (e) => {
     state.stackup_explode = Number(e.target.value) / 100;
     if (state.stackup_explode > 0.05) state.exploded_ratio = 0;
@@ -1512,30 +1725,87 @@ function bindUI() {
     b.onclick = () => setClipPlane(b.dataset.axis, state.clip_norm_pos);
   });
   el('sl-clip').oninput = (e) => setClipPlane(state.clip_axis, Number(e.target.value) / 100);
+
+  // Zone [3] NL Bar & Toast
+  el('btn-nl-toast-close').onclick = () => el('nl-toast').classList.add('hidden');
+  document.querySelectorAll('.ce-chip').forEach((c) => {
+    c.onclick = () => { el('nl-input').value = c.dataset.nl; execNaturalLanguage(c.dataset.nl); };
+  });
+  el('nl-form').onsubmit = (e) => {
+    e.preventDefault();
+    const txt = el('nl-input').value.trim();
+    if (!txt) return;
+    execNaturalLanguage(txt);
+    el('nl-input').value = '';
+  };
+
+  // Tab 1: Control & Avatar
+  const pg = el('preset-grid');
+  pg.innerHTML = Object.entries(CAMERA_PRESETS)
+    .filter(([k]) => !['slice', 'cnc'].includes(k))
+    .map(([k, v]) => `<button class="chip-btn${k === 'whole' ? ' active' : ''}" data-preset="${k}" type="button">${v.label}</button>`)
+    .join('');
+  pg.querySelectorAll('.chip-btn').forEach((b) => { b.onclick = () => setCameraPreset(b.dataset.preset); });
+
+  const pd = el('part-directory');
+  pd.innerHTML = DIRECTORY_PARTS.map(([id, lbl]) => `<button class="ce-part-tag" data-part="${id}" type="button">${lbl}</button>`).join('');
+  pd.querySelectorAll('.ce-part-tag').forEach((b) => {
+    b.onclick = () => {
+      const obj = findObjectByName(b.dataset.part);
+      if (obj) selectObject(obj);
+    };
+  });
+
+  el('joint-sliders').innerHTML = Object.entries(JOINT_SPECS).map(([k, sp]) => `
+    <div>
+      <div class="ce-sl-head"><label for="jsl-${k}">${sp.label}</label><output id="jval-${k}" class="ce-num">${sp.def.toFixed(1)} mm</output></div>
+      <input id="jsl-${k}" type="range" min="${sp.min}" max="${sp.max}" step="0.5" value="${sp.def}" />
+    </div>
+  `).join('');
+  Object.keys(JOINT_SPECS).forEach((k) => {
+    el(`jsl-${k}`).addEventListener('input', (ev) => {
+      state.active_pose_joints[k] = Number(ev.target.value);
+      if (k === 'RF_SHIELD_CAN') { state.sim_params.lift_mm = state.active_pose_joints[k]; refreshSimulation(); }
+      applyTransforms();
+      bumpRevision('user_drag');
+      syncUI();
+    });
+  });
+
+  el('gpio-dots').innerHTML = Array.from({ length: 26 }, (_, i) => `<i class="gpio-dot" title="GPIO ${i}"></i>`).join('');
+  el('btn-scan').onclick = () => runScanAssembly();
+  el('btn-flash').onclick = () => runFlashReadback();
+  el('btn-scan-pause').onclick = () => pauseScanAssembly();
+  el('btn-scan-replay').onclick = () => runScanAssembly();
+  el('btn-clear-log').onclick = () => { state.serial_log = []; el('serial-console').textContent = ''; };
   el('tog-enc-xray').onchange = (e) => { state.enclosure_xray = e.target.checked; applyTransforms(); syncUI(); };
   el('tog-wire').onchange = (e) => {
     state.wireframe = e.target.checked;
     if (glbBoard) glbBoard.traverse((o) => { if (o.isMesh && o.material) o.material.wireframe = state.wireframe; });
     syncUI();
   };
-  el('btn-enc-close').onclick = () => execNL('扣合定制防尘外壳与铝底座检查 Type-C 与排针开孔');
-  el('btn-enc-open').onclick = () => execNL('展开外壳');
-  document.querySelectorAll('.hw-btn').forEach((b) => { b.onclick = () => pressButton(b.dataset.act); });
-
-  // Module B Events
+  el('btn-enc-close').onclick = () => execNaturalLanguage('扣合定制防尘外壳与铝底座');
+  el('btn-enc-open').onclick = () => execNaturalLanguage('展开外壳');
+  document.querySelectorAll('.ce-hw-btn').forEach((b) => { b.onclick = () => pressButton(b.dataset.act); });
   el('tog-skeleton').onchange = (e) => setAvatarDisplay({ skeleton: e.target.checked });
   el('tog-proxies').onchange = (e) => setAvatarDisplay({ proxies: e.target.checked });
   el('tog-power').onchange = (e) => setAvatarDisplay({ power: e.target.checked });
   el('tog-signal').onchange = (e) => setAvatarDisplay({ signal: e.target.checked });
   el('btn-avatar-all').onclick = () => setAvatarDisplay({ skeleton: true, proxies: true, power: true, signal: true });
   el('btn-avatar-none').onclick = () => setAvatarDisplay({ skeleton: false, proxies: false, power: false, signal: false });
-  document.querySelectorAll('.nl-example').forEach((b) => { b.onclick = () => { el('nl-input').value = b.dataset.nl; execNL(b.dataset.nl); }; });
 
-  // Module C Events
+  // Tab 2: Parametric 3D Modeling
+  el('btn-param-reset').onclick = () => resetParametricParams();
+  el('psl-enc-wall').oninput = (e) => setParametricParams({ ENC_WALL: Number(e.target.value) });
+  el('psl-fin-h').oninput = (e) => setParametricParams({ HS_FIN_H: Number(e.target.value) });
+  el('psl-snap-gap').oninput = (e) => setParametricParams({ SNAP_CLEARANCE: Number(e.target.value) });
+  el('psl-w-usb').oninput = (e) => setParametricParams({ W_USB_MM: Number(e.target.value) });
+  el('psl-cu-oz').oninput = (e) => setParametricParams({ CU_OZ: Number(e.target.value) });
+
+  // Tab 3: Multi-Physics
   document.querySelectorAll('.sim-tab').forEach((b) => { b.onclick = () => setSimField(b.dataset.field); });
   el('btn-sim-off').onclick = () => setSimField('none');
   el('btn-g19-open').onclick = () => openG19Modal(true);
-  el('btn-g19-open-2').onclick = () => openG19Modal(true);
   el('btn-g19-close').onclick = () => openG19Modal(false);
   el('g19-modal').onclick = (e) => { if (e.target === el('g19-modal')) openG19Modal(false); };
 
@@ -1552,7 +1822,7 @@ function bindUI() {
   document.querySelectorAll('.str-sup-btn').forEach((b) => { b.onclick = () => setSimParams({ support: b.dataset.sup }); });
   el('sl-str-load').oninput = (e) => setSimParams({ load_n: LOAD_STEPS[Number(e.target.value)] ?? 25 });
 
-  // Module D Events
+  // Tab 4: Manufacturing & Downloads
   document.querySelectorAll('.mfg-tab').forEach((b) => { b.onclick = () => setMfgView(b.dataset.mfg); });
   el('sl-asm').oninput = (e) => { state.assembly_playing = false; setAssemblyStep(Number(e.target.value)); };
   el('btn-asm-play').onclick = () => {
@@ -1596,27 +1866,6 @@ function bindUI() {
       renderBomList();
     };
   });
-
-  // Persistent Bottom NL Bar
-  document.querySelectorAll('.nl-chip').forEach((c) => {
-    c.onclick = () => { el('nl-input').value = c.dataset.nl; execNL(c.dataset.nl); };
-  });
-  el('nl-form').onsubmit = (e) => {
-    e.preventDefault();
-    const txt = el('nl-input').value.trim();
-    if (!txt) return;
-    execNL(txt);
-    el('nl-input').value = '';
-  };
-
-  // Mobile Drawers
-  const toggleDrawer = (which) => {
-    const L = el('left-panel'), R = el('right-panel');
-    if (which === 'left') { R.classList.remove('drawer-open'); L.classList.toggle('drawer-open'); }
-    else { L.classList.remove('drawer-open'); R.classList.toggle('drawer-open'); }
-  };
-  el('btn-toggle-left').onclick = () => toggleDrawer('left');
-  el('btn-toggle-right').onclick = () => toggleDrawer('right');
 }
 
 async function init() {
@@ -1625,7 +1874,9 @@ async function init() {
   const canvas = el('viewport');
   const wrap = el('viewport-wrap');
 
-  renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+  // Alpha=true lets the unified Cantus studio slate radial-gradient shine cleanly behind the 3D board!
+  renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(1.25, window.devicePixelRatio || 1));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -1636,12 +1887,9 @@ async function init() {
   renderer.localClippingEnabled = false;
 
   scene = new T.Scene();
-  scene.background = new T.Color(0x0c1322);
-
   camera = new T.PerspectiveCamera(32, 1, 0.5, 2200);
   camera.up.set(0, 0, 1);
 
-  // VQA-01 & VQA-03: Immediate orbit + strict distance/polar bounds
   ctl = new OrbitControls(camera, canvas);
   ctl.enableDamping = true;
   ctl.dampingFactor = 0.12;
@@ -1655,32 +1903,32 @@ async function init() {
   const pmrem = new T.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.04).texture;
-  scene.environmentIntensity = 0.60;
+  scene.environmentIntensity = 0.62;
   room.dispose();
   pmrem.dispose();
 
-  scene.add(new T.HemisphereLight(0xf8fbff, 0x26354d, 0.94));
-  const key = new T.DirectionalLight(0xfffcf5, 1.88);
+  scene.add(new T.HemisphereLight(0xf6fbfa, 0x1d2e35, 0.96));
+  const key = new T.DirectionalLight(0xfffdf8, 1.90);
   key.position.set(85, -75, 165);
   key.castShadow = true;
   Object.assign(key.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 10, far: 420 });
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(1024, 1024);
   key.shadow.bias = -0.0002;
   key.shadow.normalBias = 0.04;
   scene.add(key);
 
-  const rim = new T.DirectionalLight(0x8ec5ff, 0.74);
+  const rim = new T.DirectionalLight(0x6ee7d4, 0.72);
   rim.position.set(-90, 120, 110);
   scene.add(rim);
 
-  floorGrid = new T.GridHelper(320, 32, 0x334e78, 0x1a2842);
+  floorGrid = new T.GridHelper(320, 32, 0x224849, 0x13272c);
   floorGrid.rotation.x = Math.PI / 2;
   floorGrid.position.z = -56;
   scene.add(floorGrid);
 
   const floorDisc = new T.Mesh(
     new T.CircleGeometry(175, 48),
-    new T.MeshStandardMaterial({ color: 0x0a1120, roughness: 0.92, metalness: 0.05 })
+    new T.MeshStandardMaterial({ color: 0x0b1418, roughness: 0.92, metalness: 0.05, transparent: true, opacity: 0.72 })
   );
   floorDisc.position.z = -0.15;
   floorDisc.receiveShadow = true;
@@ -1692,10 +1940,9 @@ async function init() {
   scene.add(rootAssembly);
   halo = new SelectionHalo(scene);
 
-  // Load gzipped 40-node PULSE-P1.glb + all 4 engineering JSON bundles in parallel
   const loader = new GLTFLoader();
   const [gltf, loadedData] = await Promise.all([
-    loadGzippedGLB('./assets/pulse_p1.glb.gz?v=20261225', loader),
+    loadGzippedGLB('./assets/pulse_p1.glb.gz?v=20261226', loader),
     loadAllEngineeringData(),
   ]);
   engData = loadedData;
@@ -1733,7 +1980,6 @@ async function init() {
   boardParts = glbNodes.filter((n) => (n.userData.index ?? 0) > 0);
   gpioLeds.sort((a, b) => a[0] - b[0]);
 
-  // Procedural 4-layer stackup + upgraded components + PETG enclosure + 6061-T6 12-fin CNC heatsink baseplate
   stackupGroup = buildPcbStackup();
   const { rec: usbRec, plug: usbPlug } = buildUsbCAssembly();
   const { soc: rfSoc, ant: rfAnt, shield: rfShield } = buildRfSubsystem();
@@ -1757,7 +2003,6 @@ async function init() {
 
   rootAssembly.add(stackupGroup, usbRec, usbPlug, rfSoc, rfAnt, rfShield, u3, l1, u4, cbulk, j1, j2, encTop, encBot, alBaseplate);
 
-  // Overlays: Module B (Avatar Skeleton, Proxies, Power, Signal), Module C (Thermal, EMI, Structural), Module A (Clip, Scanner)
   powerOverlay = buildPowerTreeOverlay();
   signalOverlay = buildDiffSignalOverlay();
   avatarSkeleton = buildAvatarSkeletonOverlay();
@@ -1773,12 +2018,10 @@ async function init() {
     thermalOverlay, emiOverlay, structuralOverlay, clipHelper.visual, laserScanner
   );
 
-  // Module D: 3D Print Slice & 3-Axis CNC Toolpath visualizers
   sliceViz = new SlicePreview3D(engData.slicePreview);
   cncViz = new CncToolpath3D(engData.cncToolpath);
   scene.add(sliceViz.group, cncViz.group);
 
-  // Populate CNC operation dropdown & safety notice
   const selOp = el('sel-cnc-op');
   (engData.cncToolpath.operations || []).forEach((op) => {
     const o = document.createElement('option');
@@ -1788,7 +2031,6 @@ async function init() {
   });
   if (engData.cncToolpath.safety_notice) el('cnc-safety-box').textContent = engData.cncToolpath.safety_notice;
 
-  // Build ordered 39-part scan list + ordered 60-step assembly sequence
   rootAssembly.updateMatrixWorld(true);
   scanItems = boardParts.map((node) => {
     const targetObj = node.name === 'PICO_USB' ? usbRec : node;
@@ -1811,7 +2053,6 @@ async function init() {
     { obj: usbPlug, label: 'USBC_CABLE_PLUG · Type-C 插头', kind: 'joint', liftSign: 0 },
   ];
 
-  // Resize observer
   const resize = () => {
     const w = Math.max(1, wrap.clientWidth);
     const h = Math.max(1, wrap.clientHeight);
@@ -1820,6 +2061,13 @@ async function init() {
     camera.updateProjectionMatrix();
   };
   new ResizeObserver(resize).observe(wrap);
+  window.addEventListener('resize', () => {
+    if (window.innerWidth <= 820 && state.drawer_open && state.updated_by === 'init') {
+      state.drawer_open = false;
+      syncUI();
+    }
+    resize();
+  });
   resize();
 
   setCameraPreset('whole', 0);
@@ -1841,16 +2089,28 @@ async function init() {
     if (ev.key === '4') setMode('explode');
   });
 
-  // Expose complete Public Debug & QA API (window.CANTUS_ENG)
+  // Expose Standard Cantus Engineering API + Full Backward Compatibility
   window.CANTUS_ENG = {
-    getState,
-    execNL,
-    setModule,
+    // Standard R2 required names
+    execNaturalLanguage,
+    getLiveState,
+    // Backward-compatible aliases
+    execNL: execNaturalLanguage,
+    executeNL: execNaturalLanguage,
+    getState: getLiveState,
+    // Unified UI & Parametric CAD controls
+    setTab,
+    setModule: setTab,
+    setDrawerOpen,
     setMode,
     setJoint,
     pressButton,
     setClipPlane,
+    setSection: setClipPlane,
     setAvatarDisplay,
+    setAvatarVisible: (v) => setAvatarDisplay({ skeleton: Boolean(v) }),
+    setParametricParams,
+    resetParametricParams,
     setSimField,
     setSimParams,
     toggleSimPlayback,
@@ -1866,6 +2126,19 @@ async function init() {
     setCameraPreset,
     resetAll,
     setCleanHeroMode,
+    getCameraViewMatrix: () => Array.from(camera.matrixWorldInverse.elements),
+    getPartScreenPoint: (partName) => {
+      const obj = findObjectByName(partName);
+      if (!obj) return null;
+      const box = new T.Box3().setFromObject(obj);
+      const c = box.getCenter(new T.Vector3());
+      c.project(camera);
+      const rect = renderer.domElement.getBoundingClientRect();
+      return {
+        x: Math.round(rect.left + (c.x * 0.5 + 0.5) * rect.width),
+        y: Math.round(rect.top + (-c.y * 0.5 + 0.5) * rect.height),
+      };
+    },
     setOverlay: (opts = {}) => {
       if ('show_power_tree' in opts) setAvatarDisplay({ power: opts.show_power_tree });
       if ('show_signal_tree' in opts) setAvatarDisplay({ signal: opts.show_signal_tree });
@@ -1895,7 +2168,7 @@ async function init() {
   canvas.dataset.ready = 'true';
   syncUI();
   const srcSummary = Object.entries(engData.loadedSources).map(([k, v]) => `${k}:${v}`).join(' ');
-  logSerial(`[CANTUS-ENG] PULSE P1 ready · 40 GLB nodes · 7 joints (+AL6061 12-fin) · data [${srcSummary}]`);
+  logSerial(`[CANTUS-ENG] PULSE P1 v2.0 ready · 40 GLB · 7 joints · 5 CAD params · data [${srcSummary}]`);
 
   let prevMs = performance.now();
   let lastScopeMs = 0;
@@ -1906,7 +2179,6 @@ async function init() {
     prevMs = nowMs;
     const t = nowMs / 1000;
 
-    // 1. Tweens
     for (let i = activeTweens.length - 1; i >= 0; i--) {
       const tw = activeTweens[i];
       const u = clamp((t - tw.t0) / tw.dur, 0, 1);
@@ -1915,7 +2187,6 @@ async function init() {
       if (u >= 1) { activeTweens.splice(i, 1); tw.resolve(); }
     }
 
-    // 2. Smooth camera flight
     if (cameraFlight) {
       const u = clamp((t - cameraFlight.t0) / cameraFlight.dur, 0, 1);
       const w = u * u * (3 - 2 * u);
@@ -1924,13 +2195,11 @@ async function init() {
       if (u >= 1) cameraFlight = null;
     }
 
-    // 3. VQA-03 camera target clamp
     ctl.target.x = clamp(ctl.target.x, -75, 75);
     ctl.target.y = clamp(ctl.target.y, -60, 60);
     ctl.target.z = clamp(ctl.target.z, -45, 55);
     ctl.update();
 
-    // 4. Switch plunger animation
     let anySwitch = false;
     for (const [swName, sa] of Object.entries(switchAnim)) {
       const u = (t - sa.t0) / sa.dur;
@@ -1939,7 +2208,6 @@ async function init() {
     }
     if (anySwitch) applyTransforms();
 
-    // 5. Scan assembly laser progression (0 -> 39 exact 1:1 count)
     if (scanRun.active && !scanRun.paused) {
       scanRun.t += dt;
       const frac = clamp(scanRun.t / scanRun.duration, 0, 1);
@@ -1971,13 +2239,12 @@ async function init() {
       state.scan_assembly_count = seatedCnt;
       el('scan-counter').textContent = `${seatedCnt} / 39`;
       el('scan-fill').style.width = `${(seatedCnt / 39) * 100}%`;
-      el('hud-parts-badge').textContent = `PARTS: ${seatedCnt} / 39`;
 
       if (frac >= 1 && seatedCnt >= scanItems.length) {
         scanRun.active = false;
         laserScanner.visible = false;
         el('scan-label').textContent = 'SMT 贴片组装完成 ✓';
-        setTimeout(() => el('scan-bar').classList.add('hidden'), 1300);
+        setTimeout(() => el('scan-bar').classList.add('hidden'), 1200);
         applyTransforms();
         bumpRevision('scan_assembly');
         syncUI();
@@ -1986,15 +2253,13 @@ async function init() {
       }
     }
 
-    // 6. Module C transient thermal warm-up playback
     if (state.sim_playing && state.sim_field === 'thermal') {
       state.sim_warmup_frac += dt * 0.24;
       if (state.sim_warmup_frac >= 1.0) { state.sim_warmup_frac = 1.0; state.sim_playing = false; syncUI(); }
       refreshSimulation();
     }
 
-    // 7. Module D animations (Assembly 0->60, Slice layers, CNC toolpath)
-    if (state.assembly_playing && state.active_module === 'D' && state.mfg_view === 'assembly') {
+    if (state.assembly_playing && state.active_tab === 'mfg' && state.mfg_view === 'assembly') {
       asmPlayAccum += dt * 10.0;
       if (asmPlayAccum >= 1) {
         const inc = Math.floor(asmPlayAccum);
@@ -2019,7 +2284,6 @@ async function init() {
       el('cnc-pct-pill').textContent = `${pct}%`;
     }
 
-    // 8. Animate overlays & 26 GPIO LEDs
     powerOverlay.userData.update(t, state.stackup_explode);
     signalOverlay.userData.update(t, state.stackup_explode);
     avatarSkeleton.userData.update(state.active_pose_joints, state.stackup_explode, t);
@@ -2044,7 +2308,7 @@ async function init() {
       gpioLeds.forEach(([gpioId, mat], idx) => {
         if (!vbusOk) { mat.emissiveIntensity = 0; return; }
         if (flashRun.active && flashRun.phase === 'gpio') {
-          mat.emissive.setHex(idx === state.gpio_readback - 1 ? 0x4ade80 : 0x22d3ee);
+          mat.emissive.setHex(idx === state.gpio_readback - 1 ? 0x4ade80 : 0x0fb59b);
           mat.emissiveIntensity = idx < state.gpio_readback ? 2.8 : 0.05;
         } else if (t < ledOverrideUntil) {
           if (ledFlashGpio === -2) { mat.emissive.setHex(0xf43f5e); mat.emissiveIntensity = Math.sin(t * 32) > 0 ? 3.0 : 0.2; }

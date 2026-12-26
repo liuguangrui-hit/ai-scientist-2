@@ -1,293 +1,356 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<title>Starlink SL-3 · Cantus Engineering 交互工程与仿真平台</title>
-<link rel="stylesheet" href="assets/app.css?v=20261225" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Starlink SL-3 相控阵卫星天线 · Cantus Engineering 数字孪生工作台</title>
+  <link rel="stylesheet" href="assets/cantus_eng_theme.css?v=20261226" />
+  <link rel="stylesheet" href="assets/app.css?v=20261226" />
 </head>
-<body>
-<div id="app">
+<body class="ce-shell">
+  <!-- Main 3D WebGL2 Viewport (>=72% open studio space) -->
   <canvas id="gl-canvas"></canvas>
-  <svg id="leader-svg" aria-hidden="true"></svg>
+  <svg id="leader-svg" class="ce-leader-svg" aria-hidden="true"></svg>
 
-  <!-- Clean Restrained Top Header -->
-  <header id="topbar">
-    <div class="tb-left">
-      <a href="../" class="nav-pill" title="返回 Cantus Engineering 工程平台总览">← 工程平台</a>
-      <span class="badge-e4">E4</span>
-      <strong class="brand-title">STARLINK SL-3</strong>
+  <!-- Zone [1]: Unified 48px Single-Row Top Bar -->
+  <header class="ce-topbar" id="top-bar">
+    <div class="ce-top-left">
+      <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台总览">
+        <span>←</span><span class="ce-back-full">工程平台</span><span class="ce-back-short">平台</span>
+      </a>
+      <span class="ce-brand-diamond" aria-hidden="true"></span>
+      <span class="ce-brand-name">Starlink SL-3 <span class="ce-hide-mob">相控阵天线</span></span>
+      <span class="ce-track-pill">E4</span>
     </div>
-    <nav class="module-tabs" role="tablist" aria-label="工程模块">
-      <button class="mtab active" data-mod="interact">活模型</button>
-      <button class="mtab" data-mod="avatar_nl">骨架与指令</button>
-      <button class="mtab" data-mod="sim_lab">多物理仿真</button>
-      <button class="mtab" data-mod="mfg_center">制造与装配</button>
-    </nav>
-    <div class="tb-right">
-      <a href="https://x.com/elvar_official/status/2120587748989902982" target="_blank" rel="noopener noreferrer" class="nav-pill">原帖 ↗</a>
-      <button id="btn-toggle-drawer" class="nav-pill mobile-only" aria-expanded="false">面板</button>
+
+    <div class="ce-kpi-bar" aria-label="核心实时工程指标">
+      <div class="ce-kpi-pill"><span>EIRP</span><strong id="kpi-eirp" class="ce-num">41.7 dBW</strong></div>
+      <div class="ce-kpi-pill"><span>抗风 SF</span><strong id="kpi-sf" class="ce-num">10.55</strong></div>
+      <div class="ce-kpi-pill"><span>结温 Tj</span><strong id="kpi-tj" class="ce-num">75.1 °C</strong></div>
+    </div>
+
+    <div class="ce-top-right">
+      <a class="ce-top-btn ce-hide-mob" href="https://liuguangrui.top/ai-scientist-2/previews/starlink-sl3/" target="_blank" rel="noopener">原版 3D</a>
+      <button class="ce-top-btn ce-hide-mob" id="btn-reset-all" type="button">重置</button>
+      <button class="ce-top-btn ce-top-btn-accent" id="btn-toggle-drawer" type="button" aria-expanded="true">工作台</button>
     </div>
   </header>
 
-  <!-- Live Alarm Banner (triggered by real multi-case overload/overheat/SLL exceedance) -->
-  <div id="alarm-banner" hidden></div>
+  <!-- Live Overload / Overheat Red Engineering Alarm Strip -->
+  <div id="alarm-banner" class="ce-alarm-banner" role="alert" hidden></div>
 
-  <!-- Compact Left Telemetry HUD -->
-  <aside id="telemetry-hud">
-    <div class="hud-head">
-      <span class="dot-live" id="link-dot"></span>
-      <span id="link-status">ONLINE · ATLAS LOCKED</span>
-      <button id="btn-hud-collapse" class="icon-btn" title="折叠遥测">−</button>
+  <!-- Non-Destructive Selected Part Floating Callout Card -->
+  <div id="part-card" class="ce-part-card" hidden>
+    <div class="ce-part-head">
+      <span id="pc-layer" class="ce-track-pill">外甲</span>
+      <strong id="pc-name">零件名称</strong>
+      <button id="pc-close" class="ce-icon-btn" type="button" aria-label="关闭标注">×</button>
     </div>
-    <div id="hud-body">
-      <div class="kpi-grid">
-        <div class="kpi"><label>波束方位/仰角</label><strong id="val-azel">35.0° / 60.0°</strong></div>
-        <div class="kpi"><label>EIRP / 增益</label><strong id="val-eirp">41.7 dBW · 30.8 dBi</strong></div>
-        <div class="kpi"><label>扫损 / 副瓣 SLL</label><strong id="val-scan">-2.2 dB · -26.4 dB</strong></div>
-        <div class="kpi"><label>支架仰角 / 展开</label><strong id="val-mech">20.0° · 100%</strong></div>
-        <div class="kpi"><label>风载安全系数</label><strong id="val-wind">SF 10.56 @ 25 m/s</strong></div>
-        <div class="kpi"><label>芯片峰值结温</label><strong id="val-temp">75.1 °C (100W/40°C)</strong></div>
+    <div id="pc-mat" class="ce-part-mat">材料</div>
+    <div id="pc-specs" class="ce-part-specs ce-num">参数</div>
+  </div>
+
+  <!-- Zone [2] & [3]: Bottom-Center Contextual Slider + 6-Mode Bar + Unified NL Bar -->
+  <div class="ce-bottom-dock" id="bottom-dock">
+    <!-- Contextual Explode Slider (shown only in 爆炸拆解 mode) -->
+    <div class="ce-subpop" id="pop-explode" hidden>
+      <span class="ce-subpop-label">爆炸拆解</span>
+      <input id="sl-explode-pop" type="range" min="0" max="100" value="0" />
+      <span id="lb-explode-pop" class="ce-num ce-subpop-val">0%</span>
+    </div>
+
+    <!-- Contextual Real-Time Section Clipping Bar (shown only in 实时剖切 mode) -->
+    <div class="ce-subpop" id="pop-clip" hidden>
+      <span class="ce-subpop-label">剖切面</span>
+      <div class="ce-seg-mini">
+        <button class="ce-seg-btn" data-clip="x" type="button">X</button>
+        <button class="ce-seg-btn" data-clip="y" type="button">Y</button>
+        <button class="ce-seg-btn" data-clip="z" type="button">Z</button>
+        <button class="ce-seg-btn active" data-clip="off" type="button">关</button>
       </div>
-      <div class="sub-metrics">
-        <div class="metric-row"><span>链路信号</span><div class="bar"><i id="bar-sig" style="width:94%"></i></div><b id="val-sig">94%</b></div>
-        <div class="metric-row"><span>融雪加热</span><div class="bar bar-warm"><i id="bar-heat" style="width:0%"></i></div><b id="val-heat">0 W</b></div>
+      <input id="sl-clip" type="range" min="-240" max="240" value="0" disabled />
+      <span id="lb-clip" class="ce-num ce-subpop-val">OFF</span>
+    </div>
+
+    <!-- Single-line concise NL feedback toast -->
+    <div class="ce-nl-toast" id="nl-toast" hidden>
+      <span id="nl-log">就绪：支持手拖支架/面板/卫星，与自然语言双向同步。</span>
+      <button id="nl-toast-close" class="ce-icon-btn" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- Unified 6-Mode Interaction Bar (exact order & Chinese labels) -->
+    <div class="ce-mode-bar" id="mode-bar" role="toolbar" aria-label="三维交互模式">
+      <button class="ce-mode-btn active" data-mode="orbit" type="button">轨道视角</button>
+      <button class="ce-mode-btn" data-mode="drag_whole" type="button">整机 6-DoF</button>
+      <button class="ce-mode-btn" data-mode="drag_part_ik" type="button">零件拖拽</button>
+      <button class="ce-mode-btn" data-mode="explode" type="button">爆炸拆解</button>
+      <button class="ce-mode-btn" data-mode="section" type="button">实时剖切</button>
+      <button class="ce-mode-btn" id="btn-mode-avatar" data-avatar-toggle="1" type="button" aria-pressed="false">骨架 Avatar</button>
+    </div>
+
+    <!-- Unified Natural Language Console Bar -->
+    <div class="ce-nl-bar" id="nl-bar">
+      <input id="nl-input" type="text" placeholder="输入中文指令，如：再把仰角提高 8 度 / 沿 X 轴剖切 / 双星交接…" autocomplete="off" />
+      <div class="ce-nl-chips ce-hide-mob">
+        <button class="ce-chip" data-nl="展开爆炸 40%" type="button">展开爆炸 40%</button>
+        <button class="ce-chip" data-nl="执行双星无缝交接演示" type="button">双星交接</button>
+        <button class="ce-chip" data-nl="满载仿真" type="button">满载仿真</button>
       </div>
-      <div class="spark-wrap">
-        <div class="spark-hdr"><span>扫描倾角实时曲线 (±50°)</span><span id="val-sat-pair">Atlas ★</span></div>
-        <canvas id="spark-canvas" width="234" height="38"></canvas>
-      </div>
-      <div class="loads-wrap">
-        <div class="spark-hdr"><span>阵元通道载荷 (12 组)</span><span id="val-phase">Δφ 0°</span></div>
-        <div id="load-bars" class="load-bars"></div>
-      </div>
+      <button id="nl-send" class="ce-nl-send" type="button">执行</button>
+    </div>
+  </div>
+
+  <!-- Zone [4]: Unified 352px Collapsible Right Engineering Workbench (4 Exact Tabs) -->
+  <aside class="ce-drawer" id="right-drawer" aria-label="工程工作台">
+    <div class="ce-tabs" role="tablist">
+      <button class="ce-tab active" data-tab="control_avatar" role="tab" aria-selected="true" type="button">操控与骨架</button>
+      <button class="ce-tab" data-tab="parametric_cad" role="tab" aria-selected="false" type="button">参数化建模</button>
+      <button class="ce-tab" data-tab="multiphysics_sim" role="tab" aria-selected="false" type="button">多物理仿真</button>
+      <button class="ce-tab" data-tab="mfg_downloads" role="tab" aria-selected="false" type="button">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- ==================== TAB 1: 操控与骨架 ==================== -->
+      <section class="ce-pane active" data-pane="control_avatar">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">实时链路与碰撞状态</span>
+            <span class="ce-status-pill"><i id="link-dot" class="ce-dot"></i><span id="link-status">ONLINE · ATLAS</span></span>
+          </div>
+          <div class="ce-metric-grid">
+            <div class="ce-metric"><span>波束方位/仰角</span><b id="val-azel" class="ce-num">35.0° / 60.0°</b></div>
+            <div class="ce-metric"><span>扫损 / SLL</span><b id="val-scan" class="ce-num">-1.38 / -24.9 dB</b></div>
+            <div class="ce-metric"><span>支架仰角/展开</span><b id="val-mech" class="ce-num">20.0° · 100%</b></div>
+            <div class="ce-metric"><span>相控阵扫描锥</span><b id="val-sat-pair" class="ce-num">Atlas (48°/50°)</b></div>
+          </div>
+          <div id="bvh-box" class="ce-note-box ce-num">BVH 13姿态×6刚体对：新增互穿 <b>0</b> · 最小间隙 <b>3.274 mm</b> · 合法接触 4 处</div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">快捷演示与通用骨架叠加</div>
+          <div class="ce-btn-grid">
+            <button class="ce-btn active" data-overlay="em" type="button">3D 电磁波束</button>
+            <button class="ce-btn" data-overlay="skeleton" type="button">骨架线架与代理</button>
+            <button class="ce-btn" id="btn-deploy-demo" type="button">▶ 展开支架演示</button>
+            <button class="ce-btn" id="btn-handover-demo" type="button">▶ 双星无缝交接</button>
+          </div>
+          <div class="ce-nl-chips-mob">
+            <button class="ce-chip" data-nl="展开支架并调至最佳仰角 20 度" type="button">展开 20°</button>
+            <button class="ce-chip" data-nl="将电子波束扫向北偏东 35 度仰角 60 度" type="button">扫束 35°</button>
+            <button class="ce-chip" data-nl="拆开天线罩查看相控阵贴片" type="button">拆罩看贴片</button>
+            <button class="ce-chip" data-nl="沿 X 轴剖切查看内部叠层" type="button">X 轴剖切</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">关节与波束直控（双向同步手拖）</div>
+          <label class="ce-slider-row"><span>支架展开</span><input id="sl-deploy" type="range" min="0" max="100" value="100" /><b id="lb-deploy" class="ce-num">100%</b></label>
+          <label class="ce-slider-row"><span>面板仰角</span><input id="sl-panel-el" type="range" min="0" max="40" step="0.5" value="20" /><b id="lb-panel-el" class="ce-num">20.0°</b></label>
+          <label class="ce-slider-row"><span>波束方位</span><input id="sl-beam-az" type="range" min="-50" max="50" value="35" /><b id="lb-beam-az" class="ce-num">35°</b></label>
+          <label class="ce-slider-row"><span>波束仰角</span><input id="sl-beam-el" type="range" min="40" max="90" value="60" /><b id="lb-beam-el" class="ce-num">60°</b></label>
+          <label class="ce-slider-row"><span>天线罩掀开</span><input id="sl-radome" type="range" min="0" max="100" value="0" /><b id="lb-radome" class="ce-num">0%</b></label>
+          <label class="ce-slider-row"><span>主板抽出</span><input id="sl-board" type="range" min="0" max="100" value="0" /><b id="lb-board" class="ce-num">0%</b></label>
+          <label class="ce-slider-row"><span>分层爆炸</span><input id="sl-explode" type="range" min="0" max="100" value="0" /><b id="lb-explode" class="ce-num">0%</b></label>
+          <div id="dof6-sec" hidden>
+            <div class="ce-divider"></div>
+            <label class="ce-slider-row"><span>整机偏航 Yaw</span><input id="sl-yaw" type="range" min="-180" max="180" value="0" /><b id="lb-yaw" class="ce-num">0°</b></label>
+            <label class="ce-slider-row"><span>整机俯仰 Pitch</span><input id="sl-pitch" type="range" min="-25" max="25" value="0" /><b id="lb-pitch" class="ce-num">0°</b></label>
+            <label class="ce-slider-row"><span>整机滚转 Roll</span><input id="sl-roll" type="range" min="-25" max="25" value="0" /><b id="lb-roll" class="ce-num">0°</b></label>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">零件目录（点选仅青绿描边引线）</div>
+          <div id="part-dir-list" class="ce-part-dir"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">最新编译 ControlSignal</div>
+          <pre id="signal-json" class="ce-code-box ce-num">{ "status": "等待自然语言或手拖指令" }</pre>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 参数化建模 (NEW R2 CORE) ==================== -->
+      <section class="ce-pane" data-pane="parametric_cad">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <span class="ce-card-title">在线参数化 3D 几何建模</span>
+            <button id="btn-param-reset" class="ce-btn-xs" type="button">恢复默认尺寸</button>
+          </div>
+          <div class="ce-src-tag ce-num">CAD 源码映射：mfg/cad/starlink_sl3_parametric_cad.py</div>
+          <div class="ce-metric-grid">
+            <div class="ce-metric"><span>估算总重</span><b id="pm-mass" class="ce-num">5.235 kg</b></div>
+            <div class="ce-metric"><span>实时抗风 SF</span><b id="pm-sf" class="ce-num">10.55</b></div>
+            <div class="ce-metric"><span>实时结温 Tj</span><b id="pm-tj" class="ce-num">75.1 °C</b></div>
+            <div class="ce-metric"><span>法向 EIRP / 罩损</span><b id="pm-eirp" class="ce-num">41.7 dBW · 0.31 dB</b></div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">5 项核心工程几何尺寸参数（拖动实时变形与重算）</div>
+
+          <div class="ce-param-item">
+            <div class="ce-param-head"><span>天线罩介质壁厚</span><code class="ce-code-tag">radome_thickness_opt</code></div>
+            <label class="ce-slider-row"><span>1.10–2.60 mm</span><input id="pm-radome" type="range" min="1.10" max="2.60" step="0.05" value="1.45" /><b id="lb-pm-radome" class="ce-num">1.45 mm</b></label>
+            <div class="ce-param-hint">联动 3D 天线罩厚、质量与 Fresnel 复介质单程插损</div>
+          </div>
+
+          <div class="ce-param-item">
+            <div class="ce-param-head"><span>支架叉板壁厚</span><code class="ce-code-tag">cheek_thickness</code></div>
+            <label class="ce-slider-row"><span>4.5–11.0 mm</span><input id="pm-cheek" type="range" min="4.5" max="11.0" step="0.5" value="7.5" /><b id="lb-pm-cheek" class="ce-num">7.5 mm</b></label>
+            <div class="ce-param-hint">联动 3D 6061-T6 支架叉板实厚与 25 m/s 抗弯安全系数</div>
+          </div>
+
+          <div class="ce-param-item">
+            <div class="ce-param-head"><span>底座加强筋高度</span><code class="ce-code-tag">base_gusset_height</code></div>
+            <label class="ce-slider-row"><span>12–34 mm</span><input id="pm-gusset" type="range" min="12" max="34" step="1" value="24" /><b id="lb-pm-gusset" class="ce-num">24 mm</b></label>
+            <div class="ce-param-hint">联动 3D 支架底座抗倾覆加强筋高度与根部应力</div>
+          </div>
+
+          <div class="ce-param-item">
+            <div class="ce-param-head"><span>均热背板与散热筋高</span><code class="ce-code-tag">spreader_thickness</code></div>
+            <label class="ce-slider-row"><span>2.0–5.5 mm</span><input id="pm-fin" type="range" min="2.0" max="5.5" step="0.25" value="3.5" /><b id="lb-pm-fin" class="ce-num">3.50 mm</b></label>
+            <div class="ce-param-hint">联动 3D 背面 6063-T5 散热筋高与 100W/40°C 芯片结温</div>
+          </div>
+
+          <div class="ce-param-item">
+            <div class="ce-param-head"><span>相控阵面有效跨度</span><code class="ce-code-tag">dish_width_x</code></div>
+            <label class="ce-slider-row"><span>420–520 mm</span><input id="pm-span" type="range" min="420" max="520" step="5" value="470" /><b id="lb-pm-span" class="ce-num">470 mm</b></label>
+            <div class="ce-param-hint">联动 3D 天线口径（等比缩放深宽）、口径增益与风压受力</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 多物理仿真 ==================== -->
+      <section class="ce-pane" data-pane="multiphysics_sim">
+        <div class="ce-card">
+          <div class="ce-card-title">设计迭代对比与瞬态求解回放</div>
+          <div class="ce-seg-row">
+            <button class="ce-seg-btn active" data-simver="iter1_optimized" type="button">Iter 1 优化达标</button>
+            <button class="ce-seg-btn" data-simver="iter0_baseline" type="button">Iter 0 基线(越限)</button>
+          </div>
+          <div class="ce-btn-grid-3">
+            <button class="ce-btn" id="btn-sim-play" type="button">▶ 播放工况</button>
+            <button class="ce-btn" id="btn-sim-reset" type="button">重置基线</button>
+            <button class="ce-btn ce-btn-warn" id="btn-g19-modal" type="button">G19 审计</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">真实求解器工况滑块（锁定红线 25 m/s · 100 W · 40 °C）</div>
+          <label class="ce-slider-row"><span>风速 m/s</span><input id="sim-wind-v" type="range" min="5" max="35" step="5" value="25" /><b id="lb-sim-v" class="ce-num">25 m/s</b></label>
+          <div class="ce-seg-row">
+            <button class="ce-seg-btn active" data-wdir="W2_rear_33deg" type="button">W2 背面倾覆</button>
+            <button class="ce-seg-btn" data-wdir="W1_front_20deg" type="button">W1 正面 20°</button>
+            <button class="ce-seg-btn" data-wdir="W3_side_90deg" type="button">W3 侧风 90°</button>
+          </div>
+          <label class="ce-slider-row"><span>热功耗 W</span><input id="sim-power" type="range" min="40" max="140" step="20" value="100" /><b id="lb-sim-p" class="ce-num">100 W</b></label>
+          <label class="ce-slider-row"><span>环温 °C</span><input id="sim-amb" type="range" min="-10" max="50" step="10" value="40" /><b id="lb-sim-ta" class="ce-num">40 °C</b></label>
+          <label class="ce-slider-row"><span>扫束角 °</span><input id="sim-scan" type="range" min="-50" max="50" step="5" value="35" /><b id="lb-sim-sc" class="ce-num">35°</b></label>
+          <div class="ce-seg-row">
+            <button class="ce-seg-btn active" data-freq="tx_14p25" type="button">Tx 14.25 GHz</button>
+            <button class="ce-seg-btn" data-freq="rx_12p0" type="button">Rx 12.0 GHz</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">三维多物理云图叠加</div>
+          <div class="ce-btn-grid">
+            <button class="ce-btn active" data-overlay="em" type="button">EM 辐射方向图</button>
+            <button class="ce-btn" data-overlay="wind" type="button">CalculiX 风载应力</button>
+            <button class="ce-btn" data-overlay="thermal" type="button">CalculiX 3D 温度</button>
+            <button class="ce-btn" data-overlay="snow" type="button">融雪工况 (-10°C)</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实测求解曲线（Meep FDTD / CalculiX）</div>
+          <div class="ce-seg-row">
+            <button class="ce-seg-btn active" data-chart="em" type="button">EM 切面</button>
+            <button class="ce-seg-btn" data-chart="wind" type="button">风速-SF</button>
+            <button class="ce-seg-btn" data-chart="thermal" type="button">功耗-结温</button>
+          </div>
+          <canvas id="sim-chart" class="ce-chart-canvas" width="308" height="118"></canvas>
+          <div id="sim-readout" class="ce-note-box ce-num">正在加载 sim_bundle.json…</div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: 制造与下载 ==================== -->
+      <section class="ce-pane" data-pane="mfg_downloads">
+        <div class="ce-card">
+          <div class="ce-card-title">三维制造工艺与装配仿真</div>
+          <div class="ce-seg-row">
+            <button class="ce-seg-btn active" data-mfgview="assembly" type="button">分步装配</button>
+            <button class="ce-seg-btn" data-mfgview="print" type="button">3D 打印切片</button>
+            <button class="ce-seg-btn" data-mfgview="cnc" type="button">CNC 三轴刀路</button>
+          </div>
+
+          <div id="mfg-asm-ctrl">
+            <div class="ce-btn-grid-3">
+              <button class="ce-btn" id="btn-asm-play" type="button">▶ 播放装配</button>
+              <button class="ce-btn" id="btn-asm-prev" type="button">上一步</button>
+              <button class="ce-btn" id="btn-asm-next" type="button">下一步</button>
+            </div>
+            <label class="ce-slider-row"><span>装配步骤</span><input id="sl-asm-step" type="range" min="1" max="17" value="17" /><b id="lb-asm-step" class="ce-num">17/17</b></label>
+            <div id="asm-step-info" class="ce-note-box">17 步三维装配工艺指导。</div>
+          </div>
+
+          <div id="mfg-print-ctrl" hidden>
+            <div class="ce-btn-grid-3">
+              <button class="ce-seg-btn active" data-slicepart="port_seat" type="button">IP67 防水座</button>
+              <button class="ce-seg-btn" data-slicepart="bezel_q1" type="button">ASA 边框 Q1</button>
+              <button class="ce-btn" id="btn-slice-play" type="button">▶ 逐层打印</button>
+            </div>
+            <label class="ce-slider-row"><span>切片层数</span><input id="sl-slice-layer" type="range" min="1" max="47" value="40" /><b id="lb-slice-layer" class="ce-num">40/47</b></label>
+            <div id="slice-info" class="ce-note-box">PrusaSlicer 2.7.2 CLI 实切 ASA 逐层轨迹。</div>
+          </div>
+
+          <div id="mfg-cnc-ctrl" hidden>
+            <div class="ce-btn-grid">
+              <button class="ce-btn" id="btn-cnc-play" type="button">▶ 刀路仿真</button>
+              <button class="ce-btn" id="btn-cnc-reset" type="button">归零</button>
+            </div>
+            <label class="ce-slider-row"><span>切削进度</span><input id="sl-cnc-prog" type="range" min="1" max="100" value="100" /><b id="lb-cnc-prog" class="ce-num">100%</b></label>
+            <div class="ce-note-box">6061-T6 支架三轴刀路（兼容 LinuxCNC / UGS，未经人工工艺与装夹复核严禁直接上真机）。</div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">多级 BOM 检索与质量拆分对账（5.235 kg）</div>
+          <div id="bom-mass-split" class="ce-note-box ce-num">
+            CNC/压铸铝 <b>2.485 kg</b> · 打印空心 ASA(45%填充) <b>0.505 kg</b> · 罩与密封 <b>0.482 kg</b> · 外购射频/PCB/紧固件 <b>1.763 kg</b>
+          </div>
+          <div class="ce-bom-filter">
+            <input id="bom-search" type="text" placeholder="搜索零件、材料或工艺…" />
+            <select id="bom-kind">
+              <option value="all">全部类别</option>
+              <option value="custom_part">自制/定制件</option>
+              <option value="off_the_shelf_mechatronic">外购射频/机电</option>
+              <option value="standard_part">标准紧固/密封</option>
+            </select>
+          </div>
+          <div id="bom-list" class="ce-bom-list"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">完整制造交付包一键下载（13 项真实文件）</div>
+          <div id="dl-grid" class="ce-dl-grid"></div>
+        </div>
+      </section>
     </div>
   </aside>
 
-  <!-- Non-Destructive Part Selection Callout Card (Outline Only, No Color Wash) -->
-  <div id="part-card" hidden>
-    <div class="part-card-hdr">
-      <span class="part-tag" id="pc-layer">射频</span>
-      <strong id="pc-name">35×16 陶瓷微带贴片阵列</strong>
-      <button id="pc-close" class="icon-btn">×</button>
+  <!-- G19 Locked Parameters & Anti-Cheating Claim Audit Modal -->
+  <div id="g19-modal" class="ce-modal" hidden>
+    <div class="ce-modal-card">
+      <div class="ce-card-head">
+        <strong class="ce-modal-title">红线 G19 锁定参数清单与防作弊主张核查（SOP v1.1 / R2）</strong>
+        <button id="btn-g19-close" class="ce-icon-btn" type="button" aria-label="关闭弹窗">×</button>
+      </div>
+      <div id="g19-content" class="ce-modal-body"></div>
     </div>
-    <p id="pc-mat"></p>
-    <div id="pc-specs" class="pc-specs"></div>
   </div>
 
-  <!-- Right Adaptive Engineering Workbench Drawer -->
-  <aside id="right-drawer">
-    <!-- MODULE A: Living 3D Model + Clipping Plane + Overlays -->
-    <div class="mod-pane active" data-pane="interact">
-      <section class="panel-sec">
-        <div class="sec-title">物理场与骨架叠加</div>
-        <div class="toggle-grid">
-          <button class="tog-btn active" data-overlay="em">三维电磁方向图</button>
-          <button class="tog-btn" data-overlay="skeleton">机构骨架 Avatar</button>
-          <button class="tog-btn" data-overlay="wind">10级风载应力云图</button>
-          <button class="tog-btn" data-overlay="thermal">100W 散热热力场</button>
-          <button class="tog-btn" data-overlay="snow">降雪与融雪加热</button>
-          <button class="tog-btn" id="btn-deploy-demo">▶ 展开支架演示</button>
-        </div>
-      </section>
-      <section class="panel-sec">
-        <div class="sec-title">可拖动三维剖切面 (内部叠层透视)</div>
-        <div class="clip-modes">
-          <button class="mini-btn active" data-clip="off">关闭</button>
-          <button class="mini-btn" data-clip="x">沿 X 轴剖切</button>
-          <button class="mini-btn" data-clip="z">沿 Z 轴剖切</button>
-        </div>
-        <label class="slider-row"><span>剖切位置</span><input id="sl-clip" type="range" min="-240" max="240" value="0" disabled /><b id="lb-clip">OFF</b></label>
-      </section>
-      <section class="panel-sec">
-        <div class="sec-title">机构、波束与拆解直控</div>
-        <label class="slider-row"><span>支架展开</span><input id="sl-deploy" type="range" min="0" max="100" value="100" /><b id="lb-deploy">100%</b></label>
-        <label class="slider-row"><span>面板仰角</span><input id="sl-panel-el" type="range" min="0" max="40" step="0.5" value="20" /><b id="lb-panel-el">20.0°</b></label>
-        <label class="slider-row"><span>波束方位</span><input id="sl-beam-az" type="range" min="-50" max="50" step="1" value="35" /><b id="lb-beam-az">35°</b></label>
-        <label class="slider-row"><span>波束仰角</span><input id="sl-beam-el" type="range" min="40" max="90" step="1" value="60" /><b id="lb-beam-el">60°</b></label>
-        <label class="slider-row"><span>天线罩掀开</span><input id="sl-radome" type="range" min="0" max="100" value="0" /><b id="lb-radome">0%</b></label>
-        <label class="slider-row"><span>主板抽出</span><input id="sl-board" type="range" min="0" max="100" value="0" /><b id="lb-board">0%</b></label>
-        <label class="slider-row"><span>分层爆炸</span><input id="sl-explode" type="range" min="0" max="100" value="0" /><b id="lb-explode">0%</b></label>
-      </section>
-      <section class="panel-sec" id="dof6-sec" hidden>
-        <div class="sec-title">整机 6-DoF 姿态微调</div>
-        <label class="slider-row"><span>偏航 Yaw</span><input id="sl-yaw" type="range" min="-180" max="180" value="0" /><b id="lb-yaw">0°</b></label>
-        <label class="slider-row"><span>俯仰 Pitch</span><input id="sl-pitch" type="range" min="-25" max="25" value="0" /><b id="lb-pitch">0°</b></label>
-        <label class="slider-row"><span>横滚 Roll</span><input id="sl-roll" type="range" min="-25" max="25" value="0" /><b id="lb-roll">0°</b></label>
-      </section>
-    </div>
-
-    <!-- MODULE B: Universal Avatar Skeleton + Pure-Frontend Natural Language Console -->
-    <div class="mod-pane" data-pane="avatar_nl">
-      <section class="panel-sec">
-        <div class="sec-title">通用骨架 Avatar 与 BVH 碰撞审计</div>
-        <div class="toggle-grid">
-          <button class="tog-btn" data-overlay="skeleton">显示骨架线架/胶囊</button>
-          <button class="tog-btn" id="btn-handover-demo">▶ 双星无缝交接</button>
-        </div>
-        <div class="bvh-box" id="bvh-box">BVH 全行程 13 姿态 × 6 对刚体：新增互穿 <b>0</b> · 最小间隙 <b>3.27 mm</b> · 离地误差 <b>0.000 mm</b></div>
-      </section>
-      <section class="panel-sec">
-        <div class="sec-title">最新编译 ControlSignal (双向同步 live_state)</div>
-        <pre id="signal-json" class="code-box">{ "status": "ready", "sync": "bidirectional" }</pre>
-      </section>
-    </div>
-
-    <!-- MODULE C: Interactive Multi-Physics Simulation Workbench -->
-    <div class="mod-pane" data-pane="sim_lab">
-      <section class="panel-sec">
-        <div class="sec-title">设计迭代对比与瞬态求解回放</div>
-        <div class="ver-row">
-          <button class="mini-btn active" data-simver="iter1_optimized">Iter 1 优化达标</button>
-          <button class="mini-btn" data-simver="iter0_baseline">Iter 0 基线(越限)</button>
-        </div>
-        <div class="sim-play-row">
-          <button id="btn-sim-play" class="mini-btn">▶ 播放多物理工况</button>
-          <button id="btn-sim-reset" class="mini-btn">重置基线</button>
-          <button id="btn-g19-modal" class="mini-btn accent-btn">G19 参数与审计</button>
-        </div>
-      </section>
-      <section class="panel-sec">
-        <div class="sec-title">真实求解器多工况滑块 (锁定红线: 25m/s · 100W · 40°C)</div>
-        <label class="slider-row"><span>风速 m/s</span><input id="sim-wind-v" type="range" min="5" max="35" step="5" value="25" /><b id="lb-sim-v">25 m/s</b></label>
-        <div class="clip-modes">
-          <button class="mini-btn active" data-wdir="W2_rear_33deg">W2 背面倾覆</button>
-          <button class="mini-btn" data-wdir="W1_front_20deg">W1 正面 20°</button>
-          <button class="mini-btn" data-wdir="W3_side_90deg">W3 侧风 90°</button>
-        </div>
-        <label class="slider-row"><span>热功耗 W</span><input id="sim-power" type="range" min="40" max="140" step="20" value="100" /><b id="lb-sim-p">100 W</b></label>
-        <label class="slider-row"><span>环温 °C</span><input id="sim-amb" type="range" min="-10" max="50" step="1" value="40" /><b id="lb-sim-ta">40 °C</b></label>
-        <label class="slider-row"><span>扫束角 °</span><input id="sim-scan" type="range" min="-50" max="50" step="5" value="35" /><b id="lb-sim-sc">35°</b></label>
-        <div class="clip-modes">
-          <button class="mini-btn active" data-freq="tx_14p25">Tx 14.25 GHz</button>
-          <button class="mini-btn" data-freq="rx_12p0">Rx 12.0 GHz</button>
-        </div>
-      </section>
-      <section class="panel-sec">
-        <div class="sec-title">多物理云图一键切换</div>
-        <div class="toggle-grid">
-          <button class="tog-btn active" data-overlay="em">EM 辐射方向图</button>
-          <button class="tog-btn" data-overlay="wind">CalculiX 风载应力</button>
-          <button class="tog-btn" data-overlay="thermal">CalculiX 3D 温度</button>
-          <button class="tog-btn" data-overlay="snow">融雪工况 (-10°C)</button>
-        </div>
-      </section>
-      <section class="panel-sec">
-        <div class="sec-title">实时求解曲线 (Meep / CalculiX)</div>
-        <div class="clip-modes">
-          <button class="mini-btn active" data-chart="em">EM 切面</button>
-          <button class="mini-btn" data-chart="wind">风速-SF</button>
-          <button class="mini-btn" data-chart="thermal">功耗-结温</button>
-        </div>
-        <canvas id="sim-chart" width="262" height="106"></canvas>
-        <div id="sim-readout" class="sim-readout">加载真实求解数据中...</div>
-      </section>
-    </div>
-
-    <!-- MODULE D: Interactive Manufacturing, Slicing, CNC CAM & Assembly Center -->
-    <div class="mod-pane" data-pane="mfg_center">
-      <section class="panel-sec">
-        <div class="sec-title">三维制造工艺与装配仿真</div>
-        <div class="clip-modes">
-          <button class="mini-btn active" data-mfgview="assembly">分步装配</button>
-          <button class="mini-btn" data-mfgview="print">3D打印切片</button>
-          <button class="mini-btn" data-mfgview="cnc">CNC 三轴刀路</button>
-        </div>
-
-        <!-- Sub-view 1: Step-by-Step 3D Assembly -->
-        <div id="mfg-asm-ctrl" class="mfg-sub">
-          <div class="sim-play-row">
-            <button id="btn-asm-play" class="mini-btn">▶ 播放装配</button>
-            <button id="btn-asm-prev" class="mini-btn">上一步</button>
-            <button id="btn-asm-next" class="mini-btn">下一步</button>
-          </div>
-          <label class="slider-row"><span>装配步骤</span><input id="sl-asm-step" type="range" min="1" max="17" value="17" /><b id="lb-asm-step">17/17</b></label>
-          <div id="asm-step-info" class="sim-readout">Step 17: 整机装配完成</div>
-        </div>
-
-        <!-- Sub-view 2: Real PrusaSlicer FDM ASA Layer Viewer -->
-        <div id="mfg-print-ctrl" class="mfg-sub" hidden>
-          <div class="clip-modes">
-            <button class="mini-btn active" data-slicepart="port_seat">IP67 防水座</button>
-            <button class="mini-btn" data-slicepart="bezel_q1">ASA 边框 Q1</button>
-            <button id="btn-slice-play" class="mini-btn">▶ 逐层打印</button>
-          </div>
-          <label class="slider-row"><span>切片层数</span><input id="sl-slice-layer" type="range" min="1" max="40" value="40" /><b id="lb-slice-layer">40/40</b></label>
-          <div id="slice-info" class="sim-readout">PrusaSlicer 2.7.2 实切 ASA 路径</div>
-        </div>
-
-        <!-- Sub-view 3: Real 3-Axis CNC CAM Toolpath Simulation -->
-        <div id="mfg-cnc-ctrl" class="mfg-sub" hidden>
-          <div class="sim-play-row">
-            <button id="btn-cnc-play" class="mini-btn">▶ 刀路仿真</button>
-            <button id="btn-cnc-reset" class="mini-btn">归零</button>
-          </div>
-          <label class="slider-row"><span>切削进度</span><input id="sl-cnc-prog" type="range" min="1" max="100" value="100" /><b id="lb-cnc-prog">100%</b></label>
-          <div id="cnc-info" class="sim-readout">6061-T6 支架三轴刀路（兼容 LinuxCNC / UGS，未经人工工艺与装夹复核严禁上真机）</div>
-        </div>
-      </section>
-
-      <section class="panel-sec">
-        <div class="sec-title">可筛选多级 BOM (17项 / 647件 / 5.235 kg)</div>
-        <div class="bom-filter-row">
-          <input id="bom-search" type="text" placeholder="搜索零件/材料..." />
-          <select id="bom-kind">
-            <option value="all">全部</option>
-            <option value="custom_part">自制件</option>
-            <option value="off_the_shelf_mechatronic">外购机电</option>
-            <option value="standard_part">标准件</option>
-          </select>
-        </div>
-        <div id="bom-list" class="bom-list"></div>
-      </section>
-
-      <section class="panel-sec">
-        <div class="sec-title">一键下载真实可制造工程文件</div>
-        <div id="dl-grid" class="dl-grid"></div>
-      </section>
-    </div>
-
-    <!-- Persistent Natural Language Console (always available at bottom of drawer) -->
-    <section class="panel-sec nl-pinned">
-      <div class="sec-title">自然语言操控 · window.CANTUS_ENG</div>
-      <div class="nl-chips">
-        <button class="chip" data-nl="展开支架并调至最佳仰角 20 度">展开支架 20°</button>
-        <button class="chip" data-nl="将电子波束扫向北偏东 35 度仰角 60 度追踪过境卫星">扫束 N35°E</button>
-        <button class="chip" data-nl="执行双星无缝交接演示">双星交接</button>
-        <button class="chip" data-nl="拆开天线罩查看相控阵贴片与屏蔽腔">拆罩查贴片</button>
-        <button class="chip" data-nl="叠加 10 级侧风受力与热力场视图">风载+热场</button>
-        <button class="chip" data-nl="沿 X 轴剖切查看内部叠层">剖切叠层</button>
-      </div>
-      <div class="nl-input-row">
-        <input id="nl-input" type="text" placeholder="输入中文指令，如：再把仰角提高 8 度..." autocomplete="off" />
-        <button id="nl-send">执行</button>
-      </div>
-      <div id="nl-log" class="nl-log">就绪：支持手拖支架/面板/天空卫星，与自然语言双向同步。</div>
-    </section>
-  </aside>
-
-  <!-- Bottom Interaction Mode Dock -->
-  <footer id="mode-dock">
-    <div class="mode-pills" role="tablist" aria-label="交互模式">
-      <button class="mode-btn active" data-mode="orbit">轨道视角</button>
-      <button class="mode-btn" data-mode="drag_whole">整机 6-DoF</button>
-      <button class="mode-btn" data-mode="drag_part_ik">支架/追星拖拽</button>
-      <button class="mode-btn" data-mode="explode">逐层拆解</button>
-    </div>
-    <div id="mode-hint" class="mode-hint">左键旋转 · 滚轮缩放 · 点选零件仅描边标注</div>
-  </footer>
-
-  <!-- G19 Parameter Ledger & Claim Audit Modal -->
-  <div id="g19-modal" class="modal-backdrop" hidden>
-    <div class="modal-box">
-      <div class="modal-hdr">
-        <strong>红线 G19 仿真锁定参数清单与防作弊主张核查 (SOP v1.1)</strong>
-        <button id="btn-g19-close" class="icon-btn">×</button>
-      </div>
-      <div id="g19-content" class="modal-body"></div>
-    </div>
-  </div>
-</div>
-<script type="module" src="assets/app.js?v=20261225"></script>
+  <script type="module" src="assets/app.js?v=20261226"></script>
 </body>
 </html>

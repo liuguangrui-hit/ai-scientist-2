@@ -3,365 +3,429 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cantus Engineering · 三阶速拧魔方 (56mm 48磁) 工程数字孪生与仿真平台</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d121b'/%3E%3Crect x='5' y='5' width='10' height='10' rx='2' fill='%2336a263'/%3E%3Crect x='17' y='5' width='10' height='10' rx='2' fill='%23df4535'/%3E%3Crect x='5' y='17' width='10' height='10' rx='2' fill='%233a7ad3'/%3E%3Crect x='17' y='17' width='10' height='10' rx='2' fill='%23f3c33f'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./assets/styles.css?v=1.1.0" />
+  <title>三阶速拧魔方 · Cantus Engineering 数字孪生与多物理仿真平台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1519'/%3E%3Cpolygon points='16,4 28,16 16,28 4,16' fill='none' stroke='%230fb59b' stroke-width='2.6'/%3E%3Crect x='12' y='12' width='8' height='8' rx='1.5' fill='%230fb59b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css?v=2.0.0" />
+  <link rel="stylesheet" href="./assets/app.css?v=2.0.0" />
 </head>
-<body>
-  <canvas id="viewport" aria-label="56mm Speedcube WebGL2 Engineering & Multiphysics Viewport"></canvas>
+<body class="ce-shell">
+  <!-- Main Open 3D Interactive Viewport (≥72% Desktop / ≥80% Mobile) -->
+  <div id="viewport-wrap" class="ce-viewport">
+    <canvas id="gl-canvas"></canvas>
 
-  <!-- Clean Top Navigation Bar -->
-  <header class="topbar">
-    <div class="tb-left">
-      <button id="toggle-left" class="icon-btn" title="切换左侧控制栏" aria-label="Toggle Left Panel">☰ <span class="hide-sm">面板</span></button>
-      <a class="nav-link" href="../" title="返回 Cantus Engineering 工程平台总览">← <span class="hide-sm">总览</span></a>
-      <div class="brand-wrap">
-        <span class="brand-title">CANTUS · 56mm Speedcube</span>
-        <span class="brand-sub hide-lg">E4 · 48×N35 · MuJoCo · CalculiX · PrusaSlicer & CNC</span>
-      </div>
-      <a class="nav-link ext-link hide-sm" href="https://x.com/elvar_official/status/2112576859208909051" target="_blank" rel="noopener noreferrer" title="原 X 帖参考">原 X 帖 ↗</a>
+    <!-- Non-blocking Wireframe Selection Callout (NO whole-part tinting) -->
+    <div id="part-callout" class="ce-part-callout hidden" aria-live="polite">
+      <span class="ce-callout-dot"></span>
+      <span id="part-callout-text"></span>
     </div>
 
-    <nav class="module-tabs" role="tablist" aria-label="Engineering Platform Modules">
-      <button class="module-tab active" data-module="model"><span class="tab-full">A · 活模型拖拽</span><span class="tab-short">A·模型</span></button>
-      <button class="module-tab" data-module="avatar"><span class="tab-full">B · 骨架与对话</span><span class="tab-short">B·对话</span></button>
-      <button class="module-tab" data-module="sim"><span class="tab-full">C · 多物理场仿真</span><span class="tab-short">C·仿真</span></button>
-      <button class="module-tab" data-module="mfg"><span class="tab-full">D · 制造与装配</span><span class="tab-short">D·制造</span></button>
-    </nav>
+    <!-- Real Overload Alert Pill (Shown dynamically when CalculiX SF < 2.0, e.g. 3.0x shock) -->
+    <div id="overload-pill" class="ce-overload-pill hidden" role="alert">
+      <span class="ce-overload-dot"></span>
+      <span id="overload-text">过载告警：鱼雷卡脚 SF &lt; 2.0</span>
+    </div>
 
-    <div class="tb-right">
-      <button id="btn-reset" class="act-btn accent" title="全部重置">重置</button>
-      <button id="toggle-right" class="icon-btn" title="切换右侧遥测栏" aria-label="Toggle Right Telemetry"><span class="hide-sm">遥测</span> ▤</button>
+    <!-- Subtle FEA Colorbar (Only visible when 3D FEA stress cloud is active) -->
+    <div id="fea-legend" class="ce-fea-legend hidden">
+      <div class="ce-legend-title">Von Mises (MPa)</div>
+      <div class="ce-legend-bar"></div>
+      <div class="ce-legend-ticks ce-num">
+        <span>0</span>
+        <span id="legend-mid">12</span>
+        <span id="legend-max">24</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zone [1]: Unified 48px Single-Row Top Bar -->
+  <header class="ce-topbar" id="ce-topbar">
+    <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台总览">
+      <span aria-hidden="true">←</span>
+      <span class="ce-back-full">工程平台</span>
+      <span class="ce-back-short">平台</span>
+    </a>
+
+    <div class="ce-brand">
+      <svg class="ce-brand-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <polygon points="8,1 15,8 8,15 1,8" fill="none" stroke="#0fb59b" stroke-width="1.8" />
+        <rect x="6" y="6" width="4" height="4" fill="#0fb59b" />
+      </svg>
+      <span class="ce-brand-name">三阶速拧魔方</span>
+      <span class="ce-track-pill">E4</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="实时工程指标">
+      <div class="ce-kpi-pill" id="kpi-sf-pill">安全系数 <strong class="ce-num" id="kpi-sf">2.98</strong></div>
+      <div class="ce-kpi-pill">正容错 <strong class="ce-num" id="kpi-cut">48.0°</strong></div>
+      <div class="ce-kpi-pill">BVH <strong class="ce-num" id="kpi-bvh">0 穿模</strong></div>
+    </div>
+
+    <div class="ce-top-actions">
+      <a class="ce-top-btn ce-hide-mobile" href="../../previews/rubiks-cube/" target="_blank" rel="noopener">原版 3D</a>
+      <button class="ce-top-btn ce-hide-mobile" id="btn-reset-all" type="button">重置</button>
+      <button class="ce-top-btn ce-top-btn-accent" id="btn-toggle-drawer" type="button" aria-expanded="true">工作台</button>
     </div>
   </header>
 
-  <!-- Floating Stage / CFOP / Corner-Cut Banner -->
-  <div id="stage-banner" class="stage-banner" role="status" aria-live="polite"></div>
+  <!-- Zone [2] & [3]: Bottom Centered Contextual Strip + 6-Mode Bar + NL Console -->
+  <div class="ce-bottom-dock" id="ce-bottom-dock">
+    <!-- 1-Line NL Execution Receipt (Non-blocking) -->
+    <div id="nl-receipt" class="ce-nl-receipt hidden" role="status">
+      <span id="nl-receipt-text"></span>
+      <button id="nl-receipt-close" class="ce-icon-x" type="button" aria-label="关闭提示">×</button>
+    </div>
 
-  <!-- FEA von Mises Legend Bar -->
-  <div id="fea-legend" class="fea-legend">
-    <div id="fea-legend-title" class="fea-title">CalculiX FEA von Mises · Core 16.11 MPa (SF 4.03) · Torpedo v2 15.12 MPa (SF 2.98)</div>
-    <div class="fea-bar"></div>
-    <div class="fea-ticks mono"><span>0</span><span>5.0</span><span>10.0</span><span>15.0</span><span>20.0 MPa</span></div>
-  </div>
-
-  <!-- Left Collapsible Studio Panel (Switches by Module A / B / C / D) -->
-  <aside id="panel-left" class="hud-panel left-panel" aria-label="Engineering Controls">
-
-    <!-- MODULE A: Free 3D Live Model Drag + Clipping Plane -->
-    <div id="mod-panel-model" class="mod-pane active">
-      <div class="panel-section">
-        <div class="sec-head"><span>交互操控模式</span><span class="badge-mini">56.00 mm</span></div>
-        <div class="pill-grid cols-3">
-          <button class="mode-btn" data-mode="orbit">轨道视角</button>
-          <button class="mode-btn" data-mode="drag_whole">整机 6-DoF</button>
-          <button class="mode-btn active" data-mode="drag_twist">自由拧层</button>
-          <button class="mode-btn" data-mode="drag_extract">单块抽离</button>
-          <button class="mode-btn" data-mode="explode">层级爆炸</button>
-        </div>
+    <!-- Contextual Single-Line Strip for Explode / Section / Part Drag -->
+    <div id="mode-subbar" class="ce-subbar hidden">
+      <div id="sub-explode" class="ce-sub-group hidden">
+        <span class="ce-sub-label">爆炸拆解</span>
+        <input id="dock-explode-slider" type="range" min="0" max="100" step="1" value="0" />
+        <span class="ce-num ce-sub-val" id="dock-explode-val">0%</span>
       </div>
-
-      <div class="panel-section">
-        <div class="sec-head"><span>装配体爆炸与内部透视</span><span id="explode-val" class="mono">0%</span></div>
-        <input id="explode-slider" class="range-input" type="range" min="0" max="100" value="0" aria-label="Explode Ratio" />
-        <div class="pill-grid cols-2 mt-6">
-          <button id="tog-xray" class="tog-btn">X-Ray 剖视</button>
-          <button id="tog-torpedo" class="tog-btn">鱼雷卡脚高亮</button>
+      <div id="sub-section" class="ce-sub-group hidden">
+        <span class="ce-sub-label">剖切轴</span>
+        <div class="ce-seg-group">
+          <button class="ce-seg-btn" data-clip-axis="X" type="button">X</button>
+          <button class="ce-seg-btn active" data-clip-axis="Y" type="button">Y</button>
+          <button class="ce-seg-btn" data-clip-axis="Z" type="button">Z</button>
+          <button class="ce-seg-btn" data-clip-axis="off" type="button">关</button>
         </div>
+        <input id="dock-clip-slider" type="range" min="-28" max="28" step="0.5" value="4" />
+        <span class="ce-num ce-sub-val" id="dock-clip-val">+4.0 mm</span>
       </div>
-
-      <div class="panel-section">
-        <div class="sec-head"><span>实时三维剖切面 (Clipping)</span><span id="clip-val" class="mono">OFF</span></div>
-        <div class="pill-grid cols-4">
-          <button class="clip-axis-btn active" data-clip="off">关闭</button>
-          <button class="clip-axis-btn" data-clip="X">X 轴</button>
-          <button class="clip-axis-btn" data-clip="Y">Y 轴</button>
-          <button class="clip-axis-btn" data-clip="Z">Z 轴</button>
+      <div id="sub-partdrag" class="ce-sub-group hidden">
+        <span class="ce-sub-label">拖拽方式</span>
+        <div class="ce-seg-group">
+          <button class="ce-seg-btn active" data-part-op="twist" type="button">自由拧层</button>
+          <button class="ce-seg-btn" data-part-op="extract" type="button">单块抽离</button>
         </div>
-        <input id="clip-slider" class="range-input mt-6" type="range" min="-28" max="28" step="0.5" value="0" aria-label="Clipping Plane Offset mm" />
-      </div>
-
-      <div class="panel-section">
-        <div class="sec-head"><span>分层透明度 (Per-Layer)</span></div>
-        <div class="layer-op-grid">
-          <label class="op-row"><span class="face-tag u">U</span><input id="op-U" type="range" min="15" max="100" value="100" /></label>
-          <label class="op-row"><span class="face-tag d">D</span><input id="op-D" type="range" min="15" max="100" value="100" /></label>
-          <label class="op-row"><span class="face-tag r">R</span><input id="op-R" type="range" min="15" max="100" value="100" /></label>
-          <label class="op-row"><span class="face-tag l">L</span><input id="op-L" type="range" min="15" max="100" value="100" /></label>
-          <label class="op-row"><span class="face-tag f">F</span><input id="op-F" type="range" min="15" max="100" value="100" /></label>
-          <label class="op-row"><span class="face-tag b">B</span><input id="op-B" type="range" min="15" max="100" value="100" /></label>
-        </div>
-      </div>
-
-      <div class="panel-section">
-        <div class="sec-head"><span>工程机位 (Presets)</span></div>
-        <div class="pill-grid cols-3">
-          <button class="mini-btn" data-cam="iso">等轴测</button>
-          <button class="mini-btn" data-cam="top">顶视 U</button>
-          <button class="mini-btn" data-cam="front">前视 F</button>
-          <button class="mini-btn" data-cam="core">十字轴</button>
-          <button class="mini-btn" data-cam="torpedo">鱼雷微距</button>
-          <button class="mini-btn" data-cam="corner_cut">切角视角</button>
-        </div>
+        <span class="ce-sub-hint">按住方块拖拽 · 空白处旋转视角</span>
       </div>
     </div>
 
-    <!-- MODULE B: Avatar Skeleton, Collision Proxies & ControlSignal Compiler -->
-    <div id="mod-panel-avatar" class="mod-pane">
-      <div class="panel-section">
-        <div class="sec-head"><span>通用骨架与物理代理叠加</span><span class="badge-mini">BVH 0穿模</span></div>
-        <div class="toggle-stack">
-          <button id="tog-skeleton" class="tog-btn wide"><span class="dot cyan"></span>6 轴中心骨架线架 (Avatar)</button>
-          <button id="tog-proxies" class="tog-btn wide"><span class="dot green"></span>BVH 碰撞代理包络 (Proxies)</button>
-          <button id="tog-magnets" class="tog-btn wide"><span class="dot amber"></span>48 颗 N35 磁偶极力线 (Dipoles)</button>
-        </div>
-      </div>
+    <!-- Zone [2]: Unified 6-Mode Bar (Exact Order & Naming) -->
+    <nav class="ce-mode-bar" id="ce-mode-bar" aria-label="三维交互模式">
+      <button class="ce-mode-btn active" data-mode="orbit" aria-pressed="true" type="button">轨道视角</button>
+      <button class="ce-mode-btn" data-mode="drag_whole" aria-pressed="false" type="button">整机 6-DoF</button>
+      <button class="ce-mode-btn" data-mode="drag_part" aria-pressed="false" type="button">零件拖拽</button>
+      <button class="ce-mode-btn" data-mode="explode" aria-pressed="false" type="button">爆炸拆解</button>
+      <button class="ce-mode-btn" data-mode="section" aria-pressed="false" type="button">实时剖切</button>
+      <button class="ce-mode-btn" data-mode="avatar" aria-pressed="false" type="button">骨架 Avatar</button>
+    </nav>
 
-      <div class="panel-section">
-        <div class="sec-head"><span>标准 ControlSignal 实时编译</span><span class="badge-live">LIVE</span></div>
-        <pre id="control-signal-json" class="json-preview mono">// 等待自然语言指令或快捷动作...</pre>
-      </div>
-    </div>
-
-    <!-- MODULE C: Interactive Multiphysics Simulation Workbench -->
-    <div id="mod-panel-sim" class="mod-pane">
-      <div class="panel-section">
-        <div class="sec-head"><span>三维物理场云图切换</span><span class="badge-live">SOLVER</span></div>
-        <div class="pill-grid cols-2">
-          <button class="mini-btn active" data-field-mode="off">关闭云图</button>
-          <button class="mini-btn" data-field-mode="fea">CalculiX 应力云图</button>
-          <button class="mini-btn" data-field-mode="magnets">48 磁偶极力场</button>
-          <button class="mini-btn" data-field-mode="contact">切角接触力/重心</button>
-        </div>
-      </div>
-
-      <div class="panel-section">
-        <div class="sec-head"><span>中心弹簧预紧力 F₀ & 摩擦工况</span></div>
-        <div class="pill-grid cols-4">
-          <button class="mini-btn" data-preload="3.6">3.6N</button>
-          <button class="mini-btn active" data-preload="5.4">5.4N</button>
-          <button class="mini-btn" data-preload="7.2">7.2N</button>
-          <button class="mini-btn" data-preload="9.0">9.0N</button>
-        </div>
-        <div class="pill-grid cols-2 mt-6">
-          <button class="mini-btn active" data-regime="lubed">硅油润滑 μ=0.18</button>
-          <button class="mini-btn" data-regime="dry">干摩擦 μ=0.28</button>
-        </div>
-      </div>
-
-      <div class="panel-section">
-        <div class="sec-head"><span>48 磁路牌号 & 塑料壁厚</span></div>
-        <div class="pill-grid cols-3">
-          <button class="mini-btn active" data-grade="N35">N35</button>
-          <button class="mini-btn" data-grade="N42">N42</button>
-          <button class="mini-btn" data-grade="N52">N52</button>
-        </div>
-        <div class="pill-grid cols-3 mt-6">
-          <button class="mini-btn" data-wall="0.40">0.40mm</button>
-          <button class="mini-btn active" data-wall="0.50">0.50mm</button>
-          <button class="mini-btn" data-wall="0.60">0.60mm</button>
-        </div>
-        <div id="sim-mag-warn" class="info-note"></div>
-      </div>
-
-      <div class="panel-section">
-        <div class="sec-head"><span>CalculiX 冲击载荷倍数</span></div>
-        <div class="pill-grid cols-5">
-          <button class="mini-btn" data-shock="1.0">1.0×</button>
-          <button class="mini-btn" data-shock="1.5">1.5×</button>
-          <button class="mini-btn active" data-shock="2.0">2.0×</button>
-          <button class="mini-btn" data-shock="2.5">2.5×</button>
-          <button class="mini-btn" data-shock="3.0">3.0×</button>
-        </div>
-        <div id="sim-overload-badge" class="overload-badge"></div>
-      </div>
-
-      <div class="panel-section">
-        <div class="sec-head"><span>MuJoCo 容错切角回放</span><span id="sim-misalign-val" class="mono">+35°</span></div>
-        <input id="sim-misalign-slider" class="range-input" type="range" min="-25" max="45" step="5" value="35" aria-label="Corner-Cut Misalignment Angle" />
-        <div class="pill-grid cols-3 mt-6">
-          <button id="btn-sim-play" class="mini-btn accent">▶ 播放</button>
-          <button id="btn-sim-pause" class="mini-btn">⏸ 暂停</button>
-          <button id="btn-sim-reset" class="mini-btn">↺ 重置</button>
-        </div>
-        <button id="btn-open-g19" class="mini-btn accent mt-8" style="width:100%">查看 G19 基线参数与防作弊主张核查</button>
-      </div>
-    </div>
-
-    <!-- MODULE D: Interactive Manufacturing, Slicing, CNC CAM & Assembly Center -->
-    <div id="mod-panel-mfg" class="mod-pane">
-      <div class="panel-section">
-        <div class="sec-head"><span>制造与装配视图</span><span class="badge-mini">L1+L2</span></div>
-        <div class="pill-grid cols-2">
-          <button class="mini-btn active" data-mfg-view="assembly">分步装配动画</button>
-          <button class="mini-btn" data-mfg-view="fdm_slice">FDM 切片层纹</button>
-          <button class="mini-btn" data-mfg-view="cnc_cam">CNC 三轴刀路</button>
-          <button class="mini-btn" data-mfg-view="bom">BOM 与下载</button>
-        </div>
-      </div>
-
-      <!-- Subpane 1: 6-Step 3D Assembly -->
-      <div id="mfg-sub-assembly" class="mfg-subpane active">
-        <div class="panel-section">
-          <div class="sec-head"><span>6 步三维装配序列</span><button id="btn-asm-play" class="mini-btn accent">▶ 演示</button></div>
-          <div id="asm-step-btns" class="pill-grid cols-3"></div>
-          <input id="asm-scrubber" class="range-input mt-6" type="range" min="1" max="6" step="1" value="1" aria-label="Assembly Step" />
-          <div id="asm-step-card" class="asm-card mt-6"></div>
-        </div>
-      </div>
-
-      <!-- Subpane 2: Real PrusaSlicer FDM Layer Preview -->
-      <div id="mfg-sub-fdm_slice" class="mfg-subpane">
-        <div class="panel-section">
-          <div class="sec-head"><span>PrusaSlicer 实切层纹预览</span><span id="fdm-layer-val" class="mono">Layer 1</span></div>
-          <div class="pill-grid cols-2">
-            <button class="mini-btn active" data-fdm-plate="core_pom">POM 轴心 0.12mm</button>
-            <button class="mini-btn" data-fdm-plate="edge_torpedo">ABS 鱼雷棱 0.16mm</button>
-          </div>
-          <input id="fdm-layer-slider" class="range-input mt-8" type="range" min="0" max="100" value="68" aria-label="FDM Print Layer Height" />
-          <div id="fdm-meta" class="meta-grid mt-8"></div>
-        </div>
-      </div>
-
-      <!-- Subpane 3: Subtractive CNC CAM 3+2 Indexed Toolpaths -->
-      <div id="mfg-sub-cnc_cam" class="mfg-subpane">
-        <div class="panel-section">
-          <div class="sec-head"><span>十字轴 3+2 分度 CNC 刀路</span><button id="btn-cnc-play" class="mini-btn accent">▶ 切削</button></div>
-          <input id="cnc-progress-slider" class="range-input" type="range" min="0" max="100" value="28" aria-label="CNC Toolpath Progress" />
-          <div class="cnc-legend mt-6">
-            <span class="g-pill g0">G0 快移</span>
-            <span class="g-pill g1">G1 粗/精铣</span>
-            <span class="g-pill g83">G83 M3啄钻</span>
-          </div>
-          <div id="cnc-readout" class="cnc-readout mono mt-6"></div>
-          <div id="cnc-g17-warning" class="g17-warn mt-6"></div>
-        </div>
-      </div>
-
-      <!-- Subpane 4: BOM Quick Filter -->
-      <div id="mfg-sub-bom" class="mfg-subpane">
-        <div class="panel-section">
-          <div class="sec-head"><span>多级 BOM 与文件下载</span><span id="bom-summary-pill" class="badge-mini">100项 · 85.4g</span></div>
-          <input id="bom-search" class="text-input" type="search" placeholder="搜索零件、材料、公差..." aria-label="Search BOM" />
-          <div class="pill-grid cols-3 mt-6">
-            <button class="mini-btn active" data-bom-cat="all">全部</button>
-            <button class="mini-btn" data-bom-cat="printed">3D打印件</button>
-            <button class="mini-btn" data-bom-cat="hardware">紧固弹簧</button>
-            <button class="mini-btn" data-bom-cat="magnet">N35磁铁</button>
-            <button class="mini-btn" data-bom-cat="lube">润滑工艺</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Right Collapsible Live Physics Telemetry & Simulation Charts Panel -->
-  <aside id="panel-right" class="hud-panel right-panel" aria-label="Live Telemetry">
-    <div class="panel-section">
-      <div class="sec-head"><span>磁势能 U(θ) 与扭矩 τ(θ)</span><span id="sim-src" class="badge-live">SOLVER LIVE</span></div>
-      <div class="chart-wrap"><canvas id="telemetry-chart"></canvas></div>
-      <div class="chart-legend">
-        <span><i class="sw cyan"></i>U(mJ)</span>
-        <span><i class="sw amber"></i>τ_mag</span>
-        <span><i class="sw pink"></i>τ_fric</span>
-      </div>
-      <div class="mini-kpi-row mt-6">
-        <span>启动矩 <b id="sim-breakaway-val" class="mono">79.0 mN·m</b></span>
-        <span>滑动矩 <b id="sim-steady-val" class="mono">13.0 mN·m</b></span>
-      </div>
-    </div>
-
-    <!-- Extra Multi-Physics Gauges & Corner-Cut Plot (Visible in Module C) -->
-    <div id="sim-right-block" class="sim-extra-block">
-      <div class="panel-section">
-        <div class="sec-head"><span>CalculiX 安全系数实时读数</span><span class="badge-mini">SF ≥ 2.0</span></div>
-        <div class="gauge-stack">
-          <div class="gauge-head"><span>POM-C 十字轴根部</span><b id="gauge-core-val" class="mono">16.1 MPa · SF 4.03</b></div>
-          <div class="gauge-track"><div id="gauge-core-bar" class="gauge-fill" style="width:25%"></div><div class="sf-mark"></div></div>
-          <div class="gauge-head mt-6"><span>ABS 鱼雷卡脚 v2</span><b id="gauge-torp-val" class="mono">15.1 MPa · SF 2.98</b></div>
-          <div class="gauge-track"><div id="gauge-torp-bar" class="gauge-fill" style="width:34%"></div><div class="sf-mark"></div></div>
-          <div id="gauge-v1-val" class="gauge-sub mono">对照 v1 补强前: 24.3 MPa · SF 1.86 (FAIL)</div>
-        </div>
-      </div>
-
-      <div class="panel-section">
-        <div class="sec-head"><span>MuJoCo 切角时序曲线</span></div>
-        <div class="chart-wrap sm"><canvas id="cornercut-chart"></canvas></div>
-        <div class="chart-legend">
-          <span><i class="sw cyan"></i>θ_U(°)</span>
-          <span><i class="sw amber"></i>θ_R(°)</span>
-          <span><i class="sw magenta"></i>Fn(N)</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel-section">
-      <div class="sec-head"><span>实时动力学与魔方状态</span></div>
-      <div class="kpi-grid">
-        <div class="kpi"><span class="kpi-k">活动层</span><strong id="kpi-layer" class="mono">NONE 0.0°</strong></div>
-        <div class="kpi"><span class="kpi-k">磁定位矩</span><strong id="kpi-tmag" class="mono amber-txt">0.0 mN·m</strong></div>
-        <div class="kpi"><span class="kpi-k">摩擦阻力</span><strong id="kpi-tfric" class="mono pink-txt">13.0 mN·m</strong></div>
-        <div class="kpi"><span class="kpi-k">磁势能 U</span><strong id="kpi-pot" class="mono cyan-txt">-7.18 mJ</strong></div>
-        <div class="kpi"><span class="kpi-k">弹簧抬升</span><strong id="kpi-lift" class="mono">0.00 mm</strong></div>
-        <div class="kpi"><span class="kpi-k">CFOP 阶段</span><strong id="kpi-stage" class="mono green-txt">SOLVED</strong></div>
-        <div class="kpi"><span class="kpi-k">错位色片</span><strong id="kpi-misplaced" class="mono">0 / 48</strong></div>
-        <div class="kpi"><span class="kpi-k">累计步数</span><strong id="kpi-moves" class="mono">0 步</strong></div>
-      </div>
-      <div id="kociemba-code" class="kociemba-box mono mt-6">UUUUUUUUU RRRRRRRRR FFFFFFFFF DDDDDDDDD LLLLLLLLL BBBBBBBBB</div>
-    </div>
-  </aside>
-
-  <!-- BOM & Real Manufacturing Downloads Center Modal (Module D -> BOM View) -->
-  <div id="bom-overlay" class="center-modal" role="dialog" aria-label="BOM and Manufacturing Downloads">
-    <div class="modal-card wide-modal">
-      <div class="modal-head">
-        <div>
-          <h3>可制造工程文件下载与多级 BOM 清单</h3>
-          <p>全部 100 项组件（33 件 1:1 水密 FDM 打印件 + 66 项紧固弹簧磁铁 + 1 硅油工艺），经 OpenCASCADE STEP AP242、PrusaSlicer 2.7.2 与 CNC 三轴分度刀路复核。</p>
-        </div>
-        <button id="btn-close-bom-drawer" class="icon-btn">✕ 关闭</button>
-      </div>
-      <div class="modal-scroll">
-        <div id="bom-downloads" class="dl-grid"></div>
-        <div class="table-wrap mt-8">
-          <table class="bom-table">
-            <thead><tr><th>#</th><th>零件名称</th><th>类别</th><th>材料</th><th>数量</th><th>总重(g)</th><th>关键公差与工艺</th></tr></thead>
-            <tbody id="bom-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- G19 Explicit Locked Parameter & Anti-Cheating Claim Audit Modal -->
-  <div id="g19-modal" class="center-modal" role="dialog" aria-label="G19 Baseline Parameters and Claim Audit">
-    <div class="modal-card wide-modal">
-      <div class="modal-head">
-        <div>
-          <h3>红线 G19 仿真基线参数锁单与物理主张防作弊核查</h3>
-          <p>逐项对账 manifest.yaml、sim/cases.yaml 与真实求解器输入，确认 0 项 G13 偷降载荷违规。</p>
-        </div>
-        <button id="btn-close-g19" class="icon-btn">✕ 关闭</button>
-      </div>
-      <div id="g19-body" class="modal-scroll"></div>
-    </div>
-  </div>
-
-  <!-- Floating 3D-Projected Selection Callout (Wireframe Outline Only, Zero Solid Tint) & Toast -->
-  <div id="part-callout" class="part-callout"></div>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <!-- Persistent Bottom Natural Language Control Dock -->
-  <section class="nl-dock" aria-label="Natural Language Control Console">
-    <div id="mode-hint" class="mode-hint">拧层模式：在任意色块切向拖动拧层（自动90°磁吸 + 正容错切角）· 空白处旋转视角</div>
-    <div id="nl-chips" class="nl-chips"></div>
-    <form id="nl-form" class="nl-form">
-      <input id="nl-input" class="nl-input" type="text" autocomplete="off" placeholder="输入中文工程指令或 Singmaster 公式，如：随机打乱 20 步用 CFOP 还原 / 右层拧偏 35 度切角 / 切换 3× 冲击应力云图..." />
-      <button type="submit" class="nl-run">执行</button>
-      <button id="btn-pause" type="button" class="nl-sub">暂停</button>
+    <!-- Zone [3]: Unified Centered Natural Language Bar -->
+    <form class="ce-nl-bar" id="nl-form" autocomplete="off">
+      <input
+        id="nl-input"
+        type="text"
+        placeholder="输入中文工程指令，如：展开爆炸 40% / 右层拧偏 35° / 3.0× 冲击云图 / CFOP 还原"
+        aria-label="中文自然语言工程指令"
+      />
+      <div class="ce-nl-chips" id="nl-quick-chips"></div>
+      <button class="ce-nl-send" id="nl-send" type="submit">执行</button>
     </form>
-  </section>
+  </div>
 
-  <script src="./assets/app.bundle.js?v=1.1.0"></script>
+  <!-- Zone [4]: Unified Right Collapsible Engineering Workbench (352px Desktop / 58dvh Sheet Mobile) -->
+  <aside class="ce-drawer" id="ce-drawer" aria-label="工程工作台">
+    <div class="ce-tabs" role="tablist">
+      <button class="ce-tab active" role="tab" aria-selected="true" data-tab="control" type="button">操控与骨架</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="cad" type="button">参数化建模</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="sim" type="button">多物理仿真</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="mfg" type="button">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- ==================== TAB 1: 操控与骨架 ==================== -->
+      <section class="ce-tab-panel active" id="panel-control" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-title">快捷工程演练与公式</div>
+          <div class="ce-btn-grid-2">
+            <button class="ce-action-btn" id="act-cfop" type="button">20步打乱 + CFOP</button>
+            <button class="ce-action-btn" id="act-tperm" type="button">T-Perm + 透明鱼雷</button>
+            <button class="ce-action-btn" id="act-cut35" type="button">右偏 35° 正容错</button>
+            <button class="ce-action-btn" id="act-teardown" type="button">拆前顶看轴心磁铁</button>
+          </div>
+          <div class="ce-move-strip" id="manual-move-strip">
+            <button class="ce-mini-btn" data-move="U" type="button">U</button>
+            <button class="ce-mini-btn" data-move="U'" type="button">U'</button>
+            <button class="ce-mini-btn" data-move="R" type="button">R</button>
+            <button class="ce-mini-btn" data-move="R'" type="button">R'</button>
+            <button class="ce-mini-btn" data-move="F" type="button">F</button>
+            <button class="ce-mini-btn" data-move="F'" type="button">F'</button>
+            <button class="ce-mini-btn" data-move="L" type="button">L</button>
+            <button class="ce-mini-btn" data-move="D" type="button">D</button>
+            <button class="ce-mini-btn" data-move="B" type="button">B</button>
+          </div>
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>单层微调角度 (<strong id="twist-face-label">R</strong> 层)</span>
+              <span class="ce-num" id="twist-angle-val">0.0°</span>
+            </div>
+            <input id="ctrl-twist-slider" type="range" min="-90" max="90" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">通用骨架 Avatar 与视觉透视</div>
+          <div class="ce-toggle-grid">
+            <label class="ce-check"><input type="checkbox" id="chk-skeleton" /> <span>6 轴骨架线架</span></label>
+            <label class="ce-check"><input type="checkbox" id="chk-proxies" /> <span>BVH 碰撞代理</span></label>
+            <label class="ce-check"><input type="checkbox" id="chk-magnets" /> <span>48 颗 N35 磁铁</span></label>
+            <label class="ce-check"><input type="checkbox" id="chk-torpedo" /> <span>鱼雷卡脚高亮</span></label>
+            <label class="ce-check"><input type="checkbox" id="chk-xray" /> <span>外壳 X-Ray 透视</span></label>
+          </div>
+          <div class="ce-stat-row">
+            <div><span class="ce-k">魔方状态</span><strong class="ce-num" id="stat-cube-solved">复原 (0/48 错位)</strong></div>
+            <div><span class="ce-k">已执行步数</span><strong class="ce-num" id="stat-move-count">0 步</strong></div>
+          </div>
+          <div class="ce-stat-row">
+            <div><span class="ce-k">BVH 互穿审计</span><strong class="ce-num ce-ok-txt">0 非法穿模</strong></div>
+            <div><span class="ce-k">实时帧率</span><strong class="ce-num" id="stat-fps">-- fps</strong></div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">27 核心零件目录（点击描边高亮）</div>
+          <div class="ce-filter-row" id="part-filter-row">
+            <button class="ce-chip active" data-pfilter="all" type="button">全部</button>
+            <button class="ce-chip" data-pfilter="center" type="button">中心 6</button>
+            <button class="ce-chip" data-pfilter="edge" type="button">棱块 12</button>
+            <button class="ce-chip" data-pfilter="corner" type="button">角块 8</button>
+          </div>
+          <div class="ce-part-list" id="part-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 参数化建模 ==================== -->
+      <section class="ce-tab-panel" id="panel-cad" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">在线参数化 3D 建模（OpenCASCADE 同步参数）</div>
+            <button class="ce-link-btn" id="btn-cad-reset" type="button">恢复默认尺寸</button>
+          </div>
+          <div class="ce-source-tag ce-num">CAD 源码：mfg/cad/rubiks_parametric_cad.py (ECO-01/02)</div>
+          <div id="cad-sliders-root" class="ce-cad-sliders"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时耦合质量与力学指标重算</div>
+          <div class="ce-metric-grid">
+            <div class="ce-metric-box">
+              <span class="ce-k">整机组装质量</span>
+              <strong class="ce-num" id="cad-m-mass">85.40 g</strong>
+              <small id="cad-m-mass-sub">打印 67.99 g + 五金 17.41 g</small>
+            </div>
+            <div class="ce-metric-box">
+              <span class="ce-k">鱼雷 2× 安全系数</span>
+              <strong class="ce-num" id="cad-m-sf">2.98</strong>
+              <small id="cad-m-vm">vM 15.12 MPa (ABS 45 MPa)</small>
+            </div>
+            <div class="ce-metric-box">
+              <span class="ce-k">正 / 逆容错上限</span>
+              <strong class="ce-num" id="cad-m-cut">48.0° / 25.0°</strong>
+              <small>硬指标 ≥40° / ≥22°</small>
+            </div>
+            <div class="ce-metric-box">
+              <span class="ce-k">磁吸峰值定位力矩</span>
+              <strong class="ce-num" id="cad-m-detent">57.92 mN·m</strong>
+              <small id="cad-m-gap">最优顺滑区间</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 多物理仿真 ==================== -->
+      <section class="ce-tab-panel" id="panel-sim" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-title">三维多物理云图叠加</div>
+          <div class="ce-seg-group ce-seg-4" id="sim-field-group">
+            <button class="ce-seg-btn active" data-field="none" type="button">关闭</button>
+            <button class="ce-seg-btn" data-field="fea" type="button">FEA 应力</button>
+            <button class="ce-seg-btn" data-field="magnets" type="button">48 磁偶极</button>
+            <button class="ce-seg-btn" data-field="contact" type="button">接触/重心</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">真实求解器工况控制（CalculiX / MuJoCo / 3D EM）</div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>动态冲击倍数（2.0× 额定 · 3.0× 过载）</span>
+              <strong class="ce-num" id="sim-shock-val">2.0×</strong>
+            </div>
+            <input id="sim-shock-slider" type="range" min="1.0" max="3.0" step="0.5" value="2.0" />
+          </div>
+
+          <div class="ce-slider-row">
+            <div class="ce-slider-head">
+              <span>中心轴弹簧预紧力 F₀</span>
+              <strong class="ce-num" id="sim-preload-val">5.4 N</strong>
+            </div>
+            <input id="sim-preload-slider" type="range" min="3.6" max="9.0" step="1.8" value="5.4" />
+          </div>
+
+          <div class="ce-inline-row">
+            <span class="ce-sub-label">润滑状态</span>
+            <div class="ce-seg-group" id="sim-regime-group">
+              <button class="ce-seg-btn active" data-regime="lubed" type="button">硅油润滑 μ=0.18</button>
+              <button class="ce-seg-btn" data-regime="dry" type="button">干磨 μ=0.28</button>
+            </div>
+          </div>
+
+          <div class="ce-inline-row">
+            <span class="ce-sub-label">磁铁牌号</span>
+            <div class="ce-seg-group" id="sim-grade-group">
+              <button class="ce-seg-btn active" data-grade="N35" type="button">N35</button>
+              <button class="ce-seg-btn" data-grade="N42" type="button">N42</button>
+              <button class="ce-seg-btn" data-grade="N52" type="button">N52</button>
+            </div>
+          </div>
+
+          <div class="ce-inline-row">
+            <span class="ce-sub-label">容错角工况</span>
+            <select id="sim-angle-select" class="ce-select">
+              <option value="40" selected>+40° 正容错 (额定)</option>
+              <option value="45">+45° 极限正容错</option>
+              <option value="35">+35° 正容错</option>
+              <option value="30">+30° 正容错</option>
+              <option value="20">+20° 轻偏切角</option>
+              <option value="-22">-22° 逆容错 (额定)</option>
+              <option value="-25">-25° 极限逆容错</option>
+            </select>
+          </div>
+
+          <div class="ce-play-bar">
+            <button class="ce-action-btn ce-action-primary" id="sim-play-btn" type="button">播放 MuJoCo 切角</button>
+            <button class="ce-action-btn" id="sim-reset-btn" type="button">重置回放</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时求解读数与安全校核</div>
+          <div class="ce-metric-grid">
+            <div class="ce-metric-box">
+              <span class="ce-k">POM-C 十字轴</span>
+              <strong class="ce-num" id="sim-spider-sf">SF 4.03</strong>
+              <small class="ce-num" id="sim-spider-vm">16.11 MPa · 0.059 mm</small>
+            </div>
+            <div class="ce-metric-box" id="sim-torpedo-box">
+              <span class="ce-k">ABS 鱼雷卡脚 v2</span>
+              <strong class="ce-num" id="sim-torpedo-sf">SF 2.98</strong>
+              <small class="ce-num" id="sim-torpedo-vm">15.12 MPa · 0.047 mm</small>
+            </div>
+            <div class="ce-metric-box">
+              <span class="ce-k">48 磁铁定位力矩</span>
+              <strong class="ce-num" id="sim-mag-peak">57.92 mN·m</strong>
+              <small class="ce-num" id="sim-mag-well">势阱 6.56 mJ</small>
+            </div>
+            <div class="ce-metric-box">
+              <span class="ce-k">MuJoCo 切角判定</span>
+              <strong class="ce-num" id="sim-cc-verdict">PASS</strong>
+              <small class="ce-num" id="sim-cc-detail">Fn 13.4 N · 抬升 2.70 mm</small>
+            </div>
+          </div>
+
+          <div class="ce-chart-wrap">
+            <div class="ce-chart-cap">0–90° 磁吸势能 U(θ) · 磁力矩 τ_mag · 摩擦阻力矩 τ_fric</div>
+            <canvas id="chart-torque" class="ce-chart"></canvas>
+          </div>
+          <div class="ce-chart-wrap">
+            <div class="ce-chart-cap">MuJoCo 容错切角实时轨迹（θ_U / θ_R / 法向力 Fn）</div>
+            <canvas id="chart-cut" class="ce-chart"></canvas>
+          </div>
+        </div>
+
+        <details class="ce-card ce-accordion" id="g19-accordion">
+          <summary class="ce-card-title">G19 锁定参数清单 (25 项) 与 G13 主张核查</summary>
+          <div class="ce-g19-meta" id="g19-summary"></div>
+          <div class="ce-g19-list" id="g19-table"></div>
+        </details>
+      </section>
+
+      <!-- ==================== TAB 4: 制造与下载 ==================== -->
+      <section class="ce-tab-panel" id="panel-mfg" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-title">制造与工艺三维预演</div>
+          <div class="ce-seg-group ce-seg-3" id="mfg-view-group">
+            <button class="ce-seg-btn active" data-mfg-view="assembly" type="button">分步装配</button>
+            <button class="ce-seg-btn" data-mfg-view="fdm_slice" type="button">FDM 切片</button>
+            <button class="ce-seg-btn" data-mfg-view="cnc_cam" type="button">CNC 刀路</button>
+          </div>
+
+          <!-- Sub-panel: 6-step Assembly -->
+          <div id="mfg-sub-assembly" class="ce-mfg-sub">
+            <div class="ce-slider-row">
+              <div class="ce-slider-head">
+                <span id="asm-step-title">6 · 500 cSt 硅油润轨与容错角校准</span>
+                <strong class="ce-num" id="asm-step-idx">6 / 6</strong>
+              </div>
+              <input id="asm-step-slider" type="range" min="1" max="6" step="1" value="6" />
+            </div>
+            <p class="ce-desc" id="asm-step-desc"></p>
+            <div class="ce-play-bar">
+              <button class="ce-action-btn ce-action-primary" id="asm-play-btn" type="button">播放 6 步装配动画</button>
+              <button class="ce-action-btn" id="asm-full-btn" type="button">完整装配态</button>
+            </div>
+          </div>
+
+          <!-- Sub-panel: PrusaSlicer FDM -->
+          <div id="mfg-sub-fdm" class="ce-mfg-sub hidden">
+            <div class="ce-inline-row">
+              <span class="ce-sub-label">打印摆盘</span>
+              <select id="fdm-plate-select" class="ce-select">
+                <option value="core_pom">POM-C 十字中心轴 (0.12 mm)</option>
+                <option value="edge_torpedo" selected>ABS 鱼雷棱块 v2 (0.16 mm)</option>
+              </select>
+            </div>
+            <div class="ce-slider-row">
+              <div class="ce-slider-head">
+                <span>真实 PrusaSlicer 层纹进度</span>
+                <strong class="ce-num" id="fdm-layer-val">Z = -- mm</strong>
+              </div>
+              <input id="fdm-layer-slider" type="range" min="0" max="100" step="1" value="68" />
+            </div>
+            <div class="ce-desc ce-num" id="fdm-stats"></div>
+          </div>
+
+          <!-- Sub-panel: 3+2 Indexed CNC CAM -->
+          <div id="mfg-sub-cnc" class="ce-mfg-sub hidden">
+            <div class="ce-g17-warn" id="cnc-g17-notice">G17 工艺警示：仅供数字仿真复核，未经人工装夹对刀与干跑校验严禁上真机切削。</div>
+            <div class="ce-slider-row">
+              <div class="ce-slider-head">
+                <span id="cnc-op-label">3+2 分度铣削与 G83 啄钻</span>
+                <strong class="ce-num" id="cnc-pct-val">35%</strong>
+              </div>
+              <input id="cnc-prog-slider" type="range" min="0" max="100" step="1" value="35" />
+            </div>
+            <div class="ce-play-bar">
+              <button class="ce-action-btn ce-action-primary" id="cnc-play-btn" type="button">播放 CNC 刀路</button>
+              <span class="ce-num ce-mini-meta" id="cnc-xyz-val">X0 Y0 Z0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">多级 BOM 与质量台账对账（100 项 · 85.40 g）</div>
+          <div class="ce-mass-note" id="bom-mass-note"></div>
+          <div class="ce-filter-row" id="bom-filter-row">
+            <button class="ce-chip active" data-bcat="ALL" type="button">全部</button>
+            <button class="ce-chip" data-bcat="3D 打印件" type="button">3D 打印件</button>
+            <button class="ce-chip" data-bcat="紧固弹簧" type="button">紧固弹簧</button>
+            <button class="ce-chip" data-bcat="N35 磁铁" type="button">N35 磁铁</button>
+          </div>
+          <div class="ce-bom-list" id="bom-list"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">完整制造与工程交付包下载</div>
+          <div class="ce-dl-list" id="dl-list"></div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script src="./assets/app.bundle.js?v=2.0.0"></script>
 </body>
 </html>

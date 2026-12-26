@@ -46,7 +46,7 @@ function parseCsvLine(line) {
 }
 
 function parseBomCsv(text) {
-  const lines = String(text || '').trim().split(/\r?\n/).filter(Boolean);
+  const lines = String(text || '').replace(/^\uFEFF/, '').trim().split(/\r?\n/).filter(Boolean);
   if (lines.length < 2) return [];
   const hdr = parseCsvLine(lines[0]);
   return lines.slice(1).map((ln) => {
@@ -201,25 +201,25 @@ function buildFallbackCncParts() {
 
   return [
     {
-      id: 'copper_cold_plate_cnc',
+      id: 'cold_plate_c11000_cu',
       name: 'C11000 紫铜微通道冷头',
       material: 'C11000 无氧紫铜 (k=391 W/mK)',
       stock_mm: [76, 76, 12],
       compatibility: 'Universal G-Code Sender / LinuxCNC (GRBL/ISO G-Code)',
       safety_notice: '兼容 Universal G-Code Sender / LinuxCNC · 未获人工工艺复核与对刀校验严禁直接上真机',
-      nc_file: 'copper_cold_plate_3axis.nc',
+      nc_file: 'cold_plate_c11000_cu_3axis.nc',
       cycle_time_min: 18.4,
       operations: ['OP10 端面精铣', 'OP20 外轮廓', 'OP30 微水道阵列', 'OP40/45 G1/4 螺旋铣孔'],
       segments: cpSegs,
     },
     {
-      id: 'chassis_frame_cnc',
+      id: 'chassis_beam_secc',
       name: 'SECC 1.5mm 承重框架',
       material: 'SECC 1.5mm 电镀锌冷轧钢板',
       stock_mm: [230, 150, 2],
       compatibility: 'Universal G-Code Sender / LinuxCNC (ISO G-Code)',
       safety_notice: '兼容 Universal G-Code Sender / LinuxCNC · 未获人工工艺复核与对刀校验严禁直接上真机',
-      nc_file: 'chassis_frame_3axis.nc',
+      nc_file: 'chassis_beam_secc_3axis.nc',
       cycle_time_min: 11.2,
       operations: ['OP10 定位孔钻削', 'OP20 蜂窝通风格栅', 'OP30 外周与释压槽'],
       segments: frSegs,
@@ -304,16 +304,13 @@ export class MfgViewer {
       asmShowAll: root.querySelector('#btn-asm-all'),
       asmRange: root.querySelector('#sl-asm-step'),
       asmBadge: root.querySelector('#lbl-asm-step'),
-      asmTitle: root.querySelector('#asm-step-title'),
-      asmMat: root.querySelector('#asm-step-mat'),
-      asmTorque: root.querySelector('#asm-step-torque'),
-      asmQa: root.querySelector('#asm-step-qa'),
+      asmCard: root.querySelector('#asm-step-card'),
       // Print Slicer
       printSel: root.querySelector('#sel-print-part'),
       printCanvas: root.querySelector('#slicer-canvas'),
-      printLayerRange: root.querySelector('#sl-print-layer'),
-      printLayerLbl: root.querySelector('#lbl-print-layer'),
-      printPlay: root.querySelector('#btn-print-play'),
+      printLayerRange: root.querySelector('#sl-slice-layer'),
+      printLayerLbl: root.querySelector('#lbl-slice-layer'),
+      printPlay: root.querySelector('#btn-slice-play'),
       printMeta: root.querySelector('#print-meta-grid'),
       printWatertight: root.querySelector('#badge-print-wt'),
       printLinks: root.querySelector('#print-dl-links'),
@@ -543,11 +540,13 @@ export class MfgViewer {
     if (this.els.asmRange) { this.els.asmRange.max = total; this.els.asmRange.value = this.asmStep; }
     if (this.els.asmBadge) this.els.asmBadge.textContent = `第 ${this.asmStep} / ${total} 步`;
     if (this.els.asmPlay) this.els.asmPlay.textContent = this.asmPlaying ? '暂停' : '播放装配';
-    if (gs) {
-      if (this.els.asmTitle) this.els.asmTitle.textContent = gs.title;
-      if (this.els.asmMat) this.els.asmMat.textContent = gs.material;
-      if (this.els.asmTorque) this.els.asmTorque.textContent = gs.fastener_torque;
-      if (this.els.asmQa) this.els.asmQa.textContent = gs.qa_check;
+    if (gs && this.els.asmCard) {
+      this.els.asmCard.innerHTML = `
+        <span class="sk">当前工序</span><span class="sv">${gs.title || '-'}</span>
+        <span class="sk">材料工艺</span><span class="sv">${gs.material || '-'}</span>
+        <span class="sk">紧固扭矩</span><span class="sv">${gs.fastener_torque || '-'}</span>
+        <span class="sk">质检要点</span><span class="sv">${gs.qa_check || '-'}</span>
+      `;
     }
 
     // Print slicer UI
@@ -597,7 +596,8 @@ export class MfgViewer {
       if (this.els.cncDl && cp.nc_file) {
         const fname = String(cp.nc_file).split('/').pop();
         this.els.cncDl.href = `./downloads/${fname}`;
-        this.els.cncDl.textContent = `下载 ${fname}`;
+        this.els.cncDl.title = fname;
+        this.els.cncDl.textContent = '下载 .nc 程序';
       }
     }
   }
@@ -623,7 +623,7 @@ export class MfgViewer {
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     const ctx = canvas.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#111916';
+    ctx.fillStyle = '#0c1317';
     ctx.fillRect(0, 0, W, H);
 
     const layers = part.layers || [];
@@ -650,7 +650,7 @@ export class MfgViewer {
       ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.stroke();
     }
     // Plate border
-    ctx.strokeStyle = 'rgba(103, 184, 0, 0.36)';
+    ctx.strokeStyle = 'rgba(15, 181, 155, 0.42)';
     ctx.lineWidth = 1.4;
     const platePts = [[-128, -128], [128, -128], [128, 128], [-128, 128], [-128, -128]].map(([x, y]) => proj(x, y, 0));
     ctx.beginPath();
@@ -676,11 +676,11 @@ export class MfgViewer {
       }
     }
 
-    // Draw active layer in bright emerald
+    // Draw active layer in Cantus teal
     const curLay = layers[activeIdx];
     if (curLay) {
       const z = (curLay.z ?? curLay.z_mm ?? this.printLayer * 0.2) * zBoost;
-      ctx.strokeStyle = '#7ef218';
+      ctx.strokeStyle = '#12d4b6';
       ctx.lineWidth = Math.max(1.8, dpr * 1.45);
       let tipPt = null;
       for (const poly of curLay.paths || []) {
@@ -715,7 +715,7 @@ export class MfgViewer {
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     const ctx = canvas.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#11181c';
+    ctx.fillStyle = '#0c1317';
     ctx.fillRect(0, 0, W, H);
 
     const [sx, sy, sz] = part.stock_mm || [100, 100, 15];
@@ -772,7 +772,7 @@ export class MfgViewer {
       const isRapid = /^g0|rapid/i.test(String(f.seg.type || 'G1'));
       const pa = proj(f.a[0], f.a[1], f.a[2] ?? 0);
       const pb = proj(f.b[0], f.b[1], f.b[2] ?? 0);
-      ctx.strokeStyle = isRapid ? 'rgba(245, 158, 11, 0.82)' : '#22d3ee';
+      ctx.strokeStyle = isRapid ? 'rgba(245, 158, 11, 0.85)' : '#0fb59b';
       ctx.lineWidth = isRapid ? 1.1 * dpr : 1.7 * dpr;
       ctx.setLineDash(isRapid ? [4 * dpr, 3 * dpr] : []);
       ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
@@ -785,7 +785,7 @@ export class MfgViewer {
     ctx.strokeStyle = '#f8fafc';
     ctx.lineWidth = 3.2 * dpr;
     ctx.beginPath(); ctx.moveTo(pTip[0], pTip[1]); ctx.lineTo(pTop[0], pTop[1]); ctx.stroke();
-    ctx.fillStyle = '#7ef218';
+    ctx.fillStyle = '#12d4b6';
     ctx.beginPath(); ctx.arc(pTip[0], pTip[1], 3.8 * dpr, 0, Math.PI * 2); ctx.fill();
 
     // Update live CNC operation telemetry readout
@@ -805,16 +805,16 @@ export class MfgViewer {
     const q = String(query || '').trim().toLowerCase();
     const filtered = this.bomRows.filter((r) => {
       if (!q) return true;
-      return `${r.item_no} ${r.part_id} ${r.name_zh} ${r.name_en} ${r.material} ${r.process}`.toLowerCase().includes(q);
+      return `${r.item_no} ${r.part_id} ${r.name_zh} ${r.name_en} ${r.material} ${r.process} ${r.mass_group || ''}`.toLowerCase().includes(q);
     });
     if (this.els.bomCount) this.els.bomCount.textContent = `${filtered.length} / ${this.bomRows.length} 项`;
     this.els.bomList.innerHTML = filtered.map((r) => `
       <div class="bom-item">
         <div class="bom-item-top">
           <span>${r.item_no} · ${r.name_zh}</span>
-          <span style="color:var(--accent-dark);white-space:nowrap">×${r.qty} · ${r.total_mass_kg}kg</span>
+          <span class="ce-num" style="color:var(--ce-accent);white-space:nowrap">×${r.qty} · ${r.total_mass_kg}kg</span>
         </div>
-        <div class="bom-item-sub">${r.process} · ${r.material}</div>
+        <div class="bom-item-sub">${r.mass_group ? `[${r.mass_group.slice(2)}] ` : ''}${r.process} · ${r.material}</div>
       </div>
     `).join('') || '<div class="bom-item">无匹配 BOM 条目</div>';
   }
@@ -852,10 +852,35 @@ export class MfgViewer {
     add('运动学骨架 (.urdf)', 'Kinematics', 'ai_desktop.urdf');
     add('完整 BOM 表 (.csv)', '27 Lines', 'bom_full.csv');
 
+const DL_SIZES = {
+      'ai_desktop_assembly_ap242.step.zip': '790 KB',
+      'parametric_ai_desktop.py': '28 KB',
+      'cold_plate_c11000.dxf': '33 KB',
+      'chassis_sideplate_flat.dxf': '40 KB',
+      'chassis_frame_flat.dxf': '5.6 KB',
+      'assembly_overview.svg': '7.0 KB',
+      'cold_plate_c11000_cu_3axis.nc': '5.8 KB',
+      'chassis_beam_secc_3axis.nc': '4.9 KB',
+      'cnc_setup_sheet.md': '1.7 KB',
+      'fan_air_shroud_plenum.3mf': '1.3 KB',
+      'fan_air_shroud_plenum.stl': '1.6 KB',
+      'fan_air_shroud_plenum.gcode.zip': '248 KB',
+      'gpu_anti_sag_bracket.3mf': '1.3 KB',
+      'gpu_anti_sag_bracket.stl': '2.0 KB',
+      'gpu_anti_sag_bracket.gcode.zip': '170 KB',
+      'radiator_adapter_frame.3mf': '1.3 KB',
+      'radiator_adapter_frame.stl': '1.6 KB',
+      'radiator_adapter_frame.gcode.zip': '104 KB',
+      'harness_cable_comb.3mf': '2.0 KB',
+      'harness_cable_comb.stl': '6.1 KB',
+      'harness_cable_comb.gcode.zip': '30 KB',
+      'ai_desktop.urdf': '4.6 KB',
+      'bom_full.csv': '11 KB',
+    };
     this.els.dlList.innerHTML = files.map((f) => `
       <a class="dl-link" href="./downloads/${f.file}" download>
         <span>${f.label}</span>
-        <span class="ext">${f.ext}</span>
+        <span class="ext ce-num">${f.ext}${DL_SIZES[f.file] ? " · " + DL_SIZES[f.file] : ""}</span>
       </a>
     `).join('');
   }

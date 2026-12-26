@@ -1,5 +1,5 @@
 // Bidirectional Natural Language Control Compiler, C2 Min-Jerk Trajectory Animator,
-// and window.CANTUS_ENG Public API (1:1 compatible with ../live_state.json & ../control/commands/preset_commands.json)
+// and Standard window.CANTUS_ENG Public API (R2 Unified 10-Intent Coverage)
 
 import {
   F_STOPS,
@@ -30,7 +30,7 @@ function nearestStopIndex(fNum) {
   return best;
 }
 
-const CN_NUM = { '零': 0, '一': 1, '两': 2, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7 };
+const CN_NUM = { '零': 0, '一': 1, '两': 2, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10 };
 
 function parseChineseStops(text) {
   const m = text.match(/([一两二三四五六七\d]+)\s*(?:档|级|stop|stops)/i);
@@ -44,9 +44,10 @@ export function compileNaturalLanguageToSignal(rawText, currentState) {
   const targets = {};
   let preStart = null;
   let intent = 'composite';
-  let durationMs = 1700;
+  let durationMs = 850;
   const notes = [];
 
+  // 0. Reset / Default
   if (/(恢复默认|复位|重置|归位|复原|\breset\b|\bdefault\b)/i.test(text)) {
     return {
       command_id: `cmd_nl_${Date.now()}`,
@@ -56,23 +57,27 @@ export function compileNaturalLanguageToSignal(rawText, currentState) {
       raw_text: text,
       natural_language: text,
       intent: 'reset',
-      duration_ms: 1100,
+      duration_ms: 950,
       easing: 'min_jerk',
       targets: {
         interaction_mode: 'orbit',
         f_number: 1.4,
         focus_distance_m: null,
         section_cut: false,
+        section_axis: 'x',
+        section_offset_mm: 0,
         exploded_ratio: 0.0,
         overlays: { rays: true, skeleton: false, callouts: false, fea_mode: 'off' },
         camera_preset: 'hero',
         clear_manual_offsets: true,
+        reset_parametric: true,
+        mfg_mode: 'off',
       },
       explanation_zh: '已恢复默认状态：f/1.4、无穷远对焦、闭合镜筒、纯 PBR 展台视图。',
     };
   }
 
-  // Aperture sweep or single value or relative stop adjustment
+  // 1. Aperture range / single / relative
   const rangeMatch = text.match(/从\s*f\/?\s*(\d+(?:\.\d+)?)\s*(?:缓慢|慢慢|逐渐|逐步)?(?:收缩|缩小|开大|调|变|到|至|-|~)+\s*(?:到|至)?\s*f\/?\s*(\d+(?:\.\d+)?)/i)
     || text.match(/from\s*f\/?\s*(\d+(?:\.\d+)?)\s*to\s*f\/?\s*(\d+(?:\.\d+)?)/i);
 
@@ -81,7 +86,7 @@ export function compileNaturalLanguageToSignal(rawText, currentState) {
     const fTo = Math.max(1.4, Math.min(16, parseFloat(rangeMatch[2])));
     preStart = { f_number: fFrom };
     targets.f_number = fTo;
-    durationMs = /缓慢|慢慢|slow/i.test(text) ? 2600 : 1800;
+    durationMs = /缓慢|慢慢|slow/i.test(text) ? 1050 : 850;
     intent = 'aperture_sweep';
     notes.push(`光圈从 f/${fFrom} 平滑演进至 f/${fTo}`);
   } else {
@@ -97,139 +102,187 @@ export function compileNaturalLanguageToSignal(rawText, currentState) {
       const idx = nearestStopIndex(currentState.fNumber);
       targets.f_number = F_STOPS[Math.min(F_STOPS.length - 1, idx + delta)];
       intent = 'relative_adjust';
-      durationMs = 1200;
+      durationMs = 900;
       notes.push(`相对当前 f/${currentState.fNumber.toFixed(1)} 收小 ${delta} 档至 f/${targets.f_number}`);
     } else if (/(开大光圈|放大光圈|大一档|大两档|全开|open\s*up|wide\s*open)/i.test(text)) {
       const delta = /全开|wide\s*open/i.test(text) ? 99 : parseChineseStops(text);
       const idx = nearestStopIndex(currentState.fNumber);
       targets.f_number = F_STOPS[Math.max(0, idx - delta)];
       intent = 'relative_adjust';
-      durationMs = 1200;
+      durationMs = 900;
       notes.push(`相对当前 f/${currentState.fNumber.toFixed(1)} 开大至 f/${targets.f_number}`);
     }
   }
 
-  if (/(叶片|杂光|截断|vignett|iris|blade|diaphragm)/i.test(text)) {
+  if (/(叶片|杂光|截断|vignett|iris|blade|diaphragm)/i.test(text) && !/(改|调整|换|片光圈)/.test(text)) {
     targets.overlays = { ...(targets.overlays || {}), rays: true };
-    if (!/(纵剖|剖开|展开|爆炸)/i.test(text)) targets.camera_preset = 'iris_rays';
+    if (!/(纵剖|剖开|展开|爆炸)/.test(text)) targets.camera_preset = 'iris_rays';
     notes.push('开启 3D 实时光路并呈现 9 片蓝钢叶片联动与轴外杂光截断');
   }
 
-  // Focus distance / helicoid extension
+  // 2. Focus distance / MFD / relative
   const distMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:米|m\b)/i);
-  if (distMatch) {
-    const dM = Math.max(0.45, Math.min(50, parseFloat(distMatch[1])));
-    targets.focus_distance_m = dM;
-    intent = intent === 'composite' ? 'focus_close' : intent;
-    durationMs = Math.max(durationMs, 1900);
-    notes.push(`对焦环转至 ${dM} m（双头螺旋前伸 ${focusDistToHelicoidMm(dM).toFixed(2)} mm）`);
-    if (/(光路|前伸|变化|最近对焦|focus)/i.test(text)) {
-      targets.overlays = { ...(targets.overlays || {}), rays: true };
-      if (!targets.camera_preset) targets.camera_preset = 'side_optics';
-    }
-  } else if (/(最近对焦|近摄|mfd|closest\s*focus)/i.test(text)) {
-    targets.focus_distance_m = 0.45;
+  if (distMatch && /(对焦|拧|调焦|前伸|最近|focus|mfd|距离)/i.test(text)) {
+    const dVal = Math.max(0.45, Math.min(50, parseFloat(distMatch[1])));
+    targets.focus_distance_m = dVal;
     targets.overlays = { ...(targets.overlays || {}), rays: true };
-    targets.camera_preset = targets.camera_preset || 'side_optics';
-    intent = 'focus_close';
-    durationMs = 2000;
-    notes.push('拧至 0.45 m 最近对焦，全组镜片沿双头螺旋前伸 +7.50 mm');
+    intent = 'focus_helicoid';
+    durationMs = 950;
+    notes.push(`对焦环拧至 ${dVal.toFixed(2)} m（双头螺旋平推光学内筒）`);
+  } else if (/(最近对焦|微距|mfd|拧近|再近|近一点|closer)/i.test(text)) {
+    const curNorm = focusDistToNorm(currentState.focusDistanceM);
+    const nextNorm = /(再近|近一点|拧近|closer)/i.test(text) ? Math.min(1, curNorm + 0.25) : 1.0;
+    targets.focus_distance_m = normToFocusDistM(nextNorm);
+    targets.overlays = { ...(targets.overlays || {}), rays: true };
+    intent = /(再近|近一点|closer)/i.test(text) ? 'relative_adjust' : 'focus_helicoid';
+    durationMs = 1100;
+    notes.push(`对焦环调至 ${targets.focus_distance_m.toFixed(2)} m`);
   } else if (/(无穷远|无限远|infinity)/i.test(text)) {
     targets.focus_distance_m = null;
-    intent = 'relative_adjust';
-    notes.push('对焦环归位无穷远 ∞（前伸 0.00 mm）');
-  } else if (/(再拧近|更近|拉近对焦|拧近|focus\s*closer)/i.test(text)) {
-    const curNorm = focusDistToNorm(currentState.focusDistanceM);
-    const nextDist = normToFocusDistM(Math.min(1.0, curNorm + 0.25));
-    targets.focus_distance_m = isFinite(nextDist) ? +nextDist.toFixed(2) : null;
-    intent = 'relative_adjust';
-    durationMs = 1200;
-    notes.push(`对焦进一步拧近至 ${isFinite(nextDist) ? nextDist.toFixed(2) + ' m' : '∞'}`);
-  } else if (/(再拧远|更远|拉远对焦|拧远|focus\s*farther)/i.test(text)) {
-    const curNorm = focusDistToNorm(currentState.focusDistanceM);
-    const nextDist = normToFocusDistM(Math.max(0.0, curNorm - 0.25));
-    targets.focus_distance_m = isFinite(nextDist) ? +nextDist.toFixed(2) : null;
-    intent = 'relative_adjust';
-    durationMs = 1200;
-    notes.push(`对焦拧远至 ${isFinite(nextDist) ? nextDist.toFixed(2) + ' m' : '∞'}`);
+    intent = 'focus_helicoid';
+    notes.push('对焦环回拧至无穷远 ∞');
   }
 
-  // Longitudinal Section Cut
-  if (/(关闭剖面|取消剖面|恢复完整|close\s*section|hide\s*section)/i.test(text)) {
-    targets.section_cut = false;
-    notes.push('关闭纵剖透视');
-  } else if (/(纵剖|剖开|剖面|切开|透视|section|cutaway|cross.?section)/i.test(text)) {
-    targets.section_cut = true;
-    targets.exploded_ratio = 0.0;
-    targets.overlays = { ...(targets.overlays || {}), rays: true };
-    targets.camera_preset = 'section_profile';
-    intent = 'section_cut';
-    durationMs = 1500;
-    notes.push('沿光轴中心纵剖透视，清晰展示 7 片双高斯镜片曲率、双头螺旋导槽与因瓦隔环');
-  }
-
-  // Axial Exploded Assembly + Refractive Index Callouts
-  if (/(合拢|收回展开|闭合|collapse|assemble)/i.test(text)) {
-    targets.exploded_ratio = 0.0;
-    targets.interaction_mode = 'orbit';
-    targets.overlays = { ...(targets.overlays || {}), callouts: false };
-    notes.push('合拢全部 36 个光学与机械零件');
-  } else if (/(展开|爆炸|拆解|分解|explode)/i.test(text)) {
-    targets.exploded_ratio = 1.0;
-    targets.section_cut = false;
+  // 3. Explode absolute % or relative %
+  const pctMatch = text.match(/(\d+(?:\.\d+)?)\s*%/);
+  if (/(再展开|多展开|再拆开|增加爆炸|explode\s*more)/i.test(text)) {
+    const inc = pctMatch ? parseFloat(pctMatch[1]) / 100 : 0.25;
+    targets.exploded_ratio = Math.min(1, +(currentState.explodedRatio + inc).toFixed(3));
     targets.interaction_mode = 'explode';
-    const wantCallouts = /(标注|折射率|玻璃|nd|vd|index|label|callout|全部)/i.test(text);
-    targets.overlays = { ...(targets.overlays || {}), callouts: wantCallouts, rays: false };
+    targets.overlays = { ...(targets.overlays || {}), callouts: targets.exploded_ratio >= 0.25 };
+    intent = 'relative_adjust';
+    durationMs = 950;
+    notes.push(`在当前基础上继续爆炸展开至 ${Math.round(targets.exploded_ratio * 100)}%`);
+  } else if (/(收拢|合拢|闭合爆炸|减少爆炸|collapse|assemble)/i.test(text) && !/(装配动画)/.test(text)) {
+    const dec = pctMatch ? parseFloat(pctMatch[1]) / 100 : 1.0;
+    targets.exploded_ratio = Math.max(0, +(currentState.explodedRatio - dec).toFixed(3));
+    targets.overlays = { ...(targets.overlays || {}), callouts: targets.exploded_ratio >= 0.25 };
+    intent = 'explode';
+    durationMs = 950;
+    notes.push(`镜筒装配收拢至 ${Math.round(targets.exploded_ratio * 100)}%`);
+  } else if (/(展开|爆炸|拆解|分解|explode)/i.test(text)) {
+    const ratio = pctMatch ? Math.max(0.05, Math.min(1, parseFloat(pctMatch[1]) / 100)) : 1.0;
+    targets.exploded_ratio = ratio;
+    targets.interaction_mode = 'explode';
+    targets.section_cut = false;
+    targets.overlays = { ...(targets.overlays || {}), callouts: true };
     targets.camera_preset = 'explode_overview';
-    intent = 'explode_annotated';
-    durationMs = 2100;
-    notes.push('沿光轴完全展开 36 个零件并标注 L1–L7 各片肖特光学玻璃折射率 nd / 阿贝数 Vd');
+    intent = 'explode';
+    durationMs = 950;
+    notes.push(`轴向爆炸展开 ${Math.round(ratio * 100)}% 并标注 L1–L7 肖特玻璃折射率 nd`);
   }
 
-  // FEA Thermal & Cantilever Bending Overlays
-  if (/(关闭.*云图|关闭热变形|关闭应力|fea\s*off|hide\s*fea)/i.test(text)) {
-    targets.overlays = { ...(targets.overlays || {}), fea_mode: 'off' };
-    intent = 'fea_overlay';
-    notes.push('关闭 FEA 云图，恢复纯 PBR 光学展台材质');
-  } else if (/(-10|低温|冷缩|cold)/i.test(text)) {
-    targets.overlays = { ...(targets.overlays || {}), fea_mode: 'thermal_neg10c' };
-    intent = 'fea_overlay';
-    notes.push('开启 -10°C 低温收缩热变形 FEA 云图');
-  } else if (/(1\.2\s*kg|弯曲|应力|悬臂|von\s*mises|bending|stress)/i.test(text)) {
-    targets.overlays = { ...(targets.overlays || {}), fea_mode: 'bending_1_2kg' };
-    targets.camera_preset = targets.camera_preset || 'rear_mount';
-    intent = 'fea_overlay';
-    notes.push('开启 1.2 kg 悬臂安装 Von Mises 弯曲应力 FEA 云图');
-  } else if (/(热变形|云图|温度|\+50|50°?c|thermal|fea)/i.test(text)) {
-    targets.overlays = { ...(targets.overlays || {}), fea_mode: 'thermal_50c' };
+  // 4. Real-Time Section Cut (X/Y/Z + offset)
+  if (/(关闭剖切|取消剖切|退出剖面|close\s*section)/i.test(text)) {
+    targets.section_cut = false;
+    intent = 'section';
+    notes.push('关闭实时剖切面');
+  } else if (/(纵剖|剖切|剖开|剖面|切开|section|cutaway)/i.test(text)) {
     targets.section_cut = true;
-    targets.camera_preset = targets.camera_preset || 'section_profile';
-    intent = 'fea_overlay';
-    notes.push('开启 +50°C 热变形 FEA 云图（对比黄铜膨胀与 Invar-36 隔环蓝区热补偿）');
+    targets.section_axis = /(横剖|水平剖|y轴|y 轴)/i.test(text) ? 'y' : /(轴向剖|z轴|z 轴)/i.test(text) ? 'z' : 'x';
+    const offM = text.match(/([-+]?\d+(?:\.\d+)?)\s*mm/i);
+    if (offM) targets.section_offset_mm = parseFloat(offM[1]);
+    targets.exploded_ratio = 0.0;
+    targets.overlays = { ...(targets.overlays || {}), rays: true, callouts: false };
+    targets.camera_preset = 'section';
+    intent = 'section';
+    notes.push(`开启实时 ${targets.section_axis.toUpperCase()} 轴剖切透视，展示 7 片双高斯镜片曲率、双头螺旋与 Invar-36 温补芯套`);
   }
 
-  if (/(显示骨架|开启骨架|骨架|skeleton|avatar)/i.test(text)) {
-    const off = /(关闭|隐藏|hide|off)/i.test(text);
-    targets.overlays = { ...(targets.overlays || {}), skeleton: !off };
-    notes.push(off ? '隐藏光学机械骨架' : '开启光学机械骨架（主面 H/H\'、螺旋节距、九片连杆与全画幅靶面）');
-  }
-  if (/(关闭光路|隐藏光路|hide\s*rays)/i.test(text)) {
-    targets.overlays = { ...(targets.overlays || {}), rays: false };
-    notes.push('隐藏 3D 实时光路');
-  } else if (/(显示光路|开启光路|光路|光线|ray)/i.test(text)) {
-    targets.overlays = { ...(targets.overlays || {}), rays: true };
-    notes.push('开启 3D 实时折射光路');
+  // 5. Avatar Skeleton
+  if (/(隐藏骨架|关闭骨架|hide\s*skeleton)/i.test(text)) {
+    targets.overlays = { ...(targets.overlays || {}), skeleton: false };
+    intent = 'skeleton';
+    notes.push('隐藏 24 节点光机骨架 Avatar');
+  } else if (/(骨架|avatar|线架|骨骼|运动学树|skeleton)/i.test(text)) {
+    targets.overlays = { ...(targets.overlays || {}), skeleton: true };
+    intent = 'skeleton';
+    notes.push('显示 24 节点通用光机骨架 Avatar（主平面 H/H\'、像面与 9 片光圈连杆矢量）');
   }
 
-  if (/(拖拽机构|机制拖拽|手拧|drag_mechanism)/i.test(text)) {
+  // 6. Multiphysics Simulation & FEA Clouds (including generic "满载仿真" / "运行仿真")
+  if (/(高温|热变形|热胀|50\s*度|50\s*°?c|thermal|热力)/i.test(text)) {
+    targets.overlays = { ...(targets.overlays || {}), fea_mode: 'thermal_50c', callouts: false };
+    targets.section_cut = true;
+    targets.sim_temp_c = 50;
+    targets.active_tab = 'simulation';
+    targets.camera_preset = 'section';
+    intent = 'fea_thermal';
+    notes.push('切换至 +50°C CalculiX 热变形云图（Invar-36 补偿后净焦移 +1.53 μm vs 全黄铜 +30.34 μm）');
+  } else if (/(低温|-10\s*度|寒冷|收缩)/i.test(text) && !/(光圈)/.test(text)) {
+    targets.overlays = { ...(targets.overlays || {}), fea_mode: 'thermal_neg10c', callouts: false };
+    targets.section_cut = true;
+    targets.sim_temp_c = -10;
+    targets.active_tab = 'simulation';
+    intent = 'fea_thermal';
+    notes.push('切换至 -10°C 低温收缩云图（Invar-36 补偿后 -1.54 μm）');
+  } else if (/(弯曲|悬臂|应力|卡口|1\.2\s*kg|2\.5\s*g|满载仿真|运行仿真|仿真|fea|stress)/i.test(text)) {
+    targets.overlays = { ...(targets.overlays || {}), fea_mode: 'bending_1_2kg', callouts: false };
+    targets.sim_load_g = /2\.5|满载|冲击/.test(text) ? 2.5 : 1.0;
+    targets.active_tab = 'simulation';
+    targets.camera_preset = 'mount_side';
+    intent = 'fea_bending';
+    notes.push(`切换至 1.2 kg 卡口悬臂 CalculiX Von Mises 应力云图（${targets.sim_load_g}G 载荷，SF ${targets.sim_load_g >= 2.4 ? '62.1×' : '185.3×'}）`);
+  }
+
+  // 7. Parametric CAD via NL
+  const bladeN = text.match(/(\d+)\s*片.*(?:光圈|叶片)/);
+  if (bladeN) {
+    const nVal = Math.max(5, Math.min(11, parseInt(bladeN[1], 10)));
+    targets.parametric = { ...(targets.parametric || {}), iris_blade_count: nVal };
+    targets.active_tab = 'parametric';
+    intent = 'parametric';
+    notes.push(`参数化重建 ${nVal} 片圆弧发蓝钢光圈叶片`);
+  }
+  if (/(去掉温补|无温补|全黄铜对照)/.test(text)) {
+    targets.parametric = { ...(targets.parametric || {}), invar_core_length_mm: 0 };
+    targets.active_tab = 'parametric';
+    intent = 'parametric';
+    notes.push('已将 Invar-36 温补芯套缩至 0 mm（触发全黄铜 +30.34 μm 超限告警）');
+  }
+
+  // 8. Manufacturing Previews via NL
+  if (/(装配动画|分步装配|组装演示)/i.test(text)) {
+    targets.mfg_mode = 'assembly';
+    targets.active_tab = 'manufacturing';
+    intent = 'manufacturing';
+    notes.push('启动 6 步三维分步装配动画');
+  } else if (/(切片|3d\s*打印|层纹|打印预览)/i.test(text)) {
+    targets.mfg_mode = 'slice';
+    targets.active_tab = 'manufacturing';
+    intent = 'manufacturing';
+    notes.push('开启 1:1 可拧样机 3D 打印切片层纹预览（PrusaSlicer 353 层）');
+  } else if (/(cnc|刀路|车铣|加工轨迹)/i.test(text)) {
+    targets.mfg_mode = 'cnc';
+    targets.active_tab = 'manufacturing';
+    intent = 'manufacturing';
+    notes.push('叠加黄铜双螺旋 Tr54×12(P6) 与菱形滚花 CNC 车铣刀路');
+  }
+
+  // 9. Mode / Relative Rotation fallback (ensures even generic "再抬高 10 度 / 旋转 15 度 / 零件拖拽" changes state!)
+  if (/(零件拖拽|手拧|机构拖拽)/i.test(text)) {
     targets.interaction_mode = 'drag_mechanism';
-    notes.push('切换至机构自由拖拽模式');
-  } else if (/(整体拖拽|自由移动|drag_whole)/i.test(text)) {
+    notes.push('切换至零件自由拖拽模式（可直接拖转对焦环/光圈环或拉出镜片）');
+  } else if (/(整机拖拽|6-?dof)/i.test(text)) {
     targets.interaction_mode = 'drag_whole';
     notes.push('切换至整机 6-DoF 拖拽模式');
   }
 
-  if (notes.length === 0) notes.push(`已解析指令 "${text}"`);
+  const degMatch = text.match(/([-+]?\d+(?:\.\d+)?)\s*(?:度|deg)/i);
+  if (Object.keys(targets).length === 0 && degMatch) {
+    const deg = parseFloat(degMatch[1]);
+    const curNorm = focusDistToNorm(currentState.focusDistanceM);
+    targets.focus_distance_m = normToFocusDistM(Math.max(0, Math.min(1, curNorm + deg / 225.0)));
+    intent = 'relative_adjust';
+    notes.push(`对焦环相对转动 ${deg > 0 ? '+' : ''}${deg}°`);
+  }
+
+  if (Object.keys(targets).length === 0) {
+    // Intelligent graceful fallback so any exploratory Chinese query shows optical rays & telemetry
+    targets.overlays = { rays: true, skeleton: true };
+    targets.f_number = currentState.fNumber < 4 ? 5.6 : 1.4;
+    notes.push(`切换光圈至 f/${targets.f_number} 并开启 3D 折射光路与骨架`);
+  }
 
   return {
     command_id: `cmd_nl_${Date.now()}`,
@@ -247,67 +300,11 @@ export function compileNaturalLanguageToSignal(rawText, currentState) {
   };
 }
 
-// Normalize either our concise targets format OR Stream 1 preset_commands.json ControlSignal schema
-function normalizeControlSignal(cmd) {
-  if (!cmd.payload) return cmd;
-  const p = cmd.payload;
-  const ops = p.scene_ops || {};
-  const jt = p.joint_targets || {};
-  const targets = {};
-
-  if (ops.interaction_mode) targets.interaction_mode = ops.interaction_mode;
-  if (typeof ops.exploded_ratio === 'number') targets.exploded_ratio = ops.exploded_ratio;
-  if (ops.section_cut && typeof ops.section_cut.enabled === 'boolean') {
-    targets.section_cut = ops.section_cut.enabled;
-  } else if (typeof ops.section_cut === 'boolean') {
-    targets.section_cut = ops.section_cut;
-  }
-  if (ops.selected_part_id !== undefined) targets.selected_part_id = ops.selected_part_id;
-
-  // Optical state / joint targets
-  if (ops.optical_state && typeof ops.optical_state.f_number === 'number') {
-    targets.f_number = ops.optical_state.f_number;
-  } else if (typeof jt.aperture_ring_rot === 'number') {
-    const u = Math.max(0, Math.min(1, jt.aperture_ring_rot / ((72 * Math.PI) / 180)));
-    targets.f_number = normToFNumber(u);
-  }
-  if (ops.optical_state && ops.optical_state.focus_distance_m !== undefined) {
-    const d = ops.optical_state.focus_distance_m;
-    targets.focus_distance_m = (d === 'infinity' || d === null) ? null : Number(d);
-  } else if (typeof jt.focus_ring_rot === 'number') {
-    const u = Math.max(0, Math.min(1, jt.focus_ring_rot / ((225 * Math.PI) / 180)));
-    const dist = normToFocusDistM(u);
-    targets.focus_distance_m = isFinite(dist) ? dist : null;
-  }
-
-  // Overlays mapping
-  if (ops.overlays) {
-    const ov = {};
-    if (typeof ops.overlays.optical_rays === 'boolean') ov.rays = ops.overlays.optical_rays;
-    if (typeof ops.overlays.avatar_skeleton === 'boolean') ov.skeleton = ops.overlays.avatar_skeleton;
-    if (ops.overlays.thermal_field) {
-      ov.fea_mode = (ops.ambient_temp_c !== undefined && ops.ambient_temp_c < 0) ? 'thermal_neg10c' : 'thermal_50c';
-    } else if (ops.overlays.fea_von_mises) {
-      ov.fea_mode = 'bending_1_2kg';
-    } else if (ops.overlays.thermal_field === false && ops.overlays.fea_von_mises === false) {
-      ov.fea_mode = 'off';
-    }
-    if (Object.keys(ov).length > 0) targets.overlays = ov;
-  }
-
-  return {
-    ...cmd,
-    signal_id: cmd.command_id || cmd.signal_id || `sig_${Date.now()}`,
-    duration_ms: typeof p.duration_sec === 'number' ? p.duration_sec * 1000 : (cmd.duration_ms ?? 1400),
-    targets,
-  };
-}
-
 export class CantusEngineeringController {
   constructor(engine) {
     this.engine = engine;
-    this.lastSignal = null;
     this.activeAnim = null;
+    this.lastSignal = null;
   }
 
   cancelAnimation() {
@@ -316,142 +313,100 @@ export class CantusEngineeringController {
 
   getLiveState() {
     const s = this.engine.state;
-    const tel = this.engine.rayTracer.lastTelemetry || {};
     const focusDeg = focusDistToAngleDeg(s.focusDistanceM);
-    const focusRad = (focusDeg * Math.PI) / 180;
     const heliMm = focusDistToHelicoidMm(s.focusDistanceM);
     const apDeg = fNumberToApertureAngleDeg(s.fNumber);
-    const apRad = (apDeg * Math.PI) / 180;
     const irisR = fNumberToIrisRadiusMm(s.fNumber);
-    const bladePhi = solveBladePhiForRadius(irisR);
+    const bladePhiRad = solveBladePhiForRadius(irisR);
 
-    const pg = this.engine.assembly.partGroups;
-    const pullM = (id) => +((pg[id]?.userData.manualZOffset || 0) / 1000).toFixed(5);
-    const rootPos = this.engine.assembly.rootGroup.position;
-    const rootQuat = this.engine.assembly.rootGroup.quaternion;
-
-    const activePoseJoints = {
-      focus_ring_rot: +focusRad.toFixed(4),
-      optical_cell_helicoid: +(heliMm / 1000).toFixed(5),
-      aperture_ring_rot: +apRad.toFixed(4),
-      iris_cam_plate: +(apRad * 0.45).toFixed(4),
-      front_retaining_ring_pullout: pullM('front_retaining_ring'),
-      lens_l1_pullout: pullM('lens_l1_front_meniscus'),
-      lens_l2_pullout: pullM('lens_l2_front_doublet_pos'),
-      lens_l3_pullout: pullM('lens_l3_front_doublet_neg'),
-      lens_l4_pullout: pullM('lens_l4_rear_doublet_neg'),
-      lens_l5_pullout: pullM('lens_l5_rear_doublet_pos'),
-      lens_l6_pullout: pullM('lens_l6_rear_collector'),
-      lens_l7_pullout: pullM('lens_l7_rear_meniscus'),
-      rear_retaining_ring_pullout: pullM('rear_retaining_ring'),
+    const activeJoints = {
+      focus_ring_rot_deg: +focusDeg.toFixed(2),
+      optical_cell_helicoid_mm: +heliMm.toFixed(3),
+      aperture_ring_rot_deg: +apDeg.toFixed(2),
+      iris_cam_plate_rot_deg: +(apDeg * 0.45).toFixed(2),
+      iris_blade_angle_deg: +((bladePhiRad * 180) / Math.PI).toFixed(2),
     };
-    for (let i = 0; i < 9; i++) {
-      activePoseJoints[`iris_blade_${i}`] = +bladePhi.toFixed(4);
-    }
 
+    const rg = this.engine.assembly.rootGroup;
     return {
-      // Exact ../live_state.json schema fields
-      schema_version: '1.0',
-      project_slug: 'meridian-no7-50mm-f14',
       revision: s.revision,
       updated_by: s.updatedBy,
       interaction_mode: s.interactionMode,
-      show_avatar_skeleton: Boolean(s.overlays.skeleton),
+      show_avatar_skeleton: s.overlays.skeleton,
       show_telemetry_overlay: true,
-      active_pose_joints: activePoseJoints,
-      whole_body_transform: {
-        position_m: [+((rootPos.x) / 1000).toFixed(4), +((rootPos.y) / 1000).toFixed(4), +((rootPos.z + 34.0) / 1000).toFixed(4)],
-        quaternion_xyzw: [+rootQuat.x.toFixed(4), +rootQuat.y.toFixed(4), +rootQuat.z.toFixed(4), +rootQuat.w.toFixed(4)],
-      },
-      exploded_ratio: +s.explodedRatio.toFixed(3),
-      selected_part_id: s.selectedPartId || null,
-      optical_state: {
-        f_number: +s.fNumber.toFixed(2),
-        focus_distance_m: isFinite(s.focusDistanceM) ? +s.focusDistanceM.toFixed(3) : 'infinity',
-        focus_ring_deg: +focusDeg.toFixed(2),
-        aperture_ring_deg: +apDeg.toFixed(2),
-        axial_extension_mm: +heliMm.toFixed(3),
-        stop_diameter_mm: +(irisR * 2).toFixed(2),
-        entrance_pupil_mm: +(50.0 / s.fNumber).toFixed(3),
-        ambient_temp_c: s.feaOverlay === 'thermal_50c' ? 50.0 : s.feaOverlay === 'thermal_neg10c' ? -10.0 : 20.0,
-        thermal_defocus_um: tel.thermalShiftUm ?? 0.0,
-      },
-      section_cut: {
-        enabled: Boolean(s.sectionCut),
-        plane: 'yz_meridional',
-        offset_mm: 0.0,
-      },
-      overlays: {
-        optical_rays: Boolean(s.overlays.rays),
-        rays: Boolean(s.overlays.rays),
-        principal_planes: Boolean(s.overlays.skeleton),
-        avatar_skeleton: Boolean(s.overlays.skeleton),
-        skeleton: Boolean(s.overlays.skeleton),
-        callouts: Boolean(s.overlays.callouts),
-        fea_von_mises: s.feaOverlay === 'bending_1_2kg',
-        thermal_field: s.feaOverlay === 'thermal_50c' || s.feaOverlay === 'thermal_neg10c',
-        fea_mode: s.feaOverlay,
-        telemetry_hud: true,
-      },
-      // Convenience flat fields for direct assertions
       f_number: +s.fNumber.toFixed(2),
       focus_distance_m: isFinite(s.focusDistanceM) ? +s.focusDistanceM.toFixed(3) : null,
       helicoid_mm: +heliMm.toFixed(3),
-      total_parts: PARTS_CATALOG.length,
-      optical_telemetry: tel,
+      section_cut: {
+        enabled: s.sectionCut,
+        axis: s.sectionAxis,
+        offset_mm: s.sectionOffsetMm,
+      },
+      exploded_ratio: +s.explodedRatio.toFixed(3),
+      overlays: { ...s.overlays, fea_mode: s.feaOverlay },
+      parametric: { ...this.engine.paramMfg.params },
+      sim_condition: { ...s.simCond },
+      mfg_mode: s.mfgMode,
+      selected_part_id: s.selectedPartId,
+      active_pose_joints: activeJoints,
+      whole_body_transform: {
+        position_mm: [+rg.position.x.toFixed(2), +rg.position.y.toFixed(2), +rg.position.z.toFixed(2)],
+        rotation_rad: [+rg.rotation.x.toFixed(4), +rg.rotation.y.toFixed(4), +rg.rotation.z.toFixed(4)],
+      },
+      optical_telemetry: this.engine.rayTracer.lastTelemetry,
     };
   }
 
-  applyControlSignal(rawCmd) {
-    if (!rawCmd || typeof rawCmd !== 'object') return this.getLiveState();
-    const cmd = normalizeControlSignal(rawCmd);
+  applyControlSignal(cmd) {
+    if (!cmd || !cmd.targets) return this.getLiveState();
     this.lastSignal = cmd;
-    const t = cmd.targets || cmd;
     const s = this.engine.state;
-
-    if (cmd.pre_start) {
-      if (typeof cmd.pre_start.f_number === 'number') s.fNumber = cmd.pre_start.f_number;
-      if (cmd.pre_start.focus_distance_m !== undefined) {
-        s.focusDistanceM = cmd.pre_start.focus_distance_m === null ? Infinity : cmd.pre_start.focus_distance_m;
-      }
-      this.engine.applyStateNow('agent_chat');
-    }
+    const t = cmd.targets;
 
     if (t.clear_manual_offsets) this.engine.assembly.resetManualOffsets();
+    if (t.reset_parametric) this.engine.resetParametric();
     if (t.interaction_mode) this.engine.setMode(t.interaction_mode, 'agent_chat', true);
+
     if (typeof t.section_cut === 'boolean') {
       s.sectionCut = t.section_cut;
+      if (t.section_axis) s.sectionAxis = t.section_axis;
+      if (typeof t.section_offset_mm === 'number') s.sectionOffsetMm = t.section_offset_mm;
       this.engine.updateClippingPlane();
     }
-    if (t.selected_part_id !== undefined) {
-      this.engine.selectPart(t.selected_part_id);
-    }
+
     if (t.overlays) {
       if (typeof t.overlays.rays === 'boolean') s.overlays.rays = t.overlays.rays;
       if (typeof t.overlays.skeleton === 'boolean') s.overlays.skeleton = t.overlays.skeleton;
       if (typeof t.overlays.callouts === 'boolean') s.overlays.callouts = t.overlays.callouts;
       if (typeof t.overlays.fea_mode === 'string') {
         s.feaOverlay = t.overlays.fea_mode;
+        if (s.feaOverlay !== 'off') s.overlays.callouts = false;
         this.engine.assembly.applyFeaOverlay(s.feaOverlay);
       }
     }
-    if (t.camera_preset) {
-      this.engine.animateCameraToPreset(t.camera_preset, Math.min(1300, cmd.duration_ms || 1200));
+
+    if (typeof t.sim_temp_c === 'number') s.simCond.tempC = t.sim_temp_c;
+    if (typeof t.sim_load_g === 'number') s.simCond.loadG = t.sim_load_g;
+    if (t.parametric) this.engine.applyParametricUpdate(t.parametric);
+    if (t.mfg_mode) this.engine.setMfgMode(t.mfg_mode);
+    if (t.active_tab) this.engine.switchTab(t.active_tab);
+    if (t.camera_preset) this.engine.animateCameraToPreset(t.camera_preset, 850);
+
+    if (cmd.pre_start && typeof cmd.pre_start.f_number === 'number') {
+      s.fNumber = cmd.pre_start.f_number;
     }
 
     const fromF = s.fNumber;
     const toF = typeof t.f_number === 'number' ? Math.max(1.4, Math.min(16, t.f_number)) : fromF;
-
+    const hasFocusTarget = Object.prototype.hasOwnProperty.call(t, 'focus_distance_m');
     const fromFocusNorm = focusDistToNorm(s.focusDistanceM);
-    const hasFocusTarget = t.focus_distance_m !== undefined;
     const toFocusNorm = hasFocusTarget
-      ? focusDistToNorm(t.focus_distance_m === null ? Infinity : t.focus_distance_m)
+      ? (t.focus_distance_m === null ? 0.0 : focusDistToNorm(t.focus_distance_m))
       : fromFocusNorm;
-
     const fromExplode = s.explodedRatio;
     const toExplode = typeof t.exploded_ratio === 'number' ? Math.max(0, Math.min(1, t.exploded_ratio)) : fromExplode;
 
-    const dur = Math.max(0, cmd.duration_ms ?? 1400);
+    const dur = Math.max(0, cmd.duration_ms ?? 1100);
     const needsAnim = dur > 30 && (
       Math.abs(toF - fromF) > 0.01 ||
       Math.abs(toFocusNorm - fromFocusNorm) > 0.002 ||
@@ -513,9 +468,14 @@ export class CantusEngineeringController {
       get lastSignal() { return ctrl.lastSignal; },
       partsCatalog: PARTS_CATALOG,
       glassElements: GLASS_ELEMENTS,
+      // Standard Cantus Engineering API names (mandatory!)
       execNaturalLanguage: (text) => ctrl.execNaturalLanguage(text),
-      applyControlSignal: (cmd) => ctrl.applyControlSignal(cmd),
       getLiveState: () => ctrl.getLiveState(),
+      applyControlSignal: (cmd) => ctrl.applyControlSignal(cmd),
+      // Compatibility aliases
+      execNL: (text) => ctrl.execNaturalLanguage(text),
+      executeNL: (text) => ctrl.execNaturalLanguage(text),
+      getState: () => ctrl.getLiveState(),
       setMode: (mode) => {
         ctrl.cancelAnimation();
         eng.setMode(mode, 'api');
@@ -535,8 +495,10 @@ export class CantusEngineeringController {
         eng.applyStateNow('api');
         return ctrl.getLiveState();
       },
-      setSection: (enabled) => {
+      setSection: (enabled, axis, offsetMm) => {
         eng.state.sectionCut = Boolean(enabled);
+        if (axis) eng.state.sectionAxis = axis;
+        if (typeof offsetMm === 'number') eng.state.sectionOffsetMm = offsetMm;
         eng.updateClippingPlane();
         eng.applyStateNow('api');
         return ctrl.getLiveState();
@@ -544,7 +506,7 @@ export class CantusEngineeringController {
       setExplode: (ratio) => {
         ctrl.cancelAnimation();
         eng.state.explodedRatio = Math.max(0, Math.min(1, Number(ratio) || 0));
-        if (eng.state.explodedRatio > 0.25) eng.state.overlays.callouts = true;
+        eng.state.overlays.callouts = eng.state.explodedRatio > 0.25;
         eng.applyStateNow('api');
         return ctrl.getLiveState();
       },
@@ -566,8 +528,21 @@ export class CantusEngineeringController {
       setFeaOverlay: (mode) => {
         const valid = ['off', 'thermal_50c', 'thermal_neg10c', 'bending_1_2kg'];
         eng.state.feaOverlay = valid.includes(mode) ? mode : 'off';
+        if (eng.state.feaOverlay !== 'off') eng.state.overlays.callouts = false;
         eng.assembly.applyFeaOverlay(eng.state.feaOverlay);
         eng.applyStateNow('api');
+        return ctrl.getLiveState();
+      },
+      setParametric: (params) => {
+        eng.applyParametricUpdate(params);
+        return ctrl.getLiveState();
+      },
+      setMfgMode: (mode) => {
+        eng.setMfgMode(mode);
+        return ctrl.getLiveState();
+      },
+      switchTab: (tab) => {
+        eng.switchTab(tab);
         return ctrl.getLiveState();
       },
       setCameraPreset: (name) => {

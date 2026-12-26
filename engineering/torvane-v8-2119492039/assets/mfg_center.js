@@ -1,12 +1,11 @@
-// Module D · Interactive Manufacturing & Assembly Center (SOP v1.1)
-// Auto-hydrates 1:1 from ./data/mfg_bundle.json?v=1.1 with reconciled fallback:
+// Tab 4 · Interactive Manufacturing & Downloads Center (Unified Design System v2.0)
+// Auto-hydrates 1:1 from ./data/mfg_bundle.json?v=2.0 with reconciled fallback:
 //   1. 3D Step-by-Step Assembly Controller (1/9 .. 9/9 with VQA-02 outline highlight & torque specs)
-//   2. PrusaSlicer 1:3 G-Code Layer Preview Canvas (25 real sampled layers, slider + play + plate stats)
-//   3. 3-Axis CNC CAM Toolpath Simulator (4340 Conrod v2 & A356 Head Fire Deck, G0 rapid vs G1/G2/G3 cutting,
-//      animated spinning endmill cursor, LinuxCNC/UGS badges, mandatory human-review safety notice)
-//   4. Filterable Multi-Level BOM (67 SKU / 417 Instances) + One-Click Engineering Package Downloads
+//   2. PrusaSlicer 1:3 G-Code Layer Preview Canvas
+//   3. 3-Axis CNC CAM Toolpath Simulator (4340 Conrod v2 & A356 Head Fire Deck)
+//   4. Filterable Multi-Level BOM (67 SKU / 417 Instances) + Reconciled 1:1 vs 1:3 Mass Split + Downloads
 
-import { FALLBACK_MFG_BUNDLE } from './mfg_fallback.js?v=1.1';
+import { FALLBACK_MFG_BUNDLE } from './mfg_fallback.js?v=2.0';
 
 function classifyMaterialTag(matFull = '') {
   if (/A356/i.test(matFull)) return 'A356-T6 铸铝';
@@ -23,7 +22,7 @@ export function createMfgCenter(els, callbacks = {}) {
   let mfgBundle = structuredClone(FALLBACK_MFG_BUNDLE);
   let bundleSource = 'embedded_reconciled_mfg_fallback';
 
-  let activeSubTab = 'assembly'; // 'assembly' | 'print' | 'cnc' | 'bom'
+  let activeSubTab = 'assembly';
   let asmStep = 1;
   let asmPlaying = false;
   let asmTimer = null;
@@ -45,9 +44,9 @@ export function createMfgCenter(els, callbacks = {}) {
   function hydrateBundle(raw) {
     if (!raw || typeof raw !== 'object') return;
     const next = structuredClone(FALLBACK_MFG_BUNDLE);
-    bundleSource = raw.source || 'mfg_bundle_v1.1';
+    bundleSource = raw.source || 'mfg_bundle_v2.0';
+    if (raw.mass_reconciliation) next.mass_reconciliation = raw.mass_reconciliation;
 
-    // 1. 9-step assembly sequence
     if (Array.isArray(raw.assembly_steps) && raw.assembly_steps.length >= 4) {
       next.assembly_steps = raw.assembly_steps.map((s, idx) => {
         const fbStep = next.assembly_steps[idx] || {};
@@ -67,7 +66,6 @@ export function createMfgCenter(els, callbacks = {}) {
       });
     }
 
-    // 2. Real PrusaSlicer Layer Preview (handles Track A dfm_print.layer_preview AND print_plates arrays)
     const lp = raw.dfm_print?.layer_preview;
     if (lp && Array.isArray(lp.sampled_layers) && lp.sampled_layers.length > 0) {
       let xmin = Infinity, ymin = Infinity, xmax = -Infinity, ymax = -Infinity;
@@ -111,12 +109,10 @@ export function createMfgCenter(els, callbacks = {}) {
           bounds: Number.isFinite(xmin) ? [xmin - 4, ymin - 4, xmax + 4, ymax + 4] : [0, 0, bed[0], bed[1]],
           layers,
         };
-        // Prepend the 25-layer real PrusaSlicer preview plate ahead of the additional 3 fallback plates
         next.print_plates = [primaryPlate, ...next.print_plates.filter(p => p.id !== 'plate2')];
       }
     }
 
-    // 3. Real 3-Axis CNC CAM Jobs (handles Track A cnc_cam.jobs[].preview_paths)
     const rawCncJobs = raw.cnc_cam?.jobs || raw.cnc_jobs;
     if (Array.isArray(rawCncJobs) && rawCncJobs.length > 0) {
       const safetyNotice = raw.cnc_cam?.safety_notice || null;
@@ -130,7 +126,6 @@ export function createMfgCenter(els, callbacks = {}) {
             if (!pArr.length) continue;
             const modeStr = String(segObj.mode || 'G1').toUpperCase();
             const gCode = modeStr === 'G0' ? 0 : (modeStr === 'G2' || modeStr === 'G3' ? 2 : 1);
-            // Insert G0 rapid retract + transit before entering a new operation contour
             const first = pArr[0];
             if (flatPts.length > 0) {
               const prev = flatPts[flatPts.length - 1];
@@ -176,7 +171,6 @@ export function createMfgCenter(els, callbacks = {}) {
       if (parsedJobs.length > 0) next.cnc_jobs = parsedJobs;
     }
 
-    // 4. Reconciled 67-SKU BOM items
     if (Array.isArray(raw.bom_items) && raw.bom_items.length >= 10) {
       const asmMap = Object.fromEntries(next.assembly_steps.map(s => [s.assembly_id, s.name_zh]));
       next.bom_items = raw.bom_items.map(item => {
@@ -197,7 +191,6 @@ export function createMfgCenter(els, callbacks = {}) {
       });
     }
 
-    // 5. One-click engineering package downloads (exact relative ./downloads/... paths!)
     if (Array.isArray(raw.downloads) && raw.downloads.length > 0) {
       next.downloads = raw.downloads.map((d, idx) => {
         const rawHref = d.href || d.file || '';
@@ -219,14 +212,14 @@ export function createMfgCenter(els, callbacks = {}) {
 
   async function loadBundle() {
     try {
-      const resp = await fetch('./data/mfg_bundle.json?v=1.1', { cache: 'no-store' });
+      const resp = await fetch('./data/mfg_bundle.json?v=2.0', { cache: 'no-store' });
       if (resp.ok) {
         const data = await resp.json();
         hydrateBundle(data);
         return { ok: true, source: bundleSource };
       }
     } catch (_) {
-      // Fallback stays seamlessly active
+      // Fallback stays active
     }
     renderAllMfgControls();
     return { ok: false, source: bundleSource };
@@ -343,7 +336,7 @@ export function createMfgCenter(els, callbacks = {}) {
     const { ctx, w, h } = setup;
     ctx.clearRect(0, 0, w, h);
 
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#081016';
     ctx.fillRect(0, 0, w, h);
 
     const [x0, y0, x1, y1] = plate.bounds;
@@ -356,7 +349,7 @@ export function createMfgCenter(els, callbacks = {}) {
     const sx = x => ox + x * scale;
     const sy = y => oy - y * scale;
 
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+    ctx.strokeStyle = 'rgba(176, 212, 204, 0.10)';
     ctx.lineWidth = 1;
     const gx0 = Math.floor(x0 / 20) * 20, gx1 = Math.ceil(x1 / 20) * 20;
     const gy0 = Math.floor(y0 / 20) * 20, gy1 = Math.ceil(y1 / 20) * 20;
@@ -369,7 +362,7 @@ export function createMfgCenter(els, callbacks = {}) {
 
     if (printLayerIdx > 0) {
       const prev = plate.layers[printLayerIdx - 1];
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
+      ctx.strokeStyle = 'rgba(176, 212, 204, 0.18)';
       ctx.lineWidth = 1.0;
       ctx.beginPath();
       for (const s of prev.segs) {
@@ -379,7 +372,7 @@ export function createMfgCenter(els, callbacks = {}) {
       ctx.stroke();
     }
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.80)';
     ctx.lineWidth = 1.15;
     ctx.beginPath();
     for (const s of ly.segs) {
@@ -389,7 +382,7 @@ export function createMfgCenter(els, callbacks = {}) {
     }
     ctx.stroke();
 
-    ctx.strokeStyle = '#fb923c';
+    ctx.strokeStyle = '#0fb59b';
     ctx.lineWidth = 1.65;
     ctx.beginPath();
     for (const s of ly.segs) {
@@ -399,13 +392,13 @@ export function createMfgCenter(els, callbacks = {}) {
     }
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.90)';
-    ctx.font = '600 9.5px Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#ebf4f1';
+    ctx.font = '600 9.5px ui-monospace, Menlo, Consolas, monospace';
     ctx.textAlign = 'left';
     ctx.fillText(`Z = ${ly.z_mm.toFixed(2)} mm · 实测路径 ${ly.segs.length} 段`, 8, 13);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#38bdf8'; ctx.fillText('■ 内部路径', w - 48, 13);
-    ctx.fillStyle = '#fb923c'; ctx.fillText('■ 外轮廓', w - 8, 13);
+    ctx.fillStyle = '#0fb59b'; ctx.fillText('■ 外轮廓', w - 8, 13);
   }
 
   function togglePrintPlay(forceState) {
@@ -432,7 +425,6 @@ export function createMfgCenter(els, callbacks = {}) {
     if (id && mfgBundle.cnc_jobs.some(j => j.id === id)) {
       cncJobId = id;
     } else if (id) {
-      // Friendly substring match (e.g. 'conrod' or 'head')
       const found = mfgBundle.cnc_jobs.find(j => j.id.includes(id));
       if (found) cncJobId = found.id;
     }
@@ -484,7 +476,7 @@ export function createMfgCenter(els, callbacks = {}) {
     const { ctx, w, h } = setup;
     ctx.clearRect(0, 0, w, h);
 
-    ctx.fillStyle = '#0b1220';
+    ctx.fillStyle = '#081016';
     ctx.fillRect(0, 0, w, h);
 
     const [x0, y0, x1, y1] = job.stock_bounds;
@@ -497,13 +489,13 @@ export function createMfgCenter(els, callbacks = {}) {
     const sx = x => ox + x * scale;
     const sy = y => oy - y * scale;
 
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.65)';
+    ctx.strokeStyle = 'rgba(176, 212, 204, 0.32)';
+    ctx.fillStyle = 'rgba(20, 34, 41, 0.65)';
     ctx.lineWidth = 1;
     ctx.fillRect(sx(x0), sy(y1), bw * scale, bh * scale);
     ctx.strokeRect(sx(x0), sy(y1), bw * scale, bh * scale);
 
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
+    ctx.strokeStyle = 'rgba(142, 165, 159, 0.25)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let i = 1; i < pts.length; i++) {
@@ -519,11 +511,11 @@ export function createMfgCenter(els, callbacks = {}) {
       const isRapid = b[3] === 0;
       ctx.save();
       if (isRapid) {
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
         ctx.setLineDash([4, 3]);
         ctx.lineWidth = 1.15;
       } else {
-        ctx.strokeStyle = b[3] === 2 ? '#38bdf8' : '#10b981';
+        ctx.strokeStyle = b[3] === 2 ? '#38bdf8' : '#0fb59b';
         ctx.lineWidth = 1.85;
       }
       ctx.beginPath();
@@ -537,9 +529,9 @@ export function createMfgCenter(els, callbacks = {}) {
     const spin = (performance.now() * 0.018) % (Math.PI * 2);
     ctx.beginPath();
     ctx.arc(cx, cy, 6.2, 0, Math.PI * 2);
-    ctx.fillStyle = curG === 0 ? 'rgba(251, 191, 36, 0.25)' : 'rgba(16, 185, 129, 0.30)';
+    ctx.fillStyle = curG === 0 ? 'rgba(245, 158, 11, 0.25)' : 'rgba(15, 181, 155, 0.30)';
     ctx.fill();
-    ctx.strokeStyle = curG === 0 ? '#fbbf24' : '#34d399';
+    ctx.strokeStyle = curG === 0 ? '#f59e0b' : '#15cfa9';
     ctx.lineWidth = 1.8;
     ctx.stroke();
     for (let k = 0; k < 2; k++) {
@@ -550,13 +542,13 @@ export function createMfgCenter(els, callbacks = {}) {
       ctx.stroke();
     }
 
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '600 9px Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#ebf4f1';
+    ctx.font = '600 9px ui-monospace, Menlo, Consolas, monospace';
     ctx.textAlign = 'left';
     ctx.fillText(curG === 0 ? 'G0 快速定位' : (curG === 2 ? 'G2/G3 圆弧插补' : 'G1 直线切削'), 8, 13);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#fbbf24'; ctx.fillText('-- G0快移', w - 92, 13);
-    ctx.fillStyle = '#10b981'; ctx.fillText('— G1切削', w - 44, 13);
+    ctx.fillStyle = '#f59e0b'; ctx.fillText('-- G0快移', w - 92, 13);
+    ctx.fillStyle = '#0fb59b'; ctx.fillText('— G1切削', w - 44, 13);
     ctx.fillStyle = '#38bdf8'; ctx.fillText('— G2/3', w - 8, 13);
   }
 
@@ -570,7 +562,7 @@ export function createMfgCenter(els, callbacks = {}) {
   }
 
   function tick(now, uiState) {
-    if (uiState.active_module === 'mfg' && activeSubTab === 'cnc' && !uiState.inspector_collapsed) {
+    if (uiState.active_tab === 'mfg' && activeSubTab === 'cnc' && !uiState.drawer_collapsed) {
       if (cncPlaying) {
         const dt = Math.min(0.06, Math.max(0.001, (now - cncRafLast) / 1000));
         cncRafLast = now;
@@ -624,6 +616,14 @@ export function createMfgCenter(els, callbacks = {}) {
   }
 
   function renderAllMfgControls() {
+    if (els.bomMassLedger && mfgBundle.mass_reconciliation) {
+      const mr = mfgBundle.mass_reconciliation;
+      els.bomMassLedger.innerHTML = `
+        <div><strong>1:1 金属整机干重</strong>：<strong>${mr.metal_1to1_dry_mass_kg} kg</strong>（67 SKU · 417 件；单根 4340 v2 连杆锻体 ${mr.single_conrod_v2_mass_g} g 与 CalculiX 细网格一致）</div>
+        <span class="muted"><strong>1:3 手摇教学套件实重 ${mr.kit_1to3_total_kg} kg</strong>：${mr.kit_1to3_breakdown_zh}</span>
+      `;
+    }
+
     if (els.asmStepList) {
       els.asmStepList.innerHTML = mfgBundle.assembly_steps.map(s => `
         <button type="button" class="asm-step-item ${s.step === asmStep ? 'active' : ''}" data-step="${s.step}">

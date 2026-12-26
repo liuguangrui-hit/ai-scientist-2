@@ -2,7 +2,7 @@ import * as T from '../vendor/three.module.js?v=1.1.0';
 import {V,PI,rad,group} from './parts.js?v=1.1.0';
 import {buildFrame} from './airframe.js?v=1.1.0';
 import {buildGimbal} from './gimbal.js?v=1.1.0';
-import {buildArms} from './arms.js?v=1.1.0';
+import {buildArms} from './arms.js?v=2.0.0';
 export const mix=(a,b,t)=>a+(b-a)*t;
 export const sat=x=>Math.min(1,Math.max(0,x));
 export const smooth=x=>sat(x)**2*(3-2*sat(x));

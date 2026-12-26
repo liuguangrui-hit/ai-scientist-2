@@ -92,7 +92,7 @@ const CALIBRATED_FALLBACK_BUNDLE = {
     })
   },
   fea: {
-    solver: 'CalculiX ccx 2.21 (C3D8I)',
+    solver: 'CalculiX ccx 2.24 (C3D8I)',
     peak_spar_mpa: 168.19,
     peak_vein_mpa: 129.37,
     allowable_spar_mpa: 560.0,
@@ -192,7 +192,7 @@ export class SimWorkbenchEngine {
   }
 
   // Normalize optional external ./data/sim_bundle.json written by Lane B into our unified schema
-  async loadBundle(url = './data/sim_bundle.json?v=20261225') {
+  async loadBundle(url = './data/sim_bundle.json?v=20261226') {
     try {
       const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) return { loaded: false, source: this.sourceLabel };
@@ -231,6 +231,9 @@ export class SimWorkbenchEngine {
 
       const fea = raw.fea || raw.structural_fea;
       if (fea && typeof fea === 'object') {
+        if (typeof fea.solver === 'string' && fea.solver.trim()) {
+          b.fea.solver = `${fea.solver.trim()} (C3D8I)`;
+        }
         if (typeof fea.peak_spar_mpa === 'number' || typeof fea.max_von_mises_mpa === 'number') {
           b.fea.peak_spar_mpa = Number(fea.peak_spar_mpa ?? fea.max_von_mises_mpa);
         }
@@ -380,17 +383,17 @@ export class SimWorkbenchEngine {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, cssW, cssH);
 
-    // Subtle scientific panel background
-    ctx.fillStyle = '#f6fbf8';
+    // Dark Slate v2.0 scientific panel background
+    ctx.fillStyle = '#0c1418';
     ctx.fillRect(0, 0, cssW, cssH);
 
-    const pad = { l: 34, r: 28, t: 22, b: 24 };
+    const pad = { l: 36, r: 30, t: 22, b: 24 };
     const pw = cssW - pad.l - pad.r;
     const ph = cssH - pad.t - pad.b;
 
     // Helper: draw subtle horizontal grid
     const drawGrid = (rows = 3) => {
-      ctx.strokeStyle = 'rgba(22, 48, 38, 0.09)';
+      ctx.strokeStyle = 'rgba(176, 212, 204, 0.10)';
       ctx.lineWidth = 1;
       for (let i = 0; i <= rows; i++) {
         const y = pad.t + (ph * i) / rows;
@@ -399,7 +402,7 @@ export class SimWorkbenchEngine {
         ctx.lineTo(pad.l + pw, y);
         ctx.stroke();
       }
-      ctx.strokeStyle = 'rgba(22, 48, 38, 0.22)';
+      ctx.strokeStyle = 'rgba(176, 212, 204, 0.24)';
       ctx.beginPath();
       ctx.moveTo(pad.l, pad.t);
       ctx.lineTo(pad.l, pad.t + ph);
@@ -407,7 +410,7 @@ export class SimWorkbenchEngine {
       ctx.stroke();
     };
 
-    ctx.font = '600 9.5px Inter, -apple-system, sans-serif';
+    ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
 
     if (tab === 'phase') {
       drawGrid(3);
@@ -436,12 +439,12 @@ export class SimWorkbenchEngine {
       ctx.lineTo(xOf(360), pad.t + ph);
       ctx.lineTo(xOf(0), pad.t + ph);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(10, 147, 89, 0.11)';
+      ctx.fillStyle = 'rgba(15, 181, 155, 0.16)';
       ctx.fill();
 
-      // LWR curve (emerald)
+      // LWR curve (Cantus teal)
       ctx.beginPath();
-      ctx.strokeStyle = '#0a9359';
+      ctx.strokeStyle = '#0fb59b';
       ctx.lineWidth = 2;
       pts.forEach((p, idx) => {
         const x = xOf(p.phase_deg);
@@ -452,7 +455,7 @@ export class SimWorkbenchEngine {
 
       // Aero power curve (amber dashed)
       ctx.beginPath();
-      ctx.strokeStyle = '#e07a18';
+      ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 1.6;
       ctx.setLineDash([4, 3]);
       pts.forEach((p, idx) => {
@@ -467,7 +470,7 @@ export class SimWorkbenchEngine {
       const curPhi = ((simParams.phase_deg ?? 180) % 360 + 360) % 360;
       const cx = xOf(curPhi);
       const curL = evalRes ? evalRes.lwr : lifts[6];
-      ctx.strokeStyle = '#162821';
+      ctx.strokeStyle = 'rgba(235, 244, 241, 0.55)';
       ctx.lineWidth = 1.1;
       ctx.setLineDash([2, 2]);
       ctx.beginPath();
@@ -476,20 +479,20 @@ export class SimWorkbenchEngine {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = '#0a9359';
+      ctx.fillStyle = '#0fb59b';
       ctx.beginPath();
       ctx.arc(cx, clamp(yL(curL), pad.t, pad.t + ph), 4.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = '#ebf4f1';
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
       // Axis labels & legend
-      ctx.fillStyle = '#0a9359';
+      ctx.fillStyle = '#0fb59b';
       ctx.fillText('● LWR 升重比', pad.l, 13);
-      ctx.fillStyle = '#d46d0c';
+      ctx.fillStyle = '#f59e0b';
       ctx.fillText('-- 功耗 (W)', pad.l + 82, 13);
-      ctx.fillStyle = '#596c64';
+      ctx.fillStyle = '#8ea59f';
       ctx.textAlign = 'right';
       ctx.fillText(`${maxL.toFixed(2)}×`, pad.l - 4, pad.t + 6);
       ctx.fillText(`${minL.toFixed(2)}×`, pad.l - 4, pad.t + ph);
@@ -506,14 +509,18 @@ export class SimWorkbenchEngine {
       const ts = h.t_s;
       const maxT = ts[ts.length - 1] || 3.0;
       const xOf = t => pad.l + (t / maxT) * pw;
-      const yOf = mm => pad.t + ph * 0.5 - (mm / 4.2) * (ph * 0.48);
+      const rms180 = Number(h.counter_phase_180.z_rms_mm ?? h.counter_phase_180.hover_z_rms_mm ?? 0.29);
+      const rms0 = Number(h.in_phase_0.z_rms_mm ?? h.in_phase_0.hover_z_rms_mm ?? 1.74);
+      const maxAbs = Math.max(4.5, ...h.z_0_mm.map(v => Math.abs(v || 0)), ...h.z_180_mm.map(v => Math.abs(v || 0)));
+      const yScale = Math.min(24, Math.ceil(maxAbs / 5) * 5);
+      const yOf = mm => pad.t + ph * 0.5 - (mm / yScale) * (ph * 0.46);
 
-      // Shaded lateral gust injection window (t = 1.5..1.9 s)
-      ctx.fillStyle = 'rgba(224, 122, 24, 0.13)';
-      ctx.fillRect(xOf(1.5), pad.t, xOf(1.9) - xOf(1.5), ph);
+      // Shaded lateral gust injection window (t = 1.0..1.35 s)
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+      ctx.fillRect(xOf(1.0), pad.t, xOf(1.35) - xOf(1.0), ph);
 
       // Zero datum line
-      ctx.strokeStyle = 'rgba(22, 40, 33, 0.25)';
+      ctx.strokeStyle = 'rgba(176, 212, 204, 0.28)';
       ctx.beginPath();
       ctx.moveTo(pad.l, yOf(0));
       ctx.lineTo(pad.l + pw, yOf(0));
@@ -521,35 +528,35 @@ export class SimWorkbenchEngine {
 
       // In-phase 0° curve (amber)
       ctx.beginPath();
-      ctx.strokeStyle = 'rgba(224, 122, 24, 0.85)';
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.88)';
       ctx.lineWidth = 1.5;
       ts.forEach((t, i) => {
-        const x = xOf(t), y = yOf(h.z_0_mm[i] || 0);
+        const x = xOf(t), y = clamp(yOf(h.z_0_mm[i] || 0), pad.t, pad.t + ph);
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
 
-      // Anti-phase 180° curve (emerald)
+      // Anti-phase 180° curve (Cantus teal)
       ctx.beginPath();
-      ctx.strokeStyle = '#0a9359';
+      ctx.strokeStyle = '#0fb59b';
       ctx.lineWidth = 2.1;
       ts.forEach((t, i) => {
-        const x = xOf(t), y = yOf(h.z_180_mm[i] || 0);
+        const x = xOf(t), y = clamp(yOf(h.z_180_mm[i] || 0), pad.t, pad.t + ph);
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
 
-      ctx.fillStyle = '#0a9359';
-      ctx.fillText(`— 180° (RMS ${h.counter_phase_180.hover_z_rms_mm.toFixed(2)}mm)`, pad.l, 13);
-      ctx.fillStyle = '#d46d0c';
-      ctx.fillText(`— 0° (${h.in_phase_0.hover_z_rms_mm.toFixed(2)}mm)`, pad.l + 114, 13);
-      ctx.fillStyle = '#596c64';
+      ctx.fillStyle = '#0fb59b';
+      ctx.fillText(`— 180° (RMS ${rms180.toFixed(2)}mm)`, pad.l, 13);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillText(`— 0° (${rms0.toFixed(2)}mm)`, pad.l + 118, 13);
+      ctx.fillStyle = '#8ea59f';
       ctx.textAlign = 'right';
-      ctx.fillText('+4mm', pad.l - 4, pad.t + 6);
+      ctx.fillText(`+${yScale}mm`, pad.l - 4, pad.t + 6);
       ctx.fillText('0', pad.l - 4, yOf(0) + 3);
-      ctx.fillText('-4mm', pad.l - 4, pad.t + ph);
+      ctx.fillText(`-${yScale}mm`, pad.l - 4, pad.t + ph);
       ctx.textAlign = 'center';
-      ctx.fillText('阵风', xOf(1.7), pad.t + 10);
+      ctx.fillText('阵风', xOf(1.18), pad.t + 10);
       for (const s of [0, 1, 2, 3]) {
         ctx.fillText(`${s}s`, xOf(s), cssH - 7);
       }
@@ -557,38 +564,38 @@ export class SimWorkbenchEngine {
       // Tab 3: CalculiX Mesh Convergence & Modal Separation
       drawGrid(3);
       const conv = this.bundle.fea.convergence;
-      const maxS = 240;
+      const maxS = 220;
       const bw = Math.min(24, pw / (conv.length * 3.1));
       conv.forEach((c, idx) => {
         const cx = pad.l + ((idx + 0.5) / conv.length) * pw;
         const hSpar = (c.spar_mpa / maxS) * ph;
         const hVein = (c.vein_mpa / maxS) * ph;
 
-        ctx.fillStyle = '#0a9359';
+        ctx.fillStyle = '#0fb59b';
         ctx.fillRect(cx - bw - 2, pad.t + ph - hSpar, bw, hSpar);
-        ctx.fillStyle = '#e07a18';
+        ctx.fillStyle = '#38bdf8';
         ctx.fillRect(cx + 2, pad.t + ph - hVein, bw, hVein);
 
-        ctx.fillStyle = '#1b2823';
+        ctx.fillStyle = '#ebf4f1';
         ctx.textAlign = 'center';
         ctx.fillText(`${c.spar_mpa.toFixed(0)}`, cx - bw * 0.5 - 2, pad.t + ph - hSpar - 3);
         ctx.fillText(`${c.vein_mpa.toFixed(0)}`, cx + bw * 0.5 + 2, pad.t + ph - hVein - 3);
 
-        ctx.fillStyle = '#596c64';
+        ctx.fillStyle = '#8ea59f';
         ctx.fillText(`${c.label}(${c.elements})`, cx, cssH - 7);
       });
 
       // Mode 1 annotation badge
-      ctx.fillStyle = '#0a9359';
+      ctx.fillStyle = '#0fb59b';
       ctx.textAlign = 'left';
       ctx.fillText('■ 主梁 MPa', pad.l, 13);
-      ctx.fillStyle = '#d46d0c';
+      ctx.fillStyle = '#38bdf8';
       ctx.fillText('■ 翼脉 MPa', pad.l + 68, 13);
-      ctx.fillStyle = '#162821';
+      ctx.fillStyle = '#ebf4f1';
       ctx.textAlign = 'right';
-      ctx.fillText(`Mode1=${this.bundle.fea.mode1_freq_hz.toFixed(0)}Hz (4.5×)`, pad.l + pw + 22, 13);
-      ctx.fillStyle = '#596c64';
-      ctx.fillText('240', pad.l - 4, pad.t + 6);
+      ctx.fillText(`Mode1=${this.bundle.fea.mode1_freq_hz.toFixed(0)}Hz (4.5×)`, pad.l + pw + 24, 13);
+      ctx.fillStyle = '#8ea59f';
+      ctx.fillText(`${maxS}`, pad.l - 4, pad.t + 6);
       ctx.fillText('0', pad.l - 4, pad.t + ph);
     }
 
