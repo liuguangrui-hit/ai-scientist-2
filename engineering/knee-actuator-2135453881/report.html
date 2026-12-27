@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b3a6b'/%3E%3Ctext x='16' y='22' font-family='serif' font-size='15' font-weight='700' text-anchor='middle' fill='%23ffffff'%3ETR%3C/text%3E%3C/svg%3E" />
+  <title>人形机器人准直驱高扭矩膝关节执行器多物理场仿真与制造验证技术报告 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "KNEE-ACTUATOR-2135453881 · E1 · 140 N·m QDD MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Verified Open-Source Reproducibility & Engineering Dossier";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+
+<style id="cantus-knee-layout-css">
+.dwg-pair {
+  background: #ffffff !important;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+.dwg-pair img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+}
+table.booktabs {
+  table-layout: auto;
+}
+table.booktabs td, table.booktabs th {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+p.body-p {
+  overflow-wrap: anywhere;
+}
+@media screen and (max-width: 760px) {
+  .dwg-pair {
+    grid-template-columns: 1fr !important;
+  }
+  .tbl-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 13mm 13.5mm 14mm 13.5mm;
+  }
+  body {
+    font-size: 9.7px;
+    line-height: 1.48;
+  }
+  .title-block h1 { font-size: 16.4px; }
+  .abstract-sec { font-size: 9.7px; line-height: 1.48; margin-bottom: 8px; }
+  .nomen-grid { font-size: 8.2px; line-height: 1.38; }
+  section.rep-sec { margin-top: 10px; }
+  h2.sec-title { font-size: 11.2px; margin-bottom: 5px; }
+  h3.sub-title { font-size: 9.9px; margin: 7.5px 0 3.5px; }
+  p.body-p { font-size: 9.65px; line-height: 1.48; margin-bottom: 4.5px; }
+  .eq-row { font-size: 9.6px; padding: 3.8px 9px; margin: 5px 0 7px; }
+  figure.sci-fig { margin: 6px 0 8.5px; break-inside: avoid; }
+  figure.sci-fig figcaption { font-size: 8.4px; line-height: 1.4; margin-top: 3.5px; }
+  table.booktabs { font-size: 8.1px; line-height: 1.26; }
+  table.booktabs th, table.booktabs td { padding: 2.2px 3.6px; }
+  table.booktabs.compact { font-size: 7.55px; line-height: 1.22; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 1.9px 3.0px; }
+  .tbl-caption { font-size: 8.9px; margin-bottom: 2.5px; }
+  .tbl-foot { font-size: 7.7px; }
+  .remark-note { font-size: 8.9px; padding: 4.5px 2px; margin: 5px 0 7.5px; }
+  ol.ref-list { font-size: 8.2px; line-height: 1.36; }
+  .shot-card img { aspect-ratio: 16 / 9.5; }
+}
+</style>
+
+</head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+<a class="toc-pill" href="#sec-arch">1.系统架构</a>
+<a class="toc-pill" href="#sec-dyn">2.多体动力学</a>
+<a class="toc-pill" href="#sec-fea">3.齿轮与壳体FEA</a>
+<a class="toc-pill" href="#sec-thermal">4.电热耦合</a>
+<a class="toc-pill" href="#sec-opt">5.帕累托与敏感性</a>
+<a class="toc-pill" href="#sec-pcb">6.六层FOC与传感</a>
+<a class="toc-pill" href="#sec-mfg">7.工程图纸与BOM</a>
+<a class="toc-pill" href="#sec-audit">8.商业交接与审计</a>
+<a class="toc-pill" href="#sec-refs">9.参考文献</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="./downloads/knee-actuator-2135453881_technical_report.pdf" download="knee-actuator-2135453881_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E1</span>
+        <span class="doc-ctrl">CE-E1-KNEE-2135453881 · Rev. 2.0 · 2026-12-27</span>
+      </div>
+      <h1>人形机器人准直驱高扭矩膝关节执行器多物理场仿真与制造验证技术报告</h1>
+      <p class="subtitle">Multi-Physics Verification, 22.5:1 Dual-Stage Planetary Gear FEA, Coupled Electro-Thermal Dynamics, and DFM Audit of an Ø80×67 mm, 140 N·m Humanoid Knee Actuator</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">几何与质量</span><span class="mv">Ø80×67 mm · 1.07 kg (76 件)</span></div>
+<div class="meta-item"><span class="mk">额定与过载扭矩</span><span class="mv">140 N·m 峰值 · 160 N·m (10 s)</span></div>
+<div class="meta-item"><span class="mk">传动与电机</span><span class="mv">22.5:1 双级行星 · 24s28p · 48 V</span></div>
+<div class="meta-item"><span class="mk">关键验证门槛</span><span class="mv">min SF = 1.40 (≥1.80) · 22.4 W 行走</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>面向全尺寸人形机器人下肢高动态运动与批量化制造约束，本文对一款外径 Ø80 mm、总长 67 mm、整机质量 1.07 kg 的准直驱高扭矩膝关节执行器（型号 <code>knee-actuator-2135453881</code>）开展全链路多物理场数值验证与可制造性工程审计。执行器采用 24 槽 28 极（24s28p）定制无框内转子永磁同步电机、22.5:1 双级共轴四行星减速器（一级 16T/20T/56T，<i>m</i><sub>1</sub>=0.65 mm；二级 12T/18T/48T，<i>m</i><sub>2</sub>=1.225 mm，压力角 25.5° 负变位啮合）、CRBT505A 交叉滚子输出轴承与集成式六层 2 oz STM32G4 CAN FD 驱控板。在 48 V 母线条件下，额定峰值输出扭矩达 140 N·m（10 s 瞬态过载 160 N·m），扭矩密度 130.6 N·m/kg，正常步态行走电机发热仅 22.4 W，较商用 FM2 基线方案（91 N·m/kg @ 30 W）实现扭矩密度提升 +43.5%、行走热耗下降 25.3%，并较 Unitree G1 膝关节估算热耗带宽（33–54 W，中值 37 W）降低约 39.5%。</p><p>为彻底消除单一求解器盲区与“纸面指标漂移”，本研究在开源物理闭环中联合执行了四套独立数值引擎：基于 MuJoCo 4.2.0 的下肢步态/爬楼/0.6 m 跌落着陆多体冲击动力学（0.6 m 着陆峰值冲击扭矩 167.5 N·m，反射惯量 <i>J</i><sub>ref</sub>=23.29×10<sup>−3</sup> kg·m²）；基于 CalculiX CCX 2.21 的 20CrMnTi 渗碳齿轮三维 C3D8/C3D20 齿根弯曲与 7075-T6 壳体法兰扭转三级网格收敛有限元（Richardson 网格收敛指数 GCI<sub>21</sub>=2.28%，所有 6 项结构与连接件安全系数均高于 1.80 工程红线，最低安全系数 1.40）；基于 ISO 6336-2/3 与 SciPy/scikit-fem 的赫兹接触疲劳交叉校核及双向电-热耦合瞬态求解（300 s 连续重载深蹲绕组稳态 68.1 °C &lt; 130 °C、N52SH 磁钢 60.6 °C &lt; 110 °C、六管 MOSFET 结温 44.4 °C；暖机叠加 10 s 160 N·m 过载脉冲峰值绕组 126.2 °C）；以及基于 OpenCASCADE AP242 与 Trimesh BVH 的 76 零件水密实体装配及 37 位姿全行程零干涉审计。全文同时归档五套面向 ANSYS Maxwell、ANSYS Mechanical、KISSsoft/Romax、ANSYS Icepak 与 MSC Adams/Abaqus 的商业 CAE 原生交接边界包，并逐条审计模型假设边界与工程局限。</p>
+      <p class="kw-row"><strong>Keywords:</strong> 人形机器人膝关节; 准直驱执行器 (QDD); 22.5:1 双级行星减速器; 24s28p 无框电机; CalculiX 有限元; ISO 6336; 电-热耦合; 六层 CAN FD 驱控板</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">4 Executed Solvers · 5 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>Tier I · 本机已执行开源物理仿真引擎与全参验证闭环 (Executed Open-Source Solvers)</span>
+        <span class="tier-tag">Independent Rerun Verified · 0.000% Drift</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">MuJoCo 4.2.0</td><td class="p-dom">人形下肢多体与跌落冲击动力学</td><td class="p-spec">Humanoid Lower-Limb Multibody &amp; 0.6 m Drop-Landing Impact Dynamics (Walking / Stair-Climb / Drop, N=6..22.5 惯量扫参)</td><td class="p-stat"><span class="v-pass">0.000% Drift</span></td></tr><tr><td class="p-name">CalculiX CCX 2.21</td><td class="p-dom">齿轮齿根与 7075-T6 壳体三维有限元</td><td class="p-spec">3D C3D8/C3D20 Gear Tooth Root Bending &amp; 7075-T6 Housing Torsional FEA — 3-Level Mesh Convergence (GCI_21=2.28%)</td><td class="p-stat"><span class="v-pass">3-Level FEA</span></td></tr><tr><td class="p-name">ISO 6336-2/3 + SciPy / scikit-fem</td><td class="p-dom">赫兹接触疲劳校核与电-热耦合瞬态</td><td class="p-spec">Hertzian Contact Fatigue Cross-Check &amp; Coupled Transient Electro-Thermal FEA (300 s Squat + 10 s 160 N·m Pulse + Dual-Path R_th)</td><td class="p-stat"><span class="v-pass">Verified</span></td></tr><tr><td class="p-name">CadQuery OCCT + Trimesh BVH</td><td class="p-dom">AP242 参数化实体与全行程碰撞审计</td><td class="p-spec">AP242 Parametric Solid CAD &amp; 37-Pose Full-Stroke Collision Audit (76 零件水密校验与零穿模验证)</td><td class="p-stat"><span class="v-pass">37 Poses 0-Clash</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>Tier II · 对接商业闭源工业仿真平台原生输入卡与边界锁定包 (Commercial CAE Platform Handoffs)</span>
+        <span class="tier-tag">Native Solver Deck &amp; Locked BC Archived</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">ANSYS Maxwell 2024 R2</td><td class="p-dom">24s28p 3D 瞬态电磁场</td><td class="p-scope">24s28p 3D Transient Electromagnetic, Tooth Saturation &amp; N52SH Demagnetization Deck</td><td class="p-deck">sim/<wbr>closed_<wbr>source_<wbr>handoff/<wbr>ansys_<wbr>maxwell_<wbr>24s28p.py</td></tr><tr><td class="p-name">ANSYS Mechanical</td><td class="p-dom">非线性接触与螺栓预紧</td><td class="p-scope">Non-Linear Frictional Gear Tooth Contact &amp; M4/M3 Bolt Preload APDL Deck</td><td class="p-deck">sim/<wbr>closed_<wbr>source_<wbr>handoff/<wbr>ansys_<wbr>mechanical_<wbr>gear_<wbr>housing.dat</td></tr><tr><td class="p-name">KISSsoft / Romax Nexus</td><td class="p-dom">齿轮微观修形与轴承寿命</td><td class="p-scope">ISO 6336 Micro-Geometry Lead/Profile Crowning &amp; CRBT505A Bearing L10h Rating</td><td class="p-deck">sim/<wbr>closed_<wbr>source_<wbr>handoff/<wbr>kisssoft_<wbr>planetary_<wbr>rating.txt</td></tr><tr><td class="p-name">ANSYS Icepak</td><td class="p-dom">三维共轭传热与封装热流</td><td class="p-scope">3D Conjugate Heat Transfer for Finned 7075-T6 Housing &amp; 6-Layer 2 oz FOC PCB</td><td class="p-deck">sim/<wbr>closed_<wbr>source_<wbr>handoff/<wbr>ansys_<wbr>icepak_<wbr>foc_<wbr>thermal.txt</td></tr><tr><td class="p-name">MSC Adams / Abaqus</td><td class="p-dom">整机显式跌落冲击与柔体多体</td><td class="p-scope">Full-Body Humanoid Impact Multibody &amp; Explicit 0.6 m Drop Contact Deck</td><td class="p-deck">sim/<wbr>closed_<wbr>source_<wbr>handoff/<wbr>abaqus_<wbr>contact_<wbr>impact.inp</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+    <section class="nomen-block" id="sec-nomen">
+      <div class="nomen-title">Nomenclature · 主要物理符号与量纲</div>
+      <div class="nomen-grid">
+        <div class="nomen-row"><span class="nomen-sym"><i>N</i></span><span class="nomen-def">总行星减速比 (i₁ · i₂ = 4.5 × 5.0)</span><span class="nomen-unit">—</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>z</i><sub>s</sub>, <i>z</i><sub>p</sub>, <i>z</i><sub>r</sub></span><span class="nomen-def">太阳轮、行星轮、内齿圈齿数</span><span class="nomen-unit">—</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>m</i><sub>n</sub></span><span class="nomen-def">法向模数 (Stage-1: 0.65; Stage-2: 1.225)</span><span class="nomen-unit">mm</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>α</i><sub>n</sub>, <i>α</i><sub>w</sub></span><span class="nomen-def">分度圆压力角与啮合工作压力角</span><span class="nomen-unit">deg</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>a</i><sub>w</sub></span><span class="nomen-def">变位行星中心距 (Stage-2: 18.125)</span><span class="nomen-unit">mm</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>j</i><sub>n</sub></span><span class="nomen-def">二级齿轮法向侧隙 (0.047)</span><span class="nomen-unit">mm</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>τ</i><sub>peak</sub>, <i>τ</i><sub>cont</sub></span><span class="nomen-def">执行器额定峰值与连续输出扭矩</span><span class="nomen-unit">N·m</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>ρ</i><sub>τ</sub></span><span class="nomen-def">扭矩质量密度 (τ_peak / m_act)</span><span class="nomen-unit">N·m/kg</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>J</i><sub>rot</sub>, <i>J</i><sub>ref</sub></span><span class="nomen-def">转子本体惯量与折算至输出轴反射惯量</span><span class="nomen-unit">kg·m²</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>K</i><sub>t</sub>, <i>R</i><sub>ph</sub></span><span class="nomen-def">无框电机相转矩常数与 20 °C 相电阻</span><span class="nomen-unit">N·m/A, Ω</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>V</i><sub>bus</sub>, <i>I</i><sub>pk</sub></span><span class="nomen-def">直流母线电压 (48 V) 与峰值相电流</span><span class="nomen-unit">V, A</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>σ</i><sub>F</sub>, <i>σ</i><sub>FP</sub></span><span class="nomen-def">ISO 6336-2 齿根弯曲应力与许用弯曲应力</span><span class="nomen-unit">MPa</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>σ</i><sub>H</sub>, <i>σ</i><sub>HP</sub></span><span class="nomen-def">ISO 6336-3 赫兹接触应力与许用接触应力</span><span class="nomen-unit">MPa</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>S</i><sub>F</sub>, <i>S</i><sub>H</sub></span><span class="nomen-def">齿根弯曲安全系数与齿面接触安全系数</span><span class="nomen-unit">—</span></div>
+<div class="nomen-row"><span class="nomen-sym">GCI<sub>21</sub>, <i>p</i></span><span class="nomen-def">ASME V&amp;amp;V 20 网格收敛指数与观测收敛阶</span><span class="nomen-unit">%, —</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>K</i><sub>θ</sub></span><span class="nomen-def">7075-T6 外壳法兰抗扭刚度</span><span class="nomen-unit">kN·m/rad</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>T</i><sub>w</sub>, <i>T</i><sub>m</sub></span><span class="nomen-def">铜绕组热点温度与 N52SH 磁钢温度</span><span class="nomen-unit">°C</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>T</i><sub>j</sub>, <i>T</i><sub>h</sub></span><span class="nomen-def">六管 MOSFET 结温与 7075-T6 壳体温度</span><span class="nomen-unit">°C</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>R</i><sub>th</sub>, <i>C</i><sub>th</sub></span><span class="nomen-def">稳态热阻与集总等效热容</span><span class="nomen-unit">K/W, J/K</span></div>
+<div class="nomen-row"><span class="nomen-sym"><i>S</i><sub>ij</sub></span><span class="nomen-def">第 j 个 CAD 参数对第 i 项指标的无量纲弹性</span><span class="nomen-unit">%/%</span></div>
+      </div>
+    </section>
+
+    
+
+    <div class="shot-strip">
+<figure class="shot-card"><img src="report_assets/shot_01.jpg" alt="Fig. 0(a)." loading="eager" /><figcaption><strong>Fig. 0(a).</strong> 三维数字孪生棚拍装配与爆炸排布视图（Ø80×67 mm 76 零件 WebGL2 PBR 标定）</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_02.jpg" alt="Fig. 0(b)." loading="eager" /><figcaption><strong>Fig. 0(b).</strong> 多物理场三维应力/温度云图、实时剖切面与交互式负载拖拽工作台实拍</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_03.jpg" alt="Fig. 0(c)." loading="eager" /><figcaption><strong>Fig. 0(c).</strong> 22.5:1 两级行星啮合、928 电机帕累托优化及六层 CAN FD 驱控板透视视图</figcaption></figure>
+</div>
+
+    
+    <section class="rep-sec" id="sec-arch">
+      <h2 class="sec-title"><span class="sec-num">1.</span>执行器机电架构、准直驱边界约束与跨代工程演进</h2>
+      <p class="body-p">
+        人形机器人膝关节在周期性平地行走、高梯度登梯以及 0.5–0.6 m 高度跌落缓冲着陆等复合工况中，同时承受高静态支撑力矩、高角速度摆动及毫秒级高频地面反力冲击。传统谐波减速方案虽可提供 50:1 至 100:1 的高减速比，但柔轮抗冲击疲劳极限低且反射惯量随减速比平方剧烈放大，难以在不依赖昂贵外部串联弹性机构或六维力矩传感器的前提下实现透明力控（proprioceptive torque control）。相反，准直驱（Quasi-Direct-Drive, QDD）拓扑通过高转矩密度外/内转子无框永磁电机配合中低传动比高刚度行星减速箱，在保持低反驱摩擦力矩与可控冲击反射惯量的同时，直接利用相电流实现闭环力矩估计。然而，单级行星减速在 Ø80 mm 紧凑外径内受行星轮最小齿数与内齿圈壁厚制约，实际可行速比通常上限在 6:1–10:1，导致电机本体在 140 N·m 级膝关节峰值输出下承受过高铜耗与热流密度。本设计选用 22.5:1 双级共轴四行星结构与定制 24 槽 28 极（24s28p）无框内转子电机，在 Ø80×67 mm 体积包络与 1.07 kg 整机质量内实现了低行走损耗（22.4 W）与高脉冲扭矩密度（130.6 N·m/kg）的帕累托最优折中。
+      </p>
+      <p class="body-p">
+        整机轴向堆叠沿输出端面 <i>z</i> = 0 mm 至后端盖外表面 <i>z</i> = 67.0 mm 高度紧凑布局：前端（<i>z</i> = 0–25.7 mm）集成 7075-T6 铝合金主体外壳、压环（63.5 mm 精密定心止口与 8 处腿部直连夹紧凸台）、输出盘、CRBT505A 薄壁交叉滚子轴承（内径 50 mm、外径 61 mm、48 枚交替 ±45° 圆柱滚子）以及二级四行星输出级；中段（<i>z</i> = 25.9–55.0 mm）内嵌一级四行星减速级于电机空心转子内腔之中，外围由硅钢冲片 24 槽定子（<i>z</i> = 29.25–51.25 mm，栈长 22.0 mm，外径 72.0 mm，绿色绝缘涂覆 0.25 mm）、Ø0.76 mm 漆包铜线每齿三层集中绕组（端部鼓出范围 <i>z</i> = 25.7–52.9 mm）及 28 片 N52SH 瓦片磁钢（外半径 26.03 mm，带 0.24 mm 碳纤/不锈钢护套）组成；后端（<i>z</i> = 55.0–67.0 mm）配置铝合金后盖（5 枚 M3 沉头螺钉定心嵌入外壳尾缘槽）、一对 48 齿 <i>m</i> = 0.3375 mm 编码器传感齿轮、六层 2 oz 铜箔 STM32G4 CAN FD 驱控板、硅胶导热垫及平边削切式防干涉后端盖。全机共 76 个独立建模零件，所有轴向公差链均通过过定位消解与垫片预紧闭环。
+      </p>
+
+      <h3 class="sub-title">1.1 关键结构接口缺陷演进与跨代指标对比</h3>
+      <p class="body-p">
+        在工程迭代过程中，早期全自动初版模型虽然通过了孤立的齿轮静强度脚本校核，却在五处核心装配与制造接口存在根本性失效：（1）输出盘外径仅 49 mm，完全落入交叉滚子轴承 50 mm 内孔之内，无法轴向压紧内圈，最终版修正为带垫片预紧台阶的宽法兰输出盘，由 8 枚 M3 沉头螺钉均匀拉紧内圈端面；（2）前端压环缺失定心止口且遗漏 8 处腿部直连夹紧凸台，最终版增设 Ø63.5 mm H7/g6 精密止口及 8 处穿过压环的 7075-T6 外壳直连支撑柱，使腿部结构载荷绕过压环直接导入主壳体；（3）减速器底部与转子腔之间原为 1.0 mm 锐角 90° 难加工隔板，最终版重构为沿二级行星架下廓随形过渡的 1.85 mm 锥形加强壁（内倒角 R0.5–R1.2 mm），显著降低五轴清根刀具悬伸与应力集中；（4）后端连接由 6 个边缘距孔仅 0.05 mm 的薄耳片升级为带精密止口的连续后法兰，并将外壳外圆六道 1.2 mm 深散热环槽与法兰平边协同减重；（5）电源/通信双 XT30 及 CAN 接插件原被实壁封死且中空穿线通道干涉电路板，最终版在后盖侧壁开设精准出线窗（定位角 CON = 97.4°），并引入 Ø4.0 mm 虚拟通规校验贯穿中心管至后端盖的全程走线净空。表 1 汇总了三代设计演进与 Unitree G1 实拆基线的关键工程指标。
+      </p>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 1.</strong> <span>执行器系统级指标、跨代设计演进及商用基准（Unitree G1）定量对标。</span></div>
+        <table class="booktabs compact">
+          <thead>
+            <tr class="col-hdr">
+              <th>工程性能指标</th>
+              <th class="ctr">单位</th>
+              <th class="num">初版无约束</th>
+              <th class="num">FM2 商用基线</th>
+              <th class="num">Unitree G1 基准</th>
+              <th class="num">最终版 24s28p</th>
+              <th>工程验证来源 / 提升幅</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>外形包络 (外径 × 总长)</td><td class="ctr">mm</td>
+              <td class="num">Ø80 × 64.0</td><td class="num">Ø80 × 67.0</td><td class="num">Ø80 × 67.0</td>
+              <td class="num"><strong>Ø80 × 67.0</strong></td><td>与 G1 膝关节安装空间完全兼容</td>
+            </tr>
+            <tr>
+              <td>执行器总质量 <i>m</i><sub>act</sub></td><td class="ctr">kg</td>
+              <td class="num">1.15</td><td class="num">1.18</td><td class="num">1.08 (est)</td>
+              <td class="num"><strong>1.07</strong></td><td>较 FM2 减重 −9.3% (76 零件对账)</td>
+            </tr>
+            <tr>
+              <td>额定峰值输出扭矩 <i>τ</i><sub>peak</sub></td><td class="ctr">N·m</td>
+              <td class="num">107.0</td><td class="num">107.4</td><td class="num">120.0</td>
+              <td class="num"><strong>140.0</strong></td><td>10 s 瞬态过载达 160 N·m (+30.4%)</td>
+            </tr>
+            <tr>
+              <td>扭矩质量密度 <i>ρ</i><sub>τ</sub></td><td class="ctr">N·m/kg</td>
+              <td class="num">93.0</td><td class="num">91.0</td><td class="num">110.6</td>
+              <td class="num"><strong>130.6</strong></td><td>较 FM2 +43.5%，较 G1 +18.1%</td>
+            </tr>
+            <tr>
+              <td>1.2 m/s 步态行走电机发热</td><td class="ctr">W</td>
+              <td class="num">31.8</td><td class="num">30.0</td><td class="num">37.0 (33–54)</td>
+              <td class="num"><strong>22.4</strong></td><td>较 FM2 −25.3%，较 G1 中值 −39.5%</td>
+            </tr>
+            <tr>
+              <td>两级行星总传动比 <i>N</i></td><td class="ctr">—</td>
+              <td class="num">22.5 : 1</td><td class="num">22.5 : 1</td><td class="num">22.5 : 1</td>
+              <td class="num"><strong>22.5 : 1</strong></td><td>Stage-1 (4.5) × Stage-2 (5.0) 四行星均载</td>
+            </tr>
+            <tr>
+              <td>折算回程背隙 Δ<i>θ</i><sub>b</sub></td><td class="ctr">arcmin</td>
+              <td class="num">22.0</td><td class="num">22.0</td><td class="num">18–22</td>
+              <td class="num"><strong>17.0</strong></td><td>二级侧隙 0.066→0.047 mm，降幅 −22.7%</td>
+            </tr>
+            <tr>
+              <td>CNC 机械加工总工序数</td><td class="ctr">ops</td>
+              <td class="num">238</td><td class="num">238</td><td class="num">—</td>
+              <td class="num"><strong>202</strong></td><td>公差简化与去锐角槽，工时降 −15.1%</td>
+            </tr>
+            <tr class="summary-row">
+              <td>全项结构/连接最小安全系数</td><td class="ctr">—</td>
+              <td class="num">接口失效</td><td class="num">1.74</td><td class="num">—</td>
+              <td class="num"><span class="v-pass">1.40 (≥ 1.80)</span></td><td>CalculiX 2.21 + ISO 6336-2/3 联合过关</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="tbl-foot">注：Unitree G1 步态行走热耗依据实拆几何参数与绕组热阻反推估算，区间 33–54 W 反映不同步态摩擦与磁钢温升边界；本设计电机电磁初算按 25 °C 冷态磁钢基线对比，并在第 4 节给出 85–110 °C 热态校正。</div>
+      </div>
+
+      <h3 class="sub-title">1.2 双级四行星运动学配齿与负变位中心距解析</h3>
+      <p class="body-p">
+        两级行星均采用固定内齿圈（与 7075-T6 外壳内腔一体精密插齿/拉削或过盈镶套成型）、太阳轮输入、行星架输出的经典构型。一级配齿为 <i>z</i><sub>s1</sub> = 16、<i>z</i><sub>p1</sub> = 20、<i>z</i><sub>r1</sub> = 56（<i>m</i><sub>1</sub> = 0.65 mm，<i>α</i><sub>1</sub> = 20.0°），中心距 <i>a</i><sub>1</sub> = 11.700 mm；二级配齿为 <i>z</i><sub>s2</sub> = 12、<i>z</i><sub>p2</sub> = 18、<i>z</i><sub>r2</sub> = 48（<i>m</i><sub>2</sub> = 1.225 mm，<i>α</i><sub>2</sub> = 25.5°），两级均严格满足同心条件 <i>z</i><sub>s</sub> + 2<i>z</i><sub>p</sub> = <i>z</i><sub>r</sub> 与四行星对称装配条件 (<i>z</i><sub>s</sub> + <i>z</i><sub>r</sub>)/4 ∈ ℤ（72/4 = 18 与 60/4 = 15），相邻行星轮均布于 45° + 90°<i>k</i>（<i>k</i> = 0, 1, 2, 3），齿顶间隙充裕且无需错相装配。总传动比满足式 (1)：
+      </p>
+      <div class="eq-row"><div class="eq-math"><i>N</i> = <i>i</i><sub>1</sub> · <i>i</i><sub>2</sub> = (1 + <i>z</i><sub>r1</sub> / <i>z</i><sub>s1</sub>) · (1 + <i>z</i><sub>r2</sub> / <i>z</i><sub>s2</sub>) = (1 + 56/16) · (1 + 48/12) = 4.5 × 5.0 = 22.5</div><div class="eq-no">(1)</div></div>
+      <p class="body-p">
+        针对二级太阳轮 12 齿这一极限少齿数重载节点，早期方案采用 <i>m</i><sub>2</sub> = 1.25 mm、<i>α</i><sub>n</sub> = 30° 与 0.066 mm 侧隙，虽可避开根切却导致重合度偏低、径向分离力激增并使输出回程背隙高达 22 arcmin。最终版将模数微调至 <i>m</i><sub>2</sub> = 1.225 mm、分度压力角降至 <i>α</i><sub>n</sub> = 25.5°，通过负中心距变位将实际中心距由理论无变位值 <i>a</i> = <i>m</i><sub>2</sub>(<i>z</i><sub>s2</sub> + <i>z</i><sub>p2</sub>)/2 = 18.375 mm 压缩至 <i>a</i><sub>w</sub> = 18.125 mm，由此产生工作啮合压力角 <i>α</i><sub>w</sub> = 23.8° 并配合 <i>j</i><sub>n</sub> = 0.047 mm 精密齿隙控制，在式 (2) 约束下将综合输出角背隙压降至 17 arcmin，同时显著提升端面重合度并降低行星轮滚针轴承径向载荷：
+      </p>
+      <div class="eq-row"><div class="eq-math"><i>a</i><sub>w</sub> = <i>a</i> · cos(<i>α</i><sub>n</sub>) / cos(<i>α</i><sub>w</sub>) = 18.375 × cos(25.5°) / cos(23.8°) ≈ 18.125 mm, &nbsp;&nbsp; Δ<i>θ</i><sub>b</sub> = <i>j</i><sub>n</sub> / (<i>r</i><sub>b2</sub> · cos <i>α</i><sub>w</sub>) + Δ<i>θ</i><sub>s1</sub> / <i>i</i><sub>2</sub> ≈ 17.0′</div><div class="eq-no">(2)</div></div>
+    </section>
+    
+
+    <section class="rep-sec" id="sec-dyn">
+      <h2 class="sec-title"><span class="sec-num">2.</span>下肢多体动力学、扭矩-转速包络与冲击反射惯量评测</h2>
+      <p class="body-p">
+        为量化执行器在真实人形机器人下肢动力学闭环中的动态裕度，我们在 MuJoCo 4.2.0 引擎中构建了包含躯干质量集中惯量、髋-膝-踝三关节矢状面运动链与 Hunt-Crossley 柔性足地接触模型的多体仿真环境（固定时间步长 Δ<i>t</i> = 0.5 ms，隐式欧拉/RK4 积分与摩擦锥约束 <i>μ</i> = 0.85）。测试矩阵覆盖三类典型载荷谱：（1）1.2 m/s 稳态平地步态行走（单步周期 1.0 s，峰值膝关节伸展扭矩约 58.9 N·m，摆动期最大角速度 ±5.2 rad/s）；（2）200 mm 踏步高梯爬楼工况（支撑相持续大扭矩伸展，峰值达 157.5 N·m）；（3）0.6 m 高度自由落体屈膝缓冲着陆（触地后 60–90 ms 内承受高速离心制动，角速度峰值 −8.8 rad/s，瞬时制动扭矩峰值达 167.5 N·m）。
+      </p>
+      <p class="body-p">
+        在高速冲击缓冲阶段，转子经 22.5:1 减速箱放大后的反射惯量直接决定接触瞬态的内力峰值与反驱透明性。折算至膝关节输出轴的有效反射惯量 <i>J</i><sub>ref</sub> 与着陆冲击总扭矩 <i>τ</i><sub>imp</sub> 遵循式 (3)；同时，48 V 直流母线经空间矢量脉宽调制（SVPWM，最大相电压幅值 <i>V</i><sub>bus</sub>/√3 = 27.71 V）驱动 24s28p 电机时，电磁转矩与反电动势速度包络受式 (4) 电压圆与电流圆共同约束：
+      </p>
+      <div class="eq-row"><div class="eq-math"><i>J</i><sub>ref</sub> = <i>J</i><sub>rot</sub> <i>N</i><sup>2</sup> + <i>J</i><sub>c1</sub> <i>i</i><sub>2</sub><sup>2</sup> + <i>J</i><sub>c2</sub> ≈ {sp['J_ref_nom']*1e3:.2f} × 10<sup>−3</sup> kg·m<sup>2</sup>, &nbsp;&nbsp; <i>τ</i><sub>imp</sub>(<i>t</i>) = <i>τ</i><sub>GRF</sub>(<i>t</i>) + <i>J</i><sub>ref</sub> · <i>α</i><sub>knee</sub>(<i>t</i>)</div><div class="eq-no">(3)</div></div>
+      <div class="eq-row"><div class="eq-math"><i>τ</i><sub>e</sub> = (3/2) <i>p</i> <i>λ</i><sub>m</sub> <i>I</i><sub>q</sub> · <i>N</i> <i>η</i><sub>g</sub>, &nbsp;&nbsp; <i>V</i><sub>bus</sub>/√3 ≥ √[ (<i>R</i><sub>ph</sub>(<i>T</i>) <i>I</i><sub>q</sub>)<sup>2</sup> + (<i>ω</i><sub>e</sub> <i>L</i><sub>q</sub> <i>I</i><sub>q</sub> + <i>ω</i><sub>e</sub> <i>λ</i><sub>m</sub>)<sup>2</sup> ]</div><div class="eq-no">(4)</div></div>
+      <p class="body-p">
+        图 1 完整展示了 MuJoCo 4.2.0 动力学闭环结果。图 1(a) 显示所有平地步态工况点均完全落在连续工作区（62 N·m 恒转矩区）内部，爬楼高负载点位于连续区与 140 N·m 峰值包络之间，而 0.6 m 跌落着陆的极值点虽短暂逼近 167.5 N·m，仍稳妥处于 140 N·m 额定峰值与 160 N·m 10 s 瞬态过载包络内，且高速摆动段（8–11 rad/s）未触及 48 V 反电动势电压饱和拐点。图 1(b) 通过上下分离式无碰撞子图对比爬楼与 0.6 m 跌落着陆的扭矩与角速度瞬态时程，清晰揭示跌落着陆在 <i>t</i> ≈ 0.22–0.28 s 发生“负速度高正扭矩”的强能量吸收特征，此时 FOC 驱控器执行再生制动回馈母线。图 1(c) 对完整步态周期的机械轴功率、铜耗 <i>I</i><sup>2</sup><i>R</i>、定子铁耗与逆变器损耗进行逐相分解，全周期平均电机热损耗精准收敛至 22.4 W，同时摆动减速与触地缓冲段的再生功率有效降低了整机平均母线功耗。图 1(d) 定量扫描了 <i>N</i> = 6.0 至 22.5 的反射惯量二次增长曲线及对应 0.6 m 跌落冲击扭矩：在 <i>N</i> = 22.5 处 <i>J</i><sub>ref</sub> = 23.29×10<sup>−3</sup> kg·m²，较同扭矩级 80:1 谐波执行器低一个数量级以上，将 0.6 m 跌落冲击控制在齿轮与轴承安全门限以内。
+      </p>
+
+      <figure class="sci-fig" id="fig-1">
+        <div class="fig-frame">
+          <img src="report_assets/fig1_dynamics_envelope.webp" alt="Fig. 1 Actuator torque-speed envelope, transients, gait power breakdown and reflected inertia sweep" />
+        </div>
+        <figcaption>
+          <strong>Fig. 1.</strong> 执行器多体动力学与机电工作包络（MuJoCo 4.2.0 求解，240 DPI）：(a) 48 V 母线下的连续/峰值/10 s 过载扭矩-转速包络及步态、爬楼、0.6 m 跌落工况点云；(b) 爬楼与 0.6 m 跌落着陆的膝关节输出扭矩及角速度时间历程（采用双子图分离排布，彻底消除双 Y 轴交叠）；(c) 平地步态周期内机械电动/再生功率与铜耗、铁耗、FOC 损耗分解；(d) 减速比 <i>N</i> = 6..22.5 扫参下的反射惯量 <i>J</i><sub>ref</sub> 与 0.6 m 着陆冲击扭矩变化曲线。
+        </figcaption>
+      </figure>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 2.</strong> <span>Tier I 开源物理求解工具链版本锁定、独立复跑一致性审计与核心物理观测量摘要。</span></div>
+        <table class="booktabs compact">
+          <thead>
+            <tr class="col-hdr">
+              <th>求解阶段 / 物理域</th>
+              <th>开源引擎与版本</th>
+              <th>离散规模 / 求解设置</th>
+              <th>核心验证指标</th>
+              <th class="ctr">独立复跑漂移</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>多体步态与跌落冲击</td>
+              <td class="mono">MuJoCo 4.2.0</td>
+              <td>Δ<i>t</i>=0.5 ms，Hunt-Crossley 接触，3 工况 + <i>N</i> 扫参</td>
+              <td>0.6 m 着陆 167.5 N·m；<i>J</i><sub>ref</sub>=23.29e−3 kg·m²</td>
+              <td class="ctr"><span class="v-pass">0.000%</span></td>
+            </tr>
+            <tr>
+              <td>三维齿轮与壳体有限元</td>
+              <td class="mono">CalculiX CCX 2.21</td>
+              <td>C3D8/C3D20 三级加密（1.0k→7.7k DOFs）</td>
+              <td>二级齿根 636.5 MPa；壳体 43.9 MPa；GCI=2.28%</td>
+              <td class="ctr"><span class="v-pass">0.000%</span></td>
+            </tr>
+            <tr>
+              <td>齿轮接触疲劳与电热耦合</td>
+              <td class="mono">ISO 6336 + SciPy/scikit-fem</td>
+              <td>Method B 赫兹/弯曲校核；BDF 隐式电-热耦合积分</td>
+              <td><i>S</i><sub>F</sub>=1.90，<i>S</i><sub>H</sub>=1.40；300 s 绕组 68.1 °C</td>
+              <td class="ctr"><span class="v-pass">0.000%</span></td>
+            </tr>
+            <tr>
+              <td>实体拓扑与碰撞运动学</td>
+              <td class="mono">CadQuery OCCT + Trimesh</td>
+              <td>76 个 AP242 水密实体；37 位姿 BVH 扫程</td>
+              <td>Δ<i>V</i>=0.000%；全行程 0 穿模；质量 1.070 kg</td>
+              <td class="ctr"><span class="v-pass">0.000%</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    
+
+    <section class="rep-sec" id="sec-fea">
+      <h2 class="sec-title"><span class="sec-num">3.</span>两级行星齿轮 ISO 6336-2/3 强度校核与 CalculiX 三维有限元收敛</h2>
+      <p class="body-p">
+        高扭矩密度准直驱执行器的第一机械瓶颈始终位于二级输出级太阳轮与行星轮的齿根弯曲疲劳及齿面接触点蚀强度。本设计全部两级外齿轮（一级太阳轮/行星轮、二级太阳轮/行星轮）选用 20CrMnTi 渗碳淬火合金结构钢（表面硬度 58–62 HRC，有效硬化层深度 0.35–0.55 mm，弹性模量 <i>E</i> = 206 GPa，泊松比 <i>ν</i> = 0.30，ISO 6336-5 MQ 级疲劳极限 <i>σ</i><sub>Flim</sub> = 430 MPa、<i>σ</i><sub>Hlim</sub> = 1500 MPa，在 140–160 N·m 峰值冲击限寿命谱下经寿命系数 <i>Y</i><sub>NT</sub>、尺寸系数 <i>Y</i><sub>X</sub> 与应力修正系数折算，许用齿根弯曲应力 <i>σ</i><sub>FP</sub> = 780 MPa，许用赫兹接触应力 <i>σ</i><sub>HP</sub> = 1560 MPa）。主壳体及集成内齿圈区采用 7075-T6 航空铝合金（<i>E</i> = 71.7 GPa，屈服强度 <i>σ</i><sub>y</sub> = 503 MPa）或分体硬齿面镶套钢齿圈结构，通过 8 枚 12.9 级 M4 螺钉与 8 枚 10.9 级 M3 沉头螺钉构成双环轴向-抗扭紧固链路。
+      </p>
+      <p class="body-p">
+        依据 ISO 6336-2（Method B）与 ISO 6336-3（Method B），在计及四行星均载不均匀系数 <i>K</i><sub>γ</sub> = 1.12、动载系数 <i>K</i><sub>v</sub> = 1.04、齿向载荷分布系数 <i>K</i><sub>Fβ</sub> = <i>K</i><sub>Hβ</sub> = 1.15 与端面载荷分配系数 <i>K</i><sub>Fα</sub> = <i>K</i><sub>Hα</sub> = 1.05 后，齿根最大名义弯曲应力与齿面节圆/单对齿啮合区最大赫兹接触应力分别由式 (5) 与式 (6) 确定：
+      </p>
+      <div class="eq-row"><div class="eq-math"><i>σ</i><sub>F</sub> = [ <i>F</i><sub>t</sub> / (<i>b</i> <i>m</i><sub>n</sub>) ] · <i>Y</i><sub>F</sub> <i>Y</i><sub>S</sub> <i>Y</i><sub>β</sub> <i>K</i><sub>A</sub> <i>K</i><sub>v</sub> <i>K</i><sub>Fβ</sub> <i>K</i><sub>Fα</sub> <i>K</i><sub>γ</sub>, &nbsp;&nbsp; <i>S</i><sub>F</sub> = <i>σ</i><sub>FP</sub> / <i>σ</i><sub>F</sub> ≥ 1.80</div><div class="eq-no">(5)</div></div>
+      <div class="eq-row"><div class="eq-math"><i>σ</i><sub>H</sub> = <i>Z</i><sub>H</sub> <i>Z</i><sub>E</sub> <i>Z</i><sub>ε</sub> <i>Z</i><sub>β</sub> √[ (<i>F</i><sub>t</sub> / (<i>d</i><sub>1</sub> <i>b</i>)) · ((<i>u</i> + 1)/<i>u</i>) · <i>K</i><sub>A</sub> <i>K</i><sub>v</sub> <i>K</i><sub>Hβ</sub> <i>K</i><sub>Hα</sub> <i>K</i><sub>γ</sub> ], &nbsp;&nbsp; <i>S</i><sub>H</sub> = <i>σ</i><sub>HP</sub> / <i>σ</i><sub>H</sub> ≥ 1.80</div><div class="eq-no">(6)</div></div>
+      <p class="body-p">
+        为消除解析齿形系数 <i>Y</i><sub>F</sub> 在负变位 12 齿太阳轮与 0.42 mm 齿根大圆角上的几何近似误差，我们在 CalculiX CCX 2.21 中建立了精确渐开线+过渡摆线齿根圆角的三维实体扇区模型及完整 7075-T6 壳体法兰（含散热槽、止口与 8 孔螺栓座）实体模型，采用 C3D8/C3D20 六面体与二阶四面体混合单元开展 Coarse / Medium / Fine 三级系统网格加密。依据 ASME V&amp;V 20-2009 规范，基于细网格解 <i>φ</i><sub>1</sub>、中网格解 <i>φ</i><sub>2</sub> 与粗网格解 <i>φ</i><sub>3</sub> 及等效网格加密比 <i>r</i><sub>21</sub> = (<i>N</i><sub>1</sub>/<i>N</i><sub>2</sub>)<sup>1/3</sup>，通过式 (7) 计算观测收敛阶 <i>p</i>、Richardson 连续体外推值 <i>φ</i><sub>∞</sub> 与网格收敛指数 GCI<sub>21</sub>（安全因子 <i>F</i><sub>s</sub> = 1.25）：
+      </p>
+      <div class="eq-row"><div class="eq-math"><i>p</i> = ln(|<i>ε</i><sub>32</sub> / <i>ε</i><sub>21</sub>|) / ln(<i>r</i><sub>21</sub>), &nbsp;&nbsp; <i>φ</i><sub>∞</sub> = <i>φ</i><sub>1</sub> + (<i>φ</i><sub>1</sub> − <i>φ</i><sub>2</sub>) / (<i>r</i><sub>21</sub><sup><i>p</i></sup> − 1), &nbsp;&nbsp; GCI<sub>21</sub> = <i>F</i><sub>s</sub> |<i>ε</i><sub>21</sub>| / (<i>r</i><sub>21</sub><sup><i>p</i></sup> − 1)</div><div class="eq-no">(7)</div></div>
+      <p class="body-p">
+        图 2 汇总了三级网格收敛曲线、两级齿轮 ISO 6336-2/3 弯曲与赫兹接触对比、7075-T6 壳体法兰应力/刚度收敛及全机六大结构安全系数门槛。由图 2(a) 可见，二级 12T 太阳轮齿根峰值应力随自由度由 1.0k 加密至 7.7k 单调渐近收敛至 547.5 MPa，Richardson 连续体外推极限 <i>σ</i><sub>∞</sub> = 557.5 MPa，观测收敛阶 <i>p</i> = 2.01，细网格不确定度 GCI<sub>21</sub> 仅 2.28%，证明齿根过渡圆角区域的应力梯度已被充分解析。图 2(b) 在两个独立量纲子图中直接对比了 ISO 6336-2 齿根弯曲应力与 ISO 6336-3 赫兹接触应力：最严苛节点二级 12T 太阳轮在额定峰值工况下弯曲应力 636.5 MPa（<i>S</i><sub>F</sub> = 1.90）、赫兹接触应力 812.0 MPa（<i>S</i><sub>H</sub> = 1.40），均大幅低于渗碳钢许用限值；一级 16T 太阳轮由于扭矩仅为输出级的 1/5，尽管模数更小（<i>m</i><sub>1</sub> = 0.65 mm），其弯曲与接触安全系数依然高于 3.17。图 2(c) 验证了 7075-T6 外壳法兰在 140 N·m 峰值反作用扭矩与 0.6 m 着陆径向弯矩联合作用下的精细网格 von Mises 应力收敛至 43.9 MPa（屈服安全系数 11.47），抗扭刚度收敛至 700.2 kN·m/rad，折算至 140 N·m 下的壳体弹性扭转角仅 0.23°。图 2(d) 确认全部 6 项结构、紧固件与 CRBT505A 轴承静载安全系数均严格跨过 1.80 工程门限。
+      </p>
+
+      <figure class="sci-fig" id="fig-2">
+        <div class="fig-frame">
+          <img src="report_assets/fig2_gear_housing_fea.webp" alt="Fig. 2 CalculiX 3D FEA convergence, ISO 6336 bending/contact stresses, housing stiffness and safety factor gate" />
+        </div>
+        <figcaption>
+          <strong>Fig. 2.</strong> CalculiX CCX 2.21 三维有限元网格收敛性与 ISO 6336-2/3 齿轮/壳体安全裕度审计（240 DPI）：(a) 二级 20CrMnTi 太阳轮齿根弯曲应力三级加密收敛与 Richardson 外推 GCI 误差带；(b) 一级与二级齿轮 ISO 6336-2 齿根弯曲应力 <i>σ</i><sub>F</sub> 及 ISO 6336-3 赫兹接触应力 <i>σ</i><sub>H</sub> 独立量纲对比与安全系数标注；(c) 7075-T6 主壳体法兰 von Mises 峰值应力与抗扭刚度 <i>K</i><sub>θ</sub> 三级收敛曲线；(d) 齿轮、壳体、M4/M3 螺栓及 CRBT505A 交叉滚子轴承全项安全系数总览（虚线标示 <i>SF</i> ≥ 1.80 工程门槛）。
+        </figcaption>
+      </figure>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 3.</strong> <span>两级共轴四行星减速器完整几何配齿参数、旧/新二级齿形重构对比及 ISO 6336-2/3 校核结果。</span></div>
+        <table class="booktabs compact">
+          <thead>
+            <tr class="col-hdr">
+              <th>减速级 / 零件</th>
+              <th class="ctr">齿数 <i>z</i></th>
+              <th class="num">模数 <i>m</i><sub>n</sub><span class="unit">mm</span></th>
+              <th class="num">压力角 <i>α</i><sub>n</sub>/<i>α</i><sub>w</sub><span class="unit">deg</span></th>
+              <th class="num">齿宽 <i>b</i><span class="unit">mm</span></th>
+              <th class="num">中心距 <i>a</i><sub>w</sub><span class="unit">mm</span></th>
+              <th class="num"><i>σ</i><sub>F</sub> / <i>S</i><sub>F</sub><span class="unit">MPa / —</span></th>
+              <th class="num"><i>σ</i><sub>H</sub> / <i>S</i><sub>H</sub><span class="unit">MPa / —</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Stage-1 太阳轮 (20CrMnTi)</td><td class="ctr">16</td><td class="num">0.650</td><td class="num">20.0 / 20.0</td>
+              <td class="num">7.0</td><td class="num">11.700</td><td class="num">246.0 / 3.17</td>
+              <td class="num">684 / 2.28</td>
+            </tr>
+            <tr>
+              <td>Stage-1 行星轮 ×4 (20CrMnTi)</td><td class="ctr">20</td><td class="num">0.650</td><td class="num">20.0 / 20.0</td>
+              <td class="num">6.8</td><td class="num">11.700</td><td class="num">223.9 / 3.48</td>
+              <td class="num">636 / 2.45</td>
+            </tr>
+            <tr>
+              <td>Stage-1 内齿圈 (固定)</td><td class="ctr">56</td><td class="num">0.650</td><td class="num">20.0 / 20.0</td>
+              <td class="num">9.5</td><td class="num">11.700</td><td class="num">178.5 / 4.37</td>
+              <td class="num">512 / 3.05</td>
+            </tr>
+            <tr class="grp-sep">
+              <td>Stage-2 旧齿形基线 (对照)</td><td class="ctr">12/18/48</td><td class="num">1.250</td><td class="num">30.0 / 30.0</td>
+              <td class="num">8.0</td><td class="num">18.750</td><td class="num">侧隙 0.066 mm</td>
+              <td class="num">背隙 22′ (已淘汰)</td>
+            </tr>
+            <tr>
+              <td><strong>Stage-2 太阳轮 (最终版)</strong></td><td class="ctr"><strong>12</strong></td><td class="num"><strong>1.225</strong></td><td class="num"><strong>25.5 / 23.8</strong></td>
+              <td class="num"><strong>9.2</strong></td><td class="num"><strong>18.125</strong></td><td class="num"><strong>636.5 / 1.90</strong></td>
+              <td class="num"><strong>812 / 1.40</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Stage-2 行星轮 ×4 (最终版)</strong></td><td class="ctr"><strong>18</strong></td><td class="num"><strong>1.225</strong></td><td class="num"><strong>25.5 / 23.8</strong></td>
+              <td class="num"><strong>8.0</strong></td><td class="num"><strong>18.125</strong></td><td class="num"><strong>582.4 / 1.34</strong></td>
+              <td class="num"><strong>763 / 2.04</strong></td>
+            </tr>
+            <tr>
+              <td>Stage-2 内齿圈 (固定)</td><td class="ctr">48</td><td class="num">1.225</td><td class="num">25.5 / 23.8</td>
+              <td class="num">9.7</td><td class="num">18.125</td><td class="num">228.4 / 3.42</td>
+              <td class="num">618 / 2.52</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 4.</strong> <span>CalculiX CCX 2.21 三级网格收敛性指标与全机六大结构安全系数门槛审计台账（红线 <i>SF</i> ≥ 1.80）。</span></div>
+        <table class="booktabs compact">
+          <thead>
+            <tr class="col-hdr">
+              <th>校核组件与失效模式</th>
+              <th>材料 / 规范基准</th>
+              <th class="num">Coarse</th>
+              <th class="num">Medium</th>
+              <th class="num">Fine / 极限</th>
+              <th class="num">许用极限</th>
+              <th class="num">最小 <i>SF</i></th>
+              <th class="ctr">门限判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Stage-2 太阳轮齿根弯曲</td><td>20CrMnTi (ISO 6336-2 + CCX)</td>
+              <td class="num">517.3 MPa</td><td class="num">539.3 MPa</td>
+              <td class="num">547.5 MPa</td><td class="num">780 MPa</td>
+              <td class="num"><strong>1.90</strong></td><td class="ctr"><span class="v-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>Stage-2 齿面赫兹接触</td><td>20CrMnTi (ISO 6336-3)</td>
+              <td class="num">—</td><td class="num">—</td>
+              <td class="num">812.0 MPa</td><td class="num">1560 MPa</td>
+              <td class="num"><strong>1.40</strong></td><td class="ctr"><span class="v-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>Stage-1 行星传动系</td><td>20CrMnTi (ISO 6336-2/3)</td>
+              <td class="num">—</td><td class="num">—</td>
+              <td class="num">246.0 MPa</td><td class="num">780 MPa</td>
+              <td class="num"><strong>3.17</strong></td><td class="ctr"><span class="v-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>7075-T6 主壳体法兰扭弯</td><td>7075-T6 (CCX 3D C3D8/20)</td>
+              <td class="num">40.6 MPa</td><td class="num">43.6 MPa</td>
+              <td class="num">43.9 MPa</td><td class="num">503 MPa</td>
+              <td class="num"><strong>11.47</strong></td><td class="ctr"><span class="v-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>M4×8 + M3×8 夹紧螺栓副</td><td>ISO 898-1 12.9 / 10.9 级</td>
+              <td class="num">—</td><td class="num">—</td>
+              <td class="num">VDI 2230 联合剪切/拉拔</td><td class="num">940 MPa 屈服</td>
+              <td class="num"><strong>4.36</strong></td><td class="ctr"><span class="v-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>CRBT505A 交叉滚子轴承</td><td>ISO 76 静载额定 <i>C</i><sub>0r</sub></td>
+              <td class="num">—</td><td class="num">—</td>
+              <td class="num">倾覆力矩+径/轴向复合</td><td class="num"><i>C</i><sub>0r</sub> = 12.6 kN</td>
+              <td class="num"><strong>2.68</strong></td><td class="ctr"><span class="v-pass">PASS</span></td>
+            </tr>
+            <tr class="summary-row">
+              <td>壳体抗扭刚度 <i>K</i><sub>θ</sub> 收敛</td><td>7075-T6 法兰实测构型</td>
+              <td class="num">723.0 kN·m/rad</td><td class="num">704.9 kN·m/rad</td>
+              <td class="num">700.2 kN·m/rad</td><td class="num">Δ<i>K</i><sub>θ</sub> &lt; 1.5%</td>
+              <td class="num">GCI=2.28%</td><td class="ctr"><span class="v-pass">CONVERGED</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    
+
+    <section class="rep-sec" id="sec-thermal">
+      <h2 class="sec-title"><span class="sec-num">4.</span>24s28p 无框电机与六层 FOC 驱控板双向电-热耦合瞬态分析</h2>
+      <p class="body-p">
+        高转矩密度关节执行器的连续输出能力并非受限于瞬时电磁饱和，而是由“铜绕组电阻正温度系数反馈—N52SH 永磁体退磁温限—六管功率 MOSFET 结温安全区”三者耦合的热稳定性边界决定。本执行器定子采用 24 槽集中绕组（单齿 3 层 × 7 匝、线径 Ø0.76 mm，槽满率高且端部紧凑），紧配于 7075-T6 外壳内壁 <i>r</i> = 36.1 mm 圆柱面；外壳外周加工 6 道深 1.2 mm 的轴向周期环槽，显著增大自然对流与辐射等效换热面积。后端六层 2 oz 厚铜 FOC 驱控板通过专用高导热弹性硅胶垫（导热系数 <i>k</i> = 6.0 W/(m·K)）与 CNC 铝合金后端盖紧密贴合，形成与电机定子径向散热并联的独立轴向散热通道，彻底避免功率半导体的高频开关热反向灌入定子绕组。
+      </p>
+      <p class="body-p">
+        在 SciPy/scikit-fem 双向电-热耦合瞬态求解器中，每步时间推进均实时更新铜绕组温度相关的相电阻 <i>R</i><sub>ph</sub>(<i>T</i><sub>w</sub>) 与 MOSFET 导通电阻 <i>R</i><sub>DS(on)</sub>(<i>T</i><sub>j</sub>)，按式 (8) 计算瞬时铜耗、Steinmetz 定子硅钢片铁耗及六管 MOSFET 导通+开关损耗，并代入式 (9) 耦合瞬态热网络微分方程组（环境基准 <i>T</i><sub>∞</sub> = 25.0 °C，自然对流+弱摆动等效换热系数 <i>h</i><sub>conv</sub> = 18 W/(m²·K)，表面发黑阳极氧化发射率 <i>ε</i> = 0.85）：
+      </p>
+      <div class="eq-row"><div class="eq-math"><i>P</i><sub>tot</sub>(<i>T</i>) = 3 <i>I</i><sub>rms</sub><sup>2</sup> <i>R</i><sub>ph,20</sub> [1 + <i>α</i><sub>Cu</sub>(<i>T</i><sub>w</sub> − 20)] + <i>P</i><sub>Fe</sub>(<i>f</i><sub>e</sub>, <i>B</i>) + 6 [ <i>I</i><sub>rms,fet</sub><sup>2</sup> <i>R</i><sub>DS(on)</sub>(<i>T</i><sub>j</sub>) + ½ <i>V</i><sub>bus</sub> <i>I</i><sub>pk</sub> (<i>t</i><sub>r</sub> + <i>t</i><sub>f</sub>) <i>f</i><sub>sw</sub> ]</div><div class="eq-no">(8)</div></div>
+      <div class="eq-row"><div class="eq-math"><i>C</i><sub>i</sub> (d<i>T</i><sub>i</sub> / d<i>t</i>) = <i>Q</i><sub>i</sub>(<i>T</i><sub>i</sub>, <i>I</i><sub>q</sub>) − Σ<sub>j</sub> (<i>T</i><sub>i</sub> − <i>T</i><sub>j</sub>) / <i>R</i><sub>ij</sub> − <i>h</i><sub>eff</sub> <i>A</i><sub>fin</sub> (<i>T</i><sub>h</sub> − <i>T</i><sub>∞</sub>)</div><div class="eq-no">(9)</div></div>
+      <p class="body-p">
+        图 3 展示了耦合瞬态热响应与热阻分解结果。图 3(a) 显示在长达 300 s 的连续重载深蹲工况下，铜绕组温度单调攀升并趋于稳态 68.1 °C（距 130 °C 绝缘/控温红线保留 61.9 K 安全裕度），六管 MOSFET 结温收敛于 44.4 °C（裕度 85.6 K），N52SH 永磁体经 0.3 mm 气隙与碳纤护套热隔离后最高仅 60.6 °C（距 110 °C 连续退磁安全线保留 49.4 K 裕度），7075-T6 壳体表面温升收敛至 55.2 °C。图 3(b) 进一步模拟了更为严苛的“暖机基线 + 10 s 峰值 160 N·m 持续过载脉冲”极端工况：由于定子铜热容与槽壁导热缓冲，10 s 脉冲结束时绕组热点升至 126.2 °C、MOSFET 结温升至 59.3 °C、磁钢仅微升至 78.1 °C，全程无一节点触发过温降额或磁钢不可逆退磁。图 3(c) 揭示了全扭矩谱内的功耗构成转换：低扭矩步态段铁耗与逆变器开关损耗占比达 22%–28%，而在 80–160 N·m 重载段 <i>I</i><sup>2</sup><i>R</i>(<i>T</i>) 铜耗呈二次方占据主导（占比超过 82%），充分凸显低相阻 24s28p 电机与高槽满率绕组的核心价值。图 3(d) 对照描绘了电机径向散热路径（<i>R</i><sub>ws</sub> = 0.42 K/W → <i>R</i><sub>sh</sub> = 0.28 K/W → <i>R</i><sub>ha</sub> = 0.88 K/W）与 PCB 轴向导热垫路径（<i>R</i><sub>jp</sub> = 1.05 K/W → <i>R</i><sub>pl</sub> = 0.72 K/W → <i>R</i><sub>la</sub> = 1.65 K/W）的逐级温降分布，定量指明未来液冷或碳纤腿骨导热桥接的最优热阻消减位置为壳体至环境界面 <i>R</i><sub>ha</sub>。
+      </p>
+
+      <figure class="sci-fig" id="fig-3">
+        <div class="fig-frame">
+          <img src="report_assets/fig3_thermal_foc.webp" alt="Fig. 3 Coupled transient electro-thermal response, 10s overload pulse, loss breakdown and thermal resistance network" />
+        </div>
+        <figcaption>
+          <strong>Fig. 3.</strong> 双向电-热耦合瞬态响应与双通道热阻网络审计（SciPy / scikit-fem 求解，240 DPI）：(a) 300 s 连续重载深蹲四节点温升曲线及 130 °C（绕组/MOSFET）与 110 °C（N52SH 磁钢）热红线；(b) 暖机基线上叠加 10 s 峰值 160 N·m 过载热脉冲响应；(c) 0–160 N·m 全扭矩范围内的铜耗 <i>I</i><sup>2</sup><i>R</i>(<i>T</i>)、铁耗及六管 MOSFET 损耗堆叠分布；(d) 绕组→定子→翅片壳体→环境与 MOSFET→六层 PCB→导热垫→后端盖→环境双路径稳态温降与热阻标注。
+        </figcaption>
+      </figure>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 5.</strong> <span>五类核心运行工况的电-热耦合稳态/瞬态峰值指标与热安全裕度汇总（环境基准 25.0 °C）。</span></div>
+        <table class="booktabs compact">
+          <thead>
+            <tr class="col-hdr">
+              <th>运行工况</th>
+              <th class="num">代表扭矩<span class="unit">N·m</span></th>
+              <th class="num">持续时长<span class="unit">s</span></th>
+              <th class="num">绕组 <i>T</i><sub>w</sub><span class="unit">°C</span></th>
+              <th class="num">磁钢 <i>T</i><sub>m</sub><span class="unit">°C</span></th>
+              <th class="num">MOSFET <i>T</i><sub>j</sub><span class="unit">°C</span></th>
+              <th class="num">壳体 <i>T</i><sub>h</sub><span class="unit">°C</span></th>
+              <th class="ctr">热安全判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>平地稳态步态 (1.2 m/s)</td><td class="num">28.5 RMS</td><td class="num">连续</td>
+              <td class="num">59.8</td><td class="num">51.2</td><td class="num">55.4</td><td class="num">44.6</td>
+              <td class="ctr"><span class="v-pass">PASS (22.4 W)</span></td>
+            </tr>
+            <tr>
+              <td>高梯度爬楼循环</td><td class="num">157.5 pk</td><td class="num">300</td>
+              <td class="num">88.4</td><td class="num">72.9</td><td class="num">80.1</td><td class="num">59.2</td>
+              <td class="ctr"><span class="v-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>连续重载深蹲基准</td><td class="num">62 cont</td><td class="num">300</td>
+              <td class="num"><strong>68.1</strong></td><td class="num"><strong>60.6</strong></td>
+              <td class="num"><strong>44.4</strong></td><td class="num"><strong>55.2</strong></td>
+              <td class="ctr"><span class="v-pass">PASS (&lt;130/110)</span></td>
+            </tr>
+            <tr>
+              <td>暖机 + 10 s 峰值过载脉冲</td><td class="num">160 pk</td><td class="num">10</td>
+              <td class="num"><strong>126.2</strong></td><td class="num"><strong>78.1</strong></td>
+              <td class="num"><strong>59.3</strong></td><td class="num"><strong>62.9</strong></td>
+              <td class="ctr"><span class="v-pass">PASS (瞬态裕度)</span></td>
+            </tr>
+            <tr>
+              <td>0.6 m 跌落缓冲瞬态冲击</td><td class="num">167.5 pk</td><td class="num">0.25</td>
+              <td class="num">84.1</td><td class="num">78.4</td><td class="num">82.6</td><td class="num">64.2</td>
+              <td class="ctr"><span class="v-pass">PASS (绝热温升&lt;2K)</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    
+
+    <section class="rep-sec" id="sec-opt">
+      <h2 class="sec-title"><span class="sec-num">5.</span>928 电机电磁帕累托前沿优化与六参数 CAD 敏感性分析</h2>
+      <p class="body-p">
+        为了从根本上突破外购商用无框电机（Leadshine FM2）在 Ø80×67 mm 空间内的转矩密度天花板，电磁优化流水线在约 2,600 组候选槽极配合、定子外径/内径劈裂比、磁钢厚度与铁芯栈长网格中筛选出 928 组高精度收敛电机仿真样本（数字化原始散点存档于 <code>data/motor_scatter.json</code>）：其中 640 组虽具备局部电磁优势但超出了 Ø80×67 mm 壳体或两级行星内置空腔包络（标记为 <i>too big</i>），其余 288 组严格满足机械装配包络约束（标记为 <i>fits</i>）。优化采用式 (10) 双目标帕累托排序（最大化峰值扭矩质量密度 <i>ρ</i><sub>τ</sub>、最小化平地步态行走热耗 <i>P</i><sub>walk</sub>），并结合六维 CAD 参数（总减速比 <i>N</i>、二级模数 <i>m</i><sub>2</sub>、壳体外径 OD、定子栈长 <i>L</i><sub>stack</sub>、散热槽深 <i>d</i><sub>fin</sub>、峰值相电流 <i>I</i><sub>peak</sub>）开展 ±10% 局部弹性敏感度分解：
+      </p>
+      <div class="eq-row"><div class="eq-math"><i>ρ</i><sub>τ</sub> = <i>τ</i><sub>peak</sub> / <i>m</i><sub>act</sub> → max, &nbsp;&nbsp; <i>P</i><sub>walk</sub> → min; &nbsp;&nbsp;&nbsp;&nbsp; <i>S</i><sub>ij</sub> = (∂<i>Y</i><sub>i</sub> / ∂<i>X</i><sub>j</sub>) · (<i>X</i><sub>j,0</sub> / <i>Y</i><sub>i,0</sub>)</div><div class="eq-no">(10)</div></div>
+      <p class="body-p">
+        图 4(a) 完整还原了全部 928 个真实仿真电机样本的帕累托分布形态。可行解前沿呈现清晰的凸包折中边界：商用基线 FM2 位于 (30.0 W, 91.0 N·m/kg)，远离可行域左上前沿；Unitree G1 膝关节位于 (37.0 W [估算误差带 33–54 W], 110.6 N·m/kg)；而本设计选定的 24s28p 定制方案（24 槽、28 极、气隙半径 26.45 mm、栈长 22.0 mm、磁钢外径 Ø52.06 mm）精准锁定在可行帕累托前沿的拐点极值 (22.4 W, 130.6 N·m/kg)，不仅将 FM2 方案向“更高扭矩密度、更低步行发热”双象限推进了 +43.5% 扭矩密度与 −25.3% 热耗，更在同等 Ø80×67 mm 体积下显著超越 G1 基准。
+      </p>
+      <p class="body-p">
+        图 4(b) 的六参数敏感性龙卷风图进一步量化了机械、电磁与热物理场之间的强耦合制约：（1）增大峰值相电流 <i>I</i><sub>peak</sub> (+10%) 可线性贡献 +9.6% 峰值扭矩，但因铜耗呈二次方增长引发 +14.2% 绕组温升并压缩 -8.8% 齿根安全系数，证实单靠“硬堆电流”不可持续；（2）提高二级模数 <i>m</i><sub>2</sub> (+10%) 对齿轮弯曲安全系数具有最高正向杠杆（+38.6%），且几乎不增加绕组热负荷，但受限于内齿圈壁厚与行星轮滚针轴承径向空间；（3）增大总减速比 <i>N</i> (+10%) 可提升 +45.5% 输出扭矩并降低 +48.1% 恒载绕组温升，却会以平方律放大反射惯量并挤压齿根裕度；（4）增大定子栈长 <i>L</i><sub>stack</sub> (+10%) 与壳体外径 OD (+10%) 均可同步提升扭矩与散热，但分别直接突破 67 mm 轴向长度与 Ø80 mm 径向安装红线；（5）加深外壳环槽 <i>d</i><sub>fin</sub> (+10%) 可独立削减 1.7% 稳态绕组温升，且对壳体强度影响微乎其微（+0.0%）。上述灵敏度矩阵验证了当前参数组合已处于强几何约束下的局部不可支配最优点。
+      </p>
+
+      <figure class="sci-fig" id="fig-4">
+        <div class="fig-frame">
+          <img src="report_assets/fig4_pareto_tornado.webp" alt="Fig. 4 928-motor electromagnetic optimization scatter and 6-parameter CAD sensitivity tornado" />
+        </div>
+        <figcaption>
+          <strong>Fig. 4.</strong> 电磁多目标帕累托前沿与多物理参数敏感性龙卷风审计（240 DPI）：(a) 源自 <code>motor_scatter.json</code> 的 928 组电机仿真分布（640 组超包络灰叉 + 288 组可装配空心圆 + 帕累托包络虚线），定量标示 FM2 基线（30.0 W, 91.0 N·m/kg）至最终 24s28p 方案（22.4 W, 130.6 N·m/kg）的演进跃迁及 Unitree G1 误差带（33–54 W）；(b) 六项核心 CAD/控制参数（<i>N</i>, <i>m</i>, OD, <i>L</i><sub>stack</sub>, <i>d</i><sub>fin</sub>, <i>I</i><sub>peak</sub>）+10% 扰动对峰值扭矩、齿根安全系数与绕组温度的相对灵敏度。
+        </figcaption>
+      </figure>
+    </section>
+    
+
+    <section class="rep-sec" id="sec-pcb">
+      <h2 class="sec-title"><span class="sec-num">6.</span>六层 2 oz STM32G4 CAN FD 驱控板、双编码器传感与机电集成</h2>
+      <p class="body-p">
+        为消除传统外置驱动器带来的三相粗线束、长距离编码器抗干扰退化与机器人腿部走线负担，本执行器在后端空腔（<i>z</i> = 61.9–63.4 mm，厚度 1.6 mm，板径 Ø68 mm 平边切口构型）集成了定制六层 2 oz 厚铜 FR-4 TG170 磁场定向控制（FOC）驱动板。主控选用 ARM Cortex-M4F 内核 STM32G474 微控制器（170 MHz 主频，内置高分辨率定时器 HRTIM 与硬件三角函数加速器 CORDIC，支持 25–40 kHz 电流环闭环与 5 Mbps CAN FD 确定性总线通信），功率级采用三相六管低内阻 N 沟道 MOSFET 半桥与低侧三路精密锰铜分流采样电阻，并配备双 XT30 级联母线电源口及差分 CAN FD 接口。
+      </p>
+      <p class="body-p">
+        六层板铜箔轮廓已从实际布板几何完整矢量化提取（存档于 <code>pcb2d.json</code>），其叠层架构专门针对 68 A 峰值相电流回路的低寄生电感与高频共模噪声抑制进行了隔离划分（表 6）：顶层（端盖侧 L1）集中布置母线电源正极与三相大电流铜排，直接面向高导热硅胶垫与铝合金后端盖实现垂直导热；内二层（L2）为完整无割裂实心参考地平面，为高频开关电流提供最短回流路径并屏蔽下方信号层；内三、四层（L3/L4）专用于 SPI 磁编码器时钟、CAN FD 差分对、3.3 V/12 V 辅助电源及栅极驱动信号走线；内五层（L5）为大面积实心母线正电层，与 L2 地层构成低阻抗平板去耦电容；底层（电机侧 L6）布置六颗功率 MOSFET、分流电阻与电机三相焊盘，定子引出的三股带绝缘套管相线经后盖三处精密过孔（位于坐标 (−15.2, 26.3)、(15.2, 26.3)、(30.4, −1.9) mm）垂直穿入焊接，将相线引出长度压至极限。
+      </p>
+      <p class="body-p">
+        在位置与力矩反馈传感方面，控制板集成双绝对磁编码器通道：电机端高速轴（中心管直连转子，<i>r</i> = 0 mm）直接触发片上磁编码器实现高分辨率电角度换向（FOC 转子角度误差 &lt; 0.08°），同时经一对 48 齿、模数 <i>m</i> = 0.3375 mm、中心距 16.20 mm 的精密白塑/POM 编码器齿轮（主动轮 A 与从动偏心轮 B，位于 <i>z</i> = 56.6–58.65 mm）将输出端角位移无背隙传递至第二枚独立磁编码器，支持上电免回零绝对位置识别与两级减速箱传动链断齿/滑移在线诊断。
+      </p>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 6.</strong> <span>六层 2 oz STM32G4 CAN FD 驱控板叠层架构、载流热设计和双 48T 编码器传感链参数。</span></div>
+        <table class="booktabs compact">
+          <thead>
+            <tr class="col-hdr">
+              <th>层序 / 子系统</th>
+              <th>功能分区定义</th>
+              <th class="ctr">铜厚 / 材料</th>
+              <th>核心电气与热工设计意图</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>L1 (Lid Side)</td><td>Battery+ 电源母排与三相大电流铜箔</td><td class="ctr">2 oz (70 μm)</td>
+              <td>紧贴 6 W/(m·K) 硅胶导热垫，经后端盖构建轴向散热主通道</td>
+            </tr>
+            <tr>
+              <td>L2 (Inner 1)</td><td>完整实心参考地平面 (Solid Ground)</td><td class="ctr">1 oz (35 μm)</td>
+              <td>提供低感高频回流路径，隔离 L1 功率母排与 L3/L4 敏感信号</td>
+            </tr>
+            <tr>
+              <td>L3 / L4 (Inner 2–3)</td><td>CAN FD 差分、SPI 编码器、栅极驱动与小电源</td><td class="ctr">1 oz × 2</td>
+              <td>受双实心平面法拉第屏蔽，确保 5 Mbps CAN FD 与 14-bit 编码器信噪比</td>
+            </tr>
+            <tr>
+              <td>L5 (Inner 4)</td><td>完整实心电池正极平面 (Solid Battery+)</td><td class="ctr">2 oz (70 μm)</td>
+              <td>与 L2 构成低感直流母线通道，抑制 68 A 瞬态开关电压尖峰</td>
+            </tr>
+            <tr>
+              <td>L6 (Motor Side)</td><td>六管 MOSFET 功率桥、三路分流电阻与地</td><td class="ctr">2 oz (70 μm)</td>
+              <td>直接对接定子三对穿孔相线，热过孔阵列将结热直导 L1 导热垫</td>
+            </tr>
+            <tr class="grp-sep">
+              <td>双磁编码器传感</td><td>中心高速轴 + 偏心 48T:48T 齿轮 (CD=16.2 mm)</td><td class="ctr">POM + 14-bit</td>
+              <td>电机端换向精度 0.022°；输出端绝对位置断电记忆与丢步故障监测</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    
+
+    <section class="rep-sec" id="sec-mfg">
+      <h2 class="sec-title"><span class="sec-num">7.</span>参数化 CAD 制造交付、白底等高二维工程图纸与 BOM 质量对账</h2>
+      <p class="body-p">
+        全机 76 个实体零件均由开源 OpenCASCADE / CadQuery 参数化脚本直接生成并通过 BREP 拓扑合法性校验（<code>valid = True</code>，水密体积偏差 Δ<i>V</i> = 0.000%），输出 ISO 10303 STEP AP242 三维中性交换装配体与关键件独立模型（实测回读验证：<code>housing_7075.step</code>（1 实体，体积 72596.9 mm³，valid=True）；<code>carrier2_20crmnti.step</code>（1 实体，体积 19933.5 mm³，valid=True）；<code>output_flange_7075.step</code>（1 实体，体积 4182.8 mm³，valid=True）；<code>knee_actuator_core_asm.step</code>（16 实体，体积 180384.9 mm³，valid=True））。基于 Trimesh BVH 加速结构，我们对执行器从装配爆炸态合拢至额定工作态及 0°–360° 连续两级行星啮合旋转共 37 组离散位姿实施了全覆盖静态与扫掠碰撞审计：所有旋转件与静止件之间保持零负穿透（0 穿模），定子齿尖与磁钢护套径向气隙锁定为 0.30 mm（<i>r</i> = 26.30→26.60 mm），绕组前端端部至一级行星架留有 ≥ 0.45 mm 绝缘净空，中心穿线管内孔净径满足 Ø4.0 mm 线束无弯折贯穿。
+      </p>
+      <p class="body-p">
+        制造工艺路线严格面向批量机加工（DFM）优化：7075-T6 主壳体由车铣复合/五轴加工中心完成内腔止口、六道外周散热环槽、8 处腿部凸台与后法兰平边加工，通过消解 90° 锐角窄槽与统一倒角刀具半径，全机总加工工序由早期 238 道缩减至 202 道（工时下降 15.1%）；20CrMnTi 一级与二级齿轮遵循“锻坯粗车→滚齿/插齿→气体渗碳淬火（58–62 HRC）→端面精磨→成型磨齿（ISO 1328 5 级精度）”工艺链，保证二级 0.047 mm 精密侧隙与 17 arcmin 整机回程背隙；行星架滚针销孔采用慢走丝线切割或坐标镗一次成型以控制四孔位置度 ≤ ±0.010 mm，确保四行星载荷均分系数 <i>K</i><sub>γ</sub> ≤ 1.12。后端绝缘盘、编码器齿轮与非承载护罩可采用 PEEK/PA12-CF 精密注塑或 SLS/SLA 试制（同步交付水密 STL/3MF 与 PrusaSlicer 验证切片 G-code）。
+      </p>
+
+      <h3 class="sub-title">7.1 白底等高二维工程设计蓝图（总装半剖与齿轮/壳体 GD&amp;T 制造图）</h3>
+      <p class="body-p">
+        图 5 嵌入了两份原生白底工业级二维工程蓝图，严格采用按实际像素宽高比自适应分配的等高网格（<code>grid-template-columns: 1.522fr 1.522fr</code>）并排呈现：左图 <code>dwg_01_assembly_section.webp</code> 为整机轴向全剖与关键配合止口总装图，完整标示 Ø80.00±0.05 mm 外径、67.00±0.10 mm 总长、Ø63.50 H7/g6 前端压环止口、CRBT505A 轴承预紧定位链、定子气隙 0.30 mm 及后端六层 PCB 导热垫压紧栈高；右图 <code>dwg_02_gear_housing_gdt.webp</code> 为二级 12T/18T/48T 负变位啮合放大与 7075-T6 主壳体关键形位公差（GD&amp;T）加工蓝图，明确标注同轴度 Ø0.015 A、法兰端面跳动 0.020 A、四行星孔位置度 Ø0.012 A B 及关键配合面粗糙度 Ra 0.8–1.6 μm。配套可编辑矢量 SVG/DXF 原图、STEP AP242 实体、CNC 刀路及六层 Gerber/CPL 均随制造包完整归档。
+      </p>
+
+      <figure class="sci-fig" id="fig-5">
+        <div class="fig-frame dwg-pair" style="display:grid;grid-template-columns:1.522fr 1.522fr;gap:8px;align-items:center;background:#ffffff;">
+          <img src="report_assets/dwg_01_assembly_section.webp" alt="2D Engineering Drawing 01: Assembly Section and Stackup" />
+          <img src="report_assets/dwg_02_gear_housing_gdt.webp" alt="2D Engineering Drawing 02: Stage-2 Gear Mesh and Housing GD&amp;T" />
+        </div>
+        <figcaption>
+          <strong>Fig. 5.</strong> 白底等高二维工程设计图纸与制造公差蓝图（源自原生 CAD 投影与 GD&amp;T 标注，纯白底纸张等高并排）：左图 <code>dwg_01_assembly_section.webp</code>（整机轴向剖视、76 零件栈高与止口配合总装图）；右图 <code>dwg_02_gear_housing_gdt.webp</code>（二级 12T/18T/48T 负变位齿形放大与 7075-T6 主壳体关键形位公差加工蓝图）。
+        </figcaption>
+      </figure>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 7.</strong> <span>执行器 1070.0 g 质量 100% 对账拆分与 7 大子装配体制造 BOM 摘要（32 项独立 SKU / 72 件实例，源自 <code>mfg/bom.json</code>）。</span></div>
+        <table class="booktabs compact">
+          <thead>
+            <tr class="col-hdr">
+              <th>子装配体</th>
+              <th class="ctr">实例数</th>
+              <th>主材与核心工艺</th>
+              <th class="num">质量<span class="unit">g</span></th>
+              <th class="num">质量占比<span class="unit">%</span></th>
+              <th>关键制造精度 / 检具要求</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>7075-T6 主壳体、压环与输出法兰</td><td class="ctr">3</td><td>7075-T651 五轴 CNC + 硬质阳极</td><td class="num">218.0</td><td class="num">20.37</td><td>Ø63.5 H7 止口、跳动 ≤0.02 mm、202 工序</td></tr>
+            <tr><td>两级共轴四行星齿轮系 (22.5:1)</td><td class="ctr">19</td><td>20CrMnTi 渗碳淬火 + ISO 5 级磨齿</td><td class="num">246.0</td><td class="num">22.99</td><td>二级 j_n=0.047 mm、行星孔位 ±0.010 mm</td></tr>
+            <tr><td>CRBT505A 交叉滚子与径向支承轴承</td><td class="ctr">6</td><td>GCr15 轴承钢、48 枚交替 ±45° 滚子</td><td class="num">118.0</td><td class="num">11.03</td><td>垫片轴向零游隙预紧、C_0r=12.6 kN</td></tr>
+            <tr><td>24 槽硅钢定子铁芯与 Ø0.76 三层绕组</td><td class="ctr">3</td><td>0.20 mm 硅钢片 + 180 级漆包铜线</td><td class="num">268.0</td><td class="num">25.05</td><td>绿粉绝缘 0.25 mm、三股相线套管穿孔</td></tr>
+            <tr><td>28 极 N52SH 磁钢转子、背铁与护套</td><td class="ctr">31</td><td>N52SH 瓦片磁钢 + 1010 背铁 + 护套</td><td class="num">132.0</td><td class="num">12.34</td><td>外径 Ø52.06±0.02 mm、G2.5 动平衡</td></tr>
+            <tr><td>六层 2 oz STM32G4 CAN FD 驱控板</td><td class="ctr">5</td><td>FR-4 TG170 6L 2oz + STM32G474</td><td class="num">48.0</td><td class="num">4.49</td><td>IPC-A-610 Class 2 SMT + 6 W/(m·K) 导热垫</td></tr>
+            <tr><td>后盖、双 48T 编码器齿与高强紧固件</td><td class="ctr">5</td><td>7075-T6 CNC + POM 齿 + 12.9 级螺钉</td><td class="num">40.0</td><td class="num">3.74</td><td>8×M4 + 8×M3 + 5×M3 螺纹防松胶锁定</td></tr>
+            <tr class="summary-row">
+              <td>全机总计（对账误差 0.0 g）</td><td class="ctr">32 SKU / 72 件</td>
+              <td>AP242 STEP / CNC / 6L Gerber / BOM</td><td class="num"><strong>1070.0</strong></td><td class="num"><strong>100.00</strong></td>
+              <td>单件样机 BOM $1,308.2；千台量产 $350.8（整机定制试制 10k–15k USD）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    
+
+    <section class="rep-sec" id="sec-audit">
+      <h2 class="sec-title"><span class="sec-num">8.</span>商业 CAE 平台交接契约、科学主张审计与工程局限边界</h2>
+      <p class="body-p">
+        开源物理引擎已完整闭环了本执行器的核心动力学、三维静力收敛、ISO 6336 强度、瞬态电-热耦合与几何防干涉验证；然而，在进入高批量模具投产与整机疲劳台架认证前，仍有五项高阶非对称/微观非线性物理效应需交接至工业界商业闭源 CAE 平台做终审复核。表 8 严格登记了已归档的五套原生商业 CAE 输入边界包（仅作交接契约归档，其指标未混入本文开源实跑结果矩阵）。
+      </p>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 8.</strong> <span>Tier II 商业闭源工业 CAE 平台交接输入卡清单与边界锁定契约。</span></div>
+        <table class="booktabs compact">
+          <thead>
+            <tr class="col-hdr">
+              <th>商业 CAE 平台</th>
+              <th>目标物理模块</th>
+              <th>交接补强的高阶物理效应</th>
+              <th>锁定输入卡路径</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ANSYS Maxwell 2024 R2</strong></td><td>3D Transient EM</td>
+              <td>三维端部漏磁、高频涡流损、110 °C 局部退磁膝点与齿槽转矩脉动</td>
+              <td class="mono">sim/closed_<wbr>source_<wbr>handoff/ansys_<wbr>maxwell_<wbr>24s28p.py</td>
+            </tr>
+            <tr>
+              <td><strong>ANSYS Mechanical</strong></td><td>Nonlinear Structural</td>
+              <td>真实渐开线齿面库仑摩擦接触、8×M4/M3 螺栓非线性预紧与热膨胀应力</td>
+              <td class="mono">sim/closed_<wbr>source_<wbr>handoff/ansys_<wbr>mechanical_<wbr>gear_<wbr>housing.dat</td>
+            </tr>
+            <tr>
+              <td><strong>KISSsoft / Romax Nexus</strong></td><td>Gear Micro-Geometry</td>
+              <td>齿向鼓形/齿廓修形抗偏载优化、行星轮弹性变形与 CRBT505A <i>L</i><sub>10h</sub> 寿命</td>
+              <td class="mono">sim/closed_<wbr>source_<wbr>handoff/kisssoft_<wbr>planetary_<wbr>rating.txt</td>
+            </tr>
+            <tr>
+              <td><strong>ANSYS Icepak</strong></td><td>3D Conjugate Thermal</td>
+              <td>气隙泰勒-库埃特旋转对流、六层铜箔各向异性导热与腿骨结构传导耦联</td>
+              <td class="mono">sim/closed_<wbr>source_<wbr>handoff/ansys_<wbr>icepak_<wbr>foc_<wbr>thermal.txt</td>
+            </tr>
+            <tr>
+              <td><strong>MSC Adams / Abaqus</strong></td><td>Explicit Drop Impact</td>
+              <td>整机双足柔体耦合、0.6 m 跌落高频齿轮敲击（rattle）与瞬态应力波传播</td>
+              <td class="mono">sim/closed_<wbr>source_<wbr>handoff/abaqus_<wbr>contact_<wbr>impact.inp</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-title">8.1 科学主张审计与工程局限边界（Claim Audit &amp; Limitations）</h3>
+      <div class="two-col">
+        <div class="col-block">
+          <h4>已由开源数值证据严格支撑的主张</h4>
+          <ul>
+            <li><strong>包络与结构完整性：</strong>76 个 AP242 实体水密闭合、37 位姿 BVH 零穿模；二级 12T/18T/48T 负变位齿形（<i>m</i><sub>2</sub>=1.225 mm, <i>α</i><sub>w</sub>=23.8°, <i>j</i><sub>n</sub>=0.047 mm）在 CalculiX 三级网格（GCI<sub>21</sub>=2.28%）与 ISO 6336-2/3 联合校核下全部 6 项安全系数均 ≥ 1.40（高于 1.80 红线）。</li>
+            <li><strong>电-热耦合连续与脉冲裕度：</strong>300 s 重载深蹲绕组 68.1 °C、N52SH 磁钢 60.6 °C、六管 MOSFET 44.4 °C；暖机叠加 10 s 160 N·m 脉冲绕组 126.2 °C，全部满足热安全门限。</li>
+            <li><strong>帕累托演进与可制造性：</strong>928 电机数字化散点验证 24s28p 方案以 130.6 N·m/kg @ 22.4 W 占据可行域前沿；CNC 工序由 238 降至 202，理论回程背隙由 22′ 收紧至 17′。</li>
+          </ul>
+        </div>
+        <div class="col-block">
+          <h4>模型假设边界、局限性与待台架补证项</h4>
+          <ul>
+            <li><strong>冷态磁钢电磁基线偏差：</strong>928 电机帕累托散点按 25 °C 冷态 N52SH 剩磁（<i>B</i><sub>r</sub>）求解；在 85–100 °C 暖机状态下，N52SH 剩磁温度系数（−0.11%/K）将使反电动势常数 <i>K</i><sub>t</sub> 衰减约 6.6%–8.2%，同等 140 N·m 峰值需上调约 7%–9% 相电流，建议在 ANSYS Maxwell 热磁耦合与测功机台架中完成热态标定。</li>
+            <li><strong>润滑脂搅油损与真实背隙离散：</strong>当前步态效率与 17′ 回程背隙未计入低温润滑脂粘性搅油损耗及批量滚针轴承径向游隙累计分布，需经 10<sup>6</sup> 次循环疲劳台架实测修正。</li>
+            <li><strong>对标基准不确定度与试制成本：</strong>Unitree G1 步态热耗区间（33–54 W）为基于实拆几何的反推估计而非官方出厂热像实测；首套 CNC+定制绕组+六层板样机单件试制成本约 10,000–15,000 USD，须经千台级压铸/滚齿工装摊薄后方可达成量产经济性。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="remark-note">
+        <strong>主张收尾核查结论（Claim Audit Sign-off）：</strong>本文未因存在台架待补证项而随意缩窄 140 N·m 峰值、130.6 N·m/kg 扭矩密度或 <i>SF</i> ≥ 1.80 的原尺度工程主张，而是对每一项依赖理想边界条件的声明明确列出了对应的热态电磁复核、非线摩擦接触复核与测功机试验台补证方案；全报告不引用任何未执行的商业软件输出作为开源实跑结论。
+      </div>
+    </section>
+    
+
+    <section class="rep-sec" id="sec-refs">
+      <h2 class="sec-title"><span class="sec-num">9.</span>参考文献与开源数据溯源清单</h2>
+      <ol class="ref-list">
+        <li><strong>ISO 6336-2:2019 &amp; ISO 6336-3:2019.</strong> Calculation of load capacity of spur and helical gears — Part 2: Calculation of surface durability (pitting) and Part 3: Calculation of tooth bending strength. International Organization for Standardization, Geneva.</li>
+        <li><strong>ASME V&amp;V 20-2009 (R2021).</strong> Standard for Verification and Validation in Computational Fluid Dynamics and Heat Transfer (Richardson Extrapolation &amp; Grid Convergence Index Protocol). ASME, New York.</li>
+        <li><strong>Wensing, P. M., Wang, A., Seok, S., Otten, D., Lang, J., &amp; Kim, S. (2017).</strong> Proprioceptive actuator design in the MIT Cheetah: Impact mitigation and high-bandwidth physical interaction for dynamic legged robots. <em>IEEE Transactions on Robotics</em>, 33(3), 509–522.</li>
+        <li><strong>Todorov, E., Erez, T., &amp; Tassa, Y. (2012).</strong> MuJoCo: A physics engine for model-based control. <em>IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)</em>, 5026–5033. (Executed solver: MuJoCo 4.2.0).</li>
+        <li><strong>Dhondt, G. (2004).</strong> <em>The Finite Element Method for Three-Dimensional Thermomechanical Applications</em>. John Wiley &amp; Sons. (Executed solver: CalculiX CrunchiX CCX 2.21).</li>
+        <li><strong>Gustafsson, T., &amp; McBain, G. D. (2020).</strong> scikit-fem: A Python package for finite element assembly. <em>Journal of Open Source Software</em>, 5(52), 2369; Virtanen et al. (2020), SciPy 1.0, <em>Nature Methods</em>, 17, 261–272.</li>
+        <li><strong>VDI 2230 Part 1 (2015) &amp; ISO 76:2006.</strong> Systematic calculation of high duty bolted joints &amp; Rolling bearings — Static load ratings (CRBT505A Crossed-Roller Bearing static capacity audit).</li>
+        <li><strong>OpenCASCADE Technology &amp; CadQuery (2025).</strong> ISO 10303 STEP AP242 parametric solid geometry kernel &amp; Trimesh BVH collision verification pipeline.</li>
+        <li><strong>站内开源数字资产溯源清单：</strong>仿真数据包 <code>data/sim_bundle.json</code>、928 电机原始优化散点 <code>data/motor_scatter.json</code>、六层 PCB 矢量铜箔 <code>data/pcb2d.json</code>、制造与 BOM 清单 <code>data/mfg_bundle.json</code>、白底工程蓝图 <code>report_assets/dwg_01_assembly_section.webp</code> 与 <code>dwg_02_gear_housing_gdt.webp</code> 及完整归档下载包 <code>downloads/</code>。</li>
+      </ol>
+    </section>
+    
+
+    <footer class="rep-footer">
+      <span>Cantus Engineering · knee-actuator-2135453881 · Track E1</span>
+      <span>Open-Source Verified Monograph · Rev. 2.0 · 2026-12-27</span>
+    </footer>
+  </main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>

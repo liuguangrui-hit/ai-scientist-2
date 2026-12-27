@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1519">
+<link rel="icon" href="data:," />
+<title>悬浮轨道车站 · LINE 02 RENVERSE | Cantus Engineering</title>
+<link rel="stylesheet" href="./assets/cantus_eng_theme.css">
+<link rel="stylesheet" href="./assets/studio.css">
+  <script id="cantus-3d-plate" src="./cantus_3d_plate.js"></script>
+</head>
+<body class="ce-shell">
+<main id="view">
+  <canvas id="scene" aria-label="悬浮轨道车站三维交互视口" tabindex="0"></canvas>
+  <div id="caption"><b>02</b><div><strong>RENVERSE</strong><span id="caption-text">东行站台 · A 线</span></div></div>
+  <div id="annotation" hidden></div>
+  <div id="legend" hidden></div>
+  <div id="load" role="status">载入车站与工况数据…</div>
+</main>
+<header class="ce-topbar">
+ <a href="../" class="ce-back-link">← <span class="wide">工程</span>平台</a>
+ <div class="mark"></div><h1><span class="wide">悬浮轨道车站</span><span class="compact">悬浮车站</span></h1><span class="ce-track-pill">E6</span>
+ <div class="ce-kpi-bar"><span class="ce-kpi-pill">越站设定 <strong id="k-speed"></strong></span><span class="ce-kpi-pill">玻璃 SF <strong id="k-sf"></strong></span><span class="ce-kpi-pill">气隙下界 <strong id="k-gap"></strong></span></div>
+ <a href="./report.html" class="ce-back-link report">学术报告</a>
+ <a href="https://liuguangrui.top/ai-scientist-2/previews/renverse-2134146969/" class="ce-back-link wide" target="_blank" rel="noopener">原版 3D ↗</a>
+ <button id="reset" class="wide">重置</button><button id="drawer-toggle" aria-controls="drawer">工作台</button>
+</header>
+<div class="ce-bottom-dock">
+ <output id="receipt" aria-live="polite" hidden></output>
+ <div class="tools" id="section-tools" hidden><button data-axis="X">X</button><button data-axis="Y">Y</button><button data-axis="Z">Z</button><input aria-label="剖切位置" type="range" id="cut" min="-100" max="100"><output id="cut-value"></output></div>
+ <div class="tools" id="explode-tools" hidden><span>拆解</span><input type="range" id="explode" aria-label="拆解系数" min="0" max="100"><output id="explode-value"></output></div>
+ <nav class="ce-mode-bar" aria-label="视角与操控">
+  <button class="ce-mode-btn" data-mode="orbit">轨道视角</button><button class="ce-mode-btn" data-mode="free">整机 6-DoF</button><button class="ce-mode-btn" data-mode="drag">零件拖拽</button><button class="ce-mode-btn" data-mode="explode">爆炸拆解</button><button class="ce-mode-btn" data-mode="section">实时剖切</button><button class="ce-mode-btn" data-mode="avatar">骨架 Avatar</button>
+ </nav>
+ <form class="ce-nl-bar">
+   <span class="command-icon">›_</span><input id="nl" aria-label="中文控制指令" autocomplete="off" placeholder="输入指令，如「列车前进 3 米」">
+   <button type="button" data-nl="精准进站对标停靠，开启屏蔽门和客流">进站停靠</button><button type="button" data-nl="120 km/h 越站并叠加风压云图">越站风压</button><button id="execute" class="ce-nl-send">执行</button>
+ </form>
+</div>
+<aside class="ce-drawer collapsed" id="drawer">
+ <nav class="ce-tabs" aria-label="工作台">
+ <button class="ce-tab" data-tab="0">操控与骨架</button><button class="ce-tab" data-tab="1">参数化建模</button><button class="ce-tab" data-tab="2">多物理仿真</button><button class="ce-tab" data-tab="3">制造与下载</button>
+ </nav>
+ <div class="ce-drawer-body">
+  <section id="control">
+   <div class="ce-card">
+    <div class="head"><h2>列车调度</h2><em id="status"></em></div>
+    <div class="track"><div id="vehicle"></div><div class="index"></div></div>
+    <div class="row muted"><span>进站</span><span>停车标</span><span>出站</span></div>
+    <div data-sliders="train,door,leaf"></div>
+    <div class="actions"><button data-action="arrival">对标开门</button><button data-action="close">关闭整排</button><button data-action="pass">越站通过</button></div>
+    <label class="switch"><input type="checkbox" id="block">模拟门口障碍物<span id="lock"></span></label>
+   </div>
+   <div class="ce-card">
+    <div class="head"><h2>构件定位</h2><span class="muted">点击查看</span></div>
+    <input class="search" type="search" id="filter" placeholder="查找列车、门扇、定子…" aria-label="筛选构件">
+    <div id="parts"></div>
+    <div class="actions"><button data-focus="home">主视图</button><button data-focus="overview">全站俯视</button><button data-focus="inside">站台漫游</button></div>
+   </div>
+   <div class="ce-card">
+    <div class="head"><h2>运动包络</h2><em id="bvh"></em></div>
+    <label class="switch"><input type="checkbox" id="avatar">骨架与疏散路径</label>
+    <label class="switch"><input type="checkbox" id="proxy">显示车辆碰撞代理</label>
+    <p id="hint"></p>
+   </div>
+  </section>
+  <section id="parametrics" hidden>
+   <div class="ce-card"><div class="head"><h2>几何与工况</h2><button data-action="defaults">恢复参数</button></div><div data-sliders="speed,thick,span,headway,width,clearance" class="params"></div></div>
+   <div class="ce-card"><h2>联动估算</h2><div id="calc"></div><p>质量增量仅计六跨箱梁混凝土与 64 扇活动玻璃。工程量表为基准设计。参数取自已求解离散网格，玻璃厚度按弱耦合板模型换算。</p></div>
+  </section>
+  <section id="physics" hidden>
+   <div class="ce-card">
+    <div class="head"><h2>瞬态回放</h2><button id="play">播放</button></div>
+    <div class="actions"><button data-field="air">风压</button><button data-field="beam">梁应力</button><button data-field="gap">气隙</button><button data-field="crowd">疏散</button><button data-field="none">隐藏</button></div>
+    <canvas id="plot" width="592" height="310" aria-label="瞬态求解曲线"></canvas>
+    <div id="series" class="row"></div>
+    <div class="row"><input type="range" min="0" max="1000" id="phase" aria-label="回放时刻"><output id="time"></output></div>
+    <div id="metrics"></div>
+   </div>
+   <div class="ce-card"><h2>工况矩阵</h2><div data-sliders="speed,clearance,density,headway,width,span"></div><p>各物理场采用独立时间轴，播放时压缩至 12 秒。红色表示超过研究筛选阈值。NFPA 130 时间目标仅作对照。</p></div>
+  </section>
+  <section id="manufacture" hidden>
+    <div class="ce-card"><div class="head"><h2>装配步骤</h2><button id="assembly">播放装配</button></div><input id="build" aria-label="装配进度" type="range" min="0" max="100"><p id="step"></p></div>
+    <div class="ce-card"><h2>缩比件与滑轨加工</h2><canvas id="paths" width="592" height="302"></canvas><input type="range" id="layer" aria-label="切片和刀路进度" min="1" max="100" value="100"><p id="path-label"></p></div>
+    <div class="ce-card"><div class="head"><h2>工程量清单</h2><span id="mass"></span></div><input id="bom-filter" class="search" type="search" placeholder="检索编号、分组、材质…" aria-label="检索工程量清单"><div id="bom"></div></div>
+    <div class="ce-card"><h2>下载中心</h2><div id="downloads"></div></div>
+  </section>
+  <footer><span>LINE 02 · 仅供研究展示，不能替代实体认证</span><div class="compact"><button data-action="reset">重置</button> <a href="https://liuguangrui.top/ai-scientist-2/previews/renverse-2134146969/">原版 3D ↗</a></div></footer>
+ </div>
+</aside>
+<script type="module" src="./assets/station.js"></script>
+
+<style id="cantus-brand-3d-css">
+.cantus-brand-3d{
+  position:fixed;top:60px;left:16px;z-index:18;pointer-events:none;user-select:none;-webkit-user-select:none;
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;
+  background:rgba(9,14,18,.68);border:1px solid rgba(94,234,212,.28);
+  box-shadow:0 4px 16px rgba(0,0,0,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1;
+}
+.cantus-brand-3d .cb-name{font-size:13px;font-weight:750;letter-spacing:.2px;color:#f3faf8}
+.cantus-brand-3d .cb-sep{width:1px;height:11px;background:rgba(255,255,255,.22)}
+.cantus-brand-3d .cb-sub{font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#5eead4}
+@media(max-width:680px){.cantus-brand-3d{top:54px;left:10px;padding:4px 9px;}.cantus-brand-3d .cb-name{font-size:11.5px}.cantus-brand-3d .cb-sub{font-size:9px;letter-spacing:1px}}
+</style>
+<div id="cantus-brand-3d" class="cantus-brand-3d" aria-label="Cantus Engineer">
+  <svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span class="cb-name">Cantus</span><span class="cb-sep"></span><span class="cb-sub">Engineer</span>
+</div>
+
+
+</body>
+</html>

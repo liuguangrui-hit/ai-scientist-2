@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>人眼生物光学与青光眼生物力学 · Cantus Engineering</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
+  <link rel="stylesheet" href="./assets/app.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/"
+      }
+    }
+  </script>
+  <script id="cantus-3d-plate" src="./cantus_3d_plate.js"></script>
+</head>
+<body class="ce-shell">
+  <!-- Zone [1]: Unified 48px Top Bar -->
+  <header class="ce-topbar" id="ce-topbar">
+    <div class="ce-top-left">
+      <a class="ce-back-link" href="../" title="返回 Cantus 工程平台">
+        <span class="label-full">← 工程平台</span>
+        <span class="label-short">← 平台</span>
+      </a>
+      <span class="ce-brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L22 12L12 22L2 12L12 2Z" stroke="#0fb59b" stroke-width="2" fill="rgba(15,181,155,0.22)" />
+          <circle cx="12" cy="12" r="3.4" fill="#0fb59b" />
+        </svg>
+      </span>
+      <h1 class="ce-app-title">
+        <span class="label-full">人眼生物光学与青光眼生物力学</span>
+        <span class="label-short">人眼生物光学</span>
+      </h1>
+      <span class="ce-track-pill">E5</span>
+    </div>
+
+    <div class="ce-kpi-bar" id="ce-kpi-bar">
+      <div class="ce-kpi-pill" title="等效球镜屈光状态 (Diopter)">
+        <span>屈光状态</span>
+        <strong id="kpi-rx" class="ce-num">0.00 D</strong>
+      </div>
+      <div class="ce-kpi-pill" title="视网膜黄斑中心凹 RMS 光斑半径">
+        <span>视网膜 RMS</span>
+        <strong id="kpi-rms" class="ce-num">5.8 μm</strong>
+      </div>
+      <div class="ce-kpi-pill" id="kpi-strain-pill" title="视神经乳头筛板第一主应变">
+        <span>筛板应变</span>
+        <strong id="kpi-strain" class="ce-num">1.48%</strong>
+      </div>
+    </div>
+
+    <div class="ce-top-actions">
+      <a class="ce-back-link" href="./report.html" title="查看完整生物光学与生物力学学术报告">
+        <span class="label-full">学术报告</span>
+        <span class="label-short">报告</span>
+      </a>
+      <a class="ce-back-link ce-hide-mobile" href="https://liuguangrui.top/ai-scientist-2/previews/gallery/" target="_blank" rel="noopener">原版 3D</a>
+      <button id="btn-reset" class="ce-back-link ce-hide-mobile" type="button">重置</button>
+      <button id="btn-drawer-toggle" class="ce-back-link" type="button" aria-expanded="true">工作台</button>
+    </div>
+  </header>
+
+  <!-- Main 3D WebGL2 Interactive Viewport -->
+  <main id="viewport-wrap" class="ce-viewport">
+    <canvas id="eye-canvas" aria-label="人眼生物光学与青光眼生物力学三维交互画布"></canvas>
+
+    <!-- 2D SVG Leader-line Callout & Muscle Labels Layer -->
+    <svg id="callout-svg" class="ce-overlay-svg" aria-hidden="true"></svg>
+    <div id="part-callout" class="ce-part-callout hidden" role="status">
+      <div class="ce-callout-head">
+        <strong id="callout-name">角膜</strong>
+        <button id="callout-close" type="button" aria-label="关闭标注">×</button>
+      </div>
+      <div id="callout-meta" class="ce-callout-meta ce-num">n = 1.376 · E = 0.45 MPa</div>
+      <div id="callout-extra" class="ce-callout-extra">厚 550 μm · 间隙正常</div>
+    </div>
+    <div id="muscle-labels" class="ce-muscle-labels hidden" aria-hidden="true"></div>
+
+    <!-- Compact Mode Hint Chip -->
+    <div id="mode-hint" class="ce-mode-hint hidden"></div>
+
+    <!-- Glaucoma Strain Colormap Floating Legend -->
+    <aside id="heatmap-legend" class="ce-heatmap-legend hidden" aria-label="青光眼筛板应变云图图例">
+      <div class="ce-legend-title">
+        <span>筛板主应变 ε₁</span>
+        <strong id="legend-iop-badge" class="ce-num">15 mmHg</strong>
+      </div>
+      <div class="ce-legend-bar"></div>
+      <div class="ce-legend-ticks ce-num">
+        <span>0.5%</span>
+        <span>2.2%</span>
+        <span>4.0%</span>
+        <span>6.5%+</span>
+      </div>
+      <div class="ce-legend-sub">
+        <span>筛板后凸</span>
+        <strong id="legend-bow" class="ce-num">16 μm</strong>
+      </div>
+    </aside>
+
+    <!-- Loading Indicator -->
+    <div id="loading-overlay" class="ce-loading">
+      <div class="ce-spinner"></div>
+      <div class="ce-loading-text">正在加载 32 部件高精人眼解剖装配体...</div>
+    </div>
+  </main>
+
+  <!-- Zone [2] & [3]: Bottom Dock (Toast + Context Sub-bar + 6-Mode Bar + NL Bar) -->
+  <div class="ce-bottom-dock" id="ce-bottom-dock">
+    <!-- 1-Line Execution Toast -->
+    <div id="nl-toast" class="ce-nl-toast hidden" role="status" aria-live="polite">
+      <span id="nl-toast-text"></span>
+      <button id="nl-toast-close" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- Inline Context Sub-bar: Explode -->
+    <div id="subbar-explode" class="ce-subbar hidden">
+      <span class="ce-subbar-label">6 层轴向拆解</span>
+      <input id="slider-explode" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解比例" />
+      <strong id="val-explode" class="ce-num">0%</strong>
+    </div>
+
+    <!-- Inline Context Sub-bar: Section Plane -->
+    <div id="subbar-section" class="ce-subbar hidden">
+      <div class="ce-axis-group" role="group" aria-label="剖切轴向">
+        <button class="ce-axis-btn" data-axis="x" type="button">X 冠状</button>
+        <button class="ce-axis-btn active" data-axis="y" type="button">Y 水平</button>
+        <button class="ce-axis-btn" data-axis="z" type="button">Z 矢状</button>
+      </div>
+      <input id="slider-section" type="range" min="-1.3" max="1.3" step="0.02" value="0" aria-label="剖切位置" />
+      <strong id="val-section" class="ce-num">0.0 mm</strong>
+      <button id="btn-section-flip" class="ce-axis-btn" type="button" title="翻转剖切方向">反向</button>
+    </div>
+
+    <!-- Zone [2]: Unified 6-Mode Interaction Bar -->
+    <nav class="ce-mode-bar" id="ce-mode-bar" aria-label="三维交互模式">
+      <button class="ce-mode-btn active" data-mode="orbit" aria-pressed="true" type="button">轨道视角</button>
+      <button class="ce-mode-btn" data-mode="sixdof" aria-pressed="false" type="button">整机 6-DoF</button>
+      <button class="ce-mode-btn" data-mode="part_drag" aria-pressed="false" type="button">零件拖拽</button>
+      <button class="ce-mode-btn" data-mode="explode" aria-pressed="false" type="button">爆炸拆解</button>
+      <button class="ce-mode-btn" data-mode="section" aria-pressed="false" type="button">实时剖切</button>
+      <button class="ce-mode-btn" data-mode="avatar" aria-pressed="false" type="button">骨架 Avatar</button>
+    </nav>
+
+    <!-- Zone [3]: Unified Bottom-Center Chinese Natural Language Bar -->
+    <form class="ce-nl-bar" id="nl-form" autocomplete="off">
+      <input
+        id="nl-input"
+        type="text"
+        placeholder="输入中文工程指令，如：将眼轴拉长 1.8 毫米模拟 500 度轴性近视..."
+        aria-label="中文工程自然语言指令"
+      />
+      <div class="ce-nl-chips">
+        <button type="button" class="ce-chip" data-cmd="将眼轴拉长 1.8 毫米模拟 500 度轴性近视并显示焦点前移离焦光斑与负透镜矫正光路">500度近视+矫正</button>
+        <button type="button" class="ce-chip" data-cmd="将眼内压升至 38 mmHg 青光眼高危工况并叠加视神经乳头筛板后凸应变云图">38mmHg青光眼</button>
+        <button type="button" class="ce-chip" data-cmd="替换自然晶状体为 21 D 折叠式非球面人工晶体（IOL）验证白内障术后复明合焦">21D人工晶体</button>
+      </div>
+      <button id="nl-send" class="ce-nl-send" type="submit">执行</button>
+    </form>
+  </div>
+
+  <!-- Zone [4]: Unified Right Collapsible 352px Workbench Drawer -->
+  <aside class="ce-drawer" id="ce-drawer" aria-label="右侧工程工作台">
+    <div class="ce-tabs" role="tablist">
+      <button class="ce-tab active" data-tab="control" role="tab" aria-selected="true" type="button">操控与骨架</button>
+      <button class="ce-tab" data-tab="param" role="tab" aria-selected="false" type="button">参数化建模</button>
+      <button class="ce-tab" data-tab="sim" role="tab" aria-selected="false" type="button">多物理仿真</button>
+      <button class="ce-tab" data-tab="mfg" role="tab" aria-selected="false" type="button">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- TAB 1: 操控与骨架 -->
+      <section class="ce-tab-panel active" id="panel-control" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title">生理运动与光学自由度</div>
+            <span class="ce-badge-ok" id="bvh-badge">0 穿模 · 全行程审计通过</span>
+          </div>
+
+          <div class="ce-field">
+            <div class="ce-field-row">
+              <label for="ctrl-accom">睫状肌调节力</label>
+              <strong id="val-ctrl-accom" class="ce-num">0.00 D</strong>
+            </div>
+            <input id="ctrl-accom" type="range" min="0" max="10" step="0.25" value="0" />
+          </div>
+
+          <div class="ce-field">
+            <div class="ce-field-row">
+              <label for="ctrl-pupil">瞳孔直径（虹膜光阑）</label>
+              <strong id="val-ctrl-pupil" class="ce-num">3.5 mm</strong>
+            </div>
+            <input id="ctrl-pupil" type="range" min="2.0" max="8.0" step="0.1" value="3.5" />
+          </div>
+
+          <div class="ce-field">
+            <div class="ce-field-row">
+              <label for="ctrl-yaw">水平扫视 Gaze Yaw</label>
+              <strong id="val-ctrl-yaw" class="ce-num">0°</strong>
+            </div>
+            <input id="ctrl-yaw" type="range" min="-30" max="30" step="1" value="0" />
+          </div>
+
+          <div class="ce-field">
+            <div class="ce-field-row">
+              <label for="ctrl-pitch">垂直扫视 Gaze Pitch</label>
+              <strong id="val-ctrl-pitch" class="ce-num">0°</strong>
+            </div>
+            <input id="ctrl-pitch" type="range" min="-25" max="25" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">植入体与可视化开关</div>
+          <div class="ce-toggle-list">
+            <label class="ce-toggle-row">
+              <span>人工晶体 IOL 植入替换 (21D)</span>
+              <input id="chk-iol" type="checkbox" />
+            </label>
+            <label class="ce-toggle-row">
+              <span>外置矫正镜片 (凹/凸弯月镜)</span>
+              <input id="chk-spectacle" type="checkbox" />
+            </label>
+            <label class="ce-toggle-row">
+              <span>骨架 Avatar &amp; 6 眼外肌力线</span>
+              <input id="chk-avatar" type="checkbox" />
+            </label>
+            <label class="ce-toggle-row">
+              <span>1/4 光学解剖视窗 (内部直视)</span>
+              <input id="chk-cutaway" type="checkbox" checked />
+            </label>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">解剖部件目录（点击描边高亮）</div>
+          <input id="part-search" class="ce-search-input" type="search" placeholder="筛选解剖结构（如 角膜 / 筛板 / 晶状体）..." />
+          <div id="part-list" class="ce-part-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 参数化建模 -->
+      <section class="ce-tab-panel" id="panel-param" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title">Gullstrand-Navarro 参数化眼球</div>
+            <button id="btn-param-reset" class="ce-mini-btn" type="button">恢复默认尺寸</button>
+          </div>
+
+          <div id="param-sliders-container" class="ce-param-stack"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时光学与结构重算读数</div>
+          <div class="ce-metric-grid">
+            <div class="ce-metric-box">
+              <span>等效屈光度</span>
+              <strong id="m-rx" class="ce-num">0.00 D</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>视网膜 RMS 光斑</span>
+              <strong id="m-rms" class="ce-num">5.8 μm</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>衍射 MTF@30 lp/mm</span>
+              <strong id="m-mtf30" class="ce-num">0.48</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>筛板峰值主应变</span>
+              <strong id="m-strain" class="ce-num">1.48%</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>LASIK 术后安全系数</span>
+              <strong id="m-lasik-sf" class="ce-num">4.18</strong>
+            </div>
+            <div class="ce-metric-box">
+              <span>3:1 仿体预测质量</span>
+              <strong id="m-mass" class="ce-num">286.4 g</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 多物理仿真 -->
+      <section class="ce-tab-panel" id="panel-sim" role="tabpanel">
+        <div id="iop-alarm-banner" class="ce-alarm-banner level-ok">
+          <span class="ce-alarm-dot"></span>
+          <div class="ce-alarm-copy">
+            <strong id="alarm-title">正常眼压 · 筛板安全 (15 mmHg)</strong>
+            <small id="alarm-desc">筛板主应变 1.48% · 后凸位移 16 μm · 安全阈值 ≤21 mmHg</small>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title">临床屈光与植入工况</div>
+            <span id="sim-source-tag" class="ce-src-tag">实时解算</span>
+          </div>
+          <div class="ce-state-grid" id="sim-state-pills">
+            <button type="button" class="ce-state-pill active" data-state="emmetropia">正视眼 (0D)</button>
+            <button type="button" class="ce-state-pill" data-state="myopia_5d">-5.0D 轴性近视</button>
+            <button type="button" class="ce-state-pill" data-state="hyperopia_3d">+3.0D 远视</button>
+            <button type="button" class="ce-state-pill" data-state="iol_21d">21D IOL 植入</button>
+          </div>
+
+          <div class="ce-field" style="margin-top: 10px;">
+            <div class="ce-field-row">
+              <label for="sim-pupil">瞳孔直径（明暗光球差扫掠）</label>
+              <strong id="val-sim-pupil" class="ce-num">3.5 mm</strong>
+            </div>
+            <input id="sim-pupil" type="range" min="2.0" max="7.5" step="0.1" value="3.5" />
+          </div>
+
+          <div class="ce-field">
+            <div class="ce-field-row">
+              <label for="sim-iop">眼内压 IOP（青光眼加载）</label>
+              <strong id="val-sim-iop" class="ce-num">15 mmHg</strong>
+            </div>
+            <input id="sim-iop" type="range" min="10" max="45" step="1" value="15" />
+          </div>
+
+          <div class="ce-sim-actions">
+            <button id="btn-sim-play" class="ce-mini-btn primary" type="button">▶ 扫掠演示</button>
+            <button id="btn-pupil-cmp" class="ce-mini-btn" type="button">2.5 vs 6.5mm 对比</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">三维物理场叠加</div>
+          <div class="ce-toggle-list">
+            <label class="ce-toggle-row">
+              <span>三波长光追光束 (486/555/656 nm)</span>
+              <input id="chk-rays" type="checkbox" checked />
+            </label>
+            <label class="ce-toggle-row">
+              <span>青光眼筛板应变云图 &amp; 后凸变形</span>
+              <input id="chk-heatmap" type="checkbox" />
+            </label>
+            <label class="ce-toggle-row">
+              <span>矫正镜片光路验证</span>
+              <input id="chk-sim-spectacle" type="checkbox" />
+            </label>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title">视觉调制传递函数 MTF (0–60 lp/mm)</div>
+            <span id="mtf-caption" class="ce-num ce-muted-xs">MTF30 0.48</span>
+          </div>
+          <canvas id="chart-mtf" class="ce-chart-canvas" width="316" height="148"></canvas>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title">视网膜三波长色散点列图</div>
+            <span id="spot-caption" class="ce-num ce-muted-xs">RMS 5.8 μm</span>
+          </div>
+          <canvas id="chart-spot" class="ce-chart-canvas" width="316" height="148"></canvas>
+        </div>
+      </section>
+
+      <!-- TAB 4: 制造与下载 -->
+      <section class="ce-tab-panel" id="panel-mfg" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title">3:1 光学教学仿体分步装配</div>
+            <button id="btn-asm-play" class="ce-mini-btn primary" type="button">▶ 播放装配</button>
+          </div>
+          <div class="ce-field">
+            <div class="ce-field-row">
+              <span id="asm-step-label">第 6/6 步：总装合拢与光轴准直</span>
+              <strong id="val-asm-step" class="ce-num">6/6</strong>
+            </div>
+            <input id="slider-asm" type="range" min="1" max="6" step="1" value="6" />
+          </div>
+          <div id="asm-step-desc" class="ce-muted-sm">验证角膜前极至视网膜中心凹 72.0 mm (3:1) 基准焦距与 0 干涉配合。</div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title">SLA 透明角膜 / 巩膜壳 3D 打印切片</div>
+            <strong id="val-slice-layer" class="ce-num ce-muted-xs">Layer 120 / 240</strong>
+          </div>
+          <canvas id="canvas-slice" class="ce-chart-canvas" width="316" height="132"></canvas>
+          <input id="slider-slice" type="range" min="1" max="240" step="1" value="120" style="width:100%; margin-top:6px;" />
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title">CNC 6061-T6 光学卡环刀路预览</div>
+            <span class="ce-num ce-muted-xs">Ø42 mm · ±0.02 mm</span>
+          </div>
+          <canvas id="canvas-cnc" class="ce-chart-canvas" width="316" height="132"></canvas>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head-row">
+            <div class="ce-card-title">多级 BOM 清单与质量拆分</div>
+            <strong id="bom-total-mass" class="ce-num ce-muted-xs">286.4 g</strong>
+          </div>
+          <input id="bom-search" class="ce-search-input" type="search" placeholder="检索物料、工艺或材料（如 PMMA / 6061）..." />
+          <div id="bom-list" class="ce-bom-list"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">工程交付件下载</div>
+          <div id="download-list" class="ce-download-list"></div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script type="module" src="./assets/app.js"></script>
+
+<style id="cantus-brand-3d-css">
+.cantus-brand-3d{
+  position:fixed;top:60px;left:16px;z-index:18;pointer-events:none;user-select:none;-webkit-user-select:none;
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;
+  background:rgba(9,14,18,.68);border:1px solid rgba(94,234,212,.28);
+  box-shadow:0 4px 16px rgba(0,0,0,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1;
+}
+.cantus-brand-3d .cb-name{font-size:13px;font-weight:750;letter-spacing:.2px;color:#f3faf8}
+.cantus-brand-3d .cb-sep{width:1px;height:11px;background:rgba(255,255,255,.22)}
+.cantus-brand-3d .cb-sub{font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#5eead4}
+@media(max-width:680px){.cantus-brand-3d{top:54px;left:10px;padding:4px 9px;}.cantus-brand-3d .cb-name{font-size:11.5px}.cantus-brand-3d .cb-sub{font-size:9px;letter-spacing:1px}}
+</style>
+<div id="cantus-brand-3d" class="cantus-brand-3d" aria-label="Cantus Engineer">
+  <svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span class="cb-name">Cantus</span><span class="cb-sep"></span><span class="cb-sub">Engineer</span>
+</div>
+
+
+</body>
+</html>

@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b3a6b'/%3E%3Ctext x='16' y='22' font-family='serif' font-size='15' font-weight='700' text-anchor='middle' fill='%23ffffff'%3ETR%3C/text%3E%3C/svg%3E" />
+  <title>MT-4 重载四足步行机的直线推杆传动与承载校核 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "MT-4   /   LINEAR ACTUATION";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Verified Open-Source Reproducibility & Engineering Dossier";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+<style>
+body{overflow-wrap:anywhere}section{scroll-margin-top:68px}.sheet{padding-top:12px}.body-p{font-family:Georgia,"Microsoft YaHei",sans-serif}
+@media screen and (max-width:760px){.rep-toolbar{flex-wrap:wrap}.rep-tb-left,.rep-tb-right{gap:4px}.tb-btn,.tb-link{font-size:11px;padding:5px 7px}.fig-frame[style]{display:block!important}.tb-header-line{flex-wrap:wrap}.plat-tier-bar{flex-wrap:wrap}.tbl-wrap table{min-width:585px}.doc-ctrl{white-space:normal}}
+@media print{.sheet{padding:0;margin:0!important;break-before:page;display:flow-root}#s1{break-before:auto;margin-top:12px!important}.sheet p.body-p{font-size:var(--fs,11px);line-height:var(--lh,1.52);margin:0 0 6px}.sheet h3{font-size:11.8px}.sheet h2{font-size:14px}.booktabs td{font-size:9.3px;padding:3.3px!important}.booktabs th{font-size:9px}.tbl-wrap{break-inside:avoid}#s6 td{font-size:9.2px}#s7 td{font-size:8.5px!important;line-height:1.13!important;padding:1.5px 2.5px!important}#s7 th{font-size:8.3px!important}#s7 .fig-frame img{width:89%;margin:auto}#s4 .fig-frame img{width:91%;margin:auto}.rep-footer{margin-top:4px}.paper-sheet{width:687px} .fig-frame{padding:2px}figure.sci-fig img{min-width:0}.sheet h3{break-after:auto} }
+</style><style id="ce-print-mark">
+.ce-mark{position:fixed;z-index:19;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-33deg);font:700 clamp(32px,7vw,105px)/1.1 Arial,sans-serif;letter-spacing:.035em;white-space:nowrap;color:rgba(68,129,134,.104);user-select:none;pointer-events:none}
+@media print{.ce-mark{font-size:73px;color:rgba(48,102,112,.105);-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style><style id="print-fit">@media print{#s1{--fs:13.74px;--lh:1.54}#s2{--fs:9.26px;--lh:1.43}#s3{--fs:9.66px;--lh:1.43}#s4{--fs:9.1px;--lh:1.43}#s5{--fs:9.34px;--lh:1.43}#s6{--fs:10.7px;--lh:1.54}#s7{--fs:8.7px;--lh:1.43}#s8{--fs:9.1px;--lh:1.43}#s9{--fs:10.38px;--lh:1.43}}</style></head>
+<body><div class="ce-mark" aria-hidden="true">Cantus Engineer</div>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./index.html" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#s2">机构</a>
+<a class="toc-pill" href="#s3">动力学</a>
+<a class="toc-pill" href="#s4">结构</a>
+<a class="toc-pill" href="#s6">矩阵</a>
+<a class="toc-pill" href="#s8">图纸</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="./downloads/mt4-2116823414_technical_report.pdf" download="mt4-2116823414_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E1</span>
+        <span class="doc-ctrl">MT4-ENG · 2.0 · 2026-12-27</span>
+      </div>
+      <h1>MT-4 重载四足步行机的直线推杆传动与承载校核</h1>
+      <p class="subtitle">Closed-chain actuation, load paths and stability limits of a payload-carrying quadruped</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">额定上装</span><span class="mv">40 kg</span></div>
+<div class="meta-item"><span class="mk">驱动接口</span><span class="mv">8 × 48 V</span></div>
+<div class="meta-item"><span class="mk">动力学模型</span><span class="mv">浮基逆动力学</span></div>
+<div class="meta-item"><span class="mk">验证阶段</span><span class="mv">概念方案 · 数值校核</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>四足平台在静止承重与越障之间需要兼顾断电保持、行程和驱动功率。本文研究双推杆三角闭环腿的传力路径，将 40 kg 上装与 60 kg 空机同时计入模型，在 36 组载荷、坡角与伸展高度组合上计算轴力和速度。额定水平工况单缸绝对峰值为 1046.50 N。在 2 g 等效包络下，丝杠理想屈曲裕度为 21.64，简化承载截面最小屈服裕度为 8.58。残余力矩用于区分规定动作与可自主平衡的实际步态。</p>
+      <p class="kw-row"><strong>Keywords:</strong> 直线电动缸，闭环机构，逆动力学，滚珠丝杠，压杆稳定，有限元</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">2 Executed Solvers · 3 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>Tier I · 本机已执行开源物理仿真引擎与全参验证闭环 (Executed Open-Source Solvers)</span>
+        <span class="tier-tag">Independent Rerun Verified · 0.000% Drift</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">MuJoCo 4.2.0</td><td class="p-dom">多体逆动力学</td><td class="p-spec">浮基、八条变长驱动路径、足端反力分配与残余力矩</td><td class="p-stat"><span class="v-pass">已复跑</span></td></tr><tr><td class="p-name">scikit-fem 13.0.0</td><td class="p-dom">平面应力与收敛</td><td class="p-spec">箱梁等效截面、腿板、销耳三组网格与平衡残差</td><td class="p-stat"><span class="v-pass">已复跑</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>Tier II · 对接商业闭源工业仿真平台输入说明与边界交接包 (Commercial CAE Platform Handoffs)</span>
+        <span class="tier-tag">Boundary packages · Not executed</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">ANSYS Mechanical</td><td class="p-dom">Static Structural</td><td class="p-scope">箱架、螺接与孔边局部模型</td><td class="p-deck">mechanical</td></tr><tr><td class="p-name">MSC Adams</td><td class="p-dom">Adams View</td><td class="p-scope">直线驱动、铰链与摩擦接触</td><td class="p-deck">adams</td></tr><tr><td class="p-name">NVIDIA Isaac Sim</td><td class="p-dom">PhysX / Articulation</td><td class="p-scope">足地碰撞、控制器与传感器</td><td class="p-deck">isaac</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+
+    
+
+    
+
+    <section class="rep-sec sheet" id="s1"><h2 class="sec-title"><span class="sec-num">01</span>额定载荷下的判据与适用边界</h2><p class="body-p">本稿从原作的四腿层级和视觉比例出发，重新给出可以计算的机械接口。原有展示文件中没有可追溯的杆件测量值、推力标定曲线和电池称量单。下文的几何量、材料参数、负载与成本按概念设计处理。读者可以通过制造下载包、仿真输入及独立复跑记录逐项核查。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 1　基准工况与关键读数</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>量</th><th>计算值</th><th>解释与限制</th></tr></thead><tbody><tr><td>空机与上装</td><td>60 + 40 kg</td><td>额定工况保留全部上装质量，重力取 9.80665 m/s²</td></tr><tr><td>单缸动载绝对峰值</td><td>1046.50 N</td><td>全分辨率时序，包含拉向和压向</td></tr><tr><td>2 g 压向包络</td><td>2093.00 N</td><td>取动态与保持的最大正推力后乘二</td></tr><tr><td>全伸失稳临界力</td><td>45294.93 N</td><td>根径 16 mm，有效长度 380 mm，铰支模型</td></tr><tr><td>屈曲安全系数</td><td>21.64</td><td>设计筛选阈值 2.50</td></tr><tr><td>静载 / 冲击屈服裕度</td><td>17.17 / 8.58</td><td>取三个简化结构中最小比值</td></tr><tr><td>驱动峰值功率</td><td>62.31 W</td><td>八缸同一时刻正功之和，未扣回馈</td></tr><tr><td>残余机身力矩</td><td>45.70 N·m</td><td>自由运动还需平衡的最大力矩</td></tr><tr><td>最短 L10</td><td>448.02 百万段</td><td>每段为一次 5.4 秒组合动作，额定值仍待供方确认</td></tr></tbody></table></div><p class="body-p">满载水平工况中，未平衡力矩超过 1 N·m 的采样比例为 35.7%。这项诊断直接约束结论。固定姿态所要求的推力可以用于传动初选，给定足迹能否在无外援状态下实现，还要看控制器是否能改变质心路径、接触时刻与角动量。工程工作台把关节回放、几何试算和应力场显示分别标注，以便交叉检查。</p><p class="body-p">按制造版 110 × 80 mm 足掌和 62 mm 踝高另做有限支撑面必要条件检验。满载爬行 240 帧所需横向半宽最大 24.06 mm，过渡段 60 帧均在边界内。小跑段 241 帧中有 12 帧超出可用的 40 mm 半宽，在 3.53 s 需要 62.21 mm。当前小跑仅可作为选型载荷，不能放行实机运行。优先改变质心横向轨迹和双足支撑时序，再评价腿侧向刚度和踝关节约束。</p><p class="body-p">三维框架另以四根纵梁、六根横梁和四根立柱建模，按 40、20、10 mm 划分刚接梁单元。满载居中施加 2 g 等效载荷时，细网格名义等效应力上估为 10.02 MPa，竖向挠度 0.193 mm，四个髋销各承受 490.33 N。偏载 60 mm 后应力增至 11.75 MPa。框架模型分配整机载荷，表 3 的局部梁则采用跨中集中区域加载，两者的峰值不可混用。</p><p class="body-p">建议先打开三维工作台查看膝缸两端耳轴和丝杠承压段，再依次阅读机构与工况章节。第 6 节给出完整扫参矩阵，末两节给出实物制造和复现边界。表中安全系数均以模型内部载荷为分母。现场载荷谱、装配偏心或材料批次变化后，应从输入文件重新计算。</p></section><section class="rep-sec sheet" id="s2"><h2 class="sec-title"><span class="sec-num">02</span>推杆闭环运动学与极限位形</h2><h3 class="sub-title">从足铰坐标确定装配分支</h3><p class="body-p">把髋轴中心记作 O，膝轴中心记作 K，足铰中心记作 P。沿车体纵向取局部坐标 u，前腿向前为正，后腿向后为正。竖向坐标 v 向下为正。四条腿共用一组平面方程，合成整机坐标时才施加镜像和髋轴平移。这样定义后，两根推杆的伸缩正向在左右侧保持一致，编码器的电气正向仍需在装配后逐轴核实。</p><p class="body-p">令 e(t)=(sin t, cos t)，两段杆长均取 a=280 mm。以竖直向下为起点量取大腿角 q，以大腿到小腿的反向折角为 b，则 K=ae(q)，P=K+ae(q−b)。利用和差化积得 P=2a cos(b/2)e(q−b/2)。前一因子给出足铰到髋轴的距离，后一因子确定方向。等长结构把轴距和摆向的作用分开，适合由足端轨迹直接构造初始关节指令。</p><p class="body-p">在给定区间内膝部朝外，故取 b=2acos(|P|/560)，q=atan2(u,v)+b/2。反解时先检查半径，再检查两个角的联合约束。给定半径后，可用摆向随膝角平移，不能把半径上限和方向上限独立拼成一个扇区。若小腿长度改动，应重新使用两边不等的三角形求解，直接沿用半角关系会使目标位置产生系统偏差。</p><p class="body-p">中立位指定 P=(0,440) mm，解得 q=0.66695 rad、b=1.33389 rad，膝轴位于 (173.21,220.00) mm。此处的高度量至足铰中心。若测量基准落在地面，还应计入足底到足铰的距离以及聚氨酯垫在相应载荷下的压缩量。以空载足垫厚度修正满载测量，误差会混入关节零位。</p><p class="body-p">对径向变化和摆角变化分别作微分，还能得到两类可独立检验的运动。固定膝角而改变髋角，足铰应沿以髋轴为圆心的圆弧移动。令髋角增量等于膝角增量的一半，足铰应沿原有射线移动。前者检验长度约束，后者检验双轴同步。</p><h3 class="sub-title">两条闭环的几何约束与反解</h3><p class="body-p">髋缸座 A 位于 (−180,−40) mm，动铰 B 位于大腿长度的百分之六十五处，故 OB=182 mm。写 d=|OA|，α=atan2(40,180)。在三角形 AOB 中使用余弦定理，可得髋缸中心距 H 满足 H²=d²+182²+364d sin(q+α)。固定铰位于髋轴上方，竖直偏置与动铰纵坐标同向进入距离平方，若错置符号，靠近伸长极限时会错误判断传动方向。</p><p class="body-p">以膝轴为原点，膝缸近端沿大腿回退 190 mm，远端沿小腿前伸 175 mm。两臂夹角为 π−b，膝缸中心距 S 满足 S²=190²+175²+2×190×175 cos b。髋转角改变时，这一三角形整体转动，三边不变。该性质使膝缸长度可以独立标定。若固定膝角扫动髋轴时观察到膝缸位移，需先检查安装偏心、杆件弹性及测量参考面。</p><p class="body-p">反解髋角时，先从 H² 扣去两固定边的平方和，再除以 364d，取反正弦主值后减去 α。反解膝角时，先从 S² 扣去两力臂的平方和，再除以两力臂乘积的两倍，取反余弦主值。区间外的长度应保留越界记录，只有浮点舍入造成的微小越界可以投影回定义域。若对所有超限读数一律截断，传感器失调将呈现为一段虚假的恒定关节角。</p><p class="body-p">代入中立位，两缸中心距分别为 345.10 mm 和 286.94 mm。中心距包含端部耳环与缸座的安装尺寸。选型时需将厂家提供的最短销距与全伸销距同时代入，额定行程相同的两支电动缸可能对应完全不同的可装配区间。</p><p class="body-p">每条闭环都假设两端销轴平行，且两铰中心处于相同侧向位置。若两端存在固定的侧向错位，实测距离平方还应加上错位平方。即使销距变化很小，接头转角也可能耗尽可摆范围，因此装配校核须另查接头角度。</p><h3 class="sub-title">速度增益与轴力的互易关系</h3><p class="body-p">分别对两条约束求导，得到髋缸增益 h=182(180 cos q−40 sin q)/H，膝缸增益 s=−190×175 sin b/S，单位均为毫米每弧度。关节小位移与缸长小位移之间的映射为对角矩阵。中立位 h=61.54，s=−112.64，说明增加髋角需要伸长髋缸，而增加屈膝角需要缩短膝缸。控制器须在位置、速度和力反馈三处使用一致的符号。</p><p class="body-p">按虚功相等，若推杆伸长做正功，则关节力矩分别为轴力乘以 h 和 s。以牛顿米报告力矩时还应除以一千。足铰正好位于髋轴下方时，竖直地面反力对髋轴的力臂为零，对膝轴的力臂为 173.21 mm。取总质量 100 kg、重力加速度 9.81 m/s²、四足均分，单足竖直反力为 245.25 N，由此得到膝力矩幅值 42.48 N·m 和轴力幅值约 377 N。</p><p class="body-p">上述数值仅计足端竖直力的贡献。沿纵向施加水平力时，髋轴获得约 440 mm 的力臂，轮廓相同的站姿也会出现明显的髋缸轴力。若把腿板、推杆和足垫的重量分配到各自质心，还应分别加入它们对关节的力矩。试验中可对水平加载方向作正反切换，以两次结果的半差分离水平力项，以半和估计重力及传感器偏置。</p><p class="body-p">轨迹规划还需计入增益随角度的变化。即使关节匀速运动，推杆仍有由增益导数与角速度平方乘积给出的加速度。若仅在轨迹两端检查丝杠转速和加速度，可能遗漏中间段的电流峰值。可沿路径按曲率加密采样，并在限速点前后重新生成时间分配。</p><p class="body-p">对于给定的推杆速度上限，可将其除以当前增益的绝对值得到瞬时关节速度上限，再与电机扭矩限制共同检验。较小的增益允许更高的角速度，却要求更大的轴力来平衡相同关节力矩。单独追求其中一个指标会改变另一个指标的可达范围。</p><h3 class="sub-title">行程边界与误差放大</h3><p class="body-p">在 q 从 0.18 增至 1.24 rad 的过程中，髋缸销距从 305.25 增至 365.82 mm。在 b 从 0.36 增至 2.04 rad 的过程中，膝缸销距从 359.11 减至 191.46 mm。两者所需几何行程分别约为 60.56 和 167.66 mm。行程端点由未舍入的销距相减得到。上述范围尚未扣除缓冲、限位重复性及安装调整所占的长度。</p><p class="body-p">髋缸在 q=atan(180/40)=1.35213 rad 处达到几何最长值 366.39 mm。工作区上界距共线位置仍有约 0.112 rad，但销距只差约 0.576 mm。用角度余量判断机械限位会高估可用空间。髋缸增益在区间两端由 101.32 降至 10.26 mm/rad。同样的轴向误差在上界引起的角偏差接近下界的十倍。</p><p class="body-p">以 0.10 mm 的等效长度偏差为例，一阶估计给出中立位髋角误差约 0.093°，上界约 0.558°。靠近共线位置时，长度相对于角度的变化趋于二次关系，正负等幅误差对应的角度区间逐渐不对称。校核上界宜把最大与最小销距分别送入精确反解，再将所得角度与机械挡块位置比较。</p><p class="body-p">膝缸的薄弱区位于较小屈膝角。此时轴力对应的有效力臂缩小，足端雅可比行列式的绝对值 a² sin b 也随伸直而降低。两种效应分别作用于推杆到关节和关节到足端的映射。验收时应在极限附近同时记录销距、关节角和足端位置，通过分段残差判断误差发生在哪一级，避免把传动误差全部归入足端定位精度。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" alt="图 1" src="report_assets/fig1.webp"/></div><figcaption><strong>图 1　</strong>几何增益与左前腿响应。左图取髋角和膝屈角各自的可用区间，右两图以浅灰区标记步态过渡。网页曲线按 60 ms 抽样，全速数据每 10 ms 留存一次。</figcaption></figure></section><section class="rep-sec sheet" id="s3"><h2 class="sec-title"><span class="sec-num">03</span>给定步态下的浮基逆动力学</h2><h3 class="sub-title">浮动基座与等效质量分布</h3><p class="body-p">多体模型以车架为浮动基座，每条腿设置髋和膝两个转动副，合计十四个速度自由度。基座姿态由单位四元数表示，故位置向量包含十五个分量。保留基座的六个自由度，可以直接读出维持指定车体运动所需的合力与合力矩。若把车体刚接于世界坐标系，支承不足所需的附加约束力将由固定座承担，容易低估步态对外部支承的要求。</p><p class="body-p">空机质量按部件归属分成两部分。框架、供电与感知设备共 32 kg，集中为簧上刚体。四条腿各有两个质量为 3.5 kg 的等效杆段，合计 28 kg。附加负载与基座固连，额定取 40 kg。车架与载荷分别用长方体描述，质心位于髋轴平面上方 50 和 160 mm。杆段质心取在几何中点，因而执行器在伸缩过程中引起的质量重新分布未单独建模。</p><p class="body-p">局部坐标系以坡面上行方向为纵轴，左向为横轴，坡面外法线为竖轴。对坡角 α，重力加速度写为 (−g sin α, 0, −g cos α)，取 g=9.80665 m/s²。车体保持平行坡面，指定髋高沿法向量取。这样可在相同局部足迹下改变重力分量，分离坡度对支承力的影响。车体俯仰控制、地面沉陷和横坡引起的侧倾需另设运动条件。</p><p class="body-p">在 MuJoCo 中，两端铰点间的距离由空间肌腱路径记录。模型关闭几何接触，推杆路径用于取得销距与速度，地面对各足的作用力在逆动力学之后重建。由此得到的关节载荷依赖于给定运动及所选的支承分配规则。</p><h3 class="sub-title">足迹和速度过渡的时间参数化</h3><p class="body-p">整段轨迹包含一个 2.4 s 的爬行周期、0.6 s 的速度过渡以及两个各为 1.2 s 的小跑周期。爬行与小跑节距分别为 120 和 180 mm，车体相应的纵向速度为 50 和 150 mm/s。过渡段以归一化时间 s 构造五次函数 B(s)=10s³−15s⁴+6s⁵，速度由起始值加上速度差乘以 B 得到。对速度解析积分生成车体位置，使过渡段首尾的位移与相邻匀速段衔接。</p><p class="body-p">爬行依次摆动左前、右后、右前和左后腿。每腿占用四分之一周期的时间窗，在窗内百分之十二至百分之八十八之间离地。小跑时左前与右后同步摆动，另一对角腿滞后半个周期，每对腿的摆动持续周期的百分之四十。过渡段保持四足接地。离地和着地的边界采样点归入支承集合，避免两种状态在同一采样点重复记账。</p><p class="body-p">支承期足点相对坡面固定。下一次落点按本次着地与下次离地时的车体纵坐标均值选择，使支承段前后两端的相对伸展量接近对称。摆动期以五次函数插值纵坐标，抬足高度取 52[4s(1−s)]³ mm。将足点减去对应髋轴的位置，再按前后腿方向变换到局部平面，即可逐时求得两关节角。</p><p class="body-p">障碍物高度取 30 mm，仅在足点完成本次水平摆幅的百分之四十至百分之六十之间统计净空。该窗口按位移比例选取，直接截取等比例的时间区间会改变采样范围。对窗口内的抬高量逐点扣除障碍高度，再跨各次摆动取最小值。此定义只涉及足点和局部凸起，不能据此判定有长度的足掌、踝部或小腿均可无碰撞通过。</p><h3 class="sub-title">由基座合力矩确定支撑权重</h3><p class="body-p">按 0.01 s 的时间间隔离散整段运动，含首末时刻共 541 个采样点。车体姿态固定，因此角速度为零，其余速度与加速度由位置序列依次差分求得，端点采用二阶单边近似。将位置、速度和加速度输入逆动力学计算，记所得前六项为基座需求力 F 和力矩 M。其余八项为未扣除足端作用时的关节广义力。</p><p class="body-p">以基座投影为平面原点，足点相对基座的位置为 (xᵢ,yᵢ,−h)。若各足按相同权重分配合力的三个分量，由横滚和俯仰力矩平衡可得目标支承中心 x*=−(My+hFx)/Fz，y*=(Mx−hFy)/Fz。该式要求法向需求力为正。离地飞行或法向合力趋于零的时段需单独处理，不宜继续使用这一归一化。</p><p class="body-p">将支承足的列向量 (1,xᵢ,yᵢ) 排成矩阵，目标列取 (1,x*,y*)。先求最小范数的最小二乘解。若四足解出现明显负权，依次检查由三足组成的三角形能否给出非负解。目标点越出支承凸包时，比较各足点连线段上的最近投影，取距离最小者，在线段两端按位置比例分配权重。双足小跑同样按线段投影处理。</p><p class="body-p">对微小负权截零并重新归一化后，即可保持足力之和等于需求合力。投影改变了力的作用位置，横滚与俯仰力矩未必仍能同时满足要求。记录该差异有助于定位仅靠既定足迹无法支持车体姿态的时段。</p><h3 class="sub-title">偏航修正与逆解残余的报告</h3><p class="body-p">初分配后，先计算需求偏航力矩与现有足力偏航力矩的差值。以实际加权支承中心为原点，将各足平面位置向量旋转九十度，乘以各自权重，得到一组切向修正方向。由于加权相对位置之和为零，这组修正力的合力也为零。用偏航差值除以各足半径平方的加权和作为公共倍率，即可在支承半径充分时补偿偏航力矩。</p><p class="body-p">对每只足计算平动雅可比，将足力经雅可比转置映射到广义坐标，并从逆动力学需求中扣除。剩余向量的基座转动分量取欧氏范数，分别报告静止值、运动峰值以及超过 1 N·m 的采样点比例。该阈值用于标记残余出现的频度，未赋予稳定性合格线的含义。接近单点支承时应保留未能补偿的偏航项。</p><p class="body-p">剩余八项关节力矩除以各自带符号的销距导数，得到以受压为正的推杆轴力。将解析导数与关节速度相乘，同模型中的路径速度逐轴核对。比较时统一采用米、秒和弧度，导出后再将速度换算为毫米每秒。峰值从完整时间序列提取，展示用的降采样曲线只用于回看峰值附近的运动过程。</p><p class="body-p">另按切向合力与法向力之比估算各足摩擦需求，分母设 1 N 下限，以减轻近零支承力引起的数值放大。分配算法未把摩擦锥作为约束，因此偏航修正后仍应结合原始足力检查滑移风险。残余力矩、摩擦需求和足点净空分别涉及姿态平衡、接触可行性及几何通过性，三项应随时间对应报告。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 2　满载动作段的八通道统计，行程和等效载荷取全速记录</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>通道</th><th>最短 mm</th><th>最长 mm</th><th>等效 N</th><th>保持 N</th><th>L10 百万段</th><th>抽样峰值 N</th><th>抽样峰速 mm/s</th></tr></thead><tbody><tr><td>FL髋</td><td>329.95</td><td>356.69</td><td>187.68</td><td>96.61</td><td>2963.37</td><td>428.10</td><td>139.60</td></tr><tr><td>FL膝</td><td>253.12</td><td>291.99</td><td>219.76</td><td>350.59</td><td>1004.13</td><td>898.40</td><td>273.40</td></tr><tr><td>FR髋</td><td>326.54</td><td>357.67</td><td>254.78</td><td>96.61</td><td>1137.82</td><td>678.00</td><td>155.70</td></tr><tr><td>FR膝</td><td>253.12</td><td>293.98</td><td>285.05</td><td>350.59</td><td>448.02</td><td>1043.70</td><td>282.20</td></tr><tr><td>RL髋</td><td>330.60</td><td>357.32</td><td>192.18</td><td>96.61</td><td>2790.70</td><td>411.60</td><td>136.00</td></tr><tr><td>RL膝</td><td>253.12</td><td>291.99</td><td>214.22</td><td>350.59</td><td>1083.23</td><td>893.70</td><td>273.40</td></tr><tr><td>RR髋</td><td>333.73</td><td>356.29</td><td>205.37</td><td>96.61</td><td>2352.38</td><td>556.00</td><td>121.00</td></tr><tr><td>RR膝</td><td>253.12</td><td>290.31</td><td>240.75</td><td>350.59</td><td>777.76</td><td>908.90</td><td>265.50</td></tr></tbody></table></div><p class="body-p">额定动作段中，障碍中心窗口的最小垂向余量为 20.81 mm。支撑反力合量最大为 568.58 N，所需摩擦比上界为 0.05，输入静摩擦系数为 0.65。若需求超过可用值，足底会失去无滑移条件。动载与电耗结果只对规定的轨迹和反力分配成立。</p><p class="body-p">另设满载 40 kg、水平路面、固定横坎高 30 mm 宽 20 mm 的低速算例。四足依次提起 52 mm、平移 200 mm 再落地。33.75 s 内前进 0.80 m，按 110 × 80 mm 水平足掌与坎顶投影相交的全区间取值，四足最小净空均为 22 mm。3,376 帧中支撑足最小法向力 19.90 N，所需最大摩擦比 0.065。轴向峰值拉力 1,354.10 N、推力 847.15 N，峰速 228.73 mm/s。屈曲按压力计，2 g 裕度 26.73，局部结构最小安全系数 8.66。此为规定轨迹逆动力学，未验证落地冲击和闭环跟踪。</p></section><section class="rep-sec sheet" id="s4"><h2 class="sec-title"><span class="sec-num">04</span>构件等效载荷与平面应力有限元方法</h2><h3 class="sub-title">载荷组合与离散方程</h3><p class="body-p">结构分析从多体计算中分别提取整机支承合力、单足反力、推杆轴力和关节力矩。对于同时具有静止和运动记录的量，按构件受力方式选取二者中的较大幅值。再以系数二放大构件载荷，形成标作 2g 的等效静力工况。这里的倍率作用于已经包含运动惯性的载荷包络，不能把它解释为整机实际经历了两倍重力加速度的瞬态过程。</p><p class="body-p">采用 scikit-fem 建立二维线弹性模型，长度单位为毫米，力为牛顿，应力为兆帕。对各向同性平面应力问题，取面内拉梅系数 Eν/(1−ν²)，剪切模量 E/[2(1+ν)]。铝合金 6061 与 7075 的弹性模量分别取 69000 和 71700 MPa，泊松比均取 0.33。屈服比较值按设计输入分别取 240 和 435 MPa，实际材料状态应由采购批次和加工记录确认。</p><p class="body-p">采用四节点双线性四边形单元，节点自由度为两个面内位移。刚度积分乘以构件实际厚度或等效厚度。面力沿边界积分为节点力，再按目标合力或目标力矩归一化。载荷在边界上自行平衡，仅固定左下节点的两个位移及右下节点的竖向位移，以消除两个平移和一个转动刚体模态。约束节点的反力应接近零，否则需检查边界合力与合矩。</p><p class="body-p">以离散刚度矩阵乘位移再减去节点载荷，取全部分量的最大绝对值作为平衡残差，数值检查限值取 0.001 N。该检查可以识别装配方程中的载荷失衡，却不能判定实际构件是否满足二维近似，模型假设还需逐件审查。</p><h3 class="sub-title">底盘纵梁的等惯性矩处理</h3><p class="body-p">底盘取两根纵梁共同承受竖向载荷，支点间距为 600 mm。先比较运动期间各足法向反力之和的峰值与整机重量，取较大者乘以放大系数后平分给两梁。这里使用完整机重形成包络，未把腿部质量从梁上扣除。两梁均分要求载荷横向居中，若托盘偏置或出现明显的对角支承，应另由横向力矩平衡确定两侧份额。</p><p class="body-p">原截面为 40 mm 见方、壁厚 3 mm 的方管。以梁高保持不变的实心矩形替代，令两截面对中性轴的二次矩相等。由 t×40³=40⁴−34⁴ 得等效厚度 t=19.11975 mm。该替代保留主弯曲方向的截面惯性矩和外缘距离，故可比较弯曲刚度与远离加载区的名义弯曲应力。等效矩形面积大于方管净面积，不能用其计算构件质量或轴向刚度。</p><p class="body-p">在上缘跨中左右各 50 mm 的区域施加向下分布力。以跨中为原点，分布函数取 [1−(x/50)²]²，区间外取零，归一化后使积分等于单梁载荷。两端各施加一半向上反力，沿梁高按抛物线分布。分布载荷在作用区端点平滑降为零，可以减小理想集中力导致的局部应力奇异性。</p><p class="body-p">以单梁载荷 P 表示，跨中弯矩可由左端反力对跨中的力矩减去左半区分布力矩得到。左半区载荷的形心距跨中 15.625 mm，故跨中弯矩为 142.1875P N·mm，其中 P 以牛顿计。该表达式可供复核整体弯曲量级。局部管壁压陷、角部圆弧及螺栓孔周应力不在等效截面覆盖范围内。</p><h3 class="sub-title">腿板的压弯耦合与耳板孔壁承压</h3><p class="body-p">腿板以 280 mm×48 mm×16 mm 的 7075 实心矩形板表示。轴压力取推杆最大轴力幅值与单足最大反力幅值之和，再乘放大系数。端矩取最大关节力矩换算成牛顿毫米后同样放大。两项峰值可能来自不同时间或不同腿，组合用于考查压弯叠加，不能据此还原某一时刻的真实截面内力。</p><p class="body-p">两端施加方向相反的均匀压应力，并叠加沿板宽线性变化的轴向面力。将上下半边分别归一到目标端矩的一半，保证纯弯部分的轴向合力抵消。以轴力 N 和弯矩 M 的幅值表示，实心截面的受压外缘名义应力为 N/768+M/6144。该关系可用于核查载荷单位、弯曲方向以及轴压与弯曲分量的相对量级。</p><p class="body-p">耳板按长 78 mm、宽 48 mm、厚 12 mm 的 6061 板建模，中心孔直径 16 mm。将外矩形边界节点沿径向投影到圆孔，再在内外轮廓间分层布置四边形单元。孔壁仅在受载半圆上承压，以载荷方向为角度零点，径向压力按余弦分布。左侧端面均匀施加反向合力，构成平衡载荷。</p><p class="body-p">耳板模型将放大后的整支推杆轴力施于单片，未预先假定两耳均分。令孔半径为 r、板厚为 t、合力为 F，对受载半圆积分可得压力峰值 2F/(πrt)。此值描述施加的法向面力，孔边等效应力还受板宽及端部约束影响。实际销孔间隙、销轴弯曲以及两耳先后接触可能改变承压弧长，需要接触模型或孔周应变测量进一步判断。</p><h3 class="sub-title">网格细化与适用范围</h3><p class="body-p">对基准工况依次采用 4、2 和 1 mm 的名义网格尺寸。腿板与纵梁按矩形分格，耳板沿圆孔到外边界映射，实际边长随角度和径向位置变化。逐级记录单元数、自由度、平衡残差及峰值位置，比较相邻两级的应力相对差。若高值区域随网格移动或不断缩小，应先查载荷边缘与几何转角，避免只凭最后两级峰值接近就认定局部场已收敛。</p><p class="body-p">由积分点位移梯度恢复两个正应力和面内剪应力，按平面应力形式计算冯·米塞斯等效应力。单元记录各积分点中的最大值，展示云图时对同一显示区域继续保留最大值。颜色按构件自身峰值归一化，因此跨构件比较必须查阅带单位的数值。用于显示的空间分箱不能替代原网格上的收敛检查。</p><p class="body-p">其他工况在形状、约束及载荷分布不变的前提下，按线性关系换算纵梁和耳板应力。腿板另求纯轴压响应，再从组合峰值分离弯曲贡献，分别按轴力比与端矩比换算。此处理依赖实心矩形板压弯同侧叠加的条件。若开孔、变截面或接触状态变化使控制位置转移，应重新组合应力分量并搜索峰值。</p><p class="body-p">模型仅在耳板保留中心销孔，腿板开孔、减重槽、半搭接削弱及连接件柔度均未显式计入。线弹性应力筛查还未覆盖局部屈曲、焊接或螺接细节、冲击时域响应及反复载荷损伤。若某处由接头传力或局部截面控制，需回到含实际孔槽、接触面和紧固条件的局部模型，结合样件加载验证。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" alt="图 2" src="report_assets/fig2.webp"/></div><figcaption><strong>图 2　</strong>根径与计算长度对理想临界力的影响、三类构件细化序列及腿板细网格应力投影。虚线为压向设计载荷的 2.5 倍，黑点标出额定根径与计算长度。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 3　等效冲击下的三级网格与峰值 von Mises 应力</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>步长 mm</th><th>梁自由度</th><th>腿自由度</th><th>耳自由度</th><th>梁 MPa</th><th>腿 MPa</th><th>耳 MPa</th><th>最大不平衡 N</th></tr></thead><tbody><tr><td>4</td><td>3322</td><td>1846</td><td>1152</td><td>26.85</td><td>40.23</td><td>14.23</td><td>2.77e-08</td></tr><tr><td>2</td><td>12642</td><td>7050</td><td>4284</td><td>27.60</td><td>41.02</td><td>15.41</td><td>8.32e-08</td></tr><tr><td>1</td><td>49282</td><td>27538</td><td>16128</td><td>27.96</td><td>41.40</td><td>16.09</td><td>2.67e-07</td></tr></tbody></table></div><p class="body-p">从中网格到细网格，底盘、腿板、销耳的峰值相对细网格依次变化 1.28%、0.92%、4.20%。这只能反映当前理想边界对离散尺度的敏感度。真实薄壁连接还需要局部孔边、接触和螺栓预紧模型。</p></section><section class="rep-sec sheet" id="s5"><h2 class="sec-title"><span class="sec-num">05</span>常闭制动保持、能耗与丝杠寿命</h2><h3 class="sub-title">由支承反力换算静态保持转矩</h3><p class="body-p">常闭制动器由弹簧施力，线圈得电后释放。对于可由负载反向驱动的滚珠丝杠，静止保持能力取决于制动器至承载点之间的完整传力路径。沿膝轴、推杆铰点、螺母、丝杠和制动盘依次作受力分解，可以区分制动盘打滑、联轴器扭转和螺母间隙引起的足端下沉。三者在足端位移曲线上可能相似，所需的改进措施各不相同。</p><p class="body-p">先按理想无损传动建立换算基准。丝杠导程 p=5 mm，每转一圈使推杆移动一个导程。由一转内输入功与轴向功相等，得到丝杠轴端转矩 T=Fp/(2π)。当 F 以千牛计时，每千牛轴力对应约 0.796 N·m。若制动器装于减速器输入侧，还需按实际速比折算，并检查制动器旁路、离合机构及联轴器松脱是否会使锁止路径中断。</p><p class="body-p">空机质量 60 kg，额外负载 40 kg。在四足等分重力、推杆仅承担足端竖直反力的简化条件下，中立位单条膝缸轴力约为 377 N，折合丝杠端理想转矩约 0.300 N·m。若保持相同几何关系而卸去负载，结果按质量比例降至约 0.180 N·m。两者给出标定载荷的起点，尚缺重心偏移、三足支承、腿部自重及外力产生的附加转矩。</p><p class="body-p">实际选型应从允许停留的位形与负载组合中提取各轴最大反驱转矩，叠加测量不确定度和规定的设计裕量，再与最低保证保持转矩比较。滚动副摩擦会随温度、润滑和磨损改变，计算中不宜把偶然的静摩擦计入保证能力。正向驱动效率与反向回驱效率应分别辨识，直接把正向电机选型公式用于制动会混淆功率流向。</p><h3 class="sub-title">制动交接与失电响应</h3><p class="body-p">正常驻停时，伺服系统先减速至静止并维持支承转矩，随后切断制动线圈电流。制动器建立保持力后，逐步撤去电机转矩并检查关节位置。重新起动时顺序相反，先建立与当前负载相匹配的电机转矩，确认释放后再给出速度指令。若解除制动前只恢复位置环而未补偿支承载荷，误差积累后形成的电流冲击可能掩盖制动交接中的短暂下滑。</p><p class="body-p">试验应同步记录电源电压、制动线圈电流、电机电流、丝杠角度及足端位移。以线圈电流开始下降作为电气时刻，以负载转矩由制动器稳定承接作为机械时刻。二者之间的时差包含磁场衰减、衔铁移动和摩擦副接触过程。开关量反馈可以反映机构动作，承载能力还需由受控加载下的位移和转矩共同验证。</p><p class="body-p">突然失电时，伺服支承可能先于制动转矩消失。假设间隙阶段的等效惯量为 J、净驱动转矩近似恒定为 M、交接延迟为 t，从静止开始的角位移约为 Mt²/(2J)。制动器直接位于丝杠轴时，将该角位移乘以 p/(2π) 可得轴向回退量。延迟增至两倍，理想回退量增至四倍，因此响应时间的离散性应与静态保持指标分别报告。</p><p class="body-p">运动中失电还包含初始动能与重力继续做功。普通保持制动器的额定静转矩无法说明单次允许吸收能量及重复制动时的散热能力。应先核对产品允许的动态接合条件，再在独立承托和受限行程的台架上验证防坠方案。尚未证明动态制停能力时，试验范围限于受保护的静态交接，不把一次静止断电结果外推到运动工况。静态保持与动态制停的适用条件参见 Rockwell Automation 技术资料 SAFETY-AT178。</p><h3 class="sub-title">与关节直驱方案的能耗比较</h3><p class="body-p">比较对象取同等负载、相同足端路径和相同完成时间的关节直驱系统。两组试验均从电池输出端计量，统一辅助设备供电范围，记录起始荷电状态、母线电压和电机温度。直驱电机质量若与推杆总成不同，可先配重至相同总质量和质心位置以比较传动原理，再按各自实际装机质量复测，以辨别结构减重在整机结果中所占的份额。</p><p class="body-p">定义放电电流为正，按采样时刻对电压与电流乘积积分，得到任务净电能。另将正功率积分与负功率积分的绝对值分别列出。减速段的负机械功只有经过驱动器并被电池实际接收，才计入回收电能。由制动电阻耗散的能量留在损耗项。以标称 48 V 直接乘累计电量会忽略负载变化引起的电压波动，难以分辨短时峰值。</p><p class="body-p">固定一次移动任务，记推杆方案相对直驱方案多消耗的移动及交接电能为 ΔE，直驱方案相对推杆方案多消耗的驻停功率为 ΔP。若两值均为正，驻停时间超过 ΔE/ΔP 后，推杆方案才具有净电能优势。若驻停功率差接近零，临界时间对测量噪声极为敏感，应优先报告各驻停时长下的配对差值及误差范围。</p><p class="body-p">直驱系统若同样配置保持制动器，应将其作为单独对照。否则比较结果同时包含传动形式与停机策略的差异。推杆系统驻停时仍有控制器、传感器及通信设备耗电，运动时还需为释放线圈供电。试验可按移动、交接、驻停和恢复四段积分，交替安排两组测试次序，并在相近热状态下重复，降低绕组温升与电池电压缓慢漂移的影响。</p><h3 class="sub-title">恒载与变载下的滚动疲劳</h3><p class="body-p">滚珠丝杠的基本额定寿命以总转数表示。在规定的相同条件下，同组丝杠中预计有百分之九十在达到该转数前未发生滚动疲劳剥落。记基本额定动载荷为 C，恒定轴向载荷为 F，基本关系为 L₁₀=10⁶(C/F)³ 转。公称直径 20 mm、根径 16 mm 和导程 5 mm 仅规定部分几何参数，动载荷还取决于滚道、滚珠、循环列数及预紧结构。寿命定义及基本公式参见 THK《Studying the Service Life》。</p><p class="body-p">对同一受载方向，把载荷历程分为若干段，令第 i 段的绝对转数为 nᵢ，轴力幅值为 Fᵢ。按各段消耗的寿命份额相加，等效载荷满足 F等³=Σ(Fᵢ³nᵢ)/Σnᵢ。匀导程条件下可直接用累计行程作权重。往复行程取绝对值后相加，停留时段没有新增转数，仍须另查静载压痕、微动磨损及制动保持。</p><p class="body-p">例如两个等行程区段分别承受基准载荷及其一半，等效载荷为基准的 0.8255 倍。若采用算术平均值 0.75 倍，预计寿命将被高估约三分之一。实际运行中应先按推力方向整理载荷谱，结合螺母预紧方式确定各受载滚道的实际接触载荷。换向后若由另一组滚道承载，应按供方规则分别计算，再检查控制寿命的受载方向。</p><p class="body-p">试验以实测轴力与行程同步重建每个完整任务的等效转数和疲劳消耗。单程 100 mm 对应二十转，一次往返对应四十转，可据此复核编码器累计值。分阶段检查轴向间隙、空载驱动转矩、温升和滚道表面，并保留未失效样件的累计转数。单支样件完成规定循环只能说明该件在该载荷谱下的表现，推断群体寿命还需要样本数量、失效判据和统计置信范围。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" alt="图 3" src="report_assets/fig3.webp"/></div><figcaption><strong>图 3　</strong>左图为对照假设。仅对四个承载膝关节按等效绕组电阻 0.12 Ω 和两种转矩常数计算 4R(M/Kt)²，取静态关节最大力矩。中图为模型正电功率，右图给出最短额定寿命。</figcaption></figure><p class="body-p">静态工况下，按正驱效率保守换算，最大轴端保持转矩为 0.31 N·m，对比 4 N·m 的制动器设计输入。弹簧施力时线圈和驱动绕组均断电，保持支路计算功耗为 0 W。额定动作段最大电机转矩为 0.93 N·m，驱动正能耗为 0.0247 Wh。</p></section><section class="rep-sec sheet" id="s6"><h2 class="sec-title"><span class="sec-num">06</span>载荷、坡度与伸展高度的耦合响应</h2><p class="body-p">矩阵覆盖四种载荷、三档坡度和三种髋高。每行调用同一动作时间表。质量和重力方向独立变化，足底摩擦需求随反力计算。峰值来自全部时间点，不同列的极值未必同步。负载以千克计，坡角为度，高度为毫米。斜面运动按机身平行坡面求解，工作台的水平调平另按足高差计算。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 4　全部 36 项工况的传动与结构响应</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>kg</th><th>°</th><th>mm</th><th>推拉 N</th><th>速 mm/s</th><th>峰功 W</th><th>压杆 SF</th><th>静载 SF</th><th>梁 MPa</th><th>腿 MPa</th><th>耳 MPa</th><th>μ 需</th><th>残矩 Nm</th><th>L10 百万</th></tr></thead><tbody><tr><td>10</td><td>0</td><td>400</td><td>717.02</td><td>305.16</td><td>61.07</td><td>31.59</td><td>24.22</td><td>19.82</td><td>31.88</td><td>11.02</td><td>0.06</td><td>31.65</td><td>1292.02</td></tr><tr><td>10</td><td>0</td><td>440</td><td>743.85</td><td>300.90</td><td>59.98</td><td>30.45</td><td>24.22</td><td>19.81</td><td>29.43</td><td>11.43</td><td>0.06</td><td>32.04</td><td>1334.33</td></tr><tr><td>10</td><td>0</td><td>480</td><td>788.46</td><td>297.29</td><td>59.41</td><td>28.72</td><td>24.22</td><td>19.81</td><td>26.23</td><td>12.12</td><td>0.07</td><td>32.87</td><td>1313.76</td></tr><tr><td>10</td><td>9</td><td>400</td><td>817.25</td><td>305.16</td><td>84.18</td><td>27.71</td><td>24.51</td><td>19.58</td><td>34.88</td><td>12.56</td><td>0.23</td><td>44.82</td><td>366.86</td></tr><tr><td>10</td><td>9</td><td>440</td><td>818.32</td><td>300.90</td><td>82.95</td><td>27.68</td><td>24.51</td><td>19.58</td><td>32.87</td><td>12.58</td><td>0.23</td><td>47.82</td><td>467.60</td></tr><tr><td>10</td><td>9</td><td>480</td><td>889.23</td><td>297.29</td><td>82.04</td><td>25.47</td><td>24.51</td><td>19.58</td><td>30.22</td><td>13.67</td><td>0.23</td><td>51.21</td><td>596.35</td></tr><tr><td>10</td><td>18</td><td>400</td><td>1236.78</td><td>305.16</td><td>106.42</td><td>18.31</td><td>21.02</td><td>19.00</td><td>41.39</td><td>19.01</td><td>0.45</td><td>69.51</td><td>82.99</td></tr><tr><td>10</td><td>18</td><td>440</td><td>1161.76</td><td>300.90</td><td>105.76</td><td>19.49</td><td>21.89</td><td>19.00</td><td>39.74</td><td>17.86</td><td>0.46</td><td>74.75</td><td>98.19</td></tr><tr><td>10</td><td>18</td><td>480</td><td>1098.96</td><td>297.29</td><td>106.13</td><td>20.61</td><td>23.39</td><td>19.00</td><td>37.20</td><td>16.89</td><td>0.47</td><td>80.40</td><td>116.51</td></tr><tr><td>25</td><td>0</td><td>400</td><td>864.88</td><td>305.16</td><td>62.35</td><td>26.19</td><td>20.10</td><td>23.89</td><td>38.45</td><td>13.29</td><td>0.05</td><td>38.49</td><td>710.19</td></tr><tr><td>25</td><td>0</td><td>440</td><td>895.17</td><td>300.90</td><td>61.15</td><td>25.30</td><td>20.10</td><td>23.89</td><td>35.42</td><td>13.76</td><td>0.05</td><td>38.86</td><td>736.32</td></tr><tr><td>25</td><td>0</td><td>480</td><td>945.60</td><td>297.29</td><td>60.56</td><td>23.95</td><td>20.10</td><td>23.89</td><td>31.45</td><td>14.53</td><td>0.06</td><td>39.46</td><td>729.42</td></tr><tr><td>25</td><td>9</td><td>400</td><td>945.59</td><td>305.16</td><td>89.82</td><td>23.95</td><td>20.34</td><td>23.60</td><td>42.20</td><td>14.53</td><td>0.22</td><td>56.63</td><td>224.65</td></tr><tr><td>25</td><td>9</td><td>440</td><td>991.11</td><td>300.90</td><td>88.60</td><td>22.85</td><td>20.34</td><td>23.60</td><td>39.80</td><td>15.23</td><td>0.22</td><td>60.06</td><td>281.47</td></tr><tr><td>25</td><td>9</td><td>480</td><td>1073.72</td><td>297.29</td><td>87.60</td><td>21.09</td><td>20.34</td><td>23.60</td><td>36.47</td><td>16.50</td><td>0.22</td><td>63.99</td><td>353.21</td></tr><tr><td>25</td><td>18</td><td>400</td><td>1471.88</td><td>305.16</td><td>116.42</td><td>15.39</td><td>17.23</td><td>23.07</td><td>50.50</td><td>22.62</td><td>0.44</td><td>89.50</td><td>46.41</td></tr><tr><td>25</td><td>18</td><td>440</td><td>1385.14</td><td>300.90</td><td>115.69</td><td>16.35</td><td>17.97</td><td>23.07</td><td>48.42</td><td>21.29</td><td>0.45</td><td>95.77</td><td>54.20</td></tr><tr><td>25</td><td>18</td><td>480</td><td>1339.17</td><td>297.29</td><td>116.01</td><td>16.91</td><td>19.20</td><td>23.07</td><td>45.32</td><td>20.58</td><td>0.47</td><td>102.55</td><td>63.52</td></tr><tr><td>40</td><td>0</td><td>400</td><td>1012.88</td><td>305.16</td><td>63.64</td><td>22.36</td><td>17.17</td><td>27.96</td><td>45.03</td><td>15.57</td><td>0.04</td><td>45.34</td><td>431.01</td></tr><tr><td>40</td><td>0</td><td>440</td><td>1046.50</td><td>300.90</td><td>62.31</td><td>21.64</td><td>17.17</td><td>27.96</td><td>41.40</td><td>16.09</td><td>0.05</td><td>45.70</td><td>448.02</td></tr><tr><td>40</td><td>0</td><td>480</td><td>1102.76</td><td>297.29</td><td>61.72</td><td>20.54</td><td>17.17</td><td>27.96</td><td>36.68</td><td>16.95</td><td>0.05</td><td>46.15</td><td>445.62</td></tr><tr><td>40</td><td>9</td><td>400</td><td>1102.29</td><td>305.16</td><td>95.50</td><td>20.55</td><td>17.38</td><td>27.62</td><td>49.59</td><td>16.94</td><td>0.21</td><td>68.48</td><td>147.02</td></tr><tr><td>40</td><td>9</td><td>440</td><td>1163.96</td><td>300.90</td><td>94.24</td><td>19.46</td><td>17.38</td><td>27.62</td><td>46.74</td><td>17.89</td><td>0.21</td><td>72.37</td><td>181.93</td></tr><tr><td>40</td><td>9</td><td>480</td><td>1258.60</td><td>297.29</td><td>93.15</td><td>17.99</td><td>17.38</td><td>27.62</td><td>42.76</td><td>19.35</td><td>0.22</td><td>76.77</td><td>225.60</td></tr><tr><td>40</td><td>18</td><td>400</td><td>1706.73</td><td>305.16</td><td>126.43</td><td>13.27</td><td>14.59</td><td>27.14</td><td>59.63</td><td>26.23</td><td>0.44</td><td>109.54</td><td>28.50</td></tr><tr><td>40</td><td>18</td><td>440</td><td>1608.27</td><td>300.90</td><td>125.61</td><td>14.08</td><td>15.23</td><td>27.14</td><td>57.13</td><td>24.72</td><td>0.45</td><td>116.88</td><td>32.98</td></tr><tr><td>40</td><td>18</td><td>480</td><td>1580.00</td><td>297.29</td><td>125.98</td><td>14.33</td><td>16.28</td><td>27.14</td><td>53.45</td><td>24.29</td><td>0.46</td><td>124.73</td><td>38.31</td></tr><tr><td>60</td><td>0</td><td>400</td><td>1211.11</td><td>305.16</td><td>65.35</td><td>18.70</td><td>14.38</td><td>33.38</td><td>53.81</td><td>18.62</td><td>0.04</td><td>54.46</td><td>246.53</td></tr><tr><td>60</td><td>0</td><td>440</td><td>1249.03</td><td>300.90</td><td>63.93</td><td>18.13</td><td>14.38</td><td>33.38</td><td>49.39</td><td>19.20</td><td>0.04</td><td>54.83</td><td>256.86</td></tr><tr><td>60</td><td>0</td><td>480</td><td>1312.58</td><td>297.29</td><td>63.27</td><td>17.25</td><td>14.38</td><td>33.38</td><td>43.66</td><td>20.18</td><td>0.04</td><td>55.22</td><td>256.41</td></tr><tr><td>60</td><td>9</td><td>400</td><td>1322.08</td><td>305.16</td><td>103.17</td><td>17.13</td><td>14.55</td><td>32.98</td><td>59.48</td><td>20.32</td><td>0.20</td><td>84.28</td><td>90.28</td></tr><tr><td>60</td><td>9</td><td>440</td><td>1394.41</td><td>300.90</td><td>101.76</td><td>16.24</td><td>14.55</td><td>32.98</td><td>55.99</td><td>21.43</td><td>0.21</td><td>88.94</td><td>110.38</td></tr><tr><td>60</td><td>9</td><td>480</td><td>1505.08</td><td>297.29</td><td>100.57</td><td>15.05</td><td>14.55</td><td>32.98</td><td>51.13</td><td>23.13</td><td>0.21</td><td>93.90</td><td>135.27</td></tr><tr><td>60</td><td>18</td><td>400</td><td>2019.70</td><td>305.16</td><td>139.77</td><td>11.21</td><td>12.12</td><td>32.57</td><td>71.78</td><td>31.05</td><td>0.43</td><td>136.27</td><td>16.48</td></tr><tr><td>60</td><td>18</td><td>440</td><td>1907.33</td><td>300.90</td><td>138.85</td><td>11.87</td><td>12.65</td><td>32.57</td><td>68.75</td><td>29.32</td><td>0.45</td><td>145.14</td><td>18.90</td></tr><tr><td>60</td><td>18</td><td>480</td><td>1901.04</td><td>297.29</td><td>139.27</td><td>11.91</td><td>13.53</td><td>32.57</td><td>64.32</td><td>29.22</td><td>0.46</td><td>154.35</td><td>21.77</td></tr></tbody></table></div><p class="body-p">表中结构项采用线性弹性影响系数。箱梁与销耳按各自合力缩放，腿板将直接压缩和弯曲贡献分别缩放。每种载荷下的基准响应共享相同材料和同一套支承定义。出现屈服、接触状态改变或显著横向失稳时，线性放大不能沿用。</p><p class="body-p">扫描中推拉力的上界为 2019.70 N，位于 60 kg、18°、400 mm。该行的摩擦需求为 0.43，未平衡根力矩峰值为 136.27 N·m。</p><p class="body-p">扫描中伸缩速度的上界为 305.16 mm/s，位于 10 kg、0°、400 mm。该行的摩擦需求为 0.06，未平衡根力矩峰值为 31.65 N·m。</p><p class="body-p">扫描中压杆安全系数的下界为 11.21 ，位于 60 kg、18°、400 mm。该行的摩擦需求为 0.43，未平衡根力矩峰值为 136.27 N·m。</p><p class="body-p">扫描中静载安全系数的下界为 12.12 ，位于 60 kg、18°、400 mm。该行的摩擦需求为 0.43，未平衡根力矩峰值为 136.27 N·m。</p><p class="body-p">扫描中最短额定寿命的下界为 16.48 百万段，位于 60 kg、18°、400 mm。该行的摩擦需求为 0.43，未平衡根力矩峰值为 136.27 N·m。</p><p class="body-p">对换步落点另作受控探索。在保持额定质量和时间轴不变的条件下，将右前和左后腿首次落点向前移 35 mm，再在下一摆动段收回。按牛顿–欧拉方程独立重建惯性载荷，小跑所需最大横向半宽由 62.21 mm 降到 34.89 mm，余量约 5.11 mm。这项对照只满足法向与滚转平衡的必要条件。完整推杆载荷、牵引力与闭环稳定性仍需对候选足迹重算，表 4 保留原始结果。</p></section><section class="rep-sec sheet" id="s7"><h2 class="sec-title"><span class="sec-num">07</span>空机质量、成本与设计变量</h2><h3 class="sub-title">统一明细与系统边界</h3><p class="body-p">质量预算按框架、供电与感知、机械腿结构和直线模组四组归集。各组规划质量为 12、20、12 和 16 kg，合计空机 60 kg。附加载荷单列，额定装载后的质量基准为 100 kg。动力学模型将前两组合并为车架，后两组分摊给八个等效杆段。更换零件时应先确定其实际安装位置，再更新所属刚体，避免把腿端增加的质量均摊到车架。</p><p class="body-p">物料表以行总额记录规划成本，基准合计为 59127 元。若第 i 项数量为 n、单件质量为 m、单价为 c，则该项质量与费用分别为 nm 和 nc。读取清单时可用行总额除以数量恢复单价。对已经按装机数量汇总的费用再次乘以数量，会系统性高估多轴重复件的影响。</p><h3 class="sub-title">重复件与集中件的差别</h3><p class="body-p">在安装数量固定时，单件质量或单价的变化乘以数量，即为整机对应的增量。对八轴共用件，单件增加 50 g 将使空机增加 0.40 kg。若保持满载总质量上限不变，可用载荷随之减少同样的质量。若保持额定载荷不变，则应更新整机重力及各段惯量，重新计算驱动力，不能同时保持两项边界不变。</p><p class="body-p">以丝杠和螺母为例，八套的规划质量为 5.84 kg，费用为 10000 元。仅调整该行单价百分之十，对整机预算的影响为 1000 元。电池按一套计，规划质量 12 kg，费用 5400 元，同幅度价格变化对应 540 元。两个示例说明成本敏感项与质量敏感项可能不同，不能仅按单件价格排列替代顺序。</p><h3 class="sub-title">联合变更与方案比较</h3><p class="body-p">减小丝杠直径时，除本体质量外还需检查螺母外形、支承轴承和缸体加工的连带变化。保持材料、长度和端部条件相同时，圆截面丝杠的欧拉临界力随根径四次方变化。用公称直径的降幅直接估算承载能力会遗漏根径差异。替代方案应同时列出质量改变量、采购差额及重新计算后的承载裕量。</p><p class="body-p">报价不完整时，可对各组设置低、中、高三档输入，先单独改变一项，再对同一供应来源的关联件联合变动。将一次性工装和调试费用按预计批量分摊，运输、税费及备件按统一口径另列。最终比较应保留原始物料行与替代行之间的对应关系，并标明哪些金额属于规划估值，哪些已有供应商报价支持。</p><h3 class="sub-title">区分实物偏差和预算波动</h3><p class="body-p">样件到货后，先称量完整模组，再与分项质量合计比较，查明接头、润滑脂、紧固件和引线是否漏计或重复计算。若固定附件未随规格变化，应把附件质量设为常量，只对可变部分施加尺寸扰动。成本分解同理，固定开机费与按件计价的加工费应分别处理，以免把批量折扣误计为结构改进带来的节约。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" alt="图 4" src="report_assets/fig4.webp"/></div><figcaption><strong>图 4　</strong>双目标筛选与局部灵敏度。颜色随屈曲安全系数的对数增大由紫转黄，橙色连线表示筛选后无法同时降低两项目标的候选。右图每次只改变一个参数。</figcaption></figure><p class="body-p">左图在公称直径 12 至 24 mm 内取七档，壁厚取 2、2.5、3、3.5 与 4 mm。直径产生的增重按八根 260 mm 钢轴的体积差求和。方管按纵梁截面差换算。成本模型以清单总额为基准，叠加 10000[(d/20)^1.4−1] 与 960[(3/t)²−1] 元，代表大规格丝杠采购和薄壁加工附加费的假设。仅保留压杆安全系数不少于 2.5 的点。模型用于解释选择机制，采购前须换入实际报价。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 5　空机质量与清单预算，件数含四腿或八驱动通道的展开数量</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>代号</th><th>组件</th><th>名称</th><th>材料</th><th>件数</th><th>单件 kg</th><th>小计 kg</th><th>预算 CNY</th></tr></thead><tbody><tr><td>M001</td><td>01 框架</td><td>纵向方管 760</td><td>6061-T6</td><td>4</td><td>0.911</td><td>3.644</td><td>320</td></tr><tr><td>M002</td><td>01 框架</td><td>横梁 340</td><td>6061-T6</td><td>6</td><td>0.408</td><td>2.448</td><td>252</td></tr><tr><td>M003</td><td>01 框架</td><td>立柱与斜撑</td><td>6061-T6</td><td>1</td><td>1.108</td><td>1.108</td><td>235</td></tr><tr><td>M004</td><td>01 框架</td><td>髋部安装耳板</td><td>6061-T6</td><td>4</td><td>0.3585</td><td>1.434</td><td>600</td></tr><tr><td>M005</td><td>01 框架</td><td>推杆安装基座</td><td>6061-T6</td><td>4</td><td>0.1031</td><td>0.4124</td><td>280</td></tr><tr><td>M006</td><td>01 框架</td><td>载物托盘</td><td>6061-T6</td><td>1</td><td>2.32</td><td>2.32</td><td>730</td></tr><tr><td>M007</td><td>01 框架</td><td>螺接件及角码</td><td>钢铝</td><td>1</td><td>0.6336</td><td>0.6336</td><td>380</td></tr><tr><td>M008</td><td>02 供电与感知</td><td>48 V 电池含 BMS</td><td>电芯 / 铝</td><td>1</td><td>12</td><td>12</td><td>5400</td></tr><tr><td>M009</td><td>02 供电与感知</td><td>母排与保护</td><td>铜</td><td>1</td><td>1.1</td><td>1.1</td><td>830</td></tr><tr><td>M010</td><td>02 供电与感知</td><td>驱动器</td><td>组装件</td><td>8</td><td>0.23</td><td>1.84</td><td>3760</td></tr><tr><td>M011</td><td>02 供电与感知</td><td>控制器与惯导</td><td>组装件</td><td>1</td><td>0.82</td><td>0.82</td><td>2380</td></tr><tr><td>M012</td><td>02 供电与感知</td><td>激光雷达</td><td>组装件</td><td>2</td><td>0.55</td><td>1.1</td><td>6400</td></tr><tr><td>M013</td><td>02 供电与感知</td><td>防撞护框</td><td>6061-T6</td><td>2</td><td>0.66</td><td>1.32</td><td>720</td></tr><tr><td>M014</td><td>02 供电与感知</td><td>线束</td><td>铜</td><td>1</td><td>1.82</td><td>1.82</td><td>620</td></tr><tr><td>M015</td><td>03 机械腿 / 结构</td><td>大腿板</td><td>7075-T6</td><td>4</td><td>0.62</td><td>2.48</td><td>1960</td></tr><tr><td>M016</td><td>03 机械腿 / 结构</td><td>小腿板</td><td>7075-T6</td><td>4</td><td>0.62</td><td>2.48</td><td>1960</td></tr><tr><td>M017</td><td>03 机械腿 / 结构</td><td>耳轴及轴承</td><td>42CrMo</td><td>4</td><td>0.86</td><td>3.44</td><td>3040</td></tr><tr><td>M018</td><td>03 机械腿 / 结构</td><td>液压阻尼踝</td><td>组装件</td><td>4</td><td>0.58</td><td>2.32</td><td>2440</td></tr><tr><td>M019</td><td>03 机械腿 / 结构</td><td>足掌</td><td>PU 90A</td><td>4</td><td>0.32</td><td>1.28</td><td>660</td></tr><tr><td>M020</td><td>03 机械腿 / 直线模组</td><td>无刷电机</td><td>组装件</td><td>8</td><td>0.39</td><td>3.12</td><td>6080</td></tr><tr><td>M021</td><td>03 机械腿 / 直线模组</td><td>常闭制动器</td><td>组装件</td><td>8</td><td>0.18</td><td>1.44</td><td>2560</td></tr><tr><td>M022</td><td>03 机械腿 / 直线模组</td><td>滚珠丝杠与螺母</td><td>42CrMo</td><td>8</td><td>0.73</td><td>5.84</td><td>10000</td></tr><tr><td>M023</td><td>03 机械腿 / 直线模组</td><td>防尘套</td><td>弹性体</td><td>8</td><td>0.08</td><td>0.64</td><td>720</td></tr><tr><td>M024</td><td>03 机械腿 / 直线模组</td><td>力传感器</td><td>应变桥</td><td>8</td><td>0.12</td><td>0.96</td><td>3680</td></tr><tr><td>M025</td><td>03 机械腿 / 直线模组</td><td>缸体及导向</td><td>6061-T6</td><td>8</td><td>0.5</td><td>4.0</td><td>3120</td></tr></tbody></table></div><p class="body-p">空机总计 60.000 kg。清单预算 59,127 元，未包括样机工时、夹具、试验场地和认证。采购件的空腔与装配间隙没有按均质材料填充。表内质量闭合只说明预算与动力学模型一致。</p></section><section class="rep-sec sheet" id="s8"><h2 class="sec-title"><span class="sec-num">08</span>公差传递、装配工艺与样机验证</h2><h3 class="sub-title">由足铰偏差反推关键尺寸</h3><p class="body-p">四腿共用一副车架，尺寸分配应从四个足铰在同一坐标系中的相对位置出发。取车架上经加工的安装平面为高度基准，纵向中心面决定左右对称关系，横向定位面确定前后站位。髋轴名义坐标为纵向正负 300 mm、横向正负 265 mm。同侧髋轴相距 600 mm，左右跨距 530 mm。整机测量需保留各轴相对基准的偏差，单独核对两组跨距会漏掉整体偏移。</p><p class="body-p">令大腿和小腿实际长度分别为 a 和 c，在中立位附近对足铰坐标作一阶展开。保持角度不变时，纵向误差约为 0.619(δa−δc)，竖向误差约为 0.786(δa+δc)。两杆同长偏差主要改变高度，差动偏差主要改变纵向位置。若两板孔距各有正负 0.10 mm 的偏差，单独考虑该项，最不利纵向和竖向偏差分别约为 0.124 mm 和 0.157 mm，两项极值出现在不同的偏差组合。</p><p class="body-p">保持杆长不变时，角度误差的贡献为 δu=440δq−220δb，δv=−173.21δb，角度以弧度计，位移以毫米计。中立位髋缸出现 0.10 mm 的销距误差，按局部增益折算，足铰纵向偏差约 0.715 mm。由此可见，在所举的相同长度误差下，髋缸安装与零位标定对纵向定位的影响更大。接近行程端部时须按当地姿态重算。</p><p class="body-p">最坏情况按各项灵敏度绝对值与尺寸限差的乘积求和。统计评估则保留误差之间的协方差，同一夹具造成的孔距漂移可能同时影响多条腿。若实测杆长已用于反解关节角，后续传播时应从原始测量量一次求导，避免把同一孔位偏差又作为独立角度误差累加。上述限差用于演示分配方法，图样数值应结合足端允许偏差和工艺实测能力确定。</p><h3 class="sub-title">车架、耳板与推杆的装配</h3><p class="body-p">车架外廓为 760 mm×420 mm×120 mm，采用边长 40 mm、壁厚 3 mm 的方管。名义内腔边长为 34 mm，拧紧横穿管壁的螺栓时，夹紧力可能使相对两壁向内挠曲。可在贯穿位置配置定长隔套，使预紧力通过隔套传递。隔套长度应按实际接触面间距与装配方式确定，并检查紧固前后安装面的平面度变化。</p><p class="body-p">厚 16 mm 的腿板与两片厚 12 mm 的耳板构成典型双剪连接。忽略垫片和间隙时，三板总厚为 40 mm。销轴公称直径 16 mm，选取光杆有效长度时还需计入衬套凸缘、止推垫片及轴向游隙，避免螺纹或退刀槽进入剪切面。以垂直销轴的总传递力 F 表示，理想均载下中板平均承压为 F/256，两侧耳板各为 F/384，力以牛顿计时结果为兆帕。</p><p class="body-p">耳板孔若存在同轴度偏差，装配时可能先由一侧接触，前述均载关系随之失效。宜以成对耳板的实际安装面定位，在同一夹紧状态下完成两孔精加工，并用检验芯轴检查装配后的贯通性。若采用压入衬套，还需在压装后复查内径与圆度。靠增大孔径消除装配阻力会扩大反向空程，难以通过单一零位补偿消除。</p><p class="body-p">连杆、髋缸和膝缸的横向中心位置分别距车体中心面 265、315 和 370 mm，相邻层间距为 50 和 55 mm。两层之间的连接销除受剪外还可能承受偏置弯矩，需按实际支承点位置建立销轴受力图。装配顺序宜先定位髋轴与腿板，再装推杆并核对两端摆角，最后装护套、线束和止退件。全行程检查应同时考虑工具伸入与销轴退出的空间。</p><h3 class="sub-title">缩比试验的相似条件</h3><p class="body-p">定义模型与原型的线性尺寸比为 λ。若所有几何量同比缩放，两个关节角保持不变，则足端坐标、推杆长度、瞬时力臂及所需行程均按 λ 缩放。以半尺寸模型为例，两段腿长各为 140 mm，中立位足铰高度为 220 mm，髋缸与膝缸中心距分别约为 172.55 和 143.47 mm。这些量可用来复核运动分支和机械干涉。</p><p class="body-p">若材料密度相同且质量分布满足几何相似，质量与重力按 λ³ 缩放，重力矩按 λ⁴ 缩放。为保持重力与惯性作用的相对比例，特征时间按 λ 的平方根缩放。半尺寸模型对应空机质量 7.5 kg、附加载荷 5 kg，完成相似动作所需时间约为原型的 0.707 倍。电机、轴承和电池若采用现成规格，需实测各部件质量、质心和转动惯量后再判断上述条件是否满足。</p><p class="body-p">同材料等比例结构在自重条件下的名义应力按 λ 缩放。若要求模型与原型应力相同，外力应按截面积比 λ² 施加。半尺寸时，等应力试验所需外力为原型的四分之一，重力相似试验仅为八分之一。两种目标对应不同载荷，应分别安排试验。对薄壁方管还需检查壁厚比和局部支承形式，采用标准壁厚替代缩放壁厚会改变屈曲与局部变形特征。</p><p class="body-p">传动相似还要求导程与杆长之比保持一致。半尺寸模型的几何相似导程为 2.5 mm，沿用 5 mm 导程时，同一角度变化所需的丝杠转数只有原型的一半。此时可通过控制指令复现足端轨迹，但电机转速、摩擦损耗及热状态均已改变。缩比件宜优先用于检查运动、装配和传感器布置，执行器温升及制动保持能力在原尺寸台架上另行验证。</p><h3 class="sub-title">从单腿台架到整机样机</h3><p class="body-p">首轮试验将单腿安装在带独立承托的刚性台架上，分别测量髋轴、膝轴和足铰中心。固定一个关节，另一关节从两个方向缓慢接近同一目标，比较实时销距与外部角度测量。正反向结果的均值用于辨识零位与固定铰位置，差值用于估计间隙和摩擦滞后。留出未参与拟合的姿态检验模型，重点覆盖中立位及两端增益变化较快的区段。</p><p class="body-p">第二轮在相同姿态下分级施加已知载荷，分别记录刚性安装基准、车架连接点、足铰与足底的位移。以相邻测点的相对运动分离夹具顺应性、车架变形、关节转动及足垫压缩。卸载后复测无载位置，观察残余偏差是否随重复加载增长。若台架自身位移与待测变形处于同一量级，应先标定夹具刚度，再比较不同结构方案。</p><p class="body-p">整机试验先检查空机，再逐步加载至额外 40 kg，并记录负载质心位置。四足分别置于测力平台上，同时测量车体姿态。水平静止且无其他支承时，竖直反力之和应与实测总重相符，反力对基准轴的合矩应与重力矩平衡。即使总力和总矩均满足平衡，四足内力仍可能因装配高度差而重新分配，故须保留每只足的独立读数。</p><p class="body-p">最终将几何误差、加载位移和重复定位离散度分列报告。每项结果附样件编号、装配状态、环境温度、测量分辨率及重复次数。若误差超限，先比较卸载前后与正反向接近的差异，判断误差来自固定几何、受载变形还是间隙。修正后使用相同载荷路径复测，并保留原始记录，才能判断改动改善了哪些工作区间。</p><figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1.395fr 1.395fr;gap:8px;align-items:center;">
+    <img class="fig-img" src="report_assets/dwg_01.webp" alt="frame.svg" />
+    <img class="fig-img" src="report_assets/dwg_02.webp" alt="leg.svg" />
+  </div>
+  <figcaption><strong>Fig. 5.</strong> 二维工程设计图纸与制造公差蓝图（按本工程装配尺寸绘制）。左图：<code>frame.svg</code>；右图：<code>leg.svg</code>。全套可编辑 DXF/SVG 工程图纸（共 4 份）随站内制造交付包一并归档。</figcaption>
+</figure></section><section class="rep-sec sheet" id="s9"><h2 class="sec-title"><span class="sec-num">09</span>复现、交接与结论的适用范围</h2><h3 class="sub-title">测量对象和可追溯记录</h3><p class="body-p">将设计参数转为验收指标时，首先明确被测量及其参考位置。以推杆为例，额定轴力、某一姿态的静态保持力和运动过程中的瞬时峰值对应不同的加载条件。试验记录应给出两端销距、加载方向、持续时间及环境温度，并注明力值来自串联传感器还是由电机电流折算。后一方法还依赖传动效率与摩擦模型，应与独立测力结果对照。</p><p class="body-p">多通道测量需建立统一时基。可用各采集设备共同记录的触发边沿估计时钟偏移，在任务前后各触发一次以检查漂移。计算机械功率时，力和速度应对应同一时刻与同一正方向。若速度由位移差分得到，还应注明滤波方式及延迟补偿，防止换向附近的相位偏差被误判为能量回收。</p><h3 class="sub-title">不确定度与判定规则</h3><p class="body-p">对持续加载下的位移，可分别估计重复测量离散度、校准修正值的不确定度、分辨率及基准支架变形。先将各分量换算到同一被测量，再依据灵敏系数合成。若多个位移由同一基准尺读出，差值中的共同偏移可能抵消。对有关联的分量应保留协方差，避免高估或低估最终区间。</p><p class="body-p">验收前约定限值、判定所采用的测量区间及临界结果的处理方式。对于规定上限的量，可将测量值加扩展不确定度后与限值比较。若区间跨越限值，先检查测量能力、样件状态与重复性，再按约定复测或补充证据。应同时保留原始数据、校准标识、算法版本及判定所用的覆盖因子。</p><h3 class="sub-title">从试验台迁移到使用现场</h3><p class="body-p">商业应用的比较单位宜取一次完成的运输任务，明确有效载荷、路线长度、坡度、地面条件、等待时间和返程方式。现场若存在横坡、松散地面或移动载荷，原有平直坡面与固定质心假设就需要重新验证。对新增工况先识别支承、驱动和制动条件发生变化的环节，再选择对应试验，避免仅按任务距离成比例外推。</p><p class="body-p">试制预算转为商业报价时，还需纳入生产检验、良率、维护、停机及备件可得性。可将批次总成本除以通过验收的交付数量，再按现场任务量分摊使用期费用。承诺载重、连续运行时间或维护间隔前，应明确适用配置、验证批次及使用条件。对尚未覆盖的温湿度、粉尘、防护和人员共处情形，保留为待验证边界。</p><h3 class="sub-title">变更后的复核</h3><p class="body-p">交付后若更换供应商、固件或传感器，应记录变更影响的功能与测量链。保留相同工况的对照记录，确认旧批次的标定值和判定依据能否沿用，再更新适用范围。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 6　交付物、可验证对象与实物前置条件</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>对象</th><th>交付记录</th><th>核对方法与边界</th></tr></thead><tbody><tr><td>原作</td><td>audit/assets.json</td><td>逐项核对原始网页、构建入口、压缩包及模型散列。原作保留。</td></tr><tr><td>工程定义</td><td>manifest.yaml 与 parts.json</td><td>核定同一装配构型下的单位、铰点坐标和空机质量。</td></tr><tr><td>装配关系</td><td>kinematics/rig.json</td><td>前后腿采用镜像局部轴。ROS 2 包按髋膝等效角接口输出。</td></tr><tr><td>结构交换</td><td>AP242 STEP 回读</td><td>实体数量、有效性与体积核验，不含几何公差语义转换认证。</td></tr><tr><td>制造工艺</td><td>NC 与缩比网格</td><td>核查预处理、坐标与切削深度，待机床后处理与材料试切。</td></tr><tr><td>工况与求解</td><td>sim/cases.yaml</td><td>按相同依赖重新运行求解脚本，记录原始曲线和网格序列。</td></tr><tr><td>商用接口</td><td>closed_source_handoff</td><td>需目标软件映射材料、接触与传感器。未使用商业许可证运行。</td></tr><tr><td>复跑</td><td>audit/rerun.json</td><td>比较 214,246 个数值项，最大偏差 0.000000%。</td></tr></tbody></table></div><p class="body-p">机械接口在髋角 0.18 至 1.24 rad、膝角 0.36 至 2.04 rad 内作 4,675 组对称离散姿态检查。以层次包围盒分离 620,776 次节点对，对候选胶囊再计算线段间最小距离。新增相交计数为 0。这一数字仅覆盖声明的刚体代理与采样位形，不涵盖软管走向、接线弯曲半径、螺栓头及真实轴承的装配偏心。</p><p class="body-p">同模型复算和空间离散收敛回答不同的问题。细化销耳孔周网格后峰值仍有约 4.2% 的变化，说明孔边压应力需要比主体更高的分辨率。后续可在保持半孔径向压力积分不变的条件下对孔周作局部加密，再与三维承压模型比较。重复运行得到零偏差，只能说明给定脚本及软件版本的输出可以复现。</p><p class="body-p">复核时应先固定原始工况与版本。若重算出现差异，先比较关节角、作用点和推杆长度，再比较有效力臂与反力。压杆临界值应按根径而非滚珠中心径回算。端部刚度变化后，保持同一压缩载荷再单独扰动有效长度，可以区分接头柔度与丝杠本体的影响。若功率差异集中在过渡段，应核对插值阶次和接触窗口；若差异出现在静态段，优先复核负载质量、质心高度和重力方向。</p><p class="body-p">在控制与安全验证方面，现有证据支持规定动作下的传动需求估算、额定静止承重的制动选型及局部线弹性比较。自由行走必须单独证明全身角动量和接触可行性。应在带有独立防坠保护的试验环境中分别测量四足反力、丝杠轴向变形和制动释放时序，再对照相同坡度与同一轨迹的计算数据。制造文件只供设计复核和样件规划，未经设备负责人审查不得直接上机。</p><h3 class="sub-title">参考资料与计算来源</h3><ol class="ref-list"><li>Studio Oneroom. MT-4，原始视觉参考，作品编号 2116823414656618711。</li><li>E. Todorov, T. Erez, Y. Tassa. MuJoCo: A physics engine for model-based control. IROS, 2012. DOI 10.1109/IROS.2012.6386109.</li><li>T. Gustafsson, G. D. McBain. scikit-fem: A Python package for finite element assembly. JOSS 5(52), 2369, 2020. DOI 10.21105/joss.02369.</li><li>THK. Ball Screw Selection. Permissible Axial Load and Service Life. 计算输入为设计假定，未引用具体在售型号的额定值。</li><li>Cantus Engineering. MT4 · cases.yaml, full_rate.csv, sim_bundle.json, audit/rerun.json. 本版本求解输入、全频率额定工况与复跑记录。</li></ol></section>
+
+    <footer class="rep-footer">
+      <span>CANTUS ENGINEERING　/　工业步行平台</span>
+      <span>MT-4　·　E1　/　2.0</span>
+    </footer>
+  </main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>

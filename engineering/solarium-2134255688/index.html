@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Solarium 现代玻璃温室泳厅 · 建筑热湿与钢玻结构数字孪生 | Cantus Engineering</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
+  <link rel="stylesheet" href="./assets/solarium_workbench.css" />
+  <script id="cantus-3d-plate" src="./cantus_3d_plate.js"></script>
+</head>
+<body class="ce-shell">
+  <!-- Zone [1]: 48px Single-Row Unified Top Bar -->
+  <header class="ce-topbar">
+    <div class="ce-top-left">
+      <a class="ce-back-link" href="../">← 工程平台</a>
+      <div class="ce-brand">
+        <svg class="ce-brand-mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <polygon points="8,1 15,8 8,15 1,8" fill="#0fb59b" />
+          <polygon points="8,4.2 11.8,8 8,11.8 4.2,8" fill="#06211c" />
+        </svg>
+        <span class="ce-brand-title">Solarium <span class="ce-wide">现代玻璃温室泳厅</span></span>
+        <span class="ce-track-pill ce-wide">E6 建筑热湿·钢玻结构</span>
+      </div>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="实时关键工程指标">
+      <span class="ce-kpi-pill" id="kpi-cond-pill">玻璃最低温 <strong class="ce-num" id="kpi-cond">28.5°C · +7.1°C</strong></span>
+      <span class="ce-kpi-pill">蒸发除湿 <strong class="ce-num" id="kpi-evap">19.78 kg/h · HRU 62.4%</strong></span>
+      <span class="ce-kpi-pill" id="kpi-sf-pill">钢拱屈曲 SF <strong class="ce-num" id="kpi-sf">27.87 · 0 穿模</strong></span>
+    </div>
+
+    <div class="ce-top-actions">
+      <a class="ce-back-link" href="./report.html">学术报告</a>
+      <a class="ce-back-link ce-wide" href="https://liuguangrui.top/ai-scientist-2/previews/solarium-2134255688/" target="_blank" rel="noopener">原版 3D</a>
+      <button id="btn-reset" class="ce-back-link ce-wide" type="button">重置</button>
+      <button id="btn-drawer" class="ce-back-link" type="button" aria-expanded="true">工作台</button>
+    </div>
+  </header>
+
+  <!-- Main WebGL2 Viewport -->
+  <main class="ce-viewport">
+    <canvas id="stage" aria-label="Solarium 现代玻璃温室泳厅三维交互数字孪生"></canvas>
+
+    <!-- 2D Floating SVG Leader Line & Callout Label -->
+    <svg id="callout-svg" class="ce-callout-svg" aria-hidden="true">
+      <path id="callout-line" d="" />
+      <circle id="callout-dot" cx="0" cy="0" r="3.5" />
+    </svg>
+    <div id="callout-label" class="ce-callout-label" aria-hidden="true"></div>
+
+    <!-- Compact Top-Left Condensation / Structural Alarm HUD -->
+    <div id="alarm-hud" class="ce-alarm-hud" role="alert"></div>
+
+    <!-- Compact Bottom-Left Physics Cloud Color Legend -->
+    <div id="legend-hud" class="ce-legend" aria-hidden="true"></div>
+
+    <!-- Zone [2] & Zone [3]: Bottom-Center Mode Bar + NL Command Bar -->
+    <div class="ce-bottom-dock">
+      <div id="nl-toast" class="ce-toast" role="status" aria-live="polite">
+        <span id="nl-toast-text"></span>
+        <button id="nl-toast-close" type="button" aria-label="关闭提示">×</button>
+      </div>
+
+      <div id="mode-extra" class="ce-mode-extra"></div>
+
+      <nav class="ce-mode-bar" aria-label="三维交互模式">
+        <button type="button" class="ce-mode-btn active" data-mode="orbit" aria-pressed="true">轨道视角</button>
+        <button type="button" class="ce-mode-btn" data-mode="6dof" aria-pressed="false">整机 6-DoF</button>
+        <button type="button" class="ce-mode-btn" data-mode="drag" aria-pressed="false">零件拖拽</button>
+        <button type="button" class="ce-mode-btn" data-mode="explode" aria-pressed="false">爆炸拆解</button>
+        <button type="button" class="ce-mode-btn" data-mode="section" aria-pressed="false">实时剖切</button>
+        <button type="button" class="ce-mode-btn" data-mode="avatar" aria-pressed="false">骨架 Avatar</button>
+      </nav>
+
+      <form id="nl-form" class="ce-nl-bar">
+        <input id="nl-input" type="text" autocomplete="off" aria-label="自然语言工程控制指令" placeholder="输入中文工程指令，如「开启 38 度沿玻璃幕墙贴附热风射流」…" />
+        <button type="button" class="ce-nl-pill ce-wide" data-nl="切换到冬季室外 -10 度严寒工况关闭地槽除湿风口触发玻璃内表面大面积结露红灯告警">冬季结露告警</button>
+        <button type="button" class="ce-nl-pill ce-wide" data-nl="开启 38 度沿玻璃幕墙贴附热风射流并显示内表面温度高于 20.5 度露点安全余量云图">开启 38°C 热风射流</button>
+        <button type="button" class="ce-nl-pill ce-wide" data-nl="施加 1.5 kN/m^2 大雪荷载叠加 25 m/s 横风查看弧形钢拱挠度与 Von Mises 应力云图">大雪横风 FEA</button>
+        <button type="submit" class="ce-nl-send">执行</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Zone [4]: 352px Right Collapsible Workbench Drawer -->
+  <aside id="ce-drawer" class="ce-drawer" aria-label="工程工作台抽屉">
+    <div class="ce-tabs" role="tablist">
+      <button type="button" class="ce-tab active" role="tab" aria-selected="true" data-tab="0">操控与骨架</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="1">参数化建模</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="2">多物理仿真</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="3">制造与下载</button>
+    </div>
+    <div id="ce-drawer-body" class="ce-drawer-body"></div>
+  </aside>
+
+  <script type="module" src="./assets/solarium_app.js"></script>
+
+<style id="cantus-brand-3d-css">
+.cantus-brand-3d{
+  position:fixed;top:60px;left:16px;z-index:18;pointer-events:none;user-select:none;-webkit-user-select:none;
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;
+  background:rgba(9,14,18,.68);border:1px solid rgba(94,234,212,.28);
+  box-shadow:0 4px 16px rgba(0,0,0,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1;
+}
+.cantus-brand-3d .cb-name{font-size:13px;font-weight:750;letter-spacing:.2px;color:#f3faf8}
+.cantus-brand-3d .cb-sep{width:1px;height:11px;background:rgba(255,255,255,.22)}
+.cantus-brand-3d .cb-sub{font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#5eead4}
+@media(max-width:680px){.cantus-brand-3d{top:54px;left:10px;padding:4px 9px;}.cantus-brand-3d .cb-name{font-size:11.5px}.cantus-brand-3d .cb-sub{font-size:9px;letter-spacing:1px}}
+</style>
+<div id="cantus-brand-3d" class="cantus-brand-3d" aria-label="Cantus Engineer">
+  <svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span class="cb-name">Cantus</span><span class="cb-sep"></span><span class="cb-sub">Engineer</span>
+</div>
+
+
+</body>
+</html>

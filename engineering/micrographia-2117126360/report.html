@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>显微图谱　黄铜复式显微镜的成像与机械稳定性 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "MICROGRAPHIA   /   FINITE CONJUGATES";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Optical engineering   /   Numerical model and manufacturing data";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+<style>article{scroll-margin-top:65px} .ref-list a{color:var(--accent)} .remark-note code{overflow-wrap:anywhere}
+@media screen{p.body-p{font-size:14px;line-height:1.78;margin-bottom:12px}h2.sec-title{font-size:17px;padding:10px 0 6px}h3.sub-title{font-size:14px}table.booktabs{font-size:12px}table.booktabs.compact{font-size:11px}section{scroll-margin-top:70px}.abstract-sec{font-size:13px}.fig-img{cursor:zoom-in}.paper-sheet{max-width:902px} .plat-head-meta{white-space:normal} .eq-row{overflow-wrap:anywhere} .fig-frame img{min-width:0} }
+@media screen and (max-width:760px){.rep-toolbar{flex-wrap:wrap;padding:6px;gap:4px}.rep-toolbar>div{gap:4px}.tb-link,.tb-btn{font-size:11px;padding:6px}.rep-toolbar button[onclick]{display:none}.title-block h1{font-size:19px}.tb-header-line{font-size:8px}.tbl-wrap table{min-width:610px}.plat-tier-bar{flex-wrap:wrap}.fig-frame[style]{display:block!important}.fig-frame[style] img+img{margin-top:10px}.remark-note{overflow-wrap:anywhere}.eq-row{padding:6px}.rep-footer{flex-wrap:wrap}}
+@media print{
+article{break-before:page;display:flow-root}article:first-child{break-before:auto}article section.rep-sec{margin-top:0}
+.rep-footer{font-size:9px}.ref-list a{color:#153b63;text-decoration:none}
+.title-block h1{font-size:20px} .plat-showcase{margin-bottom:12px}
+p.body-p{font-size:11.8px;line-height:1.56;margin:0 0 8px} .tbl-caption,figure.sci-fig figcaption,.tbl-foot{font-size:10px}
+table.booktabs{font-size:10px}table.booktabs.compact{font-size:9px}
+h2.sec-title{font-size:14px;margin-bottom:9px}h3.sub-title{font-size:12px}
+#leaf1 p.body-p,#leaf4 p.body-p{font-size:10.5px} .remark-note{font-size:10.5px}
+ol.ref-list{font-size:10px} .tb-header-line,.meta-item,.eq-row{break-inside:avoid}
+}
+</style><style id="paper-fit">@media print{#leaf1 p.body-p{font-size:10.83px;line-height:1.54;margin-bottom:6.2814px}#leaf1 table.booktabs{font-size:9.47625px}#leaf1 table.compact{font-size:8.82645px}#leaf1 .remark-note,#leaf1 .tbl-caption,#leaf1 figure.sci-fig figcaption{font-size:9.4221px}#leaf1 .ref-list{font-size:9.4221px}#leaf2 p.body-p{font-size:12.88px;line-height:1.54;margin-bottom:7.4704px}#leaf2 table.booktabs{font-size:11.270000000000001px}#leaf2 table.compact{font-size:10px}#leaf2 .remark-note,#leaf2 .tbl-caption,#leaf2 figure.sci-fig figcaption{font-size:11.2056px}#leaf2 .ref-list{font-size:11px}#leaf3 p.body-p{font-size:13.14px;line-height:1.54;margin-bottom:7.6212px}#leaf3 table.booktabs{font-size:11.4975px}#leaf3 table.compact{font-size:10px}#leaf3 .remark-note,#leaf3 .tbl-caption,#leaf3 figure.sci-fig figcaption{font-size:11.4318px}#leaf3 .ref-list{font-size:11px}#leaf4 p.body-p{font-size:11.55px;line-height:1.54;margin-bottom:6.699px}#leaf4 table.booktabs{font-size:10.106250000000001px}#leaf4 table.compact{font-size:9.41325px}#leaf4 .remark-note,#leaf4 .tbl-caption,#leaf4 figure.sci-fig figcaption{font-size:10.0485px}#leaf4 .ref-list{font-size:10.0485px}#leaf5 p.body-p{font-size:11.17px;line-height:1.54;margin-bottom:6.478599999999999px}#leaf5 table.booktabs{font-size:9.77375px}#leaf5 table.compact{font-size:9.103549999999998px}#leaf5 .remark-note,#leaf5 .tbl-caption,#leaf5 figure.sci-fig figcaption{font-size:9.7179px}#leaf5 .ref-list{font-size:9.7179px}#leaf6 p.body-p{font-size:11.72px;line-height:1.54;margin-bottom:6.7976px}#leaf6 table.booktabs{font-size:10.255px}#leaf6 table.compact{font-size:9.5518px}#leaf6 .remark-note,#leaf6 .tbl-caption,#leaf6 figure.sci-fig figcaption{font-size:10.1964px}#leaf6 .ref-list{font-size:10.1964px}#leaf7 p.body-p{font-size:12.57px;line-height:1.54;margin-bottom:7.2905999999999995px}#leaf7 table.booktabs{font-size:10.998750000000001px}#leaf7 table.compact{font-size:10px}#leaf7 .remark-note,#leaf7 .tbl-caption,#leaf7 figure.sci-fig figcaption{font-size:10.9359px}#leaf7 .ref-list{font-size:10.9359px}#leaf8 p.body-p{font-size:11.19px;line-height:1.54;margin-bottom:6.490199999999999px}#leaf8 table.booktabs{font-size:9.79125px}#leaf8 table.compact{font-size:9.11985px}#leaf8 .remark-note,#leaf8 .tbl-caption,#leaf8 figure.sci-fig figcaption{font-size:9.735299999999999px}#leaf8 .ref-list{font-size:9.735299999999999px}#leaf9 p.body-p{font-size:13.74px;line-height:1.54;margin-bottom:7.9692px}#leaf9 table.booktabs{font-size:11.7px}#leaf9 table.compact{font-size:10px}#leaf9 .remark-note,#leaf9 .tbl-caption,#leaf9 figure.sci-fig figcaption{font-size:11.6px}#leaf9 .ref-list{font-size:11px}}</style></head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./index.html" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#trace">光路</a>
+<a class="toc-pill" href="#image">分辨率</a>
+<a class="toc-pill" href="#arm">镜臂</a>
+<a class="toc-pill" href="#drive">传动</a>
+<a class="toc-pill" href="#mass">质量</a>
+<a class="toc-pill" href="#making">制造</a>
+<a class="toc-pill" href="#verification">复核</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="./downloads/micrographia-2117126360_technical_report.pdf" download="micrographia-2117126360_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <article id="leaf1"><header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E5</span>
+        <span class="doc-ctrl">CE–E5–2117 · Rev. 2.0 · 2026-12-26</span>
+      </div>
+      <h1>显微图谱　黄铜复式显微镜的成像与机械稳定性</h1>
+      <p class="subtitle">Micrographia  ·  Axial imaging, focus reversal and vibration of a finite-conjugate microscope</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">总成质量</span><span class="mv">15.6479 kg</span></div>
+<div class="meta-item"><span class="mk">物镜与目镜</span><span class="mv">10× / 40× / 100×  ·  10×</span></div>
+<div class="meta-item"><span class="mk">标称筒长</span><span class="mv">160 mm</span></div>
+<div class="meta-item"><span class="mk">边界条件</span><span class="mv">MICRO-G19-R1</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>在 160 mm 黄铜镜筒内，三组物镜与同一双片目镜形成有限共轭系统。以 d 线为例，三组物镜的物方几何光斑均方根半径依次为 0.237、0.225、0.125 µm。轴上九种谱线组合中，最大 RMS 与同色艾里斑半径之比为 0.436。锁紧镜臂的一阶频率为 215.37 Hz，传动换向失动估计为 1.426 µm。对高倍观察，合焦后仍需避免反向空行程。</p>
+      <p class="kw-row"><strong>Keywords:</strong> 复式显微镜 · 消色差 · 有限共轭 · 调焦回差 · 模态 · 光机装调</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">3 Executed Solvers · 3 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>Tier I · 开源实跑验证引擎 (Executed Open-Source Solvers)</span>
+        <span class="tier-tag">独立复跑最大差 1.97056e-06%</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">NumPy 2.5.5</td><td class="p-dom">三维光线追迹</td><td class="p-spec">三色 Snell 逐面折射 · 20 × 24 瞳积分</td><td class="p-stat"><span class="v-pass">28 × 32</span></td></tr><tr><td class="p-name">SciPy 1.18.1</td><td class="p-dom">消色差优化与接触</td><td class="p-spec">非线性最小二乘 · Hertz 线接触与回差预算</td><td class="p-stat"><span class="v-pass">复算接触</span></td></tr><tr><td class="p-name">scikit-fem 13.0.0</td><td class="p-dom">镜臂弹性与振动</td><td class="p-spec">三维 H8 单元 · 重力静挠度与六阶模态叠加</td><td class="p-stat"><span class="v-pass">三级网格</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>Tier II · 商业 CAE 工业对标与交接平台 (Commercial CAE Platform Handoffs)</span>
+        <span class="tier-tag">边界交接，待商业软件复算</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">Zemax OpticStudio</td><td class="p-dom">Sequential / Even Asphere</td><td class="p-scope">面序、介质、孔径与像方采样</td><td class="p-deck">prescription.json</td></tr><tr><td class="p-name">ANSYS Mechanical</td><td class="p-dom">Static / Modal / Harmonic</td><td class="p-scope">刚性连接、重力与基座加速度</td><td class="p-deck">cases.yaml</td></tr><tr><td class="p-name">SolidWorks Simulation</td><td class="p-dom">Static / Frequency</td><td class="p-scope">AP242 装配、质量与锁紧边界</td><td class="p-deck">micrographia.step</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+
+    
+
+    <div class="shot-strip">
+<figure class="shot-card"><img src="report_assets/shot_01.jpg" alt="0a" loading="eager" /><figcaption><strong>0a</strong> 外形与支承足迹</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_02.jpg" alt="0b" loading="eager" /><figcaption><strong>0b</strong> 轴向剖切与共轭光路</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_03.jpg" alt="0c" loading="eager" /><figcaption><strong>0c</strong> 装配层次与工作间隙</figcaption></figure>
+</div>
+
+    <section class="rep-sec" id="scope"><h2 class="sec-title"><span class="sec-num">01</span>从玻片到目镜　·　设计边界与判据</h2><p class="body-p">玻片上的两个亮点距离相同，切换物镜后却可能由一团模糊光斑变成可分的双峰。决定这种变化的是标本送入物镜的空间频谱，以及物镜保留了其中多少。单纯增大目镜倍率，只会把已有的模糊边界一起放大。为分开这两类作用，三组物镜共用一支 10× 双片目镜和同一机械基准，表中所有横向距离均折回物方。</p><p class="body-p">原作沿用胡克《显微图谱》的仪器与跳蚤题材。源场景中的显微镜含 149 个网格，标本含 182 个网格，两者各自定标。这里保留黄铜套筒、标本位置和反射照明的关系，用可转位物镜、重型马蹄座与调焦滑架构成独立的工程方案。尺寸取自新设计，标本图仅供定位。原作没有绝对量尺，不能从其外观推断历史仪器的 NA 或公差。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 1.　</strong>三条观测路径的额定配置与计算尺度，参考线 d = 587.6 nm</div><table class="booktabs "><thead><tr class="col-hdr"><th>物镜</th><th>介质</th><th>工作距 / mm</th><th>目视倍率</th><th>NA</th><th>半角 / °</th><th>瑞利 / µm</th><th>阿贝 / µm</th><th>景深 / µm</th></tr></thead><tbody><tr><td>10×</td><td>空气</td><td>6</td><td>100×</td><td>0.25</td><td>14.48</td><td>1.4337</td><td>1.1752</td><td>9.4016</td></tr><tr><td>40×</td><td>空气</td><td>0.6</td><td>400×</td><td>0.65</td><td>40.54</td><td>0.5514</td><td>0.4520</td><td>1.3908</td></tr><tr><td>100×</td><td>浸油</td><td>0.2</td><td>1000×</td><td>1.25</td><td>55.60</td><td>0.2867</td><td>0.2350</td><td>0.5697</td></tr></tbody></table><div class="tbl-foot">工作距离沿局部光轴定义。θ 是物方锥束半角，倍率按物镜与目镜标称值相乘。孔径取满开，轴向离焦量取零。</div></div><p class="body-p">To separate optical resolution from pointing stability, the comparison uses two frames. The first travels with the specimen and registers the intercepts of monochromatic rays. The second stays on the bench and records deflection relative to the clamped hinge. A common translation of slide and barrel can displace the entire instrument without blurring their relative image. By contrast, a small displacement of the objective alone may consume the entire focus budget at high aperture. The displacement and angular limits therefore remain separate throughout this study.</p><div class="remark-note"><strong>阅读顺序</strong>　先在表 1 选择物镜，在图 1 查几何光斑，在图 2 查衍射与离焦，最后把调焦换向、镜臂下沉及倾转带来的误差移入同一物方坐标。商业平台列给出交接入口，本报告没有把商业软件重算或样机试验列为已完成的验证。</div></section></article><article id="leaf2"><section class="rep-sec" id="trace"><h2 class="sec-title"><span class="sec-num">02</span>有限共轭光学系统　·　玻璃色散与空间折射</h2><h3 class="sub-title">2.1　坐标、光阑和玻璃</h3><p class="body-p">从标本向上取光轴正向。全机坐标中玻片面位于 z = 145 mm，局部追迹把它置零。中间像设计站位为 201 mm。160 mm 表示机械筒长，不能直接当成从标本到像面的传播距离。物镜工作距离从玻片量到第一面顶点，连续间隔取相邻顶点坐标之差。换物镜时入射半角由物方介质重新确定，油浸支路尤其不能在空气中以 NA = 1.25 直接求反正弦。</p><div class="eq-row"><span class="eq-math">n²(λ) = 1 + Σᵢ Bᵢ λ² / (λ² − Cᵢ)　　　　NA = n₀ sin θ　　　λ in µm</span><span class="eq-no">(1)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 2.　</strong>两种玻璃的色散计算。将同一组三项系数用于全部折射面。</div><table class="booktabs "><thead><tr class="col-hdr"><th>玻璃</th><th>B₁ / B₂ / B₃</th><th>C₁ / C₂ / C₃　(µm²)</th><th>nF</th><th>nd</th><th>nC</th><th>νd</th></tr></thead><tbody><tr><td>N-BK7</td><td>1.03961212 / 0.231792344 / 1.01046945</td><td>0.00600069867 / 0.0200179144 / 103.560653</td><td>1.522379</td><td>1.516798</td><td>1.514321</td><td>64.141</td></tr><tr><td>N-SF11</td><td>1.73759695 / 0.313747346 / 1.89878101</td><td>0.013188707 / 0.0623068142 / 155.23629</td><td>1.806523</td><td>1.784714</td><td>1.775952</td><td>25.669</td></tr></tbody></table><div class="tbl-foot">νd = (nd − 1)/(nF − nC)。表内以给定的整十分之一纳米谱线重算，末位与玻璃目录按标准谱线计算的 64.17、25.68 可略有差别。</div></div><h3 class="sub-title">2.2　曲面求交与 Snell 矢量更新</h3><p class="body-p">令单位入射方向 u 指向下一面，面法线 N 取迎着入射光的一侧。由前一交点沿 u 搜索曲面，求轴向坐标与面形矢高的差为零。法线由面形梯度求得，先消去方向的法向分量，再按折射率比缩放切向分量，最后补足透射方向的法向分量。对每一条光线都应检查交点先后、有效通光口径和根号内判别式。判别式为负时该面发生全反射，不能把虚数折射角当作通过。</p><div class="eq-row"><span class="eq-math">η = n₁ / n₂　　 c = −u · N　　 k = 1 − η² (1 − c²)　　 u′ = ηu + (ηc − √k) N</span><span class="eq-no">(2)</span></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig1.webp" alt="三谱线子午截线和物方点列" /></div><figcaption><strong>Fig. 1.　</strong>三谱线子午截线和物方点列。蓝、绿、红分别对应 F、d、C，虚线圆按 d 线第一暗环半径绘制。上图沿轴向按实际距离展开，下图为三组物镜各自的物方微米尺度，不能跨图直接比较圆的屏幕直径。</figcaption></figure><p class="body-p">At a cemented interface the medium changes directly from crown to flint. Inserting an unintended air interval changes both the direction and the axial position of the next intercept. A useful import test is to trace an axial ray and a symmetric pair at equal pupil radii. The axial ray must remain on axis. For the pair, opposite transverse coordinates must sum to zero while optical path lengths agree. These tests reveal a reversed radius or a misplaced stop before the merit function is evaluated. Axial symmetry also explains why a meridional drawing can look clean even when a full circular pupil produces a broad ring of intercepts.</p><p class="body-p">本设计针对轴上点考察。图中颜色编码波长，圆内的离散点是射线样本，没有经过人眼光谱灵敏度加权。对真实明场标本，还需给定光源、聚光镜照明锥、盖玻片厚度、浸液温度和样品折射率。少了这些输入，不能从中心视场的点列外推视场边缘清晰度，也不能预测组织切片的实际对比度。</p></section></article><article id="leaf3"><section class="rep-sec" id="image"><h2 class="sec-title"><span class="sec-num">03</span>分辨率、焦移与调制传递　·　哪些细节可见</h2><p class="body-p">取相邻两点的瑞利间距 0.61λ/NA 作为几何光斑的比较标尺，同时列出匹配照明时的阿贝周期 λ/(2NA)。前者来自圆孔衍射图样的第一暗环，后者来自允许衍射级次进入物镜的空间频谱范围。以 40× 为例，从蓝线换成红线，孔径角不变，第一暗环随波长扩大约 35%。把这部分变化全部归入轴向色差会高估玻璃的责任。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 3.　</strong>全孔径、共用参考面下的物方点列与纵向像差。末列为几何均方根半径除以同色第一暗环半径。</div><table class="booktabs "><thead><tr class="col-hdr"><th>物镜</th><th>谱线 / nm</th><th>NA</th><th>第一暗环 / µm</th><th>RMS / µm</th><th>焦移 / µm</th><th>球差 / µm</th><th>景深 / µm</th><th>RMS / Airy</th></tr></thead><tbody><tr><td>10×</td><td>486.1</td><td>0.25</td><td>1.1861</td><td>0.08712</td><td>-0.13988</td><td>0.27714</td><td>7.7776</td><td>0.073</td></tr><tr><td>10×</td><td>587.6</td><td>0.25</td><td>1.4337</td><td>0.23714</td><td>-5.15589</td><td>4.82513</td><td>9.4016</td><td>0.165</td></tr><tr><td>10×</td><td>656.3</td><td>0.25</td><td>1.6014</td><td>0.18134</td><td>1.44812</td><td>-1.11691</td><td>10.5008</td><td>0.113</td></tr><tr><td>40×</td><td>486.1</td><td>0.65</td><td>0.4562</td><td>0.06300</td><td>0.04009</td><td>-0.16522</td><td>1.1505</td><td>0.138</td></tr><tr><td>40×</td><td>587.6</td><td>0.65</td><td>0.5514</td><td>0.22485</td><td>-0.95162</td><td>1.20165</td><td>1.3908</td><td>0.408</td></tr><tr><td>40×</td><td>656.3</td><td>0.65</td><td>0.6159</td><td>0.16515</td><td>0.61627</td><td>-0.67560</td><td>1.5534</td><td>0.268</td></tr><tr><td>100×</td><td>486.1</td><td>1.25</td><td>0.2372</td><td>0.03831</td><td>0.15092</td><td>-0.17155</td><td>0.4738</td><td>0.162</td></tr><tr><td>100×</td><td>587.6</td><td>1.25</td><td>0.2867</td><td>0.12504</td><td>-0.36508</td><td>0.42406</td><td>0.5697</td><td>0.436</td></tr><tr><td>100×</td><td>656.3</td><td>1.25</td><td>0.3203</td><td>0.09160</td><td>0.22877</td><td>-0.22947</td><td>0.6349</td><td>0.286</td></tr></tbody></table><div class="tbl-foot">RMS 由截点相对质心的径向二阶矩开方得到。离焦量在物方记账。各谱线的近轴焦移与固定位置的 RMS 分开列示。</div></div><div class="eq-row"><span class="eq-math">ν = f / fc　　　 fc = 2 NA / λ　　　 MTF(ν) = 2 [arccos ν − ν √(1−ν²)] / π　　　 0 ≤ ν ≤ 1</span><span class="eq-no">(3)</span></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig2.webp" alt="横向传递、纵向焦移与焦深" /></div><figcaption><strong>Fig. 2.　</strong>横向传递、纵向焦移与焦深。左图给出 d 线圆形无像差孔径的非相干衍射上限，超过截止频率时取零。中图按波长给出三处近轴焦位，线段只用于连接样本。右图沿物方轴扫描，在共同的微米尺度下观察失焦代价。</figcaption></figure><h3 class="sub-title">3.1　如何读相同频率下的对比度</h3><p class="body-p">用一块明暗周期为 1 µm 的线靶作为例子。它的基频是 1 000 lp/mm，不能把一条亮线和一条暗线计作两个周期。在 d 线下，10× 物镜的理论截止已低于该频率。若换成更高倍目镜，观看角度变大，丢失的基频仍然无法恢复。提升物镜数值孔径则能改变截止位置。即便基频进入通带，靠近截止的调制度也可能低到难以目辨。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 4.　</strong>d 线理想非相干传递，f 用 lp/mm 表示。最后一列给出三色近轴焦移的全跨度。</div><table class="booktabs "><thead><tr class="col-hdr"><th>物镜</th><th>截止 f</th><th>100</th><th>250</th><th>500</th><th>1000</th><th>2000</th><th>3500</th><th>Δz / µm</th></tr></thead><tbody><tr><td>10×</td><td>850.9</td><td>0.851</td><td>0.631</td><td>0.297</td><td>0.000</td><td>0.000</td><td>0.000</td><td>6.60401</td></tr><tr><td>40×</td><td>2212.4</td><td>0.942</td><td>0.856</td><td>0.715</td><td>0.445</td><td>0.035</td><td>0.000</td><td>1.56789</td></tr><tr><td>100×</td><td>4254.6</td><td>0.970</td><td>0.925</td><td>0.851</td><td>0.704</td><td>0.424</td><td>0.087</td><td>0.59384</td></tr></tbody></table></div><p class="body-p">The transfer curve assumes a uniformly illuminated circular pupil and incoherent intensity addition. It is an upper reference, not a measured MTF of the assembled microscope. Closing the condenser changes illumination coherence and angular coverage. For transmitted brightfield, interpreting the slider as a simple reduction of the collecting pupil is an engineering approximation. To measure contrast, use an unsaturated image, subtract dark signal, normalize by a flat field, and report the fundamental amplitude of a sinusoidal target relative to its input modulation. A square-wave target also carries odd harmonics and needs a separate conversion.</p></section></article><article id="leaf4"><section class="rep-sec" id="prescription"><h2 class="sec-title"><span class="sec-num">04</span>物镜处方与离焦容差　·　从名义设计到可测条件</h2><p class="body-p">面序从标本向目镜递增。曲率中心位于顶点出射侧时半径取正，平面在处方中用零曲率表示。相邻介质先后顺序与玻璃厚度同样重要。将正、负光焦度分配给色散不同的两种玻璃，可使两条谱线的焦点靠近。剩余的二级光谱、孔径球差以及胶合面的楔角仍可能移动第三条谱线的焦点，因而应逐线给出残差。</p><div class="eq-row"><span class="eq-math">s(r) = cr² / [1 + √(1 − c²r²)] + A₄r⁴ + A₆r⁶ + A₈r⁸ + A₁₀r¹⁰　　 c = 1/R</span><span class="eq-no">(4)</span></div><p class="body-p">单位约定为 mm，故 A₄ 的量纲为 mm⁻³，A₆、A₈、A₁₀ 的量纲依次为 mm⁻⁵、mm⁻⁷ 和 mm⁻⁹。锥常数取零。只把顶点半径送到加工端会漏掉非球面修正。下表用于核对曲面顺序与单位，加工和光线复算应读全精度处方。对两面胶合的界面，两片玻璃必须共享同一曲面定义。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 5.　</strong>物镜逐面核算值，顶点高度相对于标本。空气间隔也以实际通过的面登记。</div><table class="booktabs compact"><thead><tr class="col-hdr"><th>组 · 面</th><th>出射介质</th><th>z / mm</th><th>R / mm</th><th>有效半径</th><th>A₄</th><th>A₆</th><th>A₈</th><th>A₁₀</th></tr></thead><tbody><tr><td>10× · 01</td><td>N-BK7</td><td>6.000</td><td>∞</td><td>3.400</td><td>0.0000e+00</td><td>0.0000e+00</td><td>0.0000e+00</td><td>0.0000e+00</td></tr><tr><td>10× · 02</td><td>air</td><td>15.000</td><td>-7.75934</td><td>3.400</td><td>7.8139e-04</td><td>-6.9841e-06</td><td>9.1566e-06</td><td>-7.9428e-07</td></tr><tr><td>10× · 03</td><td>N-BK7</td><td>19.000</td><td>26.97400</td><td>4.050</td><td>2.1437e-03</td><td>2.5317e-05</td><td>-1.9050e-06</td><td>-1.5879e-07</td></tr><tr><td>10× · 04</td><td>N-SF11</td><td>22.000</td><td>-6.38646</td><td>4.050</td><td>-5.0109e-03</td><td>-2.4326e-05</td><td>5.8556e-06</td><td>2.8117e-07</td></tr><tr><td>10× · 05</td><td>air</td><td>24.000</td><td>80.19666</td><td>4.050</td><td>-2.8113e-04</td><td>-4.5298e-05</td><td>-1.3812e-06</td><td>1.0065e-07</td></tr><tr><td>10× · 06</td><td>N-BK7</td><td>27.000</td><td>192.82695</td><td>4.720</td><td>-1.4334e-06</td><td>-2.8308e-05</td><td>-1.4612e-06</td><td>-2.5665e-10</td></tr><tr><td>10× · 07</td><td>N-SF11</td><td>30.000</td><td>129.98508</td><td>4.720</td><td>2.0481e-03</td><td>2.1598e-05</td><td>-8.9824e-08</td><td>-5.0258e-08</td></tr><tr><td>10× · 08</td><td>air</td><td>32.000</td><td>-20.41061</td><td>4.720</td><td>4.8450e-04</td><td>1.7268e-05</td><td>-2.1449e-07</td><td>-1.7258e-08</td></tr><tr><td>40× · 01</td><td>N-BK7</td><td>0.600</td><td>∞</td><td>2.050</td><td>0.0000e+00</td><td>0.0000e+00</td><td>0.0000e+00</td><td>0.0000e+00</td></tr><tr><td>40× · 02</td><td>air</td><td>4.250</td><td>-2.24549</td><td>2.050</td><td>-1.9436e-02</td><td>-1.6089e-03</td><td>4.9617e-05</td><td>-2.0436e-06</td></tr><tr><td>40× · 03</td><td>N-BK7</td><td>5.300</td><td>-12.65580</td><td>2.850</td><td>-2.5874e-03</td><td>-3.4104e-04</td><td>-4.3071e-05</td><td>-2.5888e-06</td></tr><tr><td>40× · 04</td><td>air</td><td>7.300</td><td>-9.95448</td><td>2.850</td><td>4.7681e-03</td><td>6.7043e-04</td><td>4.6399e-05</td><td>4.3077e-06</td></tr><tr><td>40× · 05</td><td>N-BK7</td><td>8.500</td><td>14.40958</td><td>3.250</td><td>-3.9759e-03</td><td>-1.5224e-04</td><td>-9.3718e-06</td><td>-6.8652e-07</td></tr><tr><td>40× · 06</td><td>N-SF11</td><td>10.200</td><td>-9.20601</td><td>3.250</td><td>-1.0800e-03</td><td>-1.8491e-04</td><td>-1.3277e-05</td><td>-9.6510e-07</td></tr><tr><td>40× · 07</td><td>air</td><td>11.500</td><td>-21.70086</td><td>3.250</td><td>8.2036e-04</td><td>-3.2563e-05</td><td>-6.4854e-06</td><td>-4.4112e-07</td></tr><tr><td>40× · 08</td><td>N-BK7</td><td>12.600</td><td>40.54107</td><td>3.230</td><td>5.3479e-04</td><td>1.2815e-04</td><td>4.1970e-07</td><td>-7.2927e-07</td></tr><tr><td>40× · 09</td><td>N-SF11</td><td>14.400</td><td>-10.61315</td><td>3.230</td><td>-2.2022e-03</td><td>-2.9384e-04</td><td>-2.2009e-05</td><td>1.0017e-06</td></tr><tr><td>40× · 10</td><td>air</td><td>15.700</td><td>-26.65511</td><td>3.230</td><td>-2.6742e-03</td><td>-3.9981e-05</td><td>4.1739e-06</td><td>-9.5885e-08</td></tr><tr><td>100× · 01</td><td>N-SF11</td><td>0.200</td><td>∞</td><td>1.260</td><td>0.0000e+00</td><td>0.0000e+00</td><td>0.0000e+00</td><td>0.0000e+00</td></tr><tr><td>100× · 02</td><td>air</td><td>1.870</td><td>-1.27273</td><td>1.260</td><td>1.3474e-04</td><td>-5.7097e-03</td><td>-1.1212e-03</td><td>-2.9498e-03</td></tr><tr><td>100× · 03</td><td>N-BK7</td><td>2.300</td><td>-6.82876</td><td>2.130</td><td>-7.9756e-03</td><td>-1.8851e-03</td><td>-2.5167e-04</td><td>-3.3275e-05</td></tr><tr><td>100× · 04</td><td>air</td><td>3.700</td><td>-2.73962</td><td>2.130</td><td>-1.8843e-03</td><td>9.0228e-04</td><td>-1.4306e-04</td><td>-4.1770e-05</td></tr><tr><td>100× · 05</td><td>N-BK7</td><td>4.500</td><td>9.77614</td><td>2.415</td><td>-8.0093e-04</td><td>3.5829e-04</td><td>1.0165e-04</td><td>-3.4379e-06</td></tr><tr><td>100× · 06</td><td>N-SF11</td><td>5.800</td><td>-5.06057</td><td>2.415</td><td>5.8779e-03</td><td>-4.0916e-04</td><td>-1.1664e-04</td><td>-5.5829e-06</td></tr><tr><td>100× · 07</td><td>air</td><td>6.600</td><td>-22.97217</td><td>2.415</td><td>-1.9687e-03</td><td>1.7365e-04</td><td>9.9062e-05</td><td>-8.3793e-06</td></tr><tr><td>100× · 08</td><td>N-BK7</td><td>7.300</td><td>11.13739</td><td>2.560</td><td>-7.0892e-05</td><td>4.5181e-04</td><td>-6.0444e-07</td><td>-8.3030e-06</td></tr><tr><td>100× · 09</td><td>N-SF11</td><td>8.600</td><td>-3.87634</td><td>2.560</td><td>-5.1067e-03</td><td>-4.1099e-04</td><td>8.6464e-05</td><td>2.2878e-05</td></tr><tr><td>100× · 10</td><td>air</td><td>9.400</td><td>-12.35315</td><td>2.560</td><td>1.0239e-03</td><td>-1.0955e-04</td><td>-1.8232e-05</td><td>6.0443e-06</td></tr></tbody></table><div class="tbl-foot">用相邻两行的 z 差核算中心厚度。末面之后为中间像空间。有效半径指曲面计算域，单位 mm。处方显示值经四舍五入。</div></div><h3 class="sub-title">4.1　换向误差会吃掉多少景深</h3><p class="body-p">同一个调焦误差放在三组物镜上，结果可能差一个数量级。按 d 线将物方轴向位移沿正负两个方向扫描，先记录零位光斑，再向两侧查找首次越过同色第一暗环的样本。越界位置受采样步距限制，不能把扫描表里最后一个合格点当作连续边界。特别是高倍油镜，接近零位时需要更细的机械步距。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 6.　</strong>d 线物方光斑 RMS 半径（µm）。表头为标本相对参考焦面的轴向位移（µm）。</div><table class="booktabs "><thead><tr class="col-hdr"><th>物镜</th><th>-5</th><th>-3</th><th>-2</th><th>-1</th><th>-0.5</th><th>+0</th><th>+0.5</th><th>+1</th><th>+2</th><th>+3</th><th>+5</th></tr></thead><tbody><tr><td>10×</td><td>0.8766</td><td>0.5320</td><td>0.3749</td><td>0.2549</td><td>0.2286</td><td>0.2371</td><td>0.2774</td><td>0.3382</td><td>0.4894</td><td>0.6569</td><td>1.0081</td></tr><tr><td>40×</td><td>2.4835</td><td>1.4370</td><td>0.9120</td><td>0.3963</td><td>0.1792</td><td>0.2249</td><td>0.4622</td><td>0.7229</td><td>1.2583</td><td>1.8009</td><td>2.8991</td></tr><tr><td>100×</td><td>3.8635</td><td>2.2825</td><td>1.4904</td><td>0.6986</td><td>0.3063</td><td>0.1250</td><td>0.5041</td><td>0.9001</td><td>1.6962</td><td>2.4944</td><td>4.0948</td></tr></tbody></table></div><p class="body-p">A production acceptance test needs the actual melt indices and the actual cement layer. Check sag at several radii and inspect the minimum gap of adjacent surfaces over their common aperture. A positive center thickness alone cannot exclude an edge crossing. Measure a centered bead first, then translate it across the field without touching focus. A lateral drift with field angle suggests distortion or decenter, whereas a symmetric change in the best axial position suggests field curvature. Neither effect is established by the on-axis traces in this table.</p></section></article><article id="leaf5"><section class="rep-sec" id="arm"><h2 class="sec-title"><span class="sec-num">05</span>镜臂的静态偏转与一阶振动　·　网格能回答什么</h2><p class="body-p">把显微镜置于刚性桌面，锁紧倾转轴，先求镜臂在自重与前端负载下的变形，再求同一支承条件下的小振幅自由振动。玻片和物镜之间的相对姿态决定观察效果，因此位移读数必须注明测点。下表以镜臂前端作为结构评价位置。对松动铰链、弹性脚垫或柔性工作台，底部约束将发生变化，不能套用锁紧条件的固有频率。</p><p class="body-p">实体网格采用三线性八节点六面体，三级目标边长分别为 8、6、4 mm。镜臂用一致质量矩阵，头部 2.7795 kg 和载台支路 2.0789 kg 刚性耦合至对应截面，质心偏置取自实体，局部惯量用包围盒估计。基于锁紧状态求六阶模态，倾角扫描对第一阶施加初应力一阶修正。</p><div class="eq-row"><span class="eq-math">K u = F　　　 K φᵢ = ωᵢ² M φᵢ　　　 fᵢ = ωᵢ / (2π)　　　 εₕ = |qₕ − q₂ₕ| / |qₕ|</span><span class="eq-no">(5)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 7.　</strong>C 形支承三次离散结果。频率与角度采用各自的相邻网格相对差。</div><table class="booktabs "><thead><tr class="col-hdr"><th>层级</th><th>节点数</th><th>一阶 / Hz</th><th>频差 / %</th><th>下沉 / µm</th><th>偏转 / mrad</th><th>角度差 / %</th><th>频率 / 65 Hz</th></tr></thead><tbody><tr><td>I</td><td>1386</td><td>218.254</td><td>—</td><td>2.10194</td><td>0.020182</td><td>—</td><td>3.358</td></tr><tr><td>II</td><td>2688</td><td>216.780</td><td>0.6796</td><td>2.13442</td><td>0.020493</td><td>1.5163</td><td>3.335</td></tr><tr><td>III</td><td>8184</td><td>215.370</td><td>0.6547</td><td>2.16296</td><td>0.020765</td><td>1.3094</td><td>3.313</td></tr></tbody></table></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig3.webp" alt="左图为网格级次变化，中图展示镜臂一阶振型的归一化幅值，右图展示调焦传动接触带上的压力分布" /></div><figcaption><strong>Fig. 3.　</strong>左图为网格级次变化，中图展示镜臂一阶振型的归一化幅值，右图展示调焦传动接触带上的压力分布。特征向量乘任意常数仍是同一振型，颜色不能解释成实际位移，接触压力也不能当作整条齿根的等效应力。</figcaption></figure><h3 class="sub-title">5.1　把频率门槛转换为扰动试算</h3><p class="body-p">本设计取灰铸铁名义弹性模量 110.0 GPa、泊松比 0.26，基座输入加速度幅值 0.01 m/s²，阻尼比 2.0%。在完整有限元解之外，取单位模态参与系数建立一个可手工核查的单自由度参照。若桌面作正弦运动，令 r 等于激励频率除以一阶频率，则相对位移幅值为下式。它便于比较不同频率附近的放大效应，实际测点仍需求参与系数和振型分量。</p><div class="eq-row"><span class="eq-math">|x| = a₀ / {ω₁² √[(1 − r²)² + (2ζr)²]}　　　 r = f / f₁</span><span class="eq-no">(6)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 8.　</strong>单位参与系数下的相对位移参照。末两列仅在振动沿轴且载台不动时可直接解释为焦深占用。</div><table class="booktabs "><thead><tr class="col-hdr"><th>激励 / Hz</th><th>频率比</th><th>动态放大</th><th>相对位移 / nm</th><th>40× 景深占比 / %</th><th>100× 景深占比 / %</th></tr></thead><tbody><tr><td>5.00</td><td>0.0232</td><td>1.0005</td><td>5.464</td><td>0.393</td><td>0.959</td></tr><tr><td>25.00</td><td>0.1161</td><td>1.0136</td><td>5.535</td><td>0.398</td><td>0.972</td></tr><tr><td>50.00</td><td>0.2322</td><td>1.0569</td><td>5.772</td><td>0.415</td><td>1.013</td></tr><tr><td>60.00</td><td>0.2786</td><td>1.0841</td><td>5.920</td><td>0.426</td><td>1.039</td></tr><tr><td>65.00</td><td>0.3018</td><td>1.1001</td><td>6.008</td><td>0.432</td><td>1.054</td></tr><tr><td>193.83</td><td>0.9000</td><td>5.1712</td><td>28.239</td><td>2.030</td><td>4.957</td></tr><tr><td>215.37</td><td>1.0000</td><td>25.0000</td><td>136.524</td><td>9.816</td><td>23.963</td></tr><tr><td>236.91</td><td>1.1000</td><td>4.6607</td><td>25.452</td><td>1.830</td><td>4.467</td></tr></tbody></table></div><p class="body-p">A frequency margin alone does not bound motion at resonance. At r = 1 the amplification in this reference model becomes 1/(2ζ), so a factor-of-two error in damping gives a factor-of-two change in amplitude. To close the experimental loop, mount one accelerometer on the base and observe the objective seat and glass simultaneously with a differential displacement sensor. Sweep through the first peak in both directions. A peak that shifts with direction is evidence for contact nonlinearity, and a linear eigenmode should then be treated only as a local description of that joint state.</p><p class="body-p">在六阶模态叠加解中，40× 物镜、镜臂直立，沿 Z 或 Y 方向分别施加同幅基座激励。0 至 64 Hz 每隔 2 Hz 采样，光轴参考点相对基座的合位移最大分别为 3.437 与 6.066 nm。测点为镜头侧参考点，玻片若随载台同向运动，实际相对离焦需另取两点位移差。</p></section></article><article id="leaf6"><section class="rep-sec" id="drive"><h2 class="sec-title"><span class="sec-num">06</span>调焦传动与倾转稳定性　·　工作载荷下的余量</h2><h3 class="sub-title">6.1　大行程和微位移共用一条光轴</h3><p class="body-p">调焦箱把手轮转角分为两条传动路径。粗调使用斜齿轮与齿条，节圆半径由法向模数和螺旋角换算。微动使用短导程螺杆，换向时，预紧分体轮跟随齿距变化并保持两侧接触。标尺读数是输入端运动学分度。为判断玻片与物镜之间实际改变了多少，还要计入支承压缩、螺纹回转死区和导轨反向残量。</p><div class="eq-row"><span class="eq-math">rₚ = mₙ Z / (2 cos β)　　Δz粗 = rₚ Δφ　　Δz微 = P Δφ / (2π)　　Δφ in rad</span><span class="eq-no">(7)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 9.　</strong>输入角与理论位移。粗调值仅供行程内换算，大角度时必须先检查机械限位。</div><table class="booktabs "><thead><tr class="col-hdr"><th>手轮 / °</th><th>粗调 / mm</th><th>微动 / µm</th><th>40× 景深倍数（微动）</th><th>100× 景深倍数（微动）</th></tr></thead><tbody><tr><td>0.1</td><td>0.00903</td><td>0.06944</td><td>0.050</td><td>0.122</td></tr><tr><td>0.25</td><td>0.02259</td><td>0.17361</td><td>0.125</td><td>0.305</td></tr><tr><td>0.5</td><td>0.04517</td><td>0.34722</td><td>0.250</td><td>0.609</td></tr><tr><td>1</td><td>0.09034</td><td>0.69444</td><td>0.499</td><td>1.219</td></tr><tr><td>2</td><td>0.18069</td><td>1.38889</td><td>0.999</td><td>2.438</td></tr><tr><td>5</td><td>0.45172</td><td>3.47222</td><td>2.497</td><td>6.094</td></tr><tr><td>10</td><td>0.90345</td><td>6.94444</td><td>4.993</td><td>12.189</td></tr></tbody></table></div><p class="body-p">基准齿轮为 20 齿，法向模数 0.5 mm，齿宽 8 mm，螺旋角 15°。在该设计点，接触中心峰压为 395.074 MPa，换向估计失动为 1.4261 µm。同样的失动相当于 100× 油镜 d 线景深的 2.50 倍。即使满足 2 µm 机械限值，高倍时仍应从同一方向逼近焦点，在换向后重新找焦。</p><p class="body-p">单个承载半齿宽取 4 mm，黄铜齿轮与 440C 齿条的合成模量为 72.91 GPa，法向力 52.62 N。Hertz 接触半宽 21.200 µm，峰压等于两倍法向力除以 π、半宽与承载宽度的乘积。按两齿侧保持接触计算，预紧余力 22.23 N。局部塑性和循环点蚀另需硬度与耐久试验。</p><p class="body-p">用四节点平面单元离散局部接触区，将节点间距从 3.533 µm 细化到 0.883 µm，三次峰压为 394.931、395.077、395.111 MPa。最细网格与 Hertz 解相差 0.0094%。回差预算中，齿弯曲与接触变形占 0.477 µm，导轨与轴承占 0.600 µm，螺杆与回转项占 0.349 µm。</p><h3 class="sub-title">6.2　重心怎样越过支承边</h3><p class="body-p">倾转时，底座与耳轴座保留原位。对移动件先把质心移至铰链局部坐标，绕横向轴转动后再平移回全机坐标。将各零件质量乘以变换后的质心坐标再求和，得到总重心。支承边与重心投影之间的距离代表重力力臂。桌面支承若改成三枚脚垫，就应改用实际接触点生成的支承多边形。</p><div class="eq-row"><span class="eq-math">z′ = z₀ + (z − z₀) cos α − (y − y₀) sin α　　　 y′ = y₀ + (y − y₀) cos α + (z − z₀) sin α</span><span class="eq-no">(8)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 10.　</strong>标称装配的倾角扫描。转盘定位于 40×，载台居中。系数为后缘两侧各项重力恢复力矩之和除以倾覆力矩之和。∞ 表示该姿态无重力倾覆项。</div><table class="booktabs "><thead><tr class="col-hdr"><th>后倾 / °</th><th>重心 Y / mm</th><th>重心 Z / mm</th><th>后缘距 / mm</th><th>一阶 / Hz</th><th>轴倾 / mrad</th><th>抗倾覆系数</th></tr></thead><tbody><tr><td>0</td><td>52.541</td><td>106.663</td><td>93.459</td><td>215.368</td><td>0.020765</td><td>∞</td></tr><tr><td>5</td><td>58.210</td><td>107.864</td><td>87.790</td><td>215.368</td><td>0.017976</td><td>∞</td></tr><tr><td>10</td><td>63.962</td><td>108.566</td><td>82.038</td><td>215.368</td><td>0.015051</td><td>∞</td></tr><tr><td>15</td><td>69.753</td><td>108.765</td><td>76.247</td><td>215.368</td><td>0.012011</td><td>∞</td></tr><tr><td>20</td><td>75.540</td><td>108.458</td><td>70.460</td><td>215.368</td><td>0.008879</td><td>∞</td></tr><tr><td>25</td><td>81.277</td><td>107.648</td><td>64.723</td><td>215.368</td><td>0.005681</td><td>∞</td></tr><tr><td>30</td><td>86.923</td><td>106.340</td><td>59.077</td><td>215.368</td><td>0.002440</td><td>45.441</td></tr><tr><td>35</td><td>92.433</td><td>104.546</td><td>53.567</td><td>215.368</td><td>0.000832</td><td>12.673</td></tr><tr><td>40</td><td>97.766</td><td>102.279</td><td>48.234</td><td>215.368</td><td>0.004080</td><td>6.823</td></tr><tr><td>45</td><td>102.880</td><td>99.555</td><td>43.120</td><td>215.368</td><td>0.007303</td><td>4.568</td></tr></tbody></table></div><p class="body-p">A tipping check must identify both the candidate edge and the load that tries to roll the assembly about that edge. A wide footprint helps only when it remains in contact. The tabulated reserve assumes level, rigid support. A flexible bench, a pulled camera cable or a hand pressing on an eyepiece can change the external moment without changing any entry in the bill of materials. In a physical test, measure reactions beneath the feet as tilt increases. The first zero reaction signals contact redistribution. Stop before the projected resultant reaches an edge and compare the measured load distribution with the rigid-body prediction.</p></section></article><article id="leaf7"><section class="rep-sec" id="mass"><h2 class="sec-title"><span class="sec-num">07</span>质量分配与几何敏感性　·　设计改动的连带影响</h2><p class="body-p">本机按 6 个功能总成登记 63 个零件条目。材料按净实体体积计入。同一条目可以含成对零件，其条目质量已经包含数量，按表再乘数量会使两侧手轮、成对弹片等重复入账。标称总质量为 15.647944 kg。质量表所称完整率仅指发布模型中已登记的实体。胶层、油膜、镀层和未建模紧固件需要在实物称量时单列。</p><div class="eq-row"><span class="eq-math">m = Σᵢ ρᵢ Vᵢ　　　 rG = Σᵢ mᵢ rᵢ / m　　　 m筒 = π ρ L (D² − d²) / 4</span><span class="eq-no">(9)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 11.　</strong>按功能装配组归集。末两列为分组对俯仰质量一阶矩的贡献，基准取整机原点。</div><table class="booktabs "><thead><tr class="col-hdr"><th>功能总成</th><th>条目数</th><th>件数</th><th>质量 / g</th><th>比例 / %</th><th>Σ my / kg·mm</th><th>Σ mz / kg·mm</th></tr></thead><tbody><tr><td>底座与倾转</td><td>4</td><td>6</td><td>7646.158</td><td>48.864</td><td>401.600</td><td>150.476</td></tr><tr><td>机架与调焦</td><td>7</td><td>9</td><td>4974.623</td><td>31.791</td><td>390.312</td><td>1010.434</td></tr><tr><td>镜筒与目镜</td><td>8</td><td>9</td><td>666.327</td><td>4.258</td><td>0.000</td><td>193.828</td></tr><tr><td>物镜与转换</td><td>33</td><td>33</td><td>281.959</td><td>1.802</td><td>5.147</td><td>50.062</td></tr><tr><td>载台与夹具</td><td>5</td><td>7</td><td>1834.718</td><td>11.725</td><td>24.238</td><td>239.850</td></tr><tr><td>聚光与反射</td><td>6</td><td>7</td><td>244.160</td><td>1.560</td><td>0.690</td><td>24.400</td></tr><tr><td>合计</td><td>63</td><td>71</td><td>15647.944</td><td>100.000</td><td>821.986</td><td>1669.051</td></tr></tbody></table></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig4.webp" alt="左图换用运动分组，柱高为分组质量，标注为从重到轻的累积占比" /></div><figcaption><strong>Fig. 4.　</strong>左图换用运动分组，柱高为分组质量，标注为从重到轻的累积占比。中图对照倾覆限值 2.5。右图以理想圆筒为对象，逐项扰动外径、内径、长度和密度各 ±1%，有色条表示相对于基准质量的增减。扰动是灵敏度试验，不是加工公差。</figcaption></figure><h3 class="sub-title">7.1　为什么优先复核孔径与壁厚</h3><p class="body-p">主镜筒外径 38 mm、内径 31 mm，名义单边壁厚 3.5 mm。内径增加会减轻前端负载，外径增加则会加重。若内外径同时按比例放大，质量一阶相对变化为直径相对变化的两倍。若只修改一侧直径，分母仍是原来两直径平方之差，薄壁件就会出现显著放大。减薄时必须同时检查压圈支承、齿条安装面以及夹持后孔的圆度。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 12.　</strong>材料清单与净用量。密度为设计参考值，HT250 采用同级片状石墨铸铁的密度。</div><table class="booktabs "><thead><tr class="col-hdr"><th>材料</th><th>密度 / g·cm⁻³</th><th>模型净体积 / cm³</th><th>条目质量 / g</th><th>占比 / %</th><th>条目数</th></tr></thead><tbody><tr><td>HT250</td><td>7.2</td><td>1599.889</td><td>11519.2012</td><td>73.615</td><td>4</td></tr><tr><td>C36000</td><td>8.5</td><td>454.188</td><td>3860.5985</td><td>24.672</td><td>31</td></tr><tr><td>N-BK7</td><td>2.51</td><td>22.432</td><td>56.3033</td><td>0.360</td><td>14</td></tr><tr><td>N-SF11</td><td>3.22</td><td>0.408</td><td>1.3153</td><td>0.008</td><td>7</td></tr><tr><td>440C</td><td>7.75</td><td>26.098</td><td>202.2600</td><td>1.293</td><td>4</td></tr><tr><td>AISI 301</td><td>7.93</td><td>0.419</td><td>3.3256</td><td>0.021</td><td>2</td></tr><tr><td>Slide</td><td>2.5</td><td>1.976</td><td>4.9400</td><td>0.032</td><td>1</td></tr></tbody></table></div><p class="body-p">The most useful weighing sequence is to measure the bare base, the entire moving frame and the detachable head separately. Comparing only the final sum can conceal equal and opposite errors in base and head mass. Such errors leave the scale reading unchanged while shifting the center of gravity and the modal inertia. If the measured mass of a purchased part differs from the nominal calculation, replace its line value, remeasure its center, then repeat both the moment balance and the eigenvalue solve. An unlocated lump of extra mass cannot serve both purposes.</p></section></article><article id="leaf8"><section class="rep-sec" id="making"><h2 class="sec-title"><span class="sec-num">08</span>制造与光学装调　·　从基准传递到首件复验</h2><h3 class="sub-title">8.1　镜筒纵剖与调焦箱图纸</h3><figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1.412fr 1.412fr;gap:8px;align-items:center;">
+    <img class="fig-img" src="report_assets/dwg_01.webp" alt="focus_drive.svg" />
+    <img class="fig-img" src="report_assets/dwg_02.webp" alt="optical_axis.svg" />
+  </div>
+  <figcaption><strong>Fig. 5.</strong> 二维工程设计图纸与制造公差蓝图（源自本工程原生 CAD 导出）。左图为 <code>focus_drive.svg</code>，右图为 <code>optical_axis.svg</code>。全套可编辑 DXF 与 SVG 工程图纸（共 4 份）随站内制造交付包一并归档。</figcaption>
+</figure><p class="body-p">先从图签核对单位、轴向方向和基准字母，再到可放大的 SVG 读取公差框。DXF 用于交换几何。镜筒的回转轴是主要装调基准，端面限定轴向位置。调焦座还要控制轴孔对导向面的相对姿态。若先测外圆跳动就认定光轴合格，可能漏掉内孔与压圈座的偏心。镜片的光心、外缘定位圆和表面曲率中心应分别在检验记录中列项。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 13.　</strong>OpenCASCADE 写出 AP242 后重新读入，对照实体数、有效性与净体积。</div><table class="booktabs "><thead><tr class="col-hdr"><th>交换件</th><th>写出实体</th><th>读回实体</th><th>写出 / mm³</th><th>读回 / mm³</th><th>相对差 / %</th><th>拓扑有效</th></tr></thead><tbody><tr><td>tube.step</td><td>1</td><td>1</td><td>60695.5701</td><td>60695.5701</td><td>2.158e-12</td><td>是</td></tr><tr><td>focus.step</td><td>1</td><td>1</td><td>164428.1387</td><td>164428.1387</td><td>1.77e-14</td><td>是</td></tr><tr><td>micrographia.step</td><td>71</td><td>71</td><td>2105410.6017</td><td>2105410.6017</td><td>2.875e-13</td><td>是</td></tr></tbody></table><div class="tbl-foot">体积一致支持几何交换完整性。公差语义、材料清单、装配约束及特征历史需随图纸和源码单独交接。</div></div><h3 class="sub-title">8.2　黄铜件与光学件的不同验收路径</h3><p class="body-p">金属件采用 C36000 设计材料。筒体应保留同装夹加工内孔与端面所需的夹持区，精镗后在释放夹紧力的状态复测。调焦箱以轴孔和安装面作关联测量，先用检具确定导向面位置，再检查啮合带是否偏向齿宽一侧。可下载的 NC 文件描述标称轨迹。LinuxCNC 与 UGS 所连接的控制器可能对换刀、坐标原点、半径或直径编程采用不同约定。机床、刀具、毛坯、夹具及后处理器尚未绑定。上机前须由操作人员逐段人工复核并完成离线防碰撞与空运行。</p><p class="body-p">光学件按逐面加工表核对。先测曲面曲率和全口径矢高，再查中心厚度、边缘余厚与定心误差。胶合前分别测两片的透射偏折，配对后用同轴反射像监视固化引起的位移。面形光圈在指定检验波长下解释，局部不规则度与整体曲率误差分开评估。非球面需用与名义面相匹配的补偿检验或轮廓测量，单一球面样板无法验收高阶项。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 14.　</strong>拉姆斯登目镜的安装顺序。该组共用光学轴，顶点以标本为原点。</div><table class="booktabs "><thead><tr class="col-hdr"><th>面次</th><th>出射介质</th><th>顶点 / mm</th><th>顶点半径 / mm</th><th>有效直径 / mm</th><th>至后面 / mm</th></tr></thead><tbody><tr><td>1</td><td>N-BK7</td><td>209.333333</td><td>∞</td><td>16.000</td><td>2.500000</td></tr><tr><td>2</td><td>air</td><td>211.833333</td><td>-18.078406</td><td>16.000</td><td>21.014753</td></tr><tr><td>3</td><td>N-BK7</td><td>232.848086</td><td>18.078406</td><td>16.000</td><td>2.500000</td></tr><tr><td>4</td><td>air</td><td>235.348086</td><td>∞</td><td>16.000</td><td>出瞳侧</td></tr></tbody></table></div><h3 class="sub-title">8.3　打印验证件的责任范围</h3><p class="body-p">验证外壳与载玻片夹具可在 256 mm 成形空间内分别试制。先查三角网格水密性，再确认切片中的孔壁、薄片根部与起始层连通。对玻片夹具，实际夹持力和回弹量比外观更有意义。建议先用等厚代片测自由开口、夹入深度和释放后的残余变形。打印件只承担装配与操作验证，其层间刚度、热漂移和接触磨损均与金属设计不同。</p><p class="body-p">For incoming inspection, preserve the released drawing and the numerical surface schedule together. Record the gauge uncertainty and the temperature for every diameter. Fit the tube to the carriage without the lenses first, travel to both ends of the rack, then check runout at two axial stations. Their difference divided by station spacing estimates angular misalignment. A constant lateral offset at both stations instead points to decenter. Keeping these observations separate prevents an operator from tilting the objective to compensate for an error in the guide.</p></section></article><article id="leaf9"><section class="rep-sec" id="verification"><h2 class="sec-title"><span class="sec-num">09</span>光机联合复核　·　可复现性与实物边界</h2><h3 class="sub-title">9.1　从物镜中间像到出射角</h3><p class="body-p">对每个物镜和波长，按归一化瞳半径的平方积分。径向采用 20 点高斯求积，方位角取 24 个等间距样本，每个轴向位置共 480 条光线。三个物镜、三条谱线与 21 个离焦位置合计 90 720 条。判据采用全部样本的加权二阶矩，图中的点列只显示其中一部分。先在中间像面求截点，再继续通过两片目镜，按 25 mm 等效焦距把出射方向折回物方。</p><div class="eq-row"><span class="eq-math">σ² = Σᵢ wᵢ ‖rᵢ − Σⱼ wⱼ rⱼ‖²　　 Σᵢ wᵢ = 1　　 r眼 = (25 mm / M) (uₓ, uᵧ) / u<sub>z</sub></span><span class="eq-no">(10)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>Table 15.　</strong>同一物点的两种误差观测。F−C 表示两线的有符号近轴焦移差，二级谱为 d 线相对于 F、C 中点的偏移。</div><table class="booktabs "><thead><tr class="col-hdr"><th>物镜</th><th>d 线近轴倍率</th><th>F−C / µm</th><th>二级谱 / µm</th><th>出射 F / µm</th><th>出射 d / µm</th><th>出射 C / µm</th><th>最大出射 / Airy</th></tr></thead><tbody><tr><td>10×</td><td>9.9934</td><td>-1.58800</td><td>-5.81000</td><td>0.38004</td><td>0.23877</td><td>0.28466</td><td>0.3204</td></tr><tr><td>40×</td><td>39.9749</td><td>-0.57619</td><td>-1.27980</td><td>0.03350</td><td>0.22605</td><td>0.18439</td><td>0.4099</td></tr><tr><td>100×</td><td>99.9737</td><td>-0.07784</td><td>-0.55492</td><td>0.02375</td><td>0.12530</td><td>0.09881</td><td>0.4370</td></tr></tbody></table></div><p class="body-p">近轴焦移从接近光轴的射线与光轴的交点取得，纵向球差取边缘与近轴交点之差。高孔径下，近轴位置与全瞳最小均方根位置可能分开。10× 组的二级谱尤其明显。判断成像时应先固定共同的物面，再读各色空间光斑，不能逐色重调后把三个最小值拼成一幅白光图。点列小于第一暗环也不能替代波前、斯特列尔比或离轴视场试验。</p><h3 class="sub-title">9.2　复算和交接</h3><p class="body-p">复算使用相同处方、材料和边界，独立进程重新计算核心数值，最大相对差为 1.97056e-06%。这个结果衡量实现的可重复性。几何交换另以实体数和体积核对，网格离散另看表 7。三项误差来源不同，不能把文件重读误差代入频率收敛率，也不能把同一算法的复算当作不同软件的交叉验证。</p><p class="body-p">In OpticStudio, retain the three wavelengths and object-space aperture, import the even-order coefficients in millimetres and compare the last surface intercepts before enabling any refocus operand. In Mechanical, retain the same clamp, offsets, mass and acceleration spectrum. Compare the signs of static displacement in a shared local frame. For mode shapes compare normalized fields after projection onto common sample points, since an eigenvector may change sign between runs. SolidWorks Simulation can then test sensitivity to the actual mating faces and local bearing compliance. These are handoff instructions. No commercial solver output enters the numeric tables.</p><p class="body-p">碰撞检查覆盖工程装配状态下的机构运动。换镜应先抬升镜筒，再使转盘跨过两个定位位置之间的扇区，最后恢复到对应工作距离。爆炸图、剖面和骨架用于解释连接关系。它们不对应工作载荷下的实际位置。现场还应在空载玻片上逐档确认压片夹、镜头前缘和聚光镜的间隙，再进入高倍观察。</p><p class="body-p">在整机基准姿态逐对求实体交集，反光镜支轴插入镜框盲孔，未发现正体积重叠。再以包围体层次结构筛查转盘、调焦、载台和铰链的 2,270 个离散姿态，新增互穿 0 处。采样点之间的连续运动及更改齿形后的间隙仍要另核。</p><h3 class="sub-title">9.3　材料来源与可追溯输入</h3><ol class="ref-list"><li><a href="https://us.shop.schott.com/advanced-optics/en/Optical-Glass/SCHOTT-N-BK7/c/glass-SCHOTT%20N-BK7%C2%AE">SCHOTT · N-BK7® 517642.251</a>　冕玻璃色散与密度</li><li><a href="https://us.shop.schott.com/advanced-optics/en/Optical-Glass/N-SF11/c/glass-N-SF11">SCHOTT · N-SF11 785257.322</a>　火石玻璃与阿贝数</li><li><a href="https://alloys.copper.org/alloy/C36000">Copper Development Association · UNS C36000</a>　易切削黄铜的比重、弹性模量</li><li><a href="https://www.kippusa.com/en-us/en-gjl-250">KIPP · EN-GJL-250</a>　灰铸铁密度参考，实际铸件尚需材质证明</li><li><a href="https://www.microscopyu.com/glossary/lateral-resolution">Nikon MicroscopyU · Lateral resolution</a>　点分辨判据与圆孔衍射</li></ol><div class="remark-note">复核输入　sim/cases.yaml · sim/prescription.json · parts.json · mfg/lens_schedule.csv<br>处方 SHA-256　<code>def5a8b3c3d822c720895521dd306f0b7343d168449d4de42912a4223dfa879d</code><br>计算数据 SHA-256　<code>255340d7249786891b1e7c69b59b0e125020c219a2c590b57436e11cd8bda6a7</code></div></section>
+    <footer class="rep-footer">
+      <span>Cantus Engineering　•　Micrographia　/　精密光学与科学仪器</span>
+      <span>E5    /    Optical design study    ·    Rev. 2.0</span>
+    </footer></article>
+  </main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+<style>
+@media screen {
+article img{cursor:zoom-in}
+#figure-viewer{max-width:95vw;max-height:92vh;box-sizing:border-box;overflow:auto;padding:0;border:1px solid #667c80;border-radius:8px;background:#fff}
+#figure-viewer::backdrop{background:#061015df}
+#figure-viewer img{display:block;width:auto;max-width:93vw;max-height:89vh;height:auto;cursor:zoom-in}
+#figure-viewer img.expanded{max-width:none;max-height:none;cursor:zoom-out}
+#close-viewer{position:fixed;top:8px;right:12px;border:1px solid #758781;background:#122627;color:white;border-radius:20px;cursor:pointer;padding:6px 16px;font-size:14px;z-index:2}
+}
+@media print{#figure-viewer{display:none!important}}
+</style>
+<dialog id="figure-viewer" aria-label="查看原图"><button id="close-viewer" type="button">关闭 ×</button></dialog>
+<script>
+(()=>{const viewer=document.querySelector('#figure-viewer'), target=new Image()
+for(const image of document.querySelectorAll('article img')){
+ if(image.closest('a'))continue
+ const open=()=>{viewer.appendChild(target);target.src=image.currentSrc||image.src;target.alt=image.alt;target.className='';viewer.showModal();viewer.scrollTo(0,0)}
+ image.tabIndex=0;image.setAttribute('role','button');image.title='查看原图'
+ image.addEventListener('click',open)
+ image.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();open()}})
+}
+target.addEventListener('click',()=>target.classList.toggle('expanded'))
+viewer.addEventListener('click',e=>{if(e.target!==target)viewer.close()})
+viewer.addEventListener('close',()=>{target.remove()})
+})()
+</script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>

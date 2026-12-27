@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Solvaix 住宅 MEP · 五智能体建筑与管网数字孪生 | Cantus Engineering</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
+  <link rel="stylesheet" href="./assets/workbench.css" />
+</head>
+<body class="ce-shell">
+
+  <!-- Zone [1]: Unified 48px Single-Row Top Bar -->
+  <header class="ce-topbar" role="banner">
+    <div class="ce-top-left">
+      <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台">
+        <span aria-hidden="true">←</span>
+        <span class="ce-back-full">工程平台</span>
+        <span class="ce-back-short">平台</span>
+      </a>
+      <span class="ce-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none">
+          <path d="M8 1.2L14.8 8L8 14.8L1.2 8L8 1.2Z" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M8 4.4L11.6 8L8 11.6L4.4 8L8 4.4Z" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="ce-brand-title">Solvaix 住宅 MEP</span>
+      <span class="ce-track-pill">E6</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="实时工程关键指标">
+      <div class="ce-kpi-pill" title="BVH 吊顶管线综合净空检测">
+        <span class="ce-dot" id="kpi-clash-dot"></span>
+        <span>碰撞</span>
+        <strong id="kpi-clash" class="ce-num">0 碰撞</strong>
+      </div>
+      <div class="ce-kpi-pill" title="全年单位面积建筑总能耗">
+        <span class="ce-dot info" id="kpi-eui-dot"></span>
+        <span>能耗</span>
+        <strong id="kpi-eui" class="ce-num">68.4 kWh/m²·yr</strong>
+      </div>
+      <div class="ce-kpi-pill" title="客厅大跨度楼板 2.0 kN/m² 活载抗弯安全系数">
+        <span class="ce-dot" id="kpi-sf-dot"></span>
+        <span>楼板 SF</span>
+        <strong id="kpi-sf" class="ce-num">SF 2.86</strong>
+      </div>
+    </div>
+
+    <div class="ce-top-actions">
+      <a class="ce-top-btn ce-hide-sm" href="./report.html">学术报告</a>
+      <a class="ce-top-btn ce-hide-sm" href="https://liuguangrui.top/ai-scientist-2/previews/gallery/" target="_blank" rel="noopener">原版 3D</a>
+      <button id="btn-reset" class="ce-top-btn ce-hide-sm" type="button">重置</button>
+      <button id="btn-drawer-toggle" class="ce-top-btn ce-top-btn-accent" type="button" aria-expanded="true">工作台</button>
+    </div>
+  </header>
+
+  <!-- Main 3D Interactive Viewport (>= 72% desktop) -->
+  <main class="ce-viewport" id="viewport" aria-label="Solvaix 住宅与 MEP 管网三维交互视口">
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="hud-canvas"></canvas>
+
+    <!-- Subtle mode hint -->
+    <div class="ce-mode-hint" id="mode-hint">
+      <strong id="mode-hint-tag">轨道视角</strong>
+      <span id="mode-hint-desc">左键旋转 · 右键平移 · 滚轮缩放 · 点击构件描边标注</span>
+    </div>
+
+    <!-- Multi-physics continuous colorbar legend (hidden when fieldMode === none) -->
+    <div class="ce-field-legend" id="field-legend" aria-live="polite">
+      <div class="ce-legend-head">
+        <span id="legend-title">HVAC 沿程压损云图</span>
+        <span class="ce-legend-unit" id="legend-unit">Pa</span>
+      </div>
+      <div class="ce-legend-bar" id="legend-bar"></div>
+      <div class="ce-legend-ticks ce-num">
+        <span id="legend-min">0</span>
+        <span id="legend-mid">120</span>
+        <span id="legend-max">240</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Zone [2] & [3]: Bottom-Center Mode Dock + Natural Language Command Bar -->
+  <section class="ce-bottom-dock" aria-label="交互模式与自然语言控制栏">
+    <!-- Single-line NL Receipt -->
+    <div class="ce-nl-receipt" id="nl-receipt" role="status" aria-live="polite">
+      <span class="ce-dot" id="nl-receipt-dot"></span>
+      <span class="ce-receipt-text" id="nl-receipt-text"></span>
+      <button class="ce-receipt-close" id="nl-receipt-close" type="button" aria-label="关闭回执">×</button>
+    </div>
+
+    <!-- Contextual Subbar: Explode -->
+    <div class="ce-subbar" id="subbar-explode">
+      <span class="ce-subbar-label">分层爆炸拆解</span>
+      <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解比例" />
+      <span id="explode-val" class="ce-num ce-slider-val">0%</span>
+      <button id="btn-explode-zero" class="ce-pill-mini" type="button">合拢</button>
+    </div>
+
+    <!-- Contextual Subbar: Real-Time GPU Section Cut -->
+    <div class="ce-subbar" id="subbar-section">
+      <span class="ce-subbar-label">实时剖切</span>
+      <div class="ce-axis-group" role="group" aria-label="剖切轴">
+        <button class="ce-pill-mini active" data-sec-axis="x" type="button">X 轴</button>
+        <button class="ce-pill-mini" data-sec-axis="y" type="button">Y 轴</button>
+        <button class="ce-pill-mini" data-sec-axis="z" type="button">Z 轴</button>
+      </div>
+      <input id="section-slider" type="range" min="5" max="95" step="1" value="52" aria-label="剖切位置" />
+      <span id="section-val" class="ce-num ce-slider-val">52%</span>
+      <button id="btn-section-flip" class="ce-pill-mini" type="button" title="翻转剖切保留侧">反侧</button>
+    </div>
+
+    <!-- Contextual Subbar: Part Drag Elevation -->
+    <div class="ce-subbar" id="subbar-drag">
+      <span class="ce-subbar-label">拖标高</span>
+      <div class="ce-axis-group" role="group" aria-label="拖拽目标管线">
+        <button class="ce-pill-mini active" data-drag-target="hvac" type="button">主风管</button>
+        <button class="ce-pill-mini" data-drag-target="plumb" type="button">给水干管</button>
+        <button class="ce-pill-mini" data-drag-target="elec" type="button">电桥架</button>
+      </div>
+      <span id="subbar-drag-dz" class="ce-num ce-slider-val">ΔZ 0 mm</span>
+      <button id="btn-subbar-bypass" class="ce-pill-mini" type="button">翻弯避让</button>
+    </div>
+
+    <!-- Zone [2]: Unified 6-Mode Bar (Exact Order & Names) -->
+    <nav class="ce-mode-bar" aria-label="三维交互模式">
+      <button class="ce-mode-btn active" data-mode="orbit" aria-pressed="true" type="button">轨道视角</button>
+      <button class="ce-mode-btn" data-mode="walk6dof" aria-pressed="false" type="button">整机 6-DoF</button>
+      <button class="ce-mode-btn" data-mode="drag" aria-pressed="false" type="button">零件拖拽</button>
+      <button class="ce-mode-btn" data-mode="explode" aria-pressed="false" type="button">爆炸拆解</button>
+      <button class="ce-mode-btn" data-mode="section" aria-pressed="false" type="button">实时剖切</button>
+      <button class="ce-mode-btn" data-mode="avatar" aria-pressed="false" type="button">骨架 Avatar</button>
+    </nav>
+
+    <!-- Zone [3]: Unified Natural Language Bar -->
+    <div class="ce-nl-wrap">
+      <div class="ce-nl-chips" aria-label="快捷中文指令">
+        <button class="ce-chip" type="button" data-nl="按建筑结构、HVAC 风管、给排水管网和电气桥架顺序分阶段演示五专业协同建造并报告 0 碰撞">五专业协同建造</button>
+        <button class="ce-chip" type="button" data-nl="把主风管标高上移 150 毫米测试穿梁碰撞告警并自动给出翻弯避让净高">主风管上移150mm测碰撞</button>
+        <button class="ce-chip" type="button" data-nl="切换至夏季 38 度高温与冬季 -5 度严寒工况对比围护结构传热负荷与空调主机选型">夏季38°C/冬季-5°C负荷</button>
+      </div>
+      <form class="ce-nl-bar" id="nl-form" autocomplete="off">
+        <input id="nl-input" type="text" placeholder="输入中文指令（如：隐藏屋顶隔离MEP压损、主风管上移150mm、楼板挠度云图…）" aria-label="自然语言工程控制指令" />
+        <button id="nl-send" class="ce-nl-send" type="submit">执行</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Zone [4]: Unified Right 352px Collapsible Workbench Drawer -->
+  <aside class="ce-drawer" id="drawer" aria-label="Solvaix 工程工作台">
+    <div class="ce-tabs" role="tablist">
+      <button class="ce-tab active" role="tab" aria-selected="true" data-tab="control" type="button">操控与骨架</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="parametric" type="button">参数化建模</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="sim" type="button">多物理仿真</button>
+      <button class="ce-tab" role="tab" aria-selected="false" data-tab="mfg" type="button">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+
+      <!-- ==================== TAB 1: 操控与骨架 ==================== -->
+      <div class="ce-tab-panel active" id="panel-control" role="tabpanel">
+        <!-- 2D -> 3D Construction Timeline -->
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">2D 平面图 → 3D 建造时间轴</div>
+            <span class="ce-badge ce-badge-accent ce-num" id="timeline-stage-badge">100% 竣工交验</span>
+          </div>
+          <div class="ce-slider-item">
+            <input id="timeline-slider" type="range" min="0" max="100" step="1" value="100" aria-label="建筑建造进度" />
+            <div class="ce-slider-meta ce-num">
+              <span>0% 2D平面</span><span>25% 结构</span><span>50% 墙窗</span><span>70% HVAC</span><span>85% 水电</span><span>100% 屋顶</span>
+            </div>
+          </div>
+          <div class="ce-row-wrap" style="margin-top:8px;">
+            <button id="btn-timeline-play" class="ce-btn ce-btn-primary ce-btn-sm" type="button">▶ 播放五专业协同</button>
+            <button class="ce-btn ce-btn-sm" data-tl="0" type="button">2D蓝图</button>
+            <button class="ce-btn ce-btn-sm" data-tl="30" type="button">框架</button>
+            <button class="ce-btn ce-btn-sm" data-tl="72" type="button">风管</button>
+            <button class="ce-btn ce-btn-sm" data-tl="100" type="button">竣工</button>
+          </div>
+        </div>
+
+        <!-- Five-Discipline Layer Isolation -->
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">五专业图层隔离</div>
+            <button id="btn-isolate-mep" class="ce-btn ce-btn-sm" type="button">仅看 MEP 管综</button>
+          </div>
+          <div class="ce-toggle-grid">
+            <button class="ce-layer-btn on" data-layer="struct" type="button"><span class="ce-swatch" style="background:#94a3b8"></span>结构与楼板</button>
+            <button class="ce-layer-btn on" data-layer="arch" type="button"><span class="ce-swatch" style="background:#cbd5e1"></span>墙体与屋顶</button>
+            <button class="ce-layer-btn on" data-layer="hvac" type="button"><span class="ce-swatch" style="background:#3d74e0"></span>HVAC 暖通</button>
+            <button class="ce-layer-btn on" data-layer="plumb" type="button"><span class="ce-swatch" style="background:#1a9dcf"></span>给排水管网</button>
+            <button class="ce-layer-btn on" data-layer="elec" type="button"><span class="ce-swatch" style="background:#e0a91a"></span>强弱电桥架</button>
+            <button class="ce-layer-btn on" data-layer="roof" type="button"><span class="ce-swatch" style="background:#64748b"></span>斜坡屋顶</button>
+          </div>
+        </div>
+
+        <!-- Ceiling MEP Elevation & Live BVH Clash Detection -->
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">吊顶 MEP 标高与 BVH 避让</div>
+            <span class="ce-badge ce-badge-ok ce-num" id="bvh-status-badge">0 碰撞</span>
+          </div>
+          <div class="ce-clash-box" id="clash-diag-box">
+            <div class="ce-clash-title" id="clash-diag-title">BVH 净空检测通过 · 全宅 0 碰撞</div>
+            <div class="ce-clash-detail ce-num" id="clash-diag-detail">主梁底标高 3.240 m · 主风管顶 3.150 m · 净距 +90 mm</div>
+          </div>
+          <div class="ce-slider-group">
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">主风管标高 ΔZ <span class="ce-code-tag">sup-trunk-1/2</span></span>
+                <span class="ce-slider-val ce-num" id="val-drag-hvac">0 mm</span>
+              </div>
+              <input id="sl-drag-hvac" type="range" min="-250" max="250" step="5" value="0" />
+            </div>
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">给水干管标高 ΔZ <span class="ce-code-tag">plumb-main</span></span>
+                <span class="ce-slider-val ce-num" id="val-drag-plumb">0 mm</span>
+              </div>
+              <input id="sl-drag-plumb" type="range" min="-150" max="150" step="5" value="0" />
+            </div>
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">强弱电桥架 ΔZ <span class="ce-code-tag">elec-tray</span></span>
+                <span class="ce-slider-val ce-num" id="val-drag-elec">0 mm</span>
+              </div>
+              <input id="sl-drag-elec" type="range" min="-150" max="150" step="5" value="0" />
+            </div>
+          </div>
+          <div class="ce-row" style="margin-top:9px;">
+            <button id="btn-auto-bypass" class="ce-btn ce-btn-primary ce-btn-sm" style="flex:1;" type="button">一键自动翻弯避让</button>
+            <button id="btn-drag-zero" class="ce-btn ce-btn-sm" type="button">标高归零</button>
+          </div>
+        </div>
+
+        <!-- Skeleton Avatar & Component Directory -->
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">骨架代理与构件目录</div>
+            <span class="ce-num" id="part-count-lbl" style="font-size:10.5px;color:var(--ce-muted);">0 构件</span>
+          </div>
+          <label class="ce-check-row">
+            <span>通用骨架 Avatar（气流/压损/柱网）</span>
+            <input id="chk-avatar" type="checkbox" />
+          </label>
+          <label class="ce-check-row">
+            <span>显示 BVH 净空检测包围盒</span>
+            <input id="chk-bvh-boxes" type="checkbox" checked />
+          </label>
+          <label class="ce-check-row" style="margin-bottom:7px;">
+            <span>显示房间功能标注</span>
+            <input id="chk-room-labels" type="checkbox" checked />
+          </label>
+          <input id="part-search" class="ce-input" type="search" placeholder="筛选构件名称或编号（如 sup-trunk / AHU / 主梁）" />
+          <div class="ce-scroll-list" id="part-list"></div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: 参数化建模 ==================== -->
+      <div class="ce-tab-panel" id="panel-parametric" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">在线参数化 BIM / CAD 实时重建</div>
+            <button id="btn-param-reset" class="ce-btn ce-btn-sm" type="button">恢复默认尺寸</button>
+          </div>
+          <div class="ce-slider-group">
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">外墙 XPS 保温层厚<span class="ce-code-tag">wall_insul_mm</span></span>
+                <span class="ce-slider-val ce-num" id="val-p-insul">80 mm</span>
+              </div>
+              <input id="sl-p-insul" type="range" min="30" max="120" step="5" value="80" />
+              <div class="ce-slider-meta ce-num"><span>30 mm</span><span>基准 80 mm</span><span>120 mm</span></div>
+            </div>
+
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">外窗传热系数 U<span class="ce-code-tag">window_u_w_m2k</span></span>
+                <span class="ce-slider-val ce-num" id="val-p-winu">1.5 W/m²K</span>
+              </div>
+              <input id="sl-p-winu" type="range" min="1.1" max="3.2" step="0.1" value="1.5" />
+              <div class="ce-slider-meta ce-num"><span>1.1 三玻Low-E</span><span>基准 1.5</span><span>3.2 单玻</span></div>
+            </div>
+
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">新风换气次数<span class="ce-code-tag">ach_fresh</span></span>
+                <span class="ce-slider-val ce-num" id="val-p-ach">0.7 ACH</span>
+              </div>
+              <input id="sl-p-ach" type="range" min="0.5" max="2.0" step="0.1" value="0.7" />
+              <div class="ce-slider-meta ce-num"><span>0.5 ACH</span><span>基准 0.7</span><span>2.0 ACH</span></div>
+            </div>
+
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">主风管截面宽<span class="ce-code-tag">main_duct_w_mm</span></span>
+                <span class="ce-slider-val ce-num" id="val-p-ductw">350 mm</span>
+              </div>
+              <input id="sl-p-ductw" type="range" min="250" max="500" step="10" value="350" />
+              <div class="ce-slider-meta ce-num"><span>250 mm</span><span>基准 350 mm</span><span>500 mm</span></div>
+            </div>
+
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">客厅楼板板厚<span class="ce-code-tag">slab_thick_mm</span></span>
+                <span class="ce-slider-val ce-num" id="val-p-slab">140 mm</span>
+              </div>
+              <input id="sl-p-slab" type="range" min="100" max="180" step="5" value="140" />
+              <div class="ce-slider-meta ce-num"><span>100 mm</span><span>基准 140 mm</span><span>180 mm</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">几何变更联动工程重算</div>
+            <span class="ce-badge ce-badge-accent">实时 WebGL2 同步</span>
+          </div>
+          <div class="ce-metric-grid">
+            <div class="ce-metric-tile" id="tile-p-eui">
+              <div class="ce-metric-lbl">全年建筑能耗 EUI</div>
+              <div class="ce-metric-val ce-num" id="pm-eui">68.4</div>
+              <div class="ce-metric-sub ce-num" id="pm-eui-sub">kWh/m²·yr (基准)</div>
+            </div>
+            <div class="ce-metric-tile" id="tile-p-dp">
+              <div class="ce-metric-lbl">最不利环路静压损</div>
+              <div class="ce-metric-val ce-num" id="pm-dp">186 Pa</div>
+              <div class="ce-metric-sub ce-num" id="pm-vel-sub">主管风速 3.42 m/s</div>
+            </div>
+            <div class="ce-metric-tile" id="tile-p-defl">
+              <div class="ce-metric-lbl">客厅楼板挠跨比</div>
+              <div class="ce-metric-val ce-num" id="pm-defl">1 / 468</div>
+              <div class="ce-metric-sub ce-num" id="pm-defl-sub">挠度 11.7 mm ≤ L/250</div>
+            </div>
+            <div class="ce-metric-tile" id="tile-p-sf">
+              <div class="ce-metric-lbl">配筋抗弯安全系数</div>
+              <div class="ce-metric-val ce-num" id="pm-sf">SF 2.86</div>
+              <div class="ce-metric-sub ce-num" id="pm-mass-sub">C35+风管 86.2 t</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: 多物理仿真 ==================== -->
+      <div class="ce-tab-panel" id="panel-sim" role="tabpanel">
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">多物理边界工况</div>
+            <button id="btn-sim-play" class="ce-btn ce-btn-sm active" type="button">⏸ 动态流场</button>
+          </div>
+          <div class="ce-row-wrap" style="margin-bottom:9px;">
+            <button class="ce-btn ce-btn-sm" id="btn-case-summer" type="button">夏季 38°C</button>
+            <button class="ce-btn ce-btn-sm" id="btn-case-winter" type="button">冬季 -5°C</button>
+            <button class="ce-btn ce-btn-sm" id="btn-case-std" type="button">设计日 32°C</button>
+            <button class="ce-btn ce-btn-sm" id="btn-case-peak" type="button">极端过载</button>
+          </div>
+          <div class="ce-slider-group">
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">室外干球温度 T_out</span>
+                <span class="ce-slider-val ce-num" id="val-s-tout">35.0 °C</span>
+              </div>
+              <input id="sl-s-tout" type="range" min="-10" max="42" step="0.5" value="35" />
+            </div>
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">送风风量倍率</span>
+                <span class="ce-slider-val ce-num" id="val-s-flow">100%</span>
+              </div>
+              <input id="sl-s-flow" type="range" min="70" max="130" step="2" value="100" />
+            </div>
+            <div class="ce-slider-item">
+              <div class="ce-slider-top">
+                <span class="ce-slider-name">给水同时并发率</span>
+                <span class="ce-slider-val ce-num" id="val-s-conc">55%</span>
+              </div>
+              <input id="sl-s-conc" type="range" min="20" max="100" step="5" value="55" />
+            </div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">三维物理云图叠加</div>
+            <span class="ce-badge ce-badge-info" id="sim-source-badge">求解就绪</span>
+          </div>
+          <div class="ce-field-grid">
+            <button class="ce-field-btn active" data-field="none" type="button"><span>关闭云图（真实 PBR 材质）</span><span class="ce-num">PBR</span></button>
+            <button class="ce-field-btn" data-field="hvac_pressure" type="button"><span>HVAC 沿程压损与风速云图</span><span class="ce-num">Pa / m/s</span></button>
+            <button class="ce-field-btn" data-field="plumb_head" type="button"><span>给排水水力动压云图</span><span class="ce-num">MPa</span></button>
+            <button class="ce-field-btn" data-field="slab_deflection" type="button"><span>客厅楼板活载挠度与弯曲应力</span><span class="ce-num">mm / SF</span></button>
+            <button class="ce-field-btn" data-field="envelope_thermal" type="button"><span>围护结构冷热传热负荷云图</span><span class="ce-num">W/m²</span></button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">实时物理读数与超限告警</div>
+            <span class="ce-badge ce-badge-ok" id="sim-alarm-badge">全部合规</span>
+          </div>
+          <div class="ce-metric-grid">
+            <div class="ce-metric-tile" id="tile-s-imb">
+              <div class="ce-metric-lbl">房间送风最大不平衡</div>
+              <div class="ce-metric-val ce-num" id="sm-imb">4.8%</div>
+              <div class="ce-metric-sub">限值 ≤ 10.0%</div>
+            </div>
+            <div class="ce-metric-tile" id="tile-s-vel">
+              <div class="ce-metric-lbl">最不利支管风速</div>
+              <div class="ce-metric-val ce-num" id="sm-vel">3.42 m/s</div>
+              <div class="ce-metric-sub" id="sm-vel-sub">风噪限值 ≤ 4.5 m/s</div>
+            </div>
+            <div class="ce-metric-tile" id="tile-s-head">
+              <div class="ce-metric-lbl">最不利器具供水动压</div>
+              <div class="ce-metric-val ce-num" id="sm-head">0.192 MPa</div>
+              <div class="ce-metric-sub" id="sm-head-sub">最低限值 ≥ 0.10 MPa</div>
+            </div>
+            <div class="ce-metric-tile" id="tile-s-load">
+              <div class="ce-metric-lbl">当前工况传热负荷</div>
+              <div class="ce-metric-val ce-num" id="sm-load">11.8 kW</div>
+              <div class="ce-metric-sub" id="sm-load-sub">制冷 · AHU-1</div>
+            </div>
+          </div>
+          <div style="margin-top:9px;">
+            <div class="ce-card-title" style="margin-bottom:4px;font-size:11px;color:var(--ce-muted);">夏季 38°C vs 冬季 -5°C 围护负荷与主机选型对比</div>
+            <table class="ce-table" id="sim-compare-table">
+              <thead>
+                <tr><th>工况</th><th class="num">围护负荷</th><th class="num">新风负荷</th><th class="num">总峰值</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>夏季 38°C</td><td class="num" id="cmp-sum-env">9.4 kW</td><td class="num" id="cmp-sum-vent">3.2 kW</td><td class="num" id="cmp-sum-tot">12.6 kW</td></tr>
+                <tr><td>冬季 -5°C</td><td class="num" id="cmp-win-env">8.1 kW</td><td class="num" id="cmp-win-vent">3.6 kW</td><td class="num" id="cmp-win-tot">11.7 kW</td></tr>
+              </tbody>
+            </table>
+            <div class="ce-stage-note" id="sim-equip-rec">
+              <strong>推荐主机选型：</strong>14.0 kW 变频空气源热泵 HP-1（COP 3.85）+ 2200 m³/h 低噪变风量 AHU-1；相比基准围护节能 <strong id="cmp-save-pct">18.4%</strong>。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: 制造与下载 ==================== -->
+      <div class="ce-tab-panel" id="panel-mfg" role="tabpanel">
+        <!-- Staged Assembly Player -->
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">五专业建造与装配工艺回放</div>
+            <span class="ce-badge ce-badge-accent ce-num" id="mfg-stage-pct">100%</span>
+          </div>
+          <div class="ce-row">
+            <button id="btn-mfg-play" class="ce-btn ce-btn-primary ce-btn-sm" type="button">▶ 播放装配</button>
+            <input id="mfg-timeline-slider" type="range" min="0" max="100" step="1" value="100" style="flex:1;" aria-label="装配进度" />
+          </div>
+          <div class="ce-stage-note" id="mfg-stage-desc">
+            <strong>阶段 5 · 电气桥架与斜屋面封顶：</strong>完成 240V/120V 配电箱与顶灯布线，吊装双坡冷弯轻钢屋架及保温屋面，全宅 BVH 复核 0 碰撞交付。
+          </div>
+        </div>
+
+        <!-- 1:50 3D Printing Slice Preview + Duct Laser Flat Pattern -->
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">1:50 分层 3D 打印切片与风管激光展开</div>
+          </div>
+          <div class="ce-slider-item">
+            <div class="ce-slider-top">
+              <span class="ce-slider-name">1:50 模型切片层数</span>
+              <span class="ce-slider-val ce-num" id="val-slice-layer">第 142 / 240 层 (Z=3.02 m)</span>
+            </div>
+            <input id="sl-slice-layer" type="range" min="1" max="240" step="1" value="142" />
+          </div>
+          <div class="ce-preview-wrap">
+            <canvas id="slice-canvas" class="ce-preview-canvas" width="320" height="136"></canvas>
+            <div class="ce-preview-caption ce-num">
+              <span id="slice-zone-lbl">吊顶 MEP 管综层</span>
+              <span id="slice-stats-lbl">0.20mm层高 · PLA/PETG · 14.6h</span>
+            </div>
+          </div>
+
+          <div class="ce-slider-top" style="margin-top:9px;">
+            <span class="ce-slider-name">镀锌风管激光下料展开刀路</span>
+            <span class="ce-slider-val ce-num" id="val-laser-util">板材利用率 87.4%</span>
+          </div>
+          <div class="ce-preview-wrap">
+            <canvas id="laser-canvas" class="ce-preview-canvas" width="320" height="136"></canvas>
+            <div class="ce-preview-caption ce-num">
+              <span>SGCC 0.8mm 镀锌板 · 1220×2440</span>
+              <span id="laser-duct-lbl">主风管 350×280</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Five-Discipline BOM / BOQ Search Table -->
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">五专业工程量 BOM / BOQ</div>
+            <span class="ce-num" id="bom-summary-lbl" style="font-size:10.5px;color:var(--ce-accent);">--</span>
+          </div>
+          <div class="ce-row" style="margin-bottom:6px;">
+            <input id="bom-search" class="ce-input" type="search" placeholder="检索材料、专业或规格（如 C35 / 镀锌 / PEX）" />
+          </div>
+          <div class="ce-scroll-list" style="max-height:164px;">
+            <table class="ce-table">
+              <thead>
+                <tr><th>构件/材料</th><th>专业</th><th class="num">工程量</th><th class="num">造价/碳排</th></tr>
+              </thead>
+              <tbody id="bom-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Downloads from site/downloads/ -->
+        <div class="ce-card">
+          <div class="ce-card-head">
+            <div class="ce-card-title">工程交付包下载</div>
+            <span class="ce-badge ce-badge-accent ce-num" id="dl-count-badge">加载中</span>
+          </div>
+          <div class="ce-dl-list" id="dl-list">
+            <div style="font-size:11.5px;color:var(--ce-muted);padding:4px 0;">正在读取制造交付清单…</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <script defer src="./assets/app.js"></script>
+
+<style id="cantus-brand-3d-css">
+.cantus-brand-3d{
+  position:fixed;top:60px;left:16px;z-index:18;pointer-events:none;user-select:none;-webkit-user-select:none;
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;
+  background:rgba(9,14,18,.68);border:1px solid rgba(94,234,212,.28);
+  box-shadow:0 4px 16px rgba(0,0,0,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1;
+}
+.cantus-brand-3d .cb-name{font-size:13px;font-weight:750;letter-spacing:.2px;color:#f3faf8}
+.cantus-brand-3d .cb-sep{width:1px;height:11px;background:rgba(255,255,255,.22)}
+.cantus-brand-3d .cb-sub{font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#5eead4}
+@media(max-width:680px){.cantus-brand-3d{top:54px;left:10px;padding:4px 9px;}.cantus-brand-3d .cb-name{font-size:11.5px}.cantus-brand-3d .cb-sub{font-size:9px;letter-spacing:1px}}
+</style>
+<div id="cantus-brand-3d" class="cantus-brand-3d" aria-label="Cantus Engineer">
+  <svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span class="cb-name">Cantus</span><span class="cb-sep"></span><span class="cb-sub">Engineer</span>
+</div>
+
+
+</body>
+</html>

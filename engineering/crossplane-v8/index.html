@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:," />
+<title>90° 十字曲轴 V8 · Cantus Engineering</title>
+<link rel="stylesheet" href="./assets/cantus_eng_theme.css">
+<link rel="stylesheet" href="./assets/studio.css">
+  <script id="cantus-3d-plate" src="./cantus_3d_plate.js"></script>
+</head>
+<body class="ce-shell">
+<header class="ce-topbar">
+<a class="ce-back-link" href="../">← <span class="wide">工程</span>平台</a>
+<div class="title"><i></i><b>90° 十字曲轴 V8</b><span class="ce-track-pill">E3</span></div>
+<div class="ce-kpi-bar"><div class="ce-kpi-pill">转速<strong id="krpm">—</strong>rpm</div><div class="ce-kpi-pill">一阶力矩<strong id="kres">—</strong>N·m</div><div class="ce-kpi-pill">Goodman<strong id="ksf">—</strong></div></div>
+<div class="ce-top-actions">
+<a class="ce-back-link" href="./report.html">学术报告</a>
+<a class="ce-back-link wide" href="https://liuguangrui.top/ai-scientist-2/previews/crossplane-v8/">原版 3D</a>
+<button class="ce-back-link wide" id="reset">重置</button>
+<button class="ce-back-link" id="drawerToggle" aria-controls="drawer">工作台<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2" width="13" height="12" rx="2"/><path d="M10 2v12"/></svg></button>
+</div>
+</header>
+<main id="scene">
+<div class="stage"><canvas id="view" aria-label="八缸发动机，拖动旋转，滚轮缩放"></canvas><canvas id="annotation"></canvas></div>
+<div id="mark"><div class="eyebrow">CANTUS <span>/</span> POWERTRAIN</div><div id="markName">5.0 L <i></i> DOHC 32V</div></div>
+<div id="cadence"><div class="eyebrow" id="cycle">720° &nbsp; FOUR STROKE</div><div id="firing"></div></div>
+<div id="toolTip"></div>
+<div id="legend" hidden><span>σᵥ &nbsp; 0</span><i></i><span id="legendPeak"></span></div>
+<div id="splash" role="status">正在建立曲轴与配气机构…</div>
+</main>
+<div class="ce-bottom-dock">
+<div class="floating" id="response" role="status" hidden></div>
+<div class="floating subbar" id="explodeTools" hidden><span>拆解</span><input aria-label="爆炸拆解进度" type="range" id="explode" min="0" max="100" value="0"><output id="explodeValue">0%</output></div>
+<div class="floating subbar" id="sectionTools" hidden><span>剖面</span><select id="sectionAxis" aria-label="剖切方向"><option>X</option><option>Y</option><option>Z</option></select><input aria-label="剖切位置" type="range" id="cut" min="-100" max="100" value="0"><output id="cutValue">0 mm</output></div>
+<div class="ce-mode-bar" aria-label="交互模式">
+<button class="ce-mode-btn active" data-mode="orbit">轨道视角</button>
+<button class="ce-mode-btn" data-mode="body">整机 6-DoF</button>
+<button class="ce-mode-btn" data-mode="part">零件拖拽</button>
+<button class="ce-mode-btn" data-mode="explode">爆炸拆解</button>
+<button class="ce-mode-btn" data-mode="section">实时剖切</button>
+<button class="ce-mode-btn" data-mode="avatar">骨架 Avatar</button>
+</div>
+<form class="ce-nl-bar" id="nl"><svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="1.7" fill="none"><path d="m4 6 6 6-6 6M12 18h8"/></svg><input id="command" aria-label="中文指令" placeholder="输入指令，如「转动曲轴 90 度」" autocomplete="off"><button type="button" class="chip" data-nl="按 720 度慢放点火顺序">点火慢放</button><button type="button" class="chip wide" data-nl="展开爆炸 40%">拆解 40%</button><button type="button" class="chip wide" data-nl="恢复默认">复位</button><button class="ce-nl-send" type="submit" id="run">执行</button></form>
+</div>
+<aside class="ce-drawer" id="drawer"><nav class="ce-tabs">
+<button id="tab0" class="ce-tab active">操控与骨架</button><button id="tab1" class="ce-tab">参数化建模</button><button id="tab2" class="ce-tab">多物理仿真</button><button id="tab3" class="ce-tab">制造与下载</button>
+</nav>
+<div class="ce-drawer-body" id="panels">
+<section id="panel0">
+<div class="ce-card">
+<div class="row"><span class="eyebrow">曲轴转角</span><span class="dim">四冲程 · 0–720°</span></div>
+<div class="row big"><strong id="angleValue">24°</strong><button id="play" class="primary">▶ 慢放</button></div>
+<input id="angle" aria-label="曲轴转角" type="range" min="0" max="720" step=".25">
+<div class="row ticks"><span>0°</span><span>180°</span><span>360°</span><span>540°</span><span>720°</span></div>
+<div class="row"><button id="prev">上一缸</button><button id="next">下一缸</button><select id="speed" aria-label="慢放速率"><option value="30">30°/s</option><option value="90" selected>90°/s</option><option value="180">180°/s</option></select></div>
+</div>
+<div class="ce-card">
+<div class="row"><div class="ce-card-title">逐缸透视</div><button id="all" class="link">显示整机</button></div>
+<div id="banks"></div>
+<div class="row statline" id="chamber"></div>
+<div class="row statline" id="lifts"></div>
+</div>
+<div class="ce-card">
+<div class="ce-card-title">可视层</div>
+<div class="row toggles"><label><input type="checkbox" id="avatar">骨架</label><label><input type="checkbox" id="proxies">碰撞代理</label><label><input type="checkbox" id="exhaust">双侧排气</label></div>
+<p id="clearance"></p>
+</div>
+<div class="ce-card"><div class="ce-card-title">零件目录</div><input class="search" id="findPart" aria-label="检索零件" placeholder="搜索缸号、凸轮、配重…"><div class="list" id="partList"></div></div>
+<div class="ce-card"><div class="row"><div class="ce-card-title">位姿微调</div><button class="link" id="poseReset">回到原点</button></div><div id="pose"></div></div>
+</section>
+<section id="panel1" hidden>
+<div class="ce-card"><div class="row"><div class="ce-card-title">动力参数</div><button class="link" id="paramReset">恢复设计值</button></div><div id="parameters"></div></div>
+<div class="ce-card"><div class="ce-card-title">联动计算</div><div id="metrics"></div><p id="domain"></p></div>
+<div class="ce-card"><div class="ce-card-title">几何与边界</div><p>配重外径随扇块质量变化，保持厚度与扇角。L/R 改变连杆长度与缸盖位置。圆角应力按半径扫描插值。刚度系数乘以 TVD 基准刚度，阻尼不变。</p><p>非基线连杆、配重只预览几何与一阶质矩。载荷、惯量与刚度沿用原求解模型，改型需重新校核。</p></div>
+</section>
+<section id="panel2" hidden>
+<div class="ce-card">
+<div class="row"><select id="config" aria-label="曲轴构型"><option value="cross">十字曲轴</option><option value="flat">平面曲轴</option></select><button id="simPlay" class="primary">▶ 回放</button></div>
+<div id="simInputs"></div>
+<div class="row"><label><input id="cloud" type="checkbox">圆角应力云图</label><strong id="simSF"></strong></div><p id="simNote"></p></div>
+<div class="ce-card"><div class="chartKeys" id="chartKeys"><button data-chart="pv">P–V</button><button data-chart="balance">惯性</button><button data-chart="tvd">扭振</button><button data-chart="spectrum">排气</button></div><div id="chart"></div></div>
+<div class="ce-card"><div class="ce-card-title">构型比较</div><div id="compare"></div><p>平面基准采用等间隔、与上止点匹配的 1–4–3–8–7–6–5–2 顺序，移除十字轴的六块偏心配重。</p></div>
+</section>
+<section id="panel3" hidden>
+<div class="ce-card"><div class="row"><div class="ce-card-title">分步装配</div><button class="link" id="assemble">▶ 装配</button></div><div id="assemblyRead"></div><input type="range" id="assembly" min="0" max="100" aria-label="装配进度"></div>
+<div class="ce-card"><div class="row"><div class="ce-card-title">制造预览</div><select id="process" aria-label="制造预览"><option value="slice">样机切片</option><option value="cnc">CNC 刀路</option></select></div>
+<canvas id="toolpath" width="580" height="220"></canvas><div id="toolRead"></div><input id="toolProgress" aria-label="制造进度" type="range" min="0" max="100" value="55"><p>刀路和切片仅作工艺审查。上机前复核机床、刀补、夹具及空运行。</p></div>
+<div class="ce-card"><div class="row"><div class="ce-card-title">质量明细</div><strong id="total"></strong></div><input class="search" id="findBOM" placeholder="搜索料号、材料、总成…" aria-label="检索物料"><div class="list" id="bom"></div></div>
+<div class="ce-card"><div class="ce-card-title">工程下载</div><div id="downloads"></div></div>
+</section>
+</div>
+</aside>
+<script type="module" src="./assets/v8.js"></script>
+
+<style id="cantus-brand-3d-css">
+.cantus-brand-3d{
+  position:fixed;top:60px;left:16px;z-index:18;pointer-events:none;user-select:none;-webkit-user-select:none;
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;
+  background:rgba(9,14,18,.68);border:1px solid rgba(94,234,212,.28);
+  box-shadow:0 4px 16px rgba(0,0,0,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1;
+}
+.cantus-brand-3d .cb-name{font-size:13px;font-weight:750;letter-spacing:.2px;color:#f3faf8}
+.cantus-brand-3d .cb-sep{width:1px;height:11px;background:rgba(255,255,255,.22)}
+.cantus-brand-3d .cb-sub{font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#5eead4}
+@media(max-width:680px){.cantus-brand-3d{top:54px;left:10px;padding:4px 9px;}.cantus-brand-3d .cb-name{font-size:11.5px}.cantus-brand-3d .cb-sub{font-size:9px;letter-spacing:1px}}
+</style>
+<div id="cantus-brand-3d" class="cantus-brand-3d" aria-label="Cantus Engineer">
+  <svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span class="cb-name">Cantus</span><span class="cb-sep"></span><span class="cb-sub">Engineer</span>
+</div>
+
+
+</body></html>

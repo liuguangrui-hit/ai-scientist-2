@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b3a6b'/%3E%3Ctext x='16' y='22' font-family='serif' font-size='15' font-weight='700' text-anchor='middle' fill='%23ffffff'%3ETR%3C/text%3E%3C/svg%3E" />
+  <title>Mac mini M5 Pro 概念工作站的 120 W 热设计与高速互连 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "MINI M5 PRO   /   120 W   ·   PAM3";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Verified Open-Source Reproducibility & Engineering Dossier";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+<style>html{scroll-padding-top:68px}
+.plate,.leaf,td,th,.meta-strip{font-variant-numeric:tabular-nums}
+.paper-sheet{overflow-wrap:anywhere}
+.sci-fig img{max-width:100%;min-width:0;height:auto;cursor:zoom-in}
+.sci-fig .fig-frame{background:white}
+.plate-dialog{max-width:96vw;max-height:95dvh;border:0;padding:8px;background:white}
+.plate-dialog img{max-width:100%;display:block}
+.plate-dialog::backdrop{background:#101820d9}
+@media screen and (max-width:800px){
+ .rep-toolbar{padding:6px 8px;gap:4px;display:flex;flex-wrap:wrap;justify-content:space-between}
+ .rep-tb-toc{display:none}.rep-tb-left,.rep-tb-right{gap:3px;min-width:0}
+ .tb-btn,.tb-link{font-size:11px;padding:5px 6px}
+ .tb-btn[onclick]{display:none}
+ .plat-head-meta,.tier-tag{display:none}.plat-tbl{table-layout:fixed}.plat-tbl td{width:25%!important;white-space:normal!important;font-size:10.8px!important;padding:6px 3px!important;word-break:break-word}
+ .tbl-wrap,.eq-row{overflow:auto;max-width:100%}.eq-row{white-space:normal}
+ .tb-header-line,.rep-footer{flex-wrap:wrap;gap:3px}
+ h1{font-size:23px}
+ .sci-fig div.fig-frame[style]{display:block!important}.fig-frame img+img{margin-top:8px}
+}
+@media print{
+ .leaf:not(.leaf1){break-before:page;margin:0}
+ .leaf{display:flow-root}
+ .paper-sheet{width:182mm!important;max-width:182mm!important}
+ .leaf p.body-p{font-size:11.5px;line-height:1.65;margin-bottom:7px;text-align:justify}
+ .leaf h2.sec-title{font-size:14.4px;padding-bottom:5px}
+ .leaf h3.sub-title{font-size:11.8px}
+ .leaf div.remark-note,.leaf .eq-row{font-size:10.6px;line-height:1.5}
+ table.booktabs{font-size:9.5px;line-height:1.35}
+ .booktabs td,.booktabs th{font-variant-numeric:tabular-nums}
+ .leaf .fig-frame{padding:3px}
+ .rep-footer{margin-top:8px}
+ .leaf1 p.body-p{font-size:10.6px;line-height:1.55}
+}
+
+@media screen and (max-width:800px){
+ .leaf table.booktabs{min-width:550px;font-size:12.1px}
+ .leaf .tbl-wrap{overflow-x:auto;overscroll-behavior-x:contain}
+ .tbl-caption{position:sticky;left:0;font-size:12.5px}
+ .plate-dialog{max-width:98vw;overflow:auto}.plate-dialog img{max-width:none;width:1150px}
+}
+@media print{dialog{display:none!important}.leaf2 p.body-p,.leaf7 p.body-p{line-height:1.60}}
+</style></head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./index.html" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#study-1">判据</a>
+<a class="toc-pill" href="#study-2">热路</a>
+<a class="toc-pill" href="#study-3">相变与校核</a>
+<a class="toc-pill" href="#study-4">风与噪声</a>
+<a class="toc-pill" href="#study-5">信号链</a>
+<a class="toc-pill" href="#study-6">通道矩阵</a>
+<a class="toc-pill" href="#study-7">结构与质量</a>
+<a class="toc-pill" href="#study-8">图纸与工艺</a>
+<a class="toc-pill" href="#study-9">边界敏感性</a>
+<a class="toc-pill" href="#study-10">复核路线</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="./downloads/mini-m5pro-2120196667_technical_report.pdf" download="mini-m5pro-2120196667_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E4</span>
+        <span class="doc-ctrl">CE–M5P–120 · Rev. A · 2026.12</span>
+      </div>
+      <h1>Mac mini M5 Pro 概念工作站的 120 W 热设计与高速互连</h1>
+      <p class="subtitle">Heat spreading, pressure budget and PAM3 margins in a 127 mm compact workstation</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">额定工况</span><span class="mv">120 W · 4,800 r/min</span></div>
+<div class="meta-item"><span class="mk">外形包络</span><span class="mv">127 × 127 × 50 mm</span></div>
+<div class="meta-item"><span class="mk">差分通道</span><span class="mv">85 Ω · 70 mm</span></div>
+<div class="meta-item"><span class="mk">研究阶段</span><span class="mv">概念设计与数值验证</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>在 127 mm 见方、50 mm 高的机箱内，把 120 W 集中到 10 mm 见方的等效热源后，限制持续负载的环节在哪里？在 25 °C 环境和 4,800 r/min 下，均热板方案的预测结温为 78.09 °C，换成同厚实心铜板后升至 119.54 °C。薄壳模型的局部峰温为 44.28 °C。两种方案排风温度接近，仅测排风会漏掉这一区别。</p><p>在同一装配包络中，70 mm 差分路径于 13.33 GHz 的 S21 为 -3.30 dB，S11 为 -18.43 dB。均衡后较窄一眼为 153.6 mV。下文逐项给出所用边界、会推翻结论的工况以及样机验证方法。</p>
+      <p class="kw-row"><strong>Keywords:</strong> 烧结均热板　共轭传热　离心风机　差分过渡　PAM3　信号完整性</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">4 Executed Solvers · 3 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>Tier I · 本机已执行开源物理仿真引擎与全参验证闭环 (Executed Open-Source Solvers)</span>
+        <span class="tier-tag">复算口径与误差见第 10 节</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">NumPy 2.3.5 / SciPy 1.16</td><td class="p-dom">固体与空气共轭传热</td><td class="p-spec">三维有限体积、双支路焓流与毛细压差</td><td class="p-stat"><span class="v-pass">三档网格</span></td></tr><tr><td class="p-name">OpenFOAM 1912</td><td class="p-dom">鳍片间入口发展流</td><td class="p-spec">simpleFoam 与 scalarTransportFoam</td><td class="p-stat"><span class="v-pass">三级复算</span></td></tr><tr><td class="p-name">Elmer FEM 26.2</td><td class="p-dom">各向异性板体</td><td class="p-spec">六面体单元、换热边界与热量积分</td><td class="p-stat"><span class="v-pass">三级复算</span></td></tr><tr><td class="p-name">NumPy FFT</td><td class="p-dom">高速差分通道</td><td class="p-spec">RLGC、两端过渡网络、CTLE 与判决反馈</td><td class="p-stat"><span class="v-pass">25 组通道</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>Tier II · 对接商业闭源工业仿真平台边界与移交约定 (Commercial CAE Platform Handoffs)</span>
+        <span class="tier-tag">参数交接 · 未执行商业软件</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">ANSYS Icepak</td><td class="p-dom">系统热分析</td><td class="p-scope">封装热源、板体张量及热阻边界</td><td class="p-deck">Icepak.json</td></tr><tr><td class="p-name">ANSYS HFSS / SIwave</td><td class="p-dom">全波与板级信号</td><td class="p-scope">差分参考面、频率扫描和比较量</td><td class="p-deck">HFSS_<wbr>SIwave.json</td></tr><tr><td class="p-name">Simcenter FloTHERM</td><td class="p-dom">机箱风热分析</td><td class="p-scope">流量分配、风机和材料映射</td><td class="p-deck">FloTHERM.json</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+
+    
+
+    
+
+    <section class="rep-sec leaf leaf1" id="study-1"><h2 class="sec-title">01　设计判据与证据范围</h2><div class="tbl-wrap"><div class="tbl-caption">表 1　基准工况的独立判据。正裕量指沿满足条件方向到限值的距离。</div><table class="booktabs"><thead><tr><th>观察量</th><th>判据</th><th>计算值</th><th>裕量</th><th>量的含义</th></tr></thead><tbody><tr><td>封装局部热流</td><td>&gt; 110 W/cm²</td><td>120.00 W/cm²</td><td>10.00 W/cm²</td><td>面热流均布于中央方区</td></tr><tr><td>芯片等效结温</td><td>&lt; 94 °C</td><td>78.09 °C</td><td>15.91 K</td><td>板面峰值加串联热阻</td></tr><tr><td>对铜板降温</td><td>≥ 11.5 K</td><td>41.45 K</td><td>29.95 K</td><td>同风量、同厚度和热源</td></tr><tr><td>机壳温度</td><td>&lt; 46 °C</td><td>36.30 °C</td><td>9.70 K</td><td>主热路等温节点</td></tr><tr><td>铝壳局部峰温</td><td>&lt; 46 °C</td><td>44.28 °C</td><td>1.72 K</td><td>五面薄壳，见第 9 节</td></tr><tr><td>回流传热极限</td><td>&gt; 165 W</td><td>215.37 W</td><td>50.37 W</td><td>仅限毛细压差判据</td></tr><tr><td>毛细安全系数</td><td>≥ 1.35</td><td>1.795</td><td>0.445</td><td>极限除以热源功率</td></tr><tr><td>差分传输 S21</td><td>&gt; −6.8 dB</td><td>-3.300 dB</td><td>3.500 dB</td><td>13.33 GHz，85 Ω</td></tr><tr><td>差分反射 S11</td><td>&lt; −15 dB</td><td>-18.431 dB</td><td>3.431 dB</td><td>按带符号幅度比较</td></tr><tr><td>上眼 / 下眼</td><td>均 ≥ 100 mV</td><td>153.6 / 154.2 mV</td><td>53.6 mV</td><td>内部统计筛选值</td></tr></tbody></table></div><h3 class="sub-title">如何使用这份研究</h3><p class="body-p">这是一台按既有三维作品外形重新布置的概念工作站。M5 Pro、160 W 电源及三口高速接口用来界定研究对象。热源面积、硅片到盖板的热阻和差分过渡网络均为指定的工程输入，读者不能据此反推零售硬件内部结构。文中所有温度和电气波形均来自计算，未对市售电脑施加这一负载。</p><p class="body-p">优先检查三处接口。芯片与冷板间的接触热阻直接抬高结温，窄通道内的实际风量决定排热能力，焊盘和屏蔽壳附近的回流路径决定短线能否满足反射限值。前两者需要温度与流量联合测量，第三者需要明确校准参考面。工作台允许分别改变这些问题中的几何或工况参数，再回到本表核对。</p><div class="remark-note">适用范围　商业平台一栏列出移交用边界文件。未调用商业求解器，未取得 USB-IF 或 Thunderbolt 认证，也未完成整机声学、最高可触表面温度及量产可靠性试验。</div><h3 class="sub-title">读数顺序与适用工况</h3><p class="body-p">先看结温和局部壳温中哪一个余量较小，再看毛细芯能够承受的回流阻力。若要保持静音，必须同时满足这三项。以参考点为例，结温还有约 16 K 余量，但最热壳面只余不到 2 K，直接按芯片温度降低转速会错过先到来的外壳限制。对板级通道也应同时检查传输、反射和两个眼高，不能以其中一项代替其余各项。</p><p class="body-p">交互端默认展示名义结构。改变功率只改变工况，改变板厚和片距会影响几何与计算边界。工作台中两次调整之间保留上次状态，复核本页前请用重置恢复默认值。本文中以 K 表示温差，以 °C 表示温度，以带符号分贝表示电压散射系数。</p></section>
+<section class="rep-sec leaf leaf2" id="study-2"><h2 class="sec-title">02　从封装热源到两侧鳍片</h2><h3 class="sub-title">2.1　热源、对称性与温度定义</h3><p class="body-p">整机以 Y 轴向上，板的长边沿 X，短边沿 Z。112 × 80 × 3 mm 的板体在两个中面对称。计算仅保留正象限，两个对称面法向热流为零，中央 5 × 5 mm 区域注入 30 W。面元积分后乘四，恢复整机 120 W。外侧两条换热带各长 25 mm，从距中心 31 mm 处延伸到 56 mm，宽度覆盖全部 80 mm。相同边界依次用于实心铝、实心铜与均热板，比较时没有改变热源面积、风机曲线和气流入口温度。</p><p class="body-p">热通量密度 q″ 等于 1.20 MW/m²。板体内部求解稳态守恒式，各方向导热系数分别作用于对应面法向温度梯度。均热板面内取 6,500 W/(m·K)，厚向取 180 W/(m·K)。前者代表蒸发、蒸汽迁移与冷凝带来的等效横向扩散能力。沿厚度方向，铜皮和烧结芯仍有明显温降。把高值用于三个方向会低估蒸发区的局部热阻。</p><div class="eq-row">∇ · (K ∇T) = 0　　　　K = diag(6500, 180, 6500) W/(m·K)　　　　Tⱼ = T面,峰 + P (R封装 + R接触)</div><p class="body-p">封装与界面分别取 0.11 和 0.06 K/W，合计贡献 20.40 K。体元中心至热源表面按半格厚度修正，最细一级修正量为 1.667 K。封装热点是修正后的面峰值加串联温降，图中的板内温度是体元中心量。图上不单独捏造一个热点像素来匹配结温。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig1.webp" alt="同色标下的铜板和均热板近热源层，白框为热源投影。两组离散方法的横"></div><figcaption><strong>图 1　</strong>同色标下的铜板和均热板近热源层，白框为热源投影。两组离散方法的横坐标表示各自的网格级别。最右为扣除重力、液路和蒸汽损失后的压差，零点标出毛细上限。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption">表 2　三种底板的网格收敛。体元数按全域折算，温度单位为 °C。</div><table class="booktabs"><thead><tr><th>级别</th><th>固体体元</th><th>气流体元</th><th>实际未知数</th><th>均热板结温</th><th>铜板结温</th><th>铝板结温</th><th>壳温</th><th>均热板出口</th></tr></thead><tbody><tr><td>1</td><td>2816</td><td>640</td><td>865</td><td>79.912</td><td>119.768</td><td>183.152</td><td>36.296</td><td>42.621</td></tr><tr><td>2</td><td>22528</td><td>2560</td><td>6273</td><td>78.406</td><td>119.572</td><td>182.682</td><td>36.299</td><td>42.621</td></tr><tr><td>3</td><td>76032</td><td>5760</td><td>20449</td><td>78.090</td><td>119.537</td><td>182.597</td><td>36.300</td><td>42.621</td></tr></tbody></table></div><h3 class="sub-title">2.2　共轭传热方程怎样闭合</h3><p class="body-p">固体邻接单元用共享面热导连接，系数为法向导热率乘面积再除以中心距。每条气道从中心向外依次更新焓流。将局部空气热容率记为 C，鳍片投影热导与半格固体热阻串联后得到 G。局部热交换量按下式进入固体和流体两条方程，符号相反。由此求出的出口温度沿宽度按质量流率加权，得到可与混合杯测量比较的温度。</p><div class="eq-row">Qᵢ = Cᵢ [1 − exp(−Gᵢ / Cᵢ)] (T壁,ᵢ − T入,ᵢ)　　　　T出,ᵢ = T入,ᵢ + Qᵢ / Cᵢ</div><p class="body-p">其余电子负载按芯片功率的 10% 计，电源效率为 94%。额定输入约 140.43 W，其中 20.43 W 为辅助负载及变换损耗。将这部分的 80% 放在鳍片上游，入口空气由 25 °C 升至 27.17 °C，余下 4.085 W 直接送到等温壳体。机壳与板体之间的整机热阻为 4.5 K/W，外表面积取 0.055 m²，对流和辐射合并取 12 W/(m²·K)。这解释了为什么机壳散热量中仅有一部分来自均热板。</p><p class="body-p">额定时流向鳍间空气的热量为 116.6271 W，壳体向室内散发 7.4580 W。两者之和扣除直接进入机壳的辅助热，恢复芯片输入。能量不平衡绝对值为 1.65e-10 W。能量守恒检验能发现重复计入的功耗，却无法判断接触热阻选值是否正确。中、细网格结温差为 0.316 K，仍应给物性、流量和受压接触面的不确定性保留单独预算。</p><p class="body-p">铝和铜的导热率分别为 167 和 390 W/(m·K)。三种材料的出口温度只相差 0.38 K，最热和最冷的等效结温却相差 104.51 K。对照板计算故意维持输入功率，以量化扩散瓶颈。超过器件温限的解只说明该设计点不可接受，实际控制器会如何限频需另行试验。</p><h3 class="sub-title">2.3　为什么改变扩散介质会显著改变结温</h3><p class="body-p">热量要从 100 mm² 的热源扩散到合计 4,000 mm² 的鳍片根部。即使所有表面都能均匀参与换热，两个面积仍相差四十倍。若只用板厚除以导热率和热源面积来估算热阻，就会默认散热器位于热源正下方，漏掉从中心到两侧长达数十毫米的横向输运。这里的温差正来自这段长路径。</p><p class="body-p">接触状态可以独立改变这一比较的绝对水平。若两种材料的界面热阻同时增加 0.02 K/W，两种结温都提高 2.4 K，一阶近似下温差不变。若铜板平面度更好而使热阻降低相同数值，均热板的相对优势会缩小 2.4 K。为区分这两种情况，应使用相同压紧力并测量实际接触印迹，记录每次重装后的稳态温差。</p></section>
+<section class="rep-sec leaf leaf3" id="study-3"><h2 class="sec-title">03　烧结芯回流与独立流热校核</h2><h3 class="sub-title">3.1　给定渗透率时能输送多少热量</h3><p class="body-p">均热板两面各留 0.30 mm 铜皮和 0.40 mm 烧结层，中间名义蒸汽间隙为 1.60 mm。烧结层孔隙率按 55% 建账，常温充液折合孔体积的 92%。相变压力核算固定在 60 °C 的水物性参考点，采用 983.2 kg/m³ 液相密度、0.1304 kg/m³ 汽相密度和 2.358 MJ/kg 汽化潜热。该参考温度用于比较回流能力，不能解读为本次求得的饱和温度。尤其在冷启动或低负荷下，液相黏度和蒸汽密度均会变化。</p><p class="body-p">用全部发热量除以潜热，得到需要回流的总质量流率 0.05089 g/s。左右冷凝区各自承担一半。每侧取 40 mm 有效路径和 78 mm 有效宽度，液体只通过一层蒸发侧毛细芯返回。有效孔半径 18 μm、接触角 18°、表面张力 0.06624 N/m，渗透率取 4.2 × 10⁻¹² m²。按最不利的 40 mm 垂直抬升估算静压负担。实际对称双臂不会同时处在完全逆重力状态，这里用相同抬升考查每臂的极端工况。</p><div class="eq-row">Δp余 = 2σ cos θ / r − (ρ液 − ρ汽) g L sin β − μ液 L ṁ支 / (ρ液 K渗 A芯) − 12 μ汽 L u汽 / b² − ζ ρ汽 u汽² / 2</div><p class="body-p">把汽芯速度写成支路质量流率除以密度和流通面积，即可用一维求根找到余压为零的热量。下表固定几何、物性和姿态，仅改变热源功率。回流压降占用的压力预算决定了应优先测什么。若只知道孔隙率，而没有压差与流量的试片曲线，就无法用该结果担保量产样件。</p><div class="tbl-wrap"><div class="tbl-caption">表 3　蒸发侧逆重力压力账。压力单位为 Pa，质量流率按两臂合计。</div><table class="booktabs"><thead><tr><th>热源 W</th><th>流率 g/s</th><th>毛细压头</th><th>重力项</th><th>液路损失</th><th>汽路损失</th><th>余压</th><th>安全系数</th></tr></thead><tbody><tr><td>40</td><td>0.01696</td><td>6999.8</td><td>385.6</td><td>1227.1</td><td>1.11</td><td>5385.9</td><td>5.384</td></tr><tr><td>60</td><td>0.02545</td><td>6999.8</td><td>385.6</td><td>1840.7</td><td>1.70</td><td>4771.8</td><td>3.590</td></tr><tr><td>80</td><td>0.03393</td><td>6999.8</td><td>385.6</td><td>2454.2</td><td>2.31</td><td>4157.6</td><td>2.692</td></tr><tr><td>100</td><td>0.04241</td><td>6999.8</td><td>385.6</td><td>3067.8</td><td>2.94</td><td>3543.4</td><td>2.154</td></tr><tr><td>120</td><td>0.05089</td><td>6999.8</td><td>385.6</td><td>3681.4</td><td>3.59</td><td>2929.2</td><td>1.795</td></tr><tr><td>140</td><td>0.05937</td><td>6999.8</td><td>385.6</td><td>4294.9</td><td>4.27</td><td>2315.0</td><td>1.538</td></tr></tbody></table></div><h3 class="sub-title">3.2　流道边界如何送入有限元</h3><p class="body-p">把整机双侧流量均分给 130 条净宽 0.95 mm、高 13 mm 的气道，各通道入口给定 4.00643 m/s 的均匀速度。OpenFOAM 用 simpleFoam 求 25 mm 长的平行板发展流，出口定压，侧壁无滑移，高度方向忽略端壁。随后在已收敛的速度与通量场上求归一化温度，入口为零、两侧恒为一，扩散系数为 k/(ρcₚ)。出口用局部速度加权取混合杯温度 θ，按两面受热的面积还原段平均 h。由入口第一列中心到出口的静压差不含机箱格栅和转弯，不能直接与风机总静压相比。</p><div class="eq-row">h = −ρ cₚ u b ln(1 − θ) / (2L)　　　　η鳍 = tanh(mH) / (mH)　　　　m² = 2h / (k鳍 t鳍)</div><p class="body-p">将鳍效率、基底露出面积和空气有限热容率折合到两条换热带。Elmer 以四分之一板体建立三维六面体网格，局部 Z 为厚度方向。中央热流、各向异性张量、绝热侧面与整机算例一致，壳体散热折成串联热阻。对顶、底面分别积分热流后恢复全域。该方法把气流对壁温的响应折算为平均边界，保留了入口发展段的影响，与逐段更新焓流的主模型形成独立对照。</p><div class="tbl-wrap"><div class="tbl-caption">表 4　两种开源求解器顺序耦合。单通道的温度为无量纲量，热量按整板恢复。</div><table class="booktabs"><thead><tr><th>流体单元</th><th>迭代步</th><th>Δp / Pa</th><th>θ 出口</th><th>h / W·m⁻²K⁻¹</th><th>实体单元</th><th>板峰 °C</th><th>结温 °C</th><th>至空气 W</th><th>至机壳 W</th></tr></thead><tbody><tr><td>864</td><td>153</td><td>30.605</td><td>0.73595</td><td>118.917</td><td>882</td><td>56.260</td><td>76.660</td><td>116.765</td><td>3.235</td></tr><tr><td>2400</td><td>187</td><td>31.289</td><td>0.73445</td><td>118.410</td><td>7056</td><td>56.584</td><td>76.984</td><td>116.757</td><td>3.243</td></tr><tr><td>6144</td><td>317</td><td>31.678</td><td>0.73352</td><td>118.099</td><td>23814</td><td>56.660</td><td>77.060</td><td>116.753</td><td>3.247</td></tr></tbody></table></div><p class="body-p">最高分辨率下，有限元结温比整机主解低 1.029 K。用绝对温升为分母，差异为 1.94%。通道端壁处理、有效换热系数和沿程气温表示均不同，差异包含建模误差。两套输入各自独立重建所得到的复跑偏差另行记录。数值重复性良好也不能排除两套模型共同沿用的接触热阻估计有偏。</p><div class="remark-note">相变模型的边界　毛细上限未涵盖局部沸腾、蒸汽夹带、声速极限、非凝气体或焊封后形变。三维计算使用等效导热张量，未追踪液汽界面。热源缩小后即使总功率不变，也应检查蒸发区临界热流和芯层局部干涸。</div><h3 class="sub-title">3.3　从两套网格看误差的来源</h3><p class="body-p">气道网格采用 72 × 12、120 × 20 和 192 × 32 个平面单元。加密后入口压力变化比平均换热系数更明显，原因之一是第一层压力采样位置更靠近入口。两种量收敛速度不同，验收时需要同时保留。实体网格沿热源边缘、鳍片起点与板体外缘对齐，以免加密时热源覆盖面积跟着漂移。有限元积分使用边界面节点温度求平均，再乘实际面面积与边界系数。</p><p class="body-p">从粗到细，有限元峰值略升，有限体积法峰值下降。两者对热源表面温度的恢复方式不同，粗网格节点值和半格外推值不能直接相减当作离散误差。更稳妥的做法是先在每条路径内检查相邻网格变化和总热量，再比较最细一级的温升。若要进一步定位差异，可先让两套板体求解器使用同一投影换热系数，然后逐一恢复空气沿程升温和壳体分流。</p></section>
+<section class="rep-sec leaf leaf4" id="study-4"><h2 class="sec-title">04　双涡道的工作点与声学取舍</h2><h3 class="sub-title">4.1　风机曲线与系统阻力</h3><p class="body-p">直径 60 mm、叶高 11 mm 的后倾叶轮向两组鳍片送风。叶尖速度取 πDn/60，堵转静压系数为 0.95，自由流量系数为 0.28。用二次下降曲线连接两端，求它与两条等阻并联支路的交点。每组片数由 80 mm 宽度除以片距后向下取整，端部余量不计作完整气道。沿程阻力按矩形管宽高比修正层流摩阻，进风、转向和出口的综合局部损失系数为 3.4。给定转速时，工作点随鳍距移动，图中虚线仅对应 1.2 mm。</p><p class="body-p">额定总风量 6.432 L/s，静压 57.91 Pa。单槽按有限高度求得水力直径 1.771 mm，雷诺数约 442。板翅通道采用充分发展与入口项的三次方合成估算，得到换热系数 109.51 W/(m²·K)。与单独建模的平行板段相比，此处计入有限高度修正，采用的特征长度也不同。若在进风底座下再加滤网，需要把实测压损串入系统曲线并重求交点。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig2.webp" alt="从左至右为风机曲线与工作点、标称鳍距下的功率扫描，以及温度与声级"></div><figcaption><strong>图 2　</strong>从左至右为风机曲线与工作点、标称鳍距下的功率扫描，以及温度与声级的组合。中图线色对应左图转速，虚线为 94 °C。右图黑圈标出离散样本中未被同时更冷且更安静的方案支配的点。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption">表 5　等温节点初筛，局部峰值另见表 11。120 W、3 mm 板的设计空间。最后一列为 40 至 140 W 离散档中同时满足结温、壳温和回流安全系数的最高档。</div><table class="booktabs"><thead><tr><th>转速 r/min</th><th>片距 mm</th><th>每侧片数</th><th>流量 L/s</th><th>静压 Pa</th><th>出口 °C</th><th>结温 °C</th><th>壳温 °C</th><th>声级 dBA</th><th>初筛档 W</th></tr></thead><tbody><tr><td>2200</td><td>0.9</td><td>88</td><td>1.87</td><td>20.68</td><td>83.09</td><td>110.28</td><td>44.43</td><td>25.16</td><td>80</td></tr><tr><td>2200</td><td>1.2</td><td>66</td><td>2.57</td><td>15.55</td><td>67.89</td><td>98.55</td><td>41.46</td><td>25.30</td><td>100</td></tr><tr><td>2200</td><td>1.5</td><td>53</td><td>2.91</td><td>12.49</td><td>62.81</td><td>100.28</td><td>41.89</td><td>24.89</td><td>100</td></tr><tr><td>2200</td><td>1.8</td><td>44</td><td>3.09</td><td>10.79</td><td>60.43</td><td>106.10</td><td>43.36</td><td>24.50</td><td>100</td></tr><tr><td>3000</td><td>0.9</td><td>88</td><td>2.92</td><td>35.11</td><td>63.13</td><td>90.97</td><td>39.56</td><td>33.74</td><td>120</td></tr><tr><td>3000</td><td>1.2</td><td>66</td><td>3.75</td><td>26.05</td><td>54.85</td><td>87.69</td><td>38.72</td><td>33.53</td><td>120</td></tr><tr><td>3000</td><td>1.5</td><td>53</td><td>4.13</td><td>21.16</td><td>51.98</td><td>91.83</td><td>39.76</td><td>33.04</td><td>120</td></tr><tr><td>3000</td><td>1.8</td><td>44</td><td>4.32</td><td>18.57</td><td>50.60</td><td>98.25</td><td>41.38</td><td>32.67</td><td>100</td></tr><tr><td>3900</td><td>0.9</td><td>88</td><td>4.16</td><td>54.66</td><td>52.15</td><td>80.94</td><td>37.03</td><td>40.66</td><td>140</td></tr><tr><td>3900</td><td>1.2</td><td>66</td><td>5.09</td><td>40.56</td><td>47.17</td><td>81.62</td><td>37.19</td><td>40.24</td><td>140</td></tr><tr><td>3900</td><td>1.5</td><td>53</td><td>5.50</td><td>33.41</td><td>45.39</td><td>86.66</td><td>38.46</td><td>39.74</td><td>120</td></tr><tr><td>3900</td><td>1.8</td><td>44</td><td>5.70</td><td>29.73</td><td>44.51</td><td>93.11</td><td>40.08</td><td>39.39</td><td>120</td></tr><tr><td>4800</td><td>0.9</td><td>88</td><td>5.42</td><td>77.54</td><td>45.96</td><td>75.63</td><td>35.68</td><td>45.95</td><td>140</td></tr><tr><td>4800</td><td>1.2</td><td>66</td><td>6.43</td><td>57.91</td><td>42.62</td><td>78.09</td><td>36.30</td><td>45.42</td><td>140</td></tr><tr><td>4800</td><td>1.5</td><td>53</td><td>6.87</td><td>48.30</td><td>41.38</td><td>83.42</td><td>37.64</td><td>44.92</td><td>140</td></tr><tr><td>4800</td><td>1.8</td><td>44</td><td>7.08</td><td>43.43</td><td>40.77</td><td>89.72</td><td>39.23</td><td>44.59</td><td>120</td></tr></tbody></table></div><h3 class="sub-title">4.2　怎样理解转速与声压的关系</h3><p class="body-p">取 41 个叶片，额定叶片通过频率为 3,280 Hz。以压升和流量之积估计空气功率，除以 0.37 的效率后，用 0.002 的声辐射系数与叶尖马赫数的三次方估计偶极声功率。取一米半球扩散并在通过频率施加 A 计权。该单频代理无法预测双蜗舌的相干干涉、轴承音调和机壳共振。表中小数位用于复算比对，不能当作消声室测量精度。</p><p class="body-p">在标称鳍距下，从 2,200 提至 4,800 r/min，结温由 98.55 °C 降至 78.09 °C，声级代理由 25.30 增至 45.42 dBA。若暂只在表内寻找满足三个温度与回流条件且声级最低的点，可选 3000 r/min、1.5 mm，此时结温 91.83 °C。该选择对积灰和风道偏流敏感。第 9 节加入外壳热点后将排除该点。</p><p class="body-p">取样前应把风机转速稳定在同一设定值，分别记录进风格栅前后和两组鳍片根部的静压。若出口流量相近而声谱差异大，应检查两侧蜗舌间隙。若两侧静压已经明显不同，则先查阻塞、密封和回流，避免通过提高转速掩盖分流失衡。</p></section>
+<section class="rep-sec leaf leaf5" id="study-5"><h2 class="sec-title">05　从差分传输线到三电平判决</h2><h3 class="sub-title">5.1　带宽和参考面</h3><p class="body-p">Thunderbolt 5 的 80 Gbps 双向与 120 Gbps 带宽增强描述链路组织能力。增强模式重新分配收发方向，不能把 120 Gbps 当作单根差分线的符号率。本文研究一个方向上的一条等效差分路径，采用 26.67 GBaud 的三电平脉冲幅度调制。一个单位间隔约 37.50 ps，在指定的 13.33 GHz 比较插入损耗与反射，另扫至 40 GHz 观察更高频的异常。该模型没有模拟带宽协商，也没有把三个后置插座的吞吐量相加。</p><p class="body-p">以主板差分过渡结构的输入、输出为参考面，两端归一到 85 Ω。设定 Dk 为 3.4，Df 为 0.002，铜厚 18 μm，有效线宽 100 μm。由 v = c / √Dk、L外 = Z线 / v、C标 = 1 / (Z线 v) 构造基准线。线阻抗是给定目标，未通过二维截面反算得出。实际叠层若换用不同玻纤布、树脂比例或参考面距离，首先要重提参数。用 85 Ω 在求解器内归一化也不会让实物自然获得 85 Ω。</p><h3 class="sub-title">5.2　频变参数和过渡结构</h3><p class="body-p">有限厚铜箔的表面阻抗为 γ铜 coth(γ铜 t) / σ，γ铜 为 jωμσ 的平方根。低频极限保留直流片电阻，高频增量乘以 1.35 的粗糙度系数。两根导体的串联项再加外部电感。介质用 0.01 至 800 GHz 的对数均匀弛豫谱近似，在判据频率锚定实部和损耗比。该带宽是材料模型的数学延拓，不能当作测量范围。以下 Z′、Y′ 分别是单位长度串联阻抗与并联导纳。</p><div class="eq-row">γ = √(Z′Y′)　　　Z₀ = √(Z′/Y′)　　　S₂₁ = 2 / (A + B/Zᵣ + C Zᵣ + D)　　　S₁₁ = (A + B/Zᵣ − C Zᵣ − D) S₂₁ / 2</div><p class="body-p">线段矩阵的对角元为 cosh(γℓ)，非对角元分别为 Z₀ sinh(γℓ) 和 sinh(γℓ)/Z₀。两端各串接总电感 140 pH、并联电容 55 fF 的对称过渡网络，电感均分到电容两侧。先连乘再换算散射参数，可以保留两个过渡之间的多次反射。仅把各段插损按分贝相加会失去这一信息。零频单独按直流电阻分压求解，避免在数值上直接除以零。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig3.webp" alt="70 mm 参考路径的频率响应和两单位间隔的眼图。圆点标出判据频"></div><figcaption><strong>图 3　</strong>70 mm 参考路径的频率响应和两单位间隔的眼图。圆点标出判据频率处的 S21 和 S11。眼图用同一电压轴和采样相位，颜色由暗到亮表示样本密度增大，白色虚线为判决中心。</figcaption></figure><h3 class="sub-title">5.3　波形恢复与上下眼分开计量</h3><p class="body-p">发送端产生 2,048 个等概率三电平符号，电平为 −200、0、200 mV，随机种子固定为 2120196667。每符号 32 点，用 26 GHz 单极点模拟有限边沿。对输入补零后在频域乘以通道与接收滤波器响应，再反变换。连续时间线性均衡器设一个 8 GHz 零点和 12、36 GHz 两个极点。主游标在 12.5625 UI，幅度 177.30 mV。由该脉冲的后三个游标得到反馈系数 2.147, 3.108, 2.454 mV。</p><p class="body-p">判决反馈只使用已经判过的符号，发送真值仅用于事后分组。加入 5 mV 均方根噪声和 0.015 UI 随机采样抖动，前后各舍弃 24 个符号。中心时刻较高电平组的 0.5 百分位减去相邻低电平组的 99.5 百分位，定义为对应眼高。基准上眼由 107.14 升至 153.56 mV，下眼由 107.50 升至 154.20 mV。两组原始波形与均衡波形共用时刻，未分别搜索最佳采样相位。</p><p class="body-p">观察到 2000 个有效判决中有 0 个错误。即便假设错误相互独立且概率稳定，零错误的单侧 95% 上界仍约为 1.50e-03。短序列的眼图适合比较参数趋势，不能替代目标误码率下的长时测试。判决反馈还可能一次误判连续污染数个后继符号，独立性假设本身也需要实测检查。</p><h3 class="sub-title">5.4　阅读眼图时保留时钟信息</h3><p class="body-p">图中每条轨迹跨越两个符号间隔，水平中心对应脉冲峰值选定的判决时刻。均衡前的波形有较宽的电平带，同一目标符号在不同前序符号下到达的电压不同。反馈后的轨迹在中心附近聚拢，接近半个符号处的折转还包含反馈电压切换。根据这些折转直接读取模拟引脚上的过冲会产生误判。</p><p class="body-p">频域和时域可用同一条路径交叉检查。按 3.4 的介电常数估计，70 mm 直线的纯传播时延约 431 ps。采样游标接近 471 ps，包含发送边沿、接收滤波和参考脉冲定义引入的附加时移。若实验波形整体移动，应先核对触发、夹具与去嵌入设置，再调整接收器相位。否则可能将夹具附加延时误报成材料介电常数变化。</p></section>
+<section class="rep-sec leaf leaf6" id="study-6"><h2 class="sec-title">06　哪些布线组合会越过筛选线</h2><h3 class="sub-title">6.1　短走线也可能暴露反射问题</h3><p class="body-p">在 5 个长度和 5 个损耗因子构成的矩阵中，16 个组合同时满足传输、反射和双眼要求。每格共用相同随机序列与噪声种子，使相邻两行之差主要反映通道变化。Df 的高端用于人为施加更强介质损耗以暴露失效模式，不具有同批板材实测分布的含义。所有判据均以未四舍五入的数据执行。</p><p class="body-p">30 mm 样本在标称材料下具有较大的眼高，却未达到反射筛选线。两端过渡的反射相位随电长度旋转，缩短线路可能让部分频点的反射相长。90 mm、Df 为 0.002 的样本接近 −15 dB 边界，轻微材料或连接器偏差就可能改变分级。因此布线评审既要看 13.33 GHz 的数值，也要看整条频率曲线和过渡处的阻抗剖面。</p><div class="tbl-wrap"><div class="tbl-caption">表 6　通道设计矩阵。S 参数单位为 dB，眼高与主游标单位为 mV。负眼高表示相邻统计区间已有重叠。</div><table class="booktabs"><thead><tr><th>长度 mm</th><th>Df</th><th>S21</th><th>S11</th><th>原始上眼</th><th>原始下眼</th><th>均衡上眼</th><th>均衡下眼</th><th>主游标</th><th>失败项或通过</th></tr></thead><tbody><tr><td>30</td><td>0.001</td><td>-1.54</td><td>-13.24</td><td>142.63</td><td>146.90</td><td>179.98</td><td>181.14</td><td>200.84</td><td>S11</td></tr><tr><td>30</td><td>0.002</td><td>-1.60</td><td>-13.30</td><td>141.22</td><td>145.64</td><td>179.31</td><td>180.45</td><td>200.16</td><td>S11</td></tr><tr><td>30</td><td>0.004</td><td>-1.73</td><td>-13.41</td><td>141.81</td><td>142.46</td><td>178.45</td><td>177.83</td><td>198.87</td><td>S11</td></tr><tr><td>30</td><td>0.008</td><td>-2.00</td><td>-13.63</td><td>141.64</td><td>138.93</td><td>173.63</td><td>174.57</td><td>196.41</td><td>S11</td></tr><tr><td>30</td><td>0.016</td><td>-2.53</td><td>-14.06</td><td>130.99</td><td>129.21</td><td>168.05</td><td>169.48</td><td>191.57</td><td>S11</td></tr><tr><td>50</td><td>0.001</td><td>-2.25</td><td>-20.20</td><td>128.32</td><td>128.37</td><td>167.88</td><td>167.82</td><td>189.30</td><td>通过</td></tr><tr><td>50</td><td>0.002</td><td>-2.36</td><td>-20.19</td><td>126.47</td><td>126.44</td><td>166.77</td><td>166.80</td><td>188.34</td><td>通过</td></tr><tr><td>50</td><td>0.004</td><td>-2.59</td><td>-20.16</td><td>122.34</td><td>122.11</td><td>164.53</td><td>164.73</td><td>186.41</td><td>通过</td></tr><tr><td>50</td><td>0.008</td><td>-3.05</td><td>-20.10</td><td>112.21</td><td>111.90</td><td>159.86</td><td>160.48</td><td>182.47</td><td>通过</td></tr><tr><td>50</td><td>0.016</td><td>-3.95</td><td>-19.95</td><td>91.06</td><td>92.92</td><td>150.93</td><td>149.34</td><td>174.16</td><td>通过</td></tr><tr><td>70</td><td>0.001</td><td>-3.14</td><td>-18.41</td><td>110.44</td><td>110.40</td><td>155.04</td><td>155.75</td><td>178.61</td><td>通过</td></tr><tr><td>70</td><td>0.002</td><td>-3.30</td><td>-18.43</td><td>107.14</td><td>107.50</td><td>153.56</td><td>154.20</td><td>177.30</td><td>通过</td></tr><tr><td>70</td><td>0.004</td><td>-3.62</td><td>-18.47</td><td>100.41</td><td>100.46</td><td>150.65</td><td>150.91</td><td>174.60</td><td>通过</td></tr><tr><td>70</td><td>0.008</td><td>-4.25</td><td>-18.53</td><td>85.00</td><td>85.49</td><td>143.56</td><td>143.45</td><td>168.91</td><td>通过</td></tr><tr><td>70</td><td>0.016</td><td>-5.51</td><td>-18.58</td><td>56.84</td><td>56.44</td><td>126.74</td><td>126.17</td><td>157.46</td><td>通过</td></tr><tr><td>90</td><td>0.001</td><td>-4.08</td><td>-14.83</td><td>89.01</td><td>85.50</td><td>142.69</td><td>141.94</td><td>168.41</td><td>S11</td></tr><tr><td>90</td><td>0.002</td><td>-4.29</td><td>-14.94</td><td>85.07</td><td>80.67</td><td>140.67</td><td>140.37</td><td>166.71</td><td>S11</td></tr><tr><td>90</td><td>0.004</td><td>-4.69</td><td>-15.16</td><td>75.69</td><td>70.02</td><td>135.98</td><td>136.40</td><td>163.16</td><td>通过</td></tr><tr><td>90</td><td>0.008</td><td>-5.49</td><td>-15.57</td><td>55.86</td><td>55.40</td><td>128.67</td><td>127.93</td><td>156.07</td><td>通过</td></tr><tr><td>90</td><td>0.016</td><td>-7.10</td><td>-16.26</td><td>24.57</td><td>23.60</td><td>109.53</td><td>106.29</td><td>141.87</td><td>S21</td></tr><tr><td>110</td><td>0.001</td><td>-4.88</td><td>-18.02</td><td>66.01</td><td>68.68</td><td>131.14</td><td>129.34</td><td>158.58</td><td>通过</td></tr><tr><td>110</td><td>0.002</td><td>-5.13</td><td>-18.03</td><td>61.28</td><td>63.22</td><td>128.88</td><td>127.30</td><td>156.45</td><td>通过</td></tr><tr><td>110</td><td>0.004</td><td>-5.62</td><td>-18.05</td><td>49.51</td><td>51.82</td><td>122.48</td><td>119.97</td><td>152.25</td><td>通过</td></tr><tr><td>110</td><td>0.008</td><td>-6.62</td><td>-18.08</td><td>27.08</td><td>31.37</td><td>110.69</td><td>108.04</td><td>143.74</td><td>通过</td></tr><tr><td>110</td><td>0.016</td><td>-8.60</td><td>-18.12</td><td>-5.10</td><td>-6.08</td><td>88.79</td><td>87.48</td><td>127.53</td><td>S21 / 眼高</td></tr></tbody></table></div><h3 class="sub-title">6.2　把模型转成可量测的检验</h3><p class="body-p">长度 110 mm、Df 为 0.016 时，插损已越界，而 S11 仍低于 −15 dB。这个组合说明反射很小的路径仍会因耗散而丢失眼高。相反，单点 S11 不合格且眼高较大的样本应先检查过渡寄生与参考面，直接提高均衡增益可能提高高频噪声，却不能移去回流路径上的电感。两类失败需要不同的改版动作。</p><p class="body-p">为分离材料和过渡影响，可在同一拼板上设计短、中、长三组试片，连接器、过孔和参考地保持一致。先验证两端口基线，再用长度差估计传播常数。记录夹具去嵌入频带、差分端口正负顺序与参考面延时。若把 85 Ω 差分二端口当成四个单端端口，反射、模式转换和串扰的定义都会改变。移交数据仅表示对称互易的差分二端口。</p><p class="body-p">在板级求解中应加入三组后置接口的相邻走线、过孔残桩、屏蔽弹指和邻层开窗。按一条通道受激、其余通道匹配终端的条件求近端及远端串扰，再切换多个同时活动的侵扰源。输入电缆、插头、接收芯片封装和时钟恢复模型后重新进行长序列统计。上述效应未包含在表 6 中，不能从单通道结果推算所有端口同时满载的良率。</p><div class="remark-note">筛选口径　100 mV 为本项目选择的内部下限。S11 用 20 log₁₀|S11| 的带符号数值，越负代表反射越小。若仪器用正的回波损耗显示，比较方向需要反转。</div><p class="body-p">同一表中的“原始”列已经包含发送端带宽限制、通道、噪声与采样抖动，仅省去接收端均衡。</p></section>
+<section class="rep-sec leaf leaf7" id="study-7"><h2 class="sec-title">07　质量分配、温升预算与装配路径</h2><h3 class="sub-title">7.1　如何把几何量换成可审计的质量</h3><p class="body-p">以原始外形和接口朝向作几何参照。工程模型重新定义了内腔、压块和通风路径，装配体使用毫米计量。模型由 13 个可操作模组组成，内部逐项保存单件体积、数量、密度及归属。金属机加工件用净实体体积乘材料密度，烧结层按固相占比折算，工质按孔隙中的充填体积另计。避免用水体再次填满包含铜骨架的整层体积。电路板、磁件和封装以有效密度估计，随附的打印工装从整机质量中剔除。</p><p class="body-p">按明细重新分组得到 656.143 g，前三项占 72.3%。这三个总成适合先安排实物称量。账内覆盖率衡量已建模明细能否全部追溯到父级，未单列的粘接剂、线缆和微小紧固件仍会造成样机差值。拆机称量时可记录带线和去线两套读数，避免把线束差异错误分配给大件。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig4.webp" alt="各模组质量按前五项与其余项合计展示。中图将温升依次分配给进风预热"></div><figcaption><strong>图 4　</strong>各模组质量按前五项与其余项合计展示。中图将温升依次分配给进风预热、空气升温、出口至板面热点以及封装与接触。右图单次只改变一个参数，低 / 高值依次为 3900 / 4800 r/min、100 / 140 W、0.9 / 1.8 mm 鳍距及 2.5 / 3.5 mm 板厚。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption">表 7　BOM 按质量降序。累计占比按未舍入质量求和。</div><table class="booktabs"><thead><tr><th>编号</th><th>模组</th><th>分类</th><th>明细行</th><th>质量 g</th><th>占比 %</th><th>累计 %</th></tr></thead><tbody><tr><td>Case</td><td>6061-T6 一体铝壳</td><td>结构</td><td>1</td><td>212.019</td><td>32.31</td><td>32.31</td></tr><tr><td>Supply</td><td>160 W GaN 电源</td><td>电源</td><td>4</td><td>139.359</td><td>21.24</td><td>53.55</td></tr><tr><td>Cooler</td><td>烧结均热板与复合鳍片</td><td>热管理</td><td>5</td><td>123.150</td><td>18.77</td><td>72.32</td></tr><tr><td>Logic</td><td>八层逻辑主板</td><td>计算</td><td>2</td><td>45.174</td><td>6.88</td><td>79.21</td></tr><tr><td>Blower</td><td>双涡道离心风机</td><td>热管理</td><td>5</td><td>31.245</td><td>4.76</td><td>83.97</td></tr><tr><td>RearIO</td><td>Thunderbolt 5 屏蔽阵列</td><td>接口</td><td>6</td><td>26.369</td><td>4.02</td><td>87.99</td></tr><tr><td>Antenna</td><td>天线屏蔽板</td><td>结构</td><td>1</td><td>22.960</td><td>3.50</td><td>91.49</td></tr><tr><td>Base</td><td>高静压进风底座</td><td>结构</td><td>4</td><td>21.485</td><td>3.27</td><td>94.76</td></tr><tr><td>SoC</td><td>M5 Pro 封装及压紧件</td><td>计算</td><td>3</td><td>13.608</td><td>2.07</td><td>96.83</td></tr><tr><td>SSD</td><td>PCIe Gen5 子板</td><td>计算</td><td>2</td><td>6.902</td><td>1.05</td><td>97.89</td></tr><tr><td>FrontIO</td><td>前置接口</td><td>接口</td><td>2</td><td>6.306</td><td>0.96</td><td>98.85</td></tr><tr><td>Shield</td><td>绝缘隔片</td><td>电源</td><td>1</td><td>5.870</td><td>0.89</td><td>99.74</td></tr><tr><td>Audio</td><td>耳机与指示灯</td><td>接口</td><td>2</td><td>1.696</td><td>0.26</td><td>100.00</td></tr></tbody></table></div><h3 class="sub-title">7.2　热膨胀和装配验算</h3><p class="body-p">机壳外跨距 127 mm，线膨胀系数 23.6 μm/(m·K)，弹性模量取 69 GPa。按壳体平均温升作自由伸长估计为 33.87 μm。若沿单方向完全约束，弹性热应力幅值为 18.40 MPa。两种约束是不同极限。均布散热通量除以铝导热率得到厚度方向温度梯度，线膨胀系数乘该梯度给出自由板曲率。按小曲率圆弧估计，跨中弓高仅 0.0386 μm。局部支承、开口削弱、装夹残余应力和不均匀热源可主导实际翘曲。</p><p class="body-p">装配态对 37,401 对实体先查轴向包围盒，剩余 516 对做几何布尔求交。以 10⁻⁵ mm³ 为判定容差，超过阈值的静态相交为 0 对。全行程检查使用 99 个代理叶节点，在三档板厚上对爆炸及各模组联动抽拉取样 2,292 个姿态，发现新增互穿 0 处。检测覆盖规定运动路径。弹片实际预紧、软线弯曲和用户在路径以外任意移动需要单独评估。</p><p class="body-p">上图温升项按相邻测点温差除以输入功率得到，便于比较各方案的温度预算。因为机壳另有并联热路，出口和热点之间的差值包含扩散与对流两种影响，不能直接用作单个零件的材料热阻。</p><h3 class="sub-title">7.3　拆解次序与检查对象</h3><p class="body-p">从底部开始，依次观察导流底座、天线屏蔽层、风机和冷板的轴向空间。横向插入的后置阵列须先让出端口孔位，随后才能移动主板和供电总成。在虚拟装配中，抽出深层模组会带动挡在路径上的模组让位。若要核查单个部件的行程，请比较操作前后各层的位移记录，不能把联动位移都算作目标零件本身的移动量。</p><p class="body-p">原型检查可先做无电装配。在接口位置放入尺寸检具，记录插座对孔中心偏差，随后合上壳体检查底盖贴合。拆开后测量压块接触印迹和弹片自由高度变化。若接触印迹偏向一侧，应先复查装配基准与预紧对称性，再判定是否有必要修改均热板厚度。单靠几何无碰撞无法确认界面压力足够而且均匀。</p></section>
+<section class="rep-sec leaf leaf8" id="study-8"><h2 class="sec-title">08　装配基准、制造数据与试片</h2><figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1.455fr 1.455fr;gap:8px;align-items:center;">
+    <img class="fig-img" src="report_assets/dwg_01.webp" alt="01-vc.svg" />
+    <img class="fig-img" src="report_assets/dwg_02.webp" alt="02-io.svg" />
+  </div>
+  <figcaption><strong>图 5　</strong> 二维工程设计图纸与制造公差蓝图（源自本工程原生 CAD 导出）。左图：<code>01-vc.svg</code>；右图：<code>02-io.svg</code>。全套可编辑 SVG 与 DXF 工程图纸（共 4 份）随站内制造交付包一并归档。</figcaption>
+</figure><h3 class="sub-title">8.1　图纸如何传递装配基准</h3><p class="body-p">左图为均热板剖面。以芯片接触面作为检验基准，封边后测量总厚度与工作面的平面度。名义厚度 3.00 ± 0.05 mm，片距 1.20 ± 0.03 mm，片厚 0.25 ± 0.02 mm。把片距下限与片厚上限组合，净间隙由 0.95 降到 0.90 mm。只按名义尺寸检查外形会漏掉这种气阻变化。沿鳍片宽度应记录始端、中部、末端的独立测点，并检查折弯回弹引起的通道偏斜。</p><p class="body-p">右图以机壳后面为 A，底座定位面为 B，整机中心面为 C。三孔基本 X 坐标依次为 23.45、31.95、40.45 mm，中心高 22.00 mm，距基准 B 为 16.50 mm。先检验成品孔自身的宽、高和圆角，再依次建立三个基准检验位置。不能把位置公差当作对每个孔长宽的额外放宽。表面处理、插头包胶与屏蔽弹片都会消耗剩余间隙，最终使用真实插头做配合试验。</p><h3 class="sub-title">8.2　从参数化实体到加工计划</h3><p class="body-p">AP242 回读逐件检查实体有效性、数量、总体积及包络端点。两次几何内核运算在浮点数精度内会有微小差异。数量与体积相符不能证明面编号、颜色和装配约束全部保留。改型时先修改参数源，再从新生成的工作面和基准重新计算刀路，避免用已改变拓扑的历史面号定位。</p><div class="tbl-wrap"><div class="tbl-caption">表 8　独立 STEP 文件回读结果。装配体和子件存在包含关系，表内体积不可再次相加。</div><table class="booktabs"><thead><tr><th>文件</th><th>实体数</th><th>回读体积 mm³</th><th>相对体积误差</th><th>包络最大差 mm</th><th>有效性</th></tr></thead><tbody><tr><td>assembly.step</td><td>274</td><td>240693.7542</td><td>1.05e-14</td><td>0.00e+00</td><td>通过</td></tr><tr><td>chamber.step</td><td>137</td><td>23877.0000</td><td>1.52e-16</td><td>0.00e+00</td><td>通过</td></tr><tr><td>rear-io.step</td><td>10</td><td>12041.9636</td><td>1.36e-15</td><td>0.00e+00</td><td>通过</td></tr><tr><td>chassis.step</td><td>1</td><td>78525.6386</td><td>1.48e-14</td><td>0.00e+00</td><td>通过</td></tr><tr><td>clamp.step</td><td>4</td><td>3836.2264</td><td>1.78e-15</td><td>0.00e+00</td><td>通过</td></tr></tbody></table></div><p class="body-p">机壳开腔、后壁三孔和铜压块分别生成公制绝对坐标刀位，使用独立装夹基准。壳体长刃加工首先需要复核伸出量、夹具包络、排屑和底部余量。后壁另行支承薄壁，铜压块另配牺牲板。其余接口特征由工艺人员按实体补充。文件未绑定机床控制器、刀具库或实际毛坯，投用前必须经过工艺审核、离线仿真和空走验证。</p><p class="body-p">进风导流罩的包络为 104 × 104 × 16 mm，支架为 172 × 67 × 94 mm。两件网格均为单体封闭体，边长小于 256 mm。切片预览可检查层纹和路径，实物仍需检验悬垂、孔径收缩、热蠕变及承载稳定性。桌下安装前还要检查排风是否撞到桌面构成短路回流。随附路径对应指定的切片参数，换设备后应从原始网格重新切片。</p><h3 class="sub-title">8.3　高速验证板与整机逻辑板的区别</h3><p class="body-p">八层验证板外形 106 × 82 mm，名义板厚 1.60 mm。L3 的三对测试线以 L2 和 L4 为参考平面，上下相邻介质均为 0.095 mm。六根线各为 70 mm，线宽 0.10 mm，净距 0.12 mm。另有直流连续性试条、108 个金属化孔和 4 个非金属化孔。制板前核对铜厚、玻纤组织、孔残桩、阻焊开窗和盘中孔要求，阻抗由板厂场解及实物试片确认。</p><p class="body-p">该套 Gerber、钻孔及坐标文件服务于板框、差分通道和测量工装验证。没有商用处理器球位、完整电源树、高速控制器网表和固件。主板的量产设计需由有权取得这些资料的团队完成。</p></section>
+<section class="rep-sec leaf leaf9" id="study-9"><h2 class="sec-title">09　以外壳热点重新筛选工作点</h2><h3 class="sub-title">9.1　工作台显示的两个壳温代表什么</h3><p class="body-p">主模型用单个等温节点连接铝壳、支承点和外界，目的是使壳体分走的热量与芯片和空气解保持一致。它没有温度分布。如果把该节点的 36.30 °C 直接当作外壳最热处，会掩盖电源附近的局部热堆积。为此，将 7.4580 W 的壳侧负荷单向传递给包含顶板和四壁的薄壳模型。扣除开孔后，薄壳有效散热面积约 0.03806 m²，小于主热路所用的总面积。两模型的平均温度也随之不同。</p><p class="body-p">薄壳顶面厚 2.5 mm，侧壁厚 2 mm，转角邻接单元传导连续。辅助热全部集中在变压器投影区，其余由四块 8 mm 见方的支承面分担。各热斑与面元按覆盖面积积分，网格改变时总热量不变。解薄壁面内导热和分布散热方程，得到顶板峰温、侧壁峰温与面积加权均温。该分区只用于识别空间集中风险，局部升温没有回传给接触热阻和风机模型。</p><div class="tbl-wrap"><div class="tbl-caption">表 9　外表面温度校核。末行是相同输入热量下改变外部换热的独立敏感性算例。</div><table class="booktabs"><thead><tr><th>有效单元</th><th>外换热 W/(m²·K)</th><th>面积 m²</th><th>均温 °C</th><th>侧壁峰 °C</th><th>总峰 °C</th><th>距 46 °C / K</th><th>能量残差 W</th></tr></thead><tbody><tr><td>2389</td><td>12</td><td>0.038045</td><td>41.336</td><td>42.755</td><td>44.287</td><td>+1.713</td><td>-1.6e-12</td></tr><tr><td>9566</td><td>12</td><td>0.038085</td><td>41.319</td><td>42.789</td><td>44.267</td><td>+1.733</td><td>-4.4e-13</td></tr><tr><td>21511</td><td>12</td><td>0.038062</td><td>41.328</td><td>42.818</td><td>44.278</td><td>+1.722</td><td>6.5e-12</td></tr><tr><td>21511</td><td>10</td><td>0.038062</td><td>44.594</td><td>46.101</td><td>47.559</td><td>-1.559</td><td>2.6e-11</td></tr></tbody></table></div><p class="body-p">最细网格的顶面热点位于中心坐标约 X = -33.7 mm、Z = -17.9 mm 处。试验布点应覆盖此处、近开口侧壁及远离热源的对照点。基准壳面只剩 1.72 K 裕度。若外部换热由 12 降至 10 W/(m²·K)，同功率下峰温升至 47.56 °C，已超限。在桌下支架、狭窄层板或高温环境中不能直接沿用桌面自由摆放的结论。</p><h3 class="sub-title">9.2　低噪档应怎样选</h3><p class="body-p">将局部峰温加入 288 组筛选，合格数由等温处理的 237 组降为 186 组。表 5 若只用等温节点，会选中 3000 r/min 与 1.5 mm 的组合。但它的铝壳热点达到 49.48 °C，必须排除。按三毫米板、120 W 与局部峰温共同限制，离散矩阵中声级代理最低的可行点是 3900 r/min、1.2 mm。对应结温 81.62 °C、热点 45.60 °C、声级 40.24 dBA。局部余量不足半度，故基准工作台仍从 4,800 r/min 起步。</p><h3 class="sub-title">9.3　材料和气动的不确定性</h3><p class="body-p">保持有效孔半径不变，只改变烧结芯的渗透率。当渗透率降至名义值的四分之三时，算得毛细传热极限和安全系数都低于设计门槛。此时 120 W 下压力余额仍为正，说明满足当前回流和满足规定的储备是两个问题。试制验收应测量实际工作温度下的压差与回流量，并对封接前后的芯材分别取样。</p><div class="tbl-wrap"><div class="tbl-caption">表 10　固定 120 W 的回流敏感性。最后一列同时考查 165 W 和 1.35 两个门槛。</div><table class="booktabs"><thead><tr><th>渗透率 10⁻¹² m²</th><th>液相压降 Pa</th><th>余压 Pa</th><th>毛细上限 W</th><th>安全系数</th><th>筛选</th></tr></thead><tbody><tr><td>3.15</td><td>4908.47</td><td>1702.08</td><td>161.58</td><td>1.3465</td><td>两项未过</td></tr><tr><td>4.20</td><td>3681.35</td><td>2929.20</td><td>215.37</td><td>1.7948</td><td>通过</td></tr><tr><td>5.25</td><td>2945.08</td><td>3665.47</td><td>269.13</td><td>2.2427</td><td>通过</td></tr></tbody></table></div><p class="body-p">在总流量和两个出口面积不变时，支路动能通量随流量的三次方变化，再乘马赫数三次方得到局部声功率代理。两侧之和在均分处最小。按 60∶40 分流，局部出口项比均分高 2.11 dB。这部分增量不能直接加到整机的 A 计权声级上。若声辐射系数只知道在四分之一至四倍范围，标称绝对声级已可能在约 39.40 至 51.44 dBA 间变化。设计优先级应放在均衡两出口阻力和消除回流，再通过实测标定绝对声级。</p><div class="tbl-wrap"><div class="tbl-caption">表 11　固定 1.2 mm 鳍距、3 mm 板厚的局部温度复查。两种外换热系数下的峰温分别列示。</div><table class="booktabs"><thead><tr><th>负载 W</th><th>转速 r/min</th><th>结温 °C</th><th>等温节点 °C</th><th>局部峰温 h=12</th><th>局部峰温 h=10</th><th>额定外换热判定</th></tr></thead><tbody><tr><td>80</td><td>2200</td><td>74.04</td><td>35.97</td><td>43.13</td><td>46.31</td><td>通过</td></tr><tr><td>120</td><td>2200</td><td>98.55</td><td>41.46</td><td>52.19</td><td>56.97</td><td>超限</td></tr><tr><td>140</td><td>2200</td><td>110.81</td><td>44.21</td><td>56.73</td><td>62.30</td><td>超限</td></tr><tr><td>80</td><td>3000</td><td>66.79</td><td>34.15</td><td>40.26</td><td>42.91</td><td>通过</td></tr><tr><td>120</td><td>3000</td><td>87.69</td><td>38.72</td><td>47.89</td><td>51.87</td><td>超限</td></tr><tr><td>140</td><td>3000</td><td>98.13</td><td>41.01</td><td>51.70</td><td>56.35</td><td>超限</td></tr><tr><td>80</td><td>3900</td><td>62.74</td><td>33.13</td><td>38.74</td><td>41.10</td><td>通过</td></tr><tr><td>120</td><td>3900</td><td>81.62</td><td>37.19</td><td>45.60</td><td>49.14</td><td>通过</td></tr><tr><td>140</td><td>3900</td><td>91.05</td><td>39.22</td><td>49.04</td><td>53.17</td><td>超限</td></tr><tr><td>80</td><td>4800</td><td>60.39</td><td>32.53</td><td>37.85</td><td>40.04</td><td>通过</td></tr><tr><td>120</td><td>4800</td><td>78.09</td><td>36.30</td><td>44.28</td><td>47.56</td><td>通过</td></tr><tr><td>140</td><td>4800</td><td>86.94</td><td>38.18</td><td>47.49</td><td>51.32</td><td>超限</td></tr></tbody></table></div></section>
+<section class="rep-sec leaf leaf10" id="study-10"><h2 class="sec-title">10　复算、实物验证与工程移交</h2><h3 class="sub-title">10.1　让复算能够发现错误</h3><p class="body-p">计算输入由 cases.yaml 锁定。三种板材在四档转速、四种鳍距和三档板厚下分别求稳态场。固定几何、风机工作点及物性时，固体热导、空气热容率和边界热导都不随负载变化，辅助发热按相同倍率缩放。对相对环境的温升方程，右端与功率成正比。因此用 120 W 场在 40 至 140 W 的六个功率档间按比例得到温升。如果风扇控制器改变转速、材料随温度变性或相变越过极限，此比例关系即告失效。</p><p class="body-p">独立进程按相反顺序编号未知数，改变稀疏消元排列，在基准点以及 140 W、2,200 r/min、0.9 mm 片距、2.5 mm 板厚的组合直接组装热源。信号链重建同种子波形，另以矩阵指数检查传输矩阵。以原值绝对值作分母，38 项复核的最大相对偏差为 8.162e-10%。OpenFOAM 与 Elmer 各用两个独立工作目录生成网格、求解并积分，保存的比较量在输出精度内相同。以上指标检验可重复性，不能替代与测量值之间的误差。</p><p class="body-p">工作台在已计算的参数节点之间插值。温度场以板面采样网格显示，气流线用于标识方向，代表性轨迹用于观察眼图开口。统计指标来自全部有效符号。启动曲线采用稳态热阻乘有效热容形成的一阶时间常数，未处理风机起转与冷态液体再分配。评审接近限值的工况时，应优先回查原始矩阵并在目标参数处直接复算。</p><div class="tbl-wrap"><div class="tbl-caption">表 12　计算结果到样机试验的对应关系。以下为建议验证项，尚无样机实测数据。</div><table class="booktabs"><thead><tr><th>对象</th><th>控制条件</th><th>记录量</th><th>可能推翻结论的现象</th></tr></thead><tbody><tr><td>等效热源</td><td>热源面积与夹紧力不变</td><td>四线电功率、面温、结温</td><td>接触层温降随装配次数变化</td></tr><tr><td>冷板扩散</td><td>三种底座同一界面材料</td><td>中心及两端温度阵列</td><td>热斑偏心或端部温差明显</td></tr><tr><td>毛细回流</td><td>同批烧结芯，不同倾角</td><td>流阻、冷凝温度、功率阶跃</td><td>温度突跳且回程有滞后</td></tr><tr><td>机壳热点</td><td>桌面和桌下各一组</td><td>校正发射率后的热像与贴片温度</td><td>局部超过 46 °C</td></tr><tr><td>风量与压升</td><td>相同底座和外接线布置</td><td>双支路流量及压差</td><td>总流量一致但严重偏流</td></tr><tr><td>风机声学</td><td>一米位置与环境底噪固定</td><td>窄带谱、转速和总 A 声级</td><td>蜗舌音、结构共振或转速调制</td></tr><tr><td>电源与存储</td><td>记录整机输入和各支路功率</td><td>变换效率、SSD 与磁件温度</td><td>辅助功耗与主负载不成比例</td></tr><tr><td>验证板</td><td>同批板材和相同去嵌入面</td><td>阻抗、群延时、混合模散射参数</td><td>连接器共模转换或多端口耦合</td></tr><tr><td>接收判决</td><td>冻结均衡与抖动注入设置</td><td>长序列误码、眼宽和眼高</td><td>突发错误或恢复时钟失锁</td></tr></tbody></table></div><h3 class="sub-title">10.2　交接时应保留的边界</h3><p class="body-p">在 Icepak 或 FloTHERM 中导入装配体后，先检查单位、上下方向、热源面积和出口法向。若显式布置电源损耗和其余负荷，入口应使用环境温度。若用已升温的空气作为入口，则移去相同的上游发热。解析鳍片通道后也应移去等效阻力，避免重复扣除压头。下一轮优先比较风量、壳侧热量和最高可触温度，三者同时相符再讨论进一步减速。</p><p class="body-p">HFSS 与 SIwave 的移交资料给出端口定义、层叠、比较频率和等效二端口。需要接收方用真实焊盘与连接器三维模型定义四单端端口，变换到差分与共模后再与本研究比较。对高损耗样本应保留完整失败波形和设置。只传一张通过的眼图会使后来者无法区分材料改变、相位偏移与均衡器改动。</p><h3 class="sub-title">10.3　试验顺序和停止条件</h3><p class="body-p">第一轮先用可测电功率的等面积加热器校准扩散路径，暂不接入完整逻辑板。保持入口温度、接触压力和转速不变，分别替换三种底板。跟踪温升斜率，待多个测点都接近稳定后再取值。如果到达器件、界面材料或试验设备规定的任一温限，应立即按试验保护流程停止升功率，保留最后一个稳定点。不能为了取得高温对照读数而解除保护。</p><p class="body-p">第二轮换成完整装配，在相同位置重复采样。同步保存零负荷环境读数、输入功率、进出口风量和温度，先判断能量是否能在测量误差内闭合。若只有机壳热点偏高，应核查电源到顶板的局部热路。若进风温度先升高，再伴随所有温度一起上升，优先找回流。两类偏差在单个结温读数上可能十分相似。</p><p class="body-p">最后把通道检查与热测试放在同一台样件上。低功耗、额定持续负载和冷却回程使用相同夹具与采样设置，比较插损漂移和回波峰谷位置。保留原始频率点、未平滑数据和时间戳，才能判断是否存在可重复的温度相关变化。</p><h3 class="sub-title">技术资料与复核入口</h3><p class="body-p">[1] Intel，Thunderbolt 5 Technology Brief，2023，图 4。用于区分双向总带宽和方向重分配。 [2] USB-IF，USB4 Version 2.0 与 USB4 Compliance，Gen 4 电气测试资料。用于确定合规测试与内部信号筛选的边界。</p><p class="body-p">[3] Panasonic Industry，MEGTRON7 (G) Datasheet，R-5785(GN)，材料性能表。不同玻纤和频点的标称值有别，计算使用本研究指定的 Dk 与 Df。 [4] IAPWS，水和水蒸气热力学性质、黏度与表面张力发布文件。 [5] NASA NTRS 19720016303，毛细输运压差约束。具体输入、场数组、求解日志和误差记录随工程包保存。</p></section>
+
+    <footer class="rep-footer">
+      <span>Cantus Engineering  /  E4  ·  Compact computing</span>
+      <span>CE–M5P–120    ·    Design study    /    Rev. A</span>
+    </footer>
+  </main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+<dialog class="plate-dialog" aria-label="放大图纸，点击关闭"><img src="report_assets/fig1.webp" alt="放大视图"></dialog><script>
+const dlg=document.querySelector('dialog'),pic=dlg.querySelector('img')
+for(const im of document.querySelectorAll('.fig-img')){im.tabIndex=0;im.onclick=()=>{pic.src=im.src;dlg.showModal()};im.onkeydown=e=>{if(e.key==='Enter')im.click()}}
+dlg.onclick=()=>dlg.close()
+</script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>

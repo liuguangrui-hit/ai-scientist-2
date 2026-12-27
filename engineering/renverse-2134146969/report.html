@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>LINE 02 · Renverse 悬浮车站的气动、桥梁动力与客流响应 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "LINE 02    /    RENVERSE                                         RV02-E6-R1";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Verified Open-Source Reproducibility & Engineering Dossier";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+<style>body{font-family:Georgia,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+.paper-sheet{overflow-wrap:anywhere}
+.paper-sheet a{color:var(--accent-sub);text-decoration:underline;text-underline-offset:2px}
+section{scroll-margin:64px}
+@media screen{
+.paper-sheet{max-width:966px}
+p.body-p{font-size:14px;line-height:1.85;margin:10px 0}
+.title-block h1{font-size:25px}
+.plat-tbl td,.nomen-grid,table.booktabs,.tbl-caption,.sci-fig figcaption,ol.ref-list{font-size:12px!important}
+h2.sec-title{font-size:19px;margin:34px 0 12px}
+h3.sub-title{font-size:15px;margin:18px 0 5px;color:var(--accent)}
+.fig-frame img{cursor:zoom-in}
+.tbl-wrap{margin:15px 0 24px}
+table.booktabs{min-width:580px}
+}
+@media screen and (max-width:920px){.rep-tb-toc{display:none}}
+@media screen and (max-width:600px){
+.rep-toolbar{padding:7px 5px;gap:4px}.rep-tb-left,.rep-tb-right{gap:3px}
+.tb-link,.tb-btn{padding:5px 6px;font-size:11px}.tb-btn[onclick]{display:none}
+.tb-header-line,.plat-tier-bar,.plat-head{flex-wrap:wrap}
+.title-block h1{font-size:21px}
+.fig-frame[style]{grid-template-columns:1fr!important}
+.plat-head-meta{white-space:normal}
+.eq-math{text-align:left}.eq-row{padding:6px 0}
+.nomen-row{grid-template-columns:52px 1fr auto}
+}
+@page {size:A4; margin:13mm 13mm 14mm;
+@bottom-left {content:"RENVERSE   /   LINE 02      •      RESEARCH MODEL     /     NOT FOR OPERATION";font:7pt Arial;color:#536473}
+@top-left {content:"CANTUS     /     ENGINEERING                                       E6     TRANSPORT";font:7.4pt Arial;color:#15685a}
+}
+@media print{
+.paper-sheet{width:184mm}
+.folio{--s:11.6px;break-before:page;display:flow-root;margin:0}
+.folio:first-child{break-before:auto}
+section.rep-sec{margin:0}
+.folio p.body-p,.folio .abstract-sec{font-size:var(--s);line-height:1.59;margin-bottom:.6em;orphans:2;widows:2}
+h2.sec-title{font-size:calc(var(--s) * 1.38);margin:0 0 8px}
+h3.sub-title{font-size:calc(var(--s) * 1.07);color:#173e67;margin:10px 0 5px}
+.folio table.booktabs{font-size:calc(var(--s) * .86);line-height:1.36}
+.folio table.booktabs :is(td,th){padding:.31em .45em}
+.eq-row,.remark-note{font-size:calc(var(--s) * .94)}
+.tbl-caption,figure.sci-fig figcaption,.nomen-grid,ol.ref-list,.tbl-note{font-size:calc(var(--s) * .87)}
+.fig-frame img{height:auto}
+.plat-tbl td,.plat-tbl td.p-deck,.plat-tbl td.p-stat{font-size:calc(var(--s) * .82)!important}
+.plat-tier-bar,.plat-head-title{font-size:10.2px}
+.title-block h1{font-size:19.5px}
+.rep-footer{margin:12px 0 0}
+.toc-pill{display:none}
+}
+</style><style id="folio-sizing">@media print{.folio:nth-child(1){--s:10.56px}.folio:nth-child(2){--s:10.09px}.folio:nth-child(3){--s:10.7px}.folio:nth-child(4){--s:9.78px}.folio:nth-child(5){--s:11.64px}.folio:nth-child(6){--s:9.21px}.folio:nth-child(7){--s:12.54px}.folio:nth-child(8){--s:10.85px}.folio:nth-child(9){--s:9.99px}.folio:nth-child(10){--s:12.93px}}</style></head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./index.html" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#air">气动</a>
+<a class="toc-pill" href="#beam">桥梁</a>
+<a class="toc-pill" href="#crowd">客流</a>
+<a class="toc-pill" href="#fabrication">图纸</a>
+<a class="toc-pill" href="#quantities">工程量</a>
+<a class="toc-pill" href="#evidence">复核</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="./downloads/renverse-2134146969_technical_report.pdf" download="renverse-2134146969_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet"><div class="folio">
+    <header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E6</span>
+        <span class="doc-ctrl">RV02-E6 · R1 · 2026-12-27</span>
+      </div>
+      <h1>LINE 02 · Renverse 悬浮车站的气动、桥梁动力与客流响应</h1>
+      <p class="subtitle">Transient pressure at platform doors, a moving load on a prestressed guideway and peak station egress</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">研究范围</span><span class="mv">双线高架岛式站台</span></div>
+<div class="meta-item"><span class="mk">计算对象</span><span class="mv">80 m 编组 · 160 t 满载</span></div>
+<div class="meta-item"><span class="mk">研究方式</span><span class="mv">152 组确定参数试算</span></div>
+<div class="meta-item"><span class="mk">文件用途</span><span class="mv">方案比较 · 非运营依据</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>本文研究同一座概念车站在列车越站、过桥和高峰疏散时的三个工程问题。以 120 km/h、32 m 跨和 90 s 间隔为基准，计算得到整排站台门的最大绝对压差 0.558 kPa，梁跨中活载动挠度 5.785 mm。1 800 人中最后一人越过梯口和到达指定安全区分别用时 199.9 s、255.5 s。</p><p>对照扫描显示，延长跨度会显著增加未补偿恒载变形。3 个工况进入假设激励频带，54 个客流情景至少有一项超时。模型可用于比较设计参数，不能据此判断实体站点合规。</p>
+      <p class="kw-row"><strong>Keywords:</strong> 列车活塞风 · 夹胶玻璃 · 移动均布荷载 · Hermite 单元 · 气隙 · 离散事件 · 站台疏散</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">3 Executed Solvers · 3 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>Tier I · 本机开源求解器与复算记录 (Executed Open-Source Solvers)</span>
+        <span class="tier-tag">分项独立复跑 · 最大差 0.000%</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">NumPy 2.5.5</td><td class="p-dom">准一维瞬态压力波</td><td class="p-spec">双向特征线、有限体积、16 门测站</td><td class="p-stat"><span class="v-pass">21 组</span></td></tr><tr><td class="p-name">scikit-fem 13.0.0 / SciPy 1.18.1</td><td class="p-dom">梁单元与模态时程</td><td class="p-spec">三级网格，移动面载与跟踪响应</td><td class="p-stat"><span class="v-pass">35 组</span></td></tr><tr><td class="p-name">SimPy 4.1.2</td><td class="p-dom">候车与应急通行</td><td class="p-spec">限定容量的离散事件，双端分流</td><td class="p-stat"><span class="v-pass">96 组</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>Tier II · 商业 CAE 对照用边界与测点 (Commercial CAE Platform Handoffs)</span>
+        <span class="tier-tag">仅作交接 · 未运行</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">ANSYS Fluent</td><td class="p-dom">瞬态可压缩流</td><td class="p-scope">移动边界与表压曲线</td><td class="p-deck">fluent_<wbr>cases.csv</td></tr><tr><td class="p-name">ANSYS Mechanical</td><td class="p-dom">模态与瞬态结构</td><td class="p-scope">移动分布力及静载对照</td><td class="p-deck">mechanical_<wbr>cases.csv</td></tr><tr><td class="p-name">AnyLogic / Pathfinder</td><td class="p-dom">行人与离散事件</td><td class="p-scope">梯口、闸机与到达事件</td><td class="p-deck">egress_<wbr>cases.csv</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+    <section class="nomen-block" id="sec-nomen">
+      <div class="nomen-title">Nomenclature · 主要物理符号与量纲</div>
+      <div class="nomen-grid">
+        <div class="nomen-row"><span class="nomen-sym">Δp</span><span class="nomen-def">轨侧相对站台的表压</span><span class="nomen-unit">kPa</span></div>
+<div class="nomen-row"><span class="nomen-sym">SF</span><span class="nomen-def">参照强度与计算应力的比值</span><span class="nomen-unit">1</span></div>
+<div class="nomen-row"><span class="nomen-sym">L</span><span class="nomen-def">两支点间的计算跨度</span><span class="nomen-unit">m</span></div>
+<div class="nomen-row"><span class="nomen-sym">μ</span><span class="nomen-def">梁及附属构件线质量</span><span class="nomen-unit">kg/m</span></div>
+<div class="nomen-row"><span class="nomen-sym">DAF</span><span class="nomen-def">活载动静挠度比</span><span class="nomen-unit">1</span></div>
+<div class="nomen-row"><span class="nomen-sym">g(t)</span><span class="nomen-def">参考点悬浮气隙</span><span class="nomen-unit">mm</span></div>
+<div class="nomen-row"><span class="nomen-sym">H</span><span class="nomen-def">双向发车间隔</span><span class="nomen-unit">s</span></div>
+<div class="nomen-row"><span class="nomen-sym">d</span><span class="nomen-def">90 s 等效站台密度</span><span class="nomen-unit">人/m²</span></div>
+      </div>
+    </section>
+
+    
+
+    
+
+    <div class="shot-strip no-print"><figure class="shot-card"><a href="report_assets/shot_cover-final.webp" target="_blank" rel="noopener"><img src="report_assets/shot_cover-final.webp" alt="01 · 四节编组与站台门"></a><figcaption>01 · 四节编组与站台门</figcaption></figure><figure class="shot-card"><a href="report_assets/shot_beam.webp" target="_blank" rel="noopener"><img src="report_assets/shot_beam.webp" alt="02 · 箱梁的纵向应力剖面"></a><figcaption>02 · 箱梁的纵向应力剖面</figcaption></figure><figure class="shot-card"><a href="report_assets/shot_assembly.webp" target="_blank" rel="noopener"><img src="report_assets/shot_assembly.webp" alt="03 · 雨棚和站厅分层拆解"></a><figcaption>03 · 雨棚和站厅分层拆解</figcaption></figure></div><section class="rep-sec" id="scope"><h2 class="sec-title"><span class="sec-num">01</span>研究对象、工况与判断边界</h2><p class="body-p">列车经过第九对屏蔽门时，门外空气、梁跨中点和等待上车的人群并不共享同一个峰值时刻。把三个峰值并列，容易误读成一次事故的同步记录。本文分别以车头入洞、车头上桥和疏散计时开始为时间零点。同一列车的长度、速度与编组在相应模型中保持一致，跨模型比较仅在工况层面进行。每个时间轴上的曲线都可从工作台数据复查。</p>
+<p class="body-p">原作 LINE 02 保留双廊、拱顶、列车和站台的空间意象。原始 GLB 有 697 个节点、627 个网格，其中轨枕、轮轨转向架、水面和悬浮姿态服务于视觉叙事。工程方案另建高架箱梁、直线电机定子、站台门和垂直交通模型。没有从渲染图反推轮轨承载或磁路参数。原展示与本方案可以分别浏览，两者的标高、结构体系和验算对象不能混用。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 1　对照工况与研究尺度</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>计算对象</th><th>基准定义</th><th>参数范围或检查量</th><th>数据用途</th></tr></thead><tbody><tr><td>线路与车体</td><td>双线，岛式站台 96 m × 10 m</td><td>4 × 20 m，40 t/节</td><td>满载活荷载，单线一列</td></tr><tr><td>隧道及门屏</td><td>120 km/h，侧隙 150 mm</td><td>7 档速度 × 3 档侧隙</td><td>监测点波形及整排包络</td></tr><tr><td>承载与悬浮</td><td>32 m 简支跨，名义气隙 14 mm</td><td>5 跨径 × 7 速度，6 阶</td><td>跨中峰值及路径跟踪</td></tr><tr><td>高峰与疏散</td><td>90 s，单通道 1.2 m，1 800 人</td><td>8 间隔 × 3 宽度 × 4 密度</td><td>离台和到达安全区</td></tr><tr><td>制造与装配</td><td>1∶1 断面，1∶87 展示件</td><td>材料清单、滑移副、导轨槽</td><td>几何复核与样件讨论</td></tr></tbody></table><div class="tbl-note"></div></div><h3 class="sub-title">如何理解研究阈值</h3>
+<p class="body-p">风速 5.0 m/s、玻璃应力比 2.5、活载挠跨比 1/1600 和气隙 10 mm 都是委托给定的筛查目标。客流比较采用 240 s 和 360 s 两个观察时刻，时间口径见第六章和 NFPA 的公开说明 [1]。表中的下车人数、楼梯可用数、烟气条件和安全区位置均未经过站点调查。任何单项通过都不能推导火灾安全、结构安全或牵引联锁合格。</p>
+<h3 class="sub-title">复核顺序</h3>
+<p class="body-p">先用基准行复算量纲，再改变一个参数并核对表格中的同一行，最后才比较多参数包络。独立复跑保留锁定输入及伪随机种子，检验结果能否重现。网格、步长和附加种子试验检验数值敏感性。前者最大偏差为 0.00000%，其含义不包括误差相互抵消、模型形式是否充分或现场可用性。报告给出的位数用于区分数值方案，不能解释成传感器精度。</p></section></div><div class="folio"><section class="rep-sec" id="air"><h2 class="sec-title"><span class="sec-num">02</span>车头压缩、车尾膨胀与门外测点</h2><p class="body-p">取长 240 m 的等效单孔，站台区从 72 m 到 168 m，基准净截面 42 m²，列车迎风面积 9 m²，阻塞比为 0.214。长 80 m 的车体两端各设 6 m 余弦过渡。将车体体积从沿程可用截面扣除，得到时变通道 A(x,t)。列车等速越过测区。界面中的停靠与开门另由运动学状态驱动。减速、制动、开门泄压阶段没有套用等速过车的预测精度。</p>
+<p class="body-p">空气初始静止，密度 1.20 kg/m³，声速 343 m/s。按小扰动近似保留压力传播与变截面体积源，用两支行波量传递压力和轴向速度。相邻单元在界面上匹配压力和体积流率，正向、反向波的振幅由邻接面积决定。端部压力反射系数取 −0.90，通道衰减率 0.22 s⁻¹。两个参数都缺少实测校准，改变端部开敞程度可能改变正负峰的顺序。</p><div class="eq-row"><div class="eq-math">R± = p′ ± ρcu　　　∂p′/∂t + (ρc²/A) ∂(Au)/∂x = − (ρc²/A) ∂A/∂t　　〔无耗散项时〕</div><span>(1)</span></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig_pressure.webp" alt="第九门正负压序列、三档侧隙的阵风趋势及玻璃总厚对应的强度比"></div><figcaption><strong>图 1　</strong>第九门记录的是固定位置的变化。阵风与玻璃比值采用全部十六对门的空间包络。不同侧隙曲线接近时应查数表。厚度指两片玻璃之和，不含中间膜。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 2　150 mm 侧隙下的第九门时标和整排极值</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>速度 km/h</th><th>车头到达 s</th><th>车尾到达 s</th><th>正峰 kPa</th><th>正峰时刻 s</th><th>负谷 kPa</th><th>负谷时刻 s</th><th>排峰 kPa</th><th>门号</th></tr></thead><tbody><tr><td>40</td><td>11.025</td><td>18.225</td><td>0.095</td><td>1.048</td><td>-0.064</td><td>17.598</td><td>0.099</td><td>1</td></tr><tr><td>60</td><td>7.350</td><td>12.150</td><td>0.172</td><td>1.057</td><td>-0.128</td><td>11.790</td><td>0.180</td><td>1</td></tr><tr><td>80</td><td>5.513</td><td>9.113</td><td>0.267</td><td>1.040</td><td>-0.218</td><td>8.250</td><td>0.282</td><td>1</td></tr><tr><td>100</td><td>4.410</td><td>7.290</td><td>0.384</td><td>1.044</td><td>-0.338</td><td>6.031</td><td>0.405</td><td>1</td></tr><tr><td>120</td><td>3.675</td><td>6.075</td><td>0.520</td><td>1.044</td><td>-0.540</td><td>5.606</td><td>0.558</td><td>1</td></tr><tr><td>140</td><td>3.150</td><td>5.207</td><td>0.675</td><td>1.041</td><td>-0.699</td><td>4.353</td><td>0.790</td><td>1</td></tr><tr><td>160</td><td>2.756</td><td>4.556</td><td>0.852</td><td>1.042</td><td>-0.937</td><td>4.024</td><td>1.048</td><td>1</td></tr></tbody></table><div class="tbl-note"></div></div><h3 class="sub-title">同一测点有两组不同的时间</h3>
+<p class="body-p">第九门位于距入口 122.5 m 处。120 km/h 下车头与车尾通过时刻为 3.675 s 和 6.075 s。正负极值出现在 1.044 s 与 5.606 s。先行压力波以接近声速传播，可在车头前抵达，反射还会叠加到尾部膨胀波上。因此不把信号最大值强行对齐车头，也不以车尾几何时刻代替负峰。表 2 给出了验证这种错位的两套时钟。</p>
+<p class="body-p">空间上，十六个测点每隔 5 m 布置，起点在 82.5 m。基准最不利位置为第 1 门，绝对压差为 0.5583 kPa。渲染帧保留测点极值与整排峰值所在的时间步。相邻帧的时间间隔允许不同，读取单帧只能观察波前，计算冲量必须按实际时差积分。此处只求压力与速度扰动，没有解析近壁湍流、换气井或交会列车。</p><h3 class="sub-title">波形能否由单一动压表示</h3>
+<p class="body-p">令 q∞ = ρv²/2。在 120 km/h 下，该动压为 0.6667 kPa。以整排包络除以动压得到 0.837。如果把这个系数当作常数，把基准压差直接按速度平方放大到 160 km/h，预测为 0.9925 kPa。等侧隙时，时域积分给出 1.0480 kPa。两者的距离来自波动叠加与车头过渡时间的共同变化。用同一阻力系数代替速度扫描，会失去峰值位置和符号这两种信息。</p>
+<p class="body-p">例如，压力扰动从入口传播到第九对门只需约 0.357 s，而列车要到 3.675 s 才通过该门。一个传播往返的典型时间为 2 × 240 / 343 ≈ 1.40 s，车头到达前已有反射波参与。降速虽然降低了局部排挤强度，也使反射波与移动源发生作用的时间更长。对门机循环荷载而言，正负反转次数和冲量同样值得记录。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 2a　基准工况的瞬态空间对照，单位 kPa</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>取样依据</th><th>实际时刻 s</th><th>01 门</th><th>04 门</th><th>08 门</th><th>09 门</th><th>13 门</th><th>16 门</th></tr></thead><tbody><tr><td>第九门正峰</td><td>1.0437</td><td>+0.5405</td><td>+0.5322</td><td>+0.5211</td><td>+0.5195</td><td>+0.4296</td><td>+0.2846</td></tr><tr><td>车头过第九门</td><td>3.6611</td><td>-0.0780</td><td>-0.0596</td><td>+0.0271</td><td>+0.3152</td><td>+0.3051</td><td>+0.2910</td></tr><tr><td>第九门负谷</td><td>5.6057</td><td>-0.1887</td><td>-0.2020</td><td>-0.5431</td><td>-0.5395</td><td>-0.4913</td><td>-0.4290</td></tr><tr><td>车尾过第九门</td><td>6.0802</td><td>-0.0526</td><td>-0.0661</td><td>-0.0894</td><td>-0.0870</td><td>-0.4024</td><td>-0.3632</td></tr><tr><td>记录末端</td><td>7.8455</td><td>+0.1055</td><td>+0.1072</td><td>+0.1019</td><td>+0.0941</td><td>+0.0904</td><td>+0.0974</td></tr></tbody></table><div class="tbl-note">几何通过事件取归档序列中最近时刻。第九门两项极值保留原始时间索引。符号取轨侧减站台侧。</div></div><p class="body-p">表 2a 使用同一时刻的六个位置。若要计算一段连续门框的水平合力，应在同一行对压力乘有效受风面积后求和，必要时再按各门距支点的力臂求弯矩。逐门寻找不同时刻的峰值再叠加，会把不同时发生的作用合成一个偏保守的载荷。当前的包络适用于筛选单片玻璃，不适合直接给整排支架施加相同压力。</p></section></div><div class="folio"><section class="rep-sec" id="glass"><h2 class="sec-title"><span class="sec-num">03</span>由压力包络推算门缝气流与玻璃弯曲</h2><h3 class="sub-title">速度的测量截面决定比较对象</h3>
+<p class="body-p">压力以隧道相对站台的表压表示。由每米门排 0.030 m² 的假设泄漏面积和 0.50 m² 的混合面积，取孔口系数 0.65，将门缝处速度折算到混合截面。阵风估计取全排最不利绝对压差。公式使用同一时刻同一位置的压力幅值，正号和负号只改变方向。漏风未反向改变隧道压力，因而较大开口、破损门扇和开门状态超出了模型适用范围。</p><div class="eq-row"><div class="eq-math">uⱼ = 0.65 √(2 |Δp| / ρ)　　　uₘ = uⱼ Aₗ / Aₘ　　　Δp 按 Pa 输入</div><span>(2)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 3　各档侧隙在越站速度区间内的风压与弯曲响应</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>km/h</th><th>侧隙 mm</th><th>排峰 kPa</th><th>射流 m/s</th><th>混合 m/s</th><th>应力 MPa</th><th>挠度 mm</th><th>强度比</th><th>8 mm 比值</th></tr></thead><tbody><tr><td>80</td><td>100</td><td>0.281</td><td>14.078</td><td>0.845</td><td>1.971</td><td>0.657</td><td>30.437</td><td>13.528</td></tr><tr><td>80</td><td>150</td><td>0.282</td><td>14.083</td><td>0.845</td><td>1.973</td><td>0.658</td><td>30.414</td><td>13.517</td></tr><tr><td>80</td><td>200</td><td>0.282</td><td>14.088</td><td>0.845</td><td>1.974</td><td>0.658</td><td>30.391</td><td>13.507</td></tr><tr><td>100</td><td>100</td><td>0.405</td><td>16.884</td><td>1.013</td><td>2.835</td><td>0.946</td><td>21.161</td><td>9.405</td></tr><tr><td>100</td><td>150</td><td>0.405</td><td>16.890</td><td>1.013</td><td>2.838</td><td>0.946</td><td>21.145</td><td>9.398</td></tr><tr><td>100</td><td>200</td><td>0.405</td><td>16.897</td><td>1.014</td><td>2.840</td><td>0.947</td><td>21.129</td><td>9.391</td></tr><tr><td>120</td><td>100</td><td>0.560</td><td>19.850</td><td>1.191</td><td>3.919</td><td>1.307</td><td>15.310</td><td>6.804</td></tr><tr><td>120</td><td>150</td><td>0.558</td><td>19.827</td><td>1.190</td><td>3.910</td><td>1.304</td><td>15.344</td><td>6.820</td></tr><tr><td>120</td><td>200</td><td>0.558</td><td>19.826</td><td>1.190</td><td>3.910</td><td>1.304</td><td>15.346</td><td>6.821</td></tr><tr><td>140</td><td>100</td><td>0.790</td><td>23.592</td><td>1.415</td><td>5.536</td><td>1.846</td><td>10.838</td><td>4.817</td></tr><tr><td>140</td><td>150</td><td>0.790</td><td>23.589</td><td>1.415</td><td>5.535</td><td>1.846</td><td>10.841</td><td>4.818</td></tr><tr><td>140</td><td>200</td><td>0.790</td><td>23.585</td><td>1.415</td><td>5.533</td><td>1.845</td><td>10.844</td><td>4.820</td></tr><tr><td>160</td><td>100</td><td>1.049</td><td>27.173</td><td>1.630</td><td>7.344</td><td>2.450</td><td>8.170</td><td>3.631</td></tr><tr><td>160</td><td>150</td><td>1.048</td><td>27.165</td><td>1.630</td><td>7.340</td><td>2.448</td><td>8.174</td><td>3.633</td></tr><tr><td>160</td><td>200</td><td>1.047</td><td>27.158</td><td>1.629</td><td>7.336</td><td>2.447</td><td>8.179</td><td>3.635</td></tr></tbody></table><div class="tbl-note">未单独注明的玻璃量均按 6 + 0.76 + 6 mm 计算。每行取原始时间步包络，因四舍五入产生的相同尾数不代表同值。</div></div><p class="body-p">基准门缝处射流估计达 19.83 m/s，在给定扩散条件下折合人行区 1.19 m/s。矩阵最大混合速度为 1.63 m/s，位于 160 km/h、100 mm。若其他条件固定，达到 5.0 m/s 所需的泄漏面积与混合面积之比约为 0.184，而本例取 0.060。该比值提示应优先实测门底、立缝和人行区不同高度的速度。局部射流仍可能超过舒适目标。</p>
+<h3 class="sub-title">门板边界与夹层假设</h3>
+<p class="body-p">门扇净玻璃 820 mm × 2 080 mm。沿短向截取单位宽条带，两端简支。两片相同厚度的玻璃各承受面压的一半，膜层只传递法向荷载，忽略剪切协同。式中 q 是单片荷载，ℓ 为短跨，t 为单片厚度，弹性模量取 70 GPa。以 60 MPa 作为本项目的比较强度，用应力比 SF 表示裕量。这个数值没有纳入边缘缺陷、夹具应力集中、荷载历时或破片后的残余承载力。</p><div class="eq-row"><div class="eq-math">σ = 3qℓ² / (4t²)　　　w = 5qℓ⁴ / (32Et³)　　　SF = 60 MPa / σ</div><span>(3)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 4　基准压力下更改玻璃规格的单因素试算</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>玻璃合厚 mm</th><th>单片 mm</th><th>名义总厚 mm</th><th>应力 MPa</th><th>挠度 mm</th><th>强度比</th><th>单扇玻璃 kg</th></tr></thead><tbody><tr><td>8</td><td>4.0</td><td>8.76</td><td>8.798</td><td>4.402</td><td>6.820</td><td>34.112</td></tr><tr><td>10</td><td>5.0</td><td>10.76</td><td>5.631</td><td>2.254</td><td>10.656</td><td>42.640</td></tr><tr><td>12</td><td>6.0</td><td>12.76</td><td>3.910</td><td>1.304</td><td>15.344</td><td>51.168</td></tr><tr><td>14</td><td>7.0</td><td>14.76</td><td>2.873</td><td>0.821</td><td>20.885</td><td>59.696</td></tr><tr><td>16</td><td>8.0</td><td>16.76</td><td>2.200</td><td>0.550</td><td>27.278</td><td>68.224</td></tr></tbody></table><div class="tbl-note">净板质量按 2 500 kg/m³ 计，不含膜、框和连接件。变厚时保留原支承与净开口，仅用于隔离刚度变化的影响。</div></div><p class="body-p">将玻璃合厚从 12 mm 减至 8 mm，净板质量减少三分之一，线弹性挠度却增至 3.375 倍。最不利排压下薄板的计算挠度达到 8.27 mm，需与单片 4 mm 的尺度比较。当变形不再远小于片厚时，应将膜效应和实际支承引入几何非线性分析。即使比值超过目标，也不能据此选择最薄规格。下一步样件试验还需核查门扇弯曲是否影响密封、导槽游隙及闭锁。</p><h3 class="sub-title">压力换算到支承反力的量纲检查</h3>
+<p class="body-p">单块净玻璃投影面积为 1.7056 m²。若基准最不利压差在整块表面均匀分布，瞬时法向合力约 0.952 kN。两片等分压力时，传给门框的合力仍是这一数值。用两片各自的极值简单相加前，应核实是否已在单片荷载中除过二。若按 900 mm × 2 200 mm 门扇外轮廓积分，受力面积还包括边框，两种定义相差 16.1%。对门机导向轮反力的下一步核算必须注明采用哪一范围。</p>
+<p class="body-p">建议将脉冲压力与门扇位移分别存档，用脉冲持续时间与门扇实测基本周期的比值判断准静态条带解是否足够。本文没有引入门扇模态阻尼，现有 SF 只衡量由峰值压差直接换算的应力，不包括动态放大。高频反转下的玻璃边部响应、胶层温度与疲劳问题都需要试件数据。</p></section></div><div class="folio"><section class="rep-sec" id="beam"><h2 class="sec-title"><span class="sec-num">04</span>桥跨静力校核与移动荷载响应</h2><p class="body-p">单线轨道按预应力混凝土单箱简支梁处理。外轮廓 3.20 m × 2.00 m，两侧腹板各 0.22 m，顶底板各 0.25 m，空腔 2.76 m × 1.50 m。毛截面积 2.260 m²，水平中性轴惯性矩 1.357083 m⁴。截面沿桥长恒定，材料按未开裂状态计算。混凝土密度 2 500 kg/m³，附属设施折合 1 500 kg/m，参与振动的线质量为 7150 kg/m。</p>
+<p class="body-p">按满载四节总质量 160 t，重力加速度 9.81 m/s²，得到 19.62 kN/m 的移动均布荷载。车头进入时从零逐渐增载，车尾离开后再记录 1 s 自由振动。每个时间步用车体与梁的实际重合区间积分形函数。80 m 的车体比矩阵中任何单跨都长，静力比较基准可取全跨布载。梁的质量矩阵没有重复计入列车，因而模型忽略车体惯性反馈和悬浮力再分配。</p><div class="eq-row"><div class="eq-math">wₛ = 5qL⁴ / (384EI)　　　f₁ = π √(EI/μ) / (2L²)　　　DAF = max |w(L/2,t)| / wₛ</div><span>(4)</span></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig_beam.webp" alt="三种速度下的跨中活载挠度、跨径变化后的动力放大以及网格收敛"></div><figcaption><strong>图 2　</strong>左图为 32 m 跨的过桥时程。中图展示有限车长作用下的动力放大。右图以 32 单元为比较基准，末点为定义上的零差，解析对照见表 5。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 5　120 km/h、32 m 的 Hermite 单元收敛</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>单元数</th><th>静挠度 mm</th><th>峰值 mm</th><th>一阶 Hz</th><th>动力放大</th><th>峰值应力 MPa</th><th>应力相对细网格</th></tr></thead><tbody><tr><td>8</td><td>5.7215287</td><td>5.7846110</td><td>3.9254265</td><td>1.0110254</td><td>1.8958131</td><td>1.02%</td></tr><tr><td>16</td><td>5.7215287</td><td>5.7846068</td><td>3.9253660</td><td>1.0110247</td><td>1.8806047</td><td>0.21%</td></tr><tr><td>32</td><td>5.7215287</td><td>5.7846064</td><td>3.9253622</td><td>1.0110246</td><td>1.8766307</td><td>0.00%</td></tr><tr><td>解析式</td><td>5.7215287</td><td>—</td><td>3.9253619</td><td>—</td><td>—</td><td>—</td></tr></tbody></table><div class="tbl-note"></div></div><h3 class="sub-title">为什么同时看峰值和曲率</h3>
+<p class="body-p">采用三次 Hermite 单元，节点自由度为挠度和转角，端部约束竖向位移。解广义特征值问题后保留前六阶质量归一振型，阻尼比统一取 0.02。每阶方程以双线性变换离散，时间步为 1 ms。用变形曲线二阶导数估计梁底缘活载应力，在节点处取左右曲率平均。两端按简支条件取弯矩为零。跨长布置十七个恢复点，局部切口或锚固区应力不在这组数值内。</p>
+<p class="body-p">粗网格已经能准确重现跨中静挠度，部分原因是全跨均布荷载和对称测点使节点解很精确。应力取决于曲率，对空间离散更敏感。由 8 单元增加到 32 单元后，最大应力由 1.8958 降至 1.8766 MPa。时间步减半时动挠度相差 0.000372%。这两项分别检验了空间和时间离散，均没有检验高阶模态截断、截面翘曲或支座柔度。</p><h3 class="sub-title">从载荷区间到可复核的响应</h3>
+<p class="body-p">当车头到达远端支座时，梁首次被整跨覆盖。基准车速下该时刻为 0.960 s，车尾进入近端支座的时刻为 2.400 s。中间有 1.440 s 属于整跨荷载不变阶段。尽管外力在这一段保持不变，振动仍会持续，跨中峰值也未必出现在载荷刚好铺满的一刻。以静挠度乘一个事先约定的放大系数会丢失卸载后反向响应和跟踪误差的相位。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 5a　基准加载过程的归档断面</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>阶段</th><th>时刻 s</th><th>1/4 跨 mm</th><th>跨中 mm</th><th>3/4 跨 mm</th><th>跨中应力 MPa</th><th>气隙 mm</th></tr></thead><tbody><tr><td>载入一半</td><td>0.479</td><td>2.219</td><td>2.863</td><td>1.861</td><td>0.928</td><td>14.231</td></tr><tr><td>整跨起点</td><td>0.959</td><td>4.113</td><td>5.774</td><td>4.114</td><td>1.873</td><td>13.643</td></tr><tr><td>跨中峰值</td><td>0.983</td><td>4.121</td><td>5.785</td><td>4.121</td><td>1.877</td><td>13.628</td></tr><tr><td>整跨末端</td><td>2.397</td><td>4.056</td><td>5.692</td><td>4.056</td><td>1.846</td><td>14.000</td></tr><tr><td>载出一半</td><td>2.877</td><td>1.856</td><td>2.857</td><td>2.214</td><td>0.928</td><td>14.000</td></tr><tr><td>完全卸载</td><td>3.356</td><td>-0.040</td><td>-0.056</td><td>-0.040</td><td>-0.019</td><td>14.000</td></tr><tr><td>衰减末端</td><td>4.359</td><td>-0.013</td><td>-0.018</td><td>-0.013</td><td>-0.006</td><td>14.000</td></tr></tbody></table><div class="tbl-note">阶段名按几何位置定义。时间列为所取归档帧的实际时刻，计算中的 1 ms 积分步不等于网页播放帧距。</div></div><p class="body-p">载入一半时，靠近入口的四分点一般有更大位移。载出一半时，较大位移应移向远端。这个位置互换可用于检查移动区间是否错误地固定在近端支座。若始终对全跨积分，即便所得峰值与解析静挠度相近，也无法得到这种时序差异。</p>
+<p class="body-p">基准前六阶竖向频率为 3.925, 15.701, 35.328, 62.807, 98.138, 141.325 Hz。细长均匀梁的理论频率近似按阶次平方增长。高阶弯曲波对剪切变形和转动惯性更敏感，所列高阶量只用于说明截断基底，不能作为真实箱梁横隔板、翼缘和定子支架的局部振型。若希望核对近场应变，需将截面壳模型与这一维梁的整体位移和端反力同时比较。</p></section></div><div class="folio"><section class="rep-sec" id="frequency"><h2 class="sec-title"><span class="sec-num">05</span>预应力、激励频带与悬浮气隙</h2><h3 class="sub-title">两个不同的挠度基准</h3>
+<p class="body-p">取等效有效预应力 8 MN，偏心距 0.50 m，以恒弯矩表示预应力反拱，忽略沿长变化、收缩徐变和时变损失。恒载包括梁体与附属设施。若以上部结构浇筑前的理论直线为零位，简支梁恒载挠度与反拱相减，得到表 6 的净值。若以调整完成的轨顶线形为起点，列车通过时的位移增量才对应本报告的 L/1600 比较。这两个基准不能互换。</p><div class="eq-row"><div class="eq-math">w₀ = 5μgL⁴ / (384EI) − PeL² / (8EI)　　　σ₀,b = (μgL²/8 − Pe)·h/(2I) − P/A</div><span>(5)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 6　120 km/h 下的跨径影响，挠度向下为正</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>跨度 m</th><th>恒载净值 mm</th><th>底缘 MPa</th><th>活载静值 mm</th><th>活载动值 mm</th><th>L/1600 mm</th><th>同向和 mm</th><th>一阶 Hz</th><th>最小隙 mm</th></tr></thead><tbody><tr><td>24</td><td>0.321</td><td>-2.766</td><td>1.810</td><td>1.824</td><td>15.000</td><td>2.145</td><td>6.978</td><td>13.840</td></tr><tr><td>28</td><td>3.617</td><td>-1.422</td><td>3.354</td><td>3.377</td><td>17.500</td><td>6.994</td><td>5.127</td><td>13.747</td></tr><tr><td>32</td><td>9.519</td><td>0.128</td><td>5.722</td><td>5.785</td><td>20.000</td><td>15.303</td><td>3.925</td><td>13.617</td></tr><tr><td>36</td><td>18.924</td><td>1.886</td><td>9.165</td><td>9.252</td><td>22.500</td><td>28.175</td><td>3.102</td><td>13.459</td></tr><tr><td>40</td><td>32.851</td><td>3.850</td><td>13.969</td><td>14.303</td><td>25.000</td><td>47.154</td><td>2.512</td><td>13.243</td></tr></tbody></table><div class="tbl-note">底缘应力只计恒载与偏心预应力，拉为正。同向和用于暴露未调平时的线形风险，不能取代实际施工阶段组合。</div></div><p class="body-p">在 32 m 下，恒载净变形为 9.519 mm，活载动值 5.785 mm，后者相当于 L/5532。全矩阵中活载占控制值比例最大的是 40 m 与 160 km/h 组合，达到 57.6%。保持相同截面和预应力而延长跨度时，恒载项随四次方增长，反拱项只随二次方增长。表 6 后两行即使活载指标通过，同向叠加也已超过同一数值尺度。长跨需要另行核定初始线形、构造高度和长期变形。</p>
+<h3 class="sub-title">移动面载不会自动生成磁极脉冲</h3>
+<p class="body-p">以 5 m 周期的假设性构造重复长度定义通过频率 fₚ = v/5。把它与梁一阶频率的相对距离小于 10% 的工况列入关注带。这个长度用于考察可能的周期扰动，不代表已测得的定子极距。前章的连续均布荷载没有离散的磁极力分量，即使 DAF 接近 1 也不能说明周期激励下的响应同样温和。须取得力谱、运行速度驻留时间和实际阻尼，才能定量评价共振。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 7　离散扫速识别的关注点与基准对照</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>跨度 m</th><th>速度 km/h</th><th>一阶 Hz</th><th>节距 Hz</th><th>相对距离</th><th>DAF</th><th>活载峰 mm</th><th>距 12 Hz 相对差</th></tr></thead><tbody><tr><td>24</td><td>120</td><td>6.978</td><td>6.667</td><td>4.47%</td><td>1.008</td><td>1.824</td><td>71.96%</td></tr><tr><td>28</td><td>100</td><td>5.127</td><td>5.556</td><td>8.36%</td><td>1.006</td><td>3.375</td><td>134.05%</td></tr><tr><td>36</td><td>60</td><td>3.102</td><td>3.333</td><td>7.47%</td><td>1.003</td><td>9.190</td><td>286.91%</td></tr><tr><td>32</td><td>120</td><td>3.925</td><td>6.667</td><td>69.84%</td><td>1.011</td><td>5.785</td><td>205.70%</td></tr></tbody></table><div class="tbl-note">相对距离均以梁一阶频率为分母。离散网格可能越过很窄的频带，表外组合也不能据此排除。</div></div><h3 class="sub-title">跟踪器能回答什么</h3>
+<p class="body-p">对距车头 2.5 m 的参考点，按列车位置抽取梁面位移 y。用单位直流增益的二阶系统估计跟随位移 z，固有频率取 12 Hz，阻尼比 0.75。将 14 mm 加上 y 与 z 的差得到气隙。在基准模拟中气隙介于 13.617 与 14.237 mm。全表最小值 12.988 mm。几何审计中另有 4 mm 竖向偏差假设，两项均会消耗同一名义间隙。若把最不利偏差视为额外独立项，保守下界仅 8.988 mm，低于 10 mm，需联合校核。</p><div class="eq-row"><div class="eq-math">z″ + 2ζω z′ + ω²z = ω²y　　　ω = 2π × 12 rad/s　　　g(t) = g₀ + y(t) − z(t)</div><span>(6)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 8　32 m 梁沿速度轴的增量响应</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>km/h</th><th>节距 Hz</th><th>峰挠度 mm</th><th>DAF</th><th>应力 MPa</th><th>气隙下界 mm</th><th>上界 mm</th><th>气隙幅差 mm</th></tr></thead><tbody><tr><td>40</td><td>2.222</td><td>5.727</td><td>1.001</td><td>1.858</td><td>13.874</td><td>14.073</td><td>0.200</td></tr><tr><td>60</td><td>3.333</td><td>5.730</td><td>1.001</td><td>1.858</td><td>13.811</td><td>14.109</td><td>0.298</td></tr><tr><td>80</td><td>4.444</td><td>5.740</td><td>1.003</td><td>1.862</td><td>13.747</td><td>14.150</td><td>0.403</td></tr><tr><td>100</td><td>5.556</td><td>5.738</td><td>1.003</td><td>1.861</td><td>13.684</td><td>14.190</td><td>0.506</td></tr><tr><td>120</td><td>6.667</td><td>5.785</td><td>1.011</td><td>1.877</td><td>13.617</td><td>14.237</td><td>0.620</td></tr><tr><td>140</td><td>7.778</td><td>5.812</td><td>1.016</td><td>1.886</td><td>13.554</td><td>14.262</td><td>0.709</td></tr><tr><td>160</td><td>8.889</td><td>5.856</td><td>1.024</td><td>1.900</td><td>13.483</td><td>14.271</td><td>0.788</td></tr></tbody></table><div class="tbl-note"></div></div><p class="body-p">这是给定位移输入下的单向跟踪试算。未构建磁路饱和、线圈电流限制、时延和车体俯仰，也未把跟踪误差转换成反力送回梁模型。两种频率的分离仅描述线性输入的尺度，无法证明车辆与桥梁闭环稳定。对进入关注带的方案，首先应建立悬浮力对间隙和电流的导数矩阵，再以独立试验识别的阻尼、延迟与轨面不平顺更新时域计算。</p></section></div><div class="folio"><section class="rep-sec" id="crowd"><h2 class="sec-title"><span class="sec-num">06</span>峰时发车与火灾情景中的人员去向</h2><h3 class="sub-title">先算候车积累，再冻结初始人口</h3>
+<p class="body-p">每小时到达 24 000 人，等间隔产生乘客，两向列车按同一时钟到站，每轮合计最多接走 1 200 人。统计一个小时内到达的群体，并处理到最后一人离站，避免遗漏末班之后的等待。90 s 时每轮积累 600 人，平均等待 45.00 s。应急工况把站台有效面积 900 m² 乘以基准密度，再加上该间隔相对 90 s 的候车峰值增量。由此在密度 2 人/m² 时得到 600 名候车者加 1 200 名同时下客或滞留者。</p><div class="eq-row"><div class="eq-math">N(H,d) = round[900d + Qmax(H) − Qmax(90)]　　　Qmax 为每轮登乘前的队列峰值</div><span>(7)</span></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig_egress.webp" alt="疏散时站台与安全区外人数、一轮间隔对离台时间的作用、通道宽度和密度的交互"></div><figcaption><strong>图 3　</strong>左图的楼梯队列属于仍在站台的乘客，不能与站台人数相加。中图虚线为两项目标时刻，密度取 2 人/m²。右图固定 90 s，按单闸净宽分组。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 9　单闸净宽 1.2 m、基准密度 2 人/m² 下的高峰与应急结果</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>间隔 s</th><th>轮次</th><th>候车峰值</th><th>均等候 s</th><th>P95 等候 s</th><th>初始人数</th><th>离台 s</th><th>P95 到达 s</th><th>最后到达 s</th></tr></thead><tbody><tr><td>75</td><td>48</td><td>500</td><td>37.5</td><td>71.2</td><td>1700</td><td>191.3</td><td>233.1</td><td>247.2</td></tr><tr><td>90</td><td>40</td><td>600</td><td>45.0</td><td>85.4</td><td>1800</td><td>199.9</td><td>242.6</td><td>255.5</td></tr><tr><td>105</td><td>35</td><td>700</td><td>52.8</td><td>99.8</td><td>1900</td><td>206.1</td><td>252.5</td><td>268.6</td></tr><tr><td>120</td><td>30</td><td>800</td><td>60.0</td><td>113.9</td><td>2000</td><td>214.5</td><td>262.0</td><td>278.2</td></tr><tr><td>135</td><td>27</td><td>900</td><td>68.1</td><td>128.3</td><td>2100</td><td>226.0</td><td>272.3</td><td>289.9</td></tr><tr><td>150</td><td>24</td><td>1000</td><td>75.0</td><td>142.4</td><td>2200</td><td>236.1</td><td>282.9</td><td>300.4</td></tr><tr><td>165</td><td>22</td><td>1100</td><td>83.1</td><td>156.8</td><td>2300</td><td>254.2</td><td>293.8</td><td>310.8</td></tr><tr><td>180</td><td>20</td><td>1200</td><td>90.0</td><td>170.9</td><td>2400</td><td>257.6</td><td>304.3</td><td>322.1</td></tr></tbody></table><div class="tbl-note"></div></div><h3 class="sub-title">四个楼梯入口与两组闸机</h3>
+<p class="body-p">乘客位置在站台矩形内均匀抽样，按所在象限选择楼梯。先经历 10 至 35 s 准备时间，再以 0.85 至 1.40 m/s 沿正交路径步行。各梯净宽 2.4 m，单位宽度流率假设 1.05 人/(m·s)。通过梯口服务点即计作离开站台。随后按 5.1 m 高差与 10.2 m 水平投影计算梯段斜长，梯段速度取 0.50 至 0.85 m/s。最后经 12 m 连接段、每端三条闸机通道与 18 m 通路到达指定安全区。</p>
+<p class="body-p">基准最后离台 199.88 s，最后到达 255.48 s。与项目时间目标分别相差 40.12 和 104.52 s。NFPA 130 的公开说明区分清空站台与抵达安全点 [1]。本模型把安全点视为给定终点，未证明路径防火分隔、排烟能力或终点在火灾中持续可用。数字仅代表这套路径与人口假设下的通行时间，不构成规范符合性证明。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 9a　90 s 基准的人员存量核对</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>时刻 s</th><th>未离台</th><th>候梯</th><th>闸前等待</th><th>已离台未抵达</th><th>已到安全区</th><th>总人数</th></tr></thead><tbody><tr><td>0</td><td>1800</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1800</td></tr><tr><td>30</td><td>1633</td><td>351</td><td>0</td><td>167</td><td>0</td><td>1800</td></tr><tr><td>60</td><td>1331</td><td>1248</td><td>11</td><td>441</td><td>28</td><td>1800</td></tr><tr><td>90</td><td>1028</td><td>1024</td><td>35</td><td>479</td><td>293</td><td>1800</td></tr><tr><td>120</td><td>727</td><td>723</td><td>56</td><td>502</td><td>571</td><td>1800</td></tr><tr><td>150</td><td>424</td><td>420</td><td>79</td><td>516</td><td>860</td><td>1800</td></tr><tr><td>180</td><td>121</td><td>117</td><td>101</td><td>544</td><td>1135</td><td>1800</td></tr><tr><td>210</td><td>0</td><td>0</td><td>108</td><td>384</td><td>1416</td><td>1800</td></tr><tr><td>240</td><td>0</td><td>0</td><td>0</td><td>119</td><td>1681</td><td>1800</td></tr><tr><td>270</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1800</td><td>1800</td></tr><tr><td>360</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1800</td><td>1800</td></tr></tbody></table><div class="tbl-note">总人数仅为未离台、已离台未抵达、已到安全区之和。候梯和闸前等待是相应状态的子集。</div></div><h3 class="sub-title">从累计曲线追溯排队点</h3>
+<p class="body-p">在 5 s 取样间距下，梯口合计队长最大为 1248 人，第一次出现在 60 s。闸前最大队长为 112 人，第一次出现在 190 s。两条队列包含不同的人群集合。已经越过梯口但尚未抵达终点的人，可能正在行梯、走过连接段、排队、过闸或走过最后一段通路。因此曲线之间的垂直差代表在途人口，不能全部算作站厅排队。</p>
+<p class="body-p">生成初始乘客时，位置、预动作、水平速度和楼梯速度分别从给定范围抽样。每人只进入一个梯口队列，再进入所在端的闸机资源池。仿真结束后核对全部梯口及出口资源均已释放，并检查每名乘客的到达时刻不早于其越过梯口的时刻。事件守恒可以识别丢失或重复处理的乘客，不能证明真实行人会按象限选择路径。若站牌遮挡或某一出口更易辨认，象限分布即可能失效。</p></section></div><div class="folio"><section class="rep-sec" id="limits"><h2 class="sec-title"><span class="sec-num">07</span>排队位置、发车间隔与疏散余量</h2><h3 class="sub-title">两个时间目标为何会给出不同结论</h3>
+<p class="body-p">在四个梯口均可用时，名义服务能力之和为 4 × 2.4 × 1.05 = 10.08 人/s。六条闸机通道的单位宽度流率假设为 1.30 人/(m·s)，单闸宽 1.2 m 时合计 9.36 人/s。单看名义能力会认为闸机控制全程，但两处有不同的进入时刻，梯前还要消化集中出现的预动作客流。疏散初期形成的楼梯队伍会推迟闸机需求峰值。下游加宽无法消除上游等待。</p>
+<p class="body-p">离台时钟以越过梯口服务点为终点，模型中梯段没有容量上限，站厅排队不会反压梯段。故在同一人口与随机样本下，修改闸宽只改变抵达安全区的时刻。表 10 把两个时钟并列，以便识别这种建模约束。在真实狭窄连接段，队伍回堵可能同时延长两项时间。交接模型需要显式加入排队空间和通道占用长度，再与此处的单向网络对照。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 10　不同站台密度与间隔下的时间对照，单闸 1.2 m</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>间隔 s</th><th>1.5 人/m²</th><th>2.0 人/m²</th><th>2.5 人/m²</th><th>3.0 人/m²</th><th>同时达标数</th></tr></thead><tbody><tr><td>75</td><td>148.9 / 203.0</td><td>191.3 / 247.2</td><td>232.9 / 296.2</td><td>275.9 / 342.9</td><td>3/4</td></tr><tr><td>90</td><td>155.8 / 211.8</td><td>199.9 / 255.5</td><td>242.4 / 306.0</td><td>286.9 / 354.0</td><td>2/4</td></tr><tr><td>105</td><td>164.6 / 221.4</td><td>206.1 / 268.6</td><td>259.0 / 317.8</td><td>304.8 / 363.1</td><td>2/4</td></tr><tr><td>120</td><td>176.8 / 231.9</td><td>214.5 / 278.2</td><td>260.3 / 326.8</td><td>307.6 / 376.8</td><td>2/4</td></tr><tr><td>135</td><td>181.1 / 240.9</td><td>226.0 / 289.9</td><td>271.0 / 337.3</td><td>323.1 / 385.0</td><td>2/4</td></tr><tr><td>150</td><td>194.5 / 251.5</td><td>236.1 / 300.4</td><td>285.0 / 348.8</td><td>332.5 / 398.8</td><td>2/4</td></tr><tr><td>165</td><td>200.6 / 261.8</td><td>254.2 / 310.8</td><td>293.1 / 359.1</td><td>342.0 / 409.1</td><td>1/4</td></tr><tr><td>180</td><td>211.1 / 273.4</td><td>257.6 / 322.1</td><td>306.2 / 371.7</td><td>349.2 / 419.8</td><td>1/4</td></tr></tbody></table><div class="tbl-note">每格依次为最后离台时间 / 最后抵达时间，单位 s。密度为按 90 s 等效换算的输入值，改变间隔后总人数随之变化。</div></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 11　90 s 下的瓶颈分离试验</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>密度</th><th>闸宽 m</th><th>初始人数</th><th>梯前峰值</th><th>闸前峰值</th><th>离台 s</th><th>到达 s</th><th>离台余量 s</th><th>到达余量 s</th></tr></thead><tbody><tr><td>1.5</td><td>0.9</td><td>1350</td><td>818</td><td>379</td><td>155.8</td><td>257.4</td><td>+84.2</td><td>+102.6</td></tr><tr><td>1.5</td><td>1.2</td><td>1350</td><td>818</td><td>87</td><td>155.8</td><td>211.8</td><td>+84.2</td><td>+148.2</td></tr><tr><td>1.5</td><td>1.5</td><td>1350</td><td>818</td><td>9</td><td>155.8</td><td>211.6</td><td>+84.2</td><td>+148.4</td></tr><tr><td>2</td><td>0.9</td><td>1800</td><td>1248</td><td>506</td><td>199.9</td><td>318.0</td><td>+40.1</td><td>+42.0</td></tr><tr><td>2</td><td>1.2</td><td>1800</td><td>1248</td><td>112</td><td>199.9</td><td>255.5</td><td>+40.1</td><td>+104.5</td></tr><tr><td>2</td><td>1.5</td><td>1800</td><td>1248</td><td>7</td><td>199.9</td><td>254.7</td><td>+40.1</td><td>+105.3</td></tr><tr><td>2.5</td><td>0.9</td><td>2250</td><td>1689</td><td>645</td><td>242.4</td><td>384.9</td><td>-2.4</td><td>-24.9</td></tr><tr><td>2.5</td><td>1.2</td><td>2250</td><td>1689</td><td>148</td><td>242.4</td><td>306.0</td><td>-2.4</td><td>+54.0</td></tr><tr><td>2.5</td><td>1.5</td><td>2250</td><td>1689</td><td>10</td><td>242.4</td><td>295.3</td><td>-2.4</td><td>+64.7</td></tr><tr><td>3</td><td>0.9</td><td>2700</td><td>2132</td><td>773</td><td>286.9</td><td>448.8</td><td>-46.9</td><td>-88.8</td></tr><tr><td>3</td><td>1.2</td><td>2700</td><td>2132</td><td>180</td><td>286.9</td><td>354.0</td><td>-46.9</td><td>+6.0</td></tr><tr><td>3</td><td>1.5</td><td>2700</td><td>2132</td><td>11</td><td>286.9</td><td>339.2</td><td>-46.9</td><td>+20.8</td></tr></tbody></table><div class="tbl-note">队列峰值取 5 s 采样，未计正在接受服务者。负余量表示超过相应目标。人员最后通过时刻直接由事件记录给出。</div></div><h3 class="sub-title">稳健性检验</h3>
+<p class="body-p">合计 96 个情景中，51 个离台超时，32 个到达超时，其中 29 个同时超时。把两个集合简单相加会重复计数。全部目标均满足的 42 个情景在矩阵中等权出现，这个比例不能作为全年的安全概率。最具辨识力的对照是同一密度下逐步缩短间隔，此时改变的是每轮留在站台上的候车者人数。</p>
+<p class="body-p">另取二十个伪随机种子，固定基准 1 800 人。最后离台时间的最小、中位、样本第 95 百分位和最大值依次为 194.45, 199.78, 207.47, 208.23 s，最后到达依次为 254.62, 259.01, 263.23, 263.25 s。样本间波动主要来自四个象限人数不平衡及最后几名乘客的速度。这里的分位数按情景取样，表 9 的 P95 则按单个乘客取样。</p>
+<p class="body-p">本模型停止新增客流与列车接客，未计逆行、家庭结伴、行动不便人士、临时封闭和引导失败。以基准人口除以三座楼梯的理论服务能力，单纯通过时间下界便达 238.1 s。若预动作至少需要 10 s，三梯方案已无法保证 240 s 内清空。这是容量下界推论，未把该情景混入四梯的模拟矩阵，也不建议据此决定现场人群组织。</p></section></div><div class="folio"><section class="rep-sec" id="fabrication"><h2 class="sec-title"><span class="sec-num">08</span>图纸、动态限界与缩尺装配</h2><figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1.414fr 1.414fr;gap:8px;align-items:center;">
+    <img class="fig-img" src="report_assets/dwg_01.webp" alt="DWG-01-overview.svg" />
+    <img class="fig-img" src="report_assets/dwg_02.webp" alt="DWG-02-PSD.svg" />
+  </div>
+  <figcaption><strong>图 4　</strong>左幅为站台纵剖面和疏散平面，右幅为门扇、箱梁及导轨截面。两图按原 A3 图幅等高排布。点击图面可放大查看，尺寸以标注为准。制造包提供同源 SVG 与 DXF。</figcaption>
+</figure><h3 class="sub-title">空间坐标和构件关系</h3>
+<p class="body-p">按站台中心定原点，长向 X 为运行方向，Y 向上，Z 指向站台横向。两线中心相距 13.30 m。从轨道中心向站台依次计入半车宽 1.50 m 和门屏净距 0.15 m，得两屏间距 10.00 m。每侧布置 16 个节距为 5.00 m 的门单元，覆盖 80 m。96 m 长站台在编组两端各余 8 m。上下两幅图采用不同的详图比例，几何交接统一用毫米，仿真接口再换为米。</p>
+<p class="body-p">工作台动画在对标后联动门排，单独拖动第九门时维持行程约束。关闭受阻时按交互模型退回，门扇未复位时限制列车离开。此处的状态机演示动作顺序，碰撞代理不包含乘客衣物、门边弹性胶条或传感器盲区。物理防夹还涉及检测力、反应时间和冗余回路，这些信息无法从行程图获取。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 12　动态包络检查与剩余净距</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>检查项</th><th>输入及范围</th><th>审计结果</th><th>适用范围</th></tr></thead><tbody><tr><td>编组与门屏</td><td>双线独立扫掠，车位 ±90 m</td><td>最小 80 mm</td><td>侧隙最低 100 mm，含 20 mm 横移</td></tr><tr><td>车体与站台</td><td>同一横向偏差包络</td><td>最小 35 mm</td><td>不含支承与路基变形</td></tr><tr><td>悬浮界面</td><td>14 mm 名义值，扣除 4 mm 偏差</td><td>最小 10 mm</td><td>与动态叠加时需再核算</td></tr><tr><td>门排滑动</td><td>每扇行程 900 mm，64 扇</td><td>新增互穿 0</td><td>正体积相交判定，排除设计接触</td></tr><tr><td>层次包围盒</td><td>45 种参数，3 150 次查询</td><td>112,410 次候选测试</td><td>按单轴矩形包络求连续扫掠</td></tr></tbody></table><div class="tbl-note"></div></div><h3 class="sub-title">实体交换和样件可动性</h3>
+<p class="body-p">轨道梁、屏蔽门组件与滑轨分别导出 AP242。回读共 36 个有效实体，按实体体积比较的最大相对差为 6.14e-14。回读校核针对几何与实体有效性，不能恢复上游建模历史或证明装配公差已满足。HO 样件把 900 mm 行程缩至 10.3448 mm，滑道宽 2.50 mm，门扇厚 1.80 mm，预留总侧隙 0.70 mm 及竖向余量 0.50 mm。为适应成形能力，薄片和导向结构作了局部加厚。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 13　1∶87 展示件的独立网格</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>构件</th><th>外包络尺寸 mm</th><th>三角面数</th><th>几何体积 mm³</th><th>估算层数</th><th>拓扑检查</th></tr></thead><tbody><tr><td>PSD-frame</td><td>57.47 × 5.70 × 27.04</td><td>92</td><td>1840.9</td><td>136</td><td>封闭</td></tr><tr><td>PSD-cap</td><td>57.47 × 5.70 × 4.00</td><td>28</td><td>965.5</td><td>20</td><td>封闭</td></tr><tr><td>PSD-L</td><td>10.34 × 25.29 × 1.80</td><td>28</td><td>333.1</td><td>9</td><td>封闭</td></tr><tr><td>PSD-R</td><td>10.34 × 25.29 × 1.80</td><td>28</td><td>333.1</td><td>9</td><td>封闭</td></tr><tr><td>Beam-HO</td><td>36.78 × 24.83 × 100.00</td><td>64</td><td>31127.0</td><td>500</td><td>封闭</td></tr></tbody></table><div class="tbl-note">按文件当前姿态、0.20 mm 层高估算。箱梁为 100 mm 长的截取段。全部零件均可单件放入 256 mm 舱内，未指定喷嘴、支撑和收缩率。</div></div><p class="body-p">滑轨采用 6061-T6 型材，审阅刀路给出两道贯通槽的几何轨迹，24 次贯通行程合计对应 576 cm³ 理论去除量。四米长工件还需核对机床行程、压板位置、工件挠曲和后处理器。未作实体试切，所附 NC 不具备直接加工放行条件。本次环境未检出可用的切片命令行工具，交付五个 STL 和两个 3MF，层纹仅用于观察截面变化。</p><h3 class="sub-title">缩尺读图的限制</h3>
+<p class="body-p">图面标注的尺寸公差以足尺构件为对象。缩尺模型的滑道余量依据展示用途单独指定，不能把模型的回差乘以 87 用作足尺门机的安装公差。样件宜分别确认边框不翘曲、双扇行程可达且盖条没有限制滑道。水密网格只保证多面体封闭，薄壁、层间结合和可动副的实际摩擦仍依赖打印参数。</p>
+<p class="body-p">每个制造文件在下载清单中均有标识、格式和字节数。复核宜先按图检查孔槽和方向，再用中性实体对比两道滑槽的中心距及基准面。若 DXF 导入时采用英寸或把图纸比例再次作用于模型空间，将出现整体尺度错误。可用箱梁外宽 3 200 mm 与门机导轨长度 4 000 mm 作独立参照。</p></section></div><div class="folio"><section class="rep-sec" id="quantities"><h2 class="sec-title"><span class="sec-num">09</span>工程量、辅助用电与参数敏感性</h2><p class="body-p">按清单中 31 项构件逐行计算数量与单件等效质量的乘积，汇总为 7 组。站体及设备共 3,612.373 t，加上一列空车后为 3,736.373 t。列车乘员等效荷载 36 t 只在满载工况加入。土方、站外线路、临时支护、损耗及在建阶段附加荷载不在清单中。因而材料排序用于确定复核优先级，不能直接转换为预算或生命周期碳排放。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig_quantities.webp" alt="七组构件质量排序、设备日耗电情景与七个输入对三个响应量的相对影响"></div><figcaption><strong>图 5　</strong>左图的 G 号按表 14 排列，Rest 为余组。中图按辅助用电降序排列。右图以负号表示响应减小，低、高对应输入两端。不同响应的百分比可比较相对幅度，不能相加。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 14　主要工程量的累积贡献</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>代码</th><th>清单分组</th><th>分项数</th><th>质量 t</th><th>占比</th><th>累计占比</th></tr></thead><tbody><tr><td>G1</td><td>站厅与雨棚</td><td>7</td><td>1,353.820</td><td>36.23%</td><td>36.23%</td></tr><tr><td>G2</td><td>预应力轨道梁</td><td>2</td><td>1,084.800</td><td>29.03%</td><td>65.27%</td></tr><tr><td>G3</td><td>高架下部</td><td>4</td><td>827.648</td><td>22.15%</td><td>87.42%</td></tr><tr><td>G4</td><td>电磁导轨与附属</td><td>4</td><td>288.000</td><td>7.71%</td><td>95.13%</td></tr><tr><td>G5</td><td>列车编组</td><td>2</td><td>124.000</td><td>3.32%</td><td>98.44%</td></tr><tr><td>G6</td><td>垂直交通与疏散</td><td>5</td><td>41.703</td><td>1.12%</td><td>99.56%</td></tr><tr><td>G7</td><td>站台屏蔽门</td><td>7</td><td>16.402</td><td>0.44%</td><td>100.00%</td></tr></tbody></table><div class="tbl-note"></div></div><p class="body-p">截面一致性可作独立校核。单跨毛体积为 2.26 × 32 = 72.32 m³，六跨共 433.92 m³。梁体按含筋等效截面计量，另列钢束时扣回相应质量。动力模型的附属线质量已经代表轨上有关设备，计算挠度时不能再将清单总质量压到梁上。质量排序前两组占 65.27%，因此先核对其截面尺寸和计量范围，比进一步精化零星紧固件更能缩小总量的不确定性。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 15　辅助设备日用电的假设账本</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>类别</th><th>装机 kW</th><th>时长 h/d</th><th>平均负荷系数</th><th>电量 kWh/d</th><th>累计比例</th></tr></thead><tbody><tr><td>机械通风</td><td>48</td><td>18</td><td>0.5500</td><td>475.20</td><td>32.37%</td></tr><tr><td>站台及站厅照明</td><td>28</td><td>18</td><td>0.8600</td><td>433.44</td><td>61.89%</td></tr><tr><td>扶梯</td><td>44</td><td>18</td><td>0.4000</td><td>316.80</td><td>83.47%</td></tr><tr><td>通信与监视</td><td>6</td><td>24</td><td>1.0000</td><td>144.00</td><td>93.28%</td></tr><tr><td>升降机</td><td>22</td><td>18</td><td>0.2200</td><td>87.12</td><td>99.22%</td></tr><tr><td>两侧门机</td><td>9.6</td><td>18</td><td>0.0667</td><td>11.52</td><td>100.00%</td></tr></tbody></table><div class="tbl-note">按各组装机功率、运行时长和平均负荷系数相乘。门机取每 90 s 累计动作 6 s。未采集站点电表，也未并入列车牵引、悬浮、空调或应急增载。</div></div><p class="body-p">在表 15 的假设下合计 1,468.08 kWh/d，通风与照明合计占 61.89%。这两类设备需通过分项计量校正功率和占空比。把发车间隔从 90 s 缩至 75 s，若每班开闭时长不变，门机动作时间增加 20%。该局部增幅不能直接乘上全站能耗，更不能外推列车牵引功率。通风任务本身还受舒适、排烟等约束，排序不构成降低通风设定的依据。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 16　单因素端点与相对基准的响应变化</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>参数及响应</th><th>低端</th><th>高端</th><th>低端变化</th><th>高端变化</th></tr></thead><tbody><tr><td>Span / w</td><td>28</td><td>36</td><td>-41.63%</td><td>+59.94%</td></tr><tr><td>Speed / SF</td><td>100</td><td>140</td><td>+37.80%</td><td>-29.35%</td></tr><tr><td>Ply sum / SF</td><td>10</td><td>14</td><td>-30.56%</td><td>+36.11%</td></tr><tr><td>Density / T</td><td>1.5</td><td>2.5</td><td>-17.11%</td><td>+19.76%</td></tr><tr><td>Lane / T</td><td>0.9</td><td>1.5</td><td>+24.46%</td><td>-0.31%</td></tr><tr><td>Interval / T</td><td>75</td><td>105</td><td>-3.24%</td><td>+5.13%</td></tr><tr><td>Offset / SF</td><td>100</td><td>200</td><td>-0.22%</td><td>+0.01%</td></tr></tbody></table><div class="tbl-note">w 为动挠度，SF 为玻璃强度比，T 为最后抵达时间。跨度、闸宽用 m，速度用 km/h，合厚和侧隙用 mm，密度用人/m²，间隔用 s。其余输入固定在表 1 的基准。</div></div><p class="body-p">龙卷风图按两端响应之差排序。较低车速可提高玻璃应力比，较大跨度会增加梁挠度，两者同向增长时工程意义恰好相反。参数跨度由离散矩阵限定，图中很短的侧隙条只说明等效截面模型对此不敏感，门缝涡流仍需空间分辨率更高的流场计算。</p></section></div><div class="folio"><section class="rep-sec" id="evidence"><h2 class="sec-title"><span class="sec-num">10</span>数值复查、证据移交与待验证问题</h2><h3 class="sub-title">为什么放弃第一版风压结果</h3>
+<p class="body-p">第一版将移动体积源全部放到时间步末尾，1 m 网格与 0.5 m 网格的全门压力包络分别为 0.863229 和 0.664471 kPa，相差 29.91%。相同输入重新运行仍给出相同结果，说明单独检查复跑偏差会漏掉离散误差。修订版把中点体积增量对称分配到特征线两端，令 Δt = Δx/c，在净截面变化处保持压力和体积流量连续。速度、载荷、开口面积和全部判断阈值保持原值。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 17　对称源项积分的空间分辨率复查</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>网格 m</th><th>步长 ms</th><th>正峰 kPa</th><th>负谷 kPa</th><th>排峰 kPa</th><th>阵风 m/s</th><th>强度比</th><th>挠度 mm</th></tr></thead><tbody><tr><td>1</td><td>2.91545</td><td>0.527330</td><td>-0.557843</td><td>0.586969</td><td>1.219823</td><td>14.594172</td><td>1.371226</td></tr><tr><td>0.5</td><td>1.45773</td><td>0.524777</td><td>-0.555477</td><td>0.576040</td><td>1.208413</td><td>14.871056</td><td>1.345695</td></tr><tr><td>0.25</td><td>0.72886</td><td>0.519505</td><td>-0.539516</td><td>0.558281</td><td>1.189639</td><td>15.344129</td><td>1.304206</td></tr><tr><td>0.125</td><td>0.36443</td><td>0.518703</td><td>-0.538731</td><td>0.555636</td><td>1.186818</td><td>15.417153</td><td>1.298029</td></tr></tbody></table><div class="tbl-note"></div></div><p class="body-p">最终矩阵采用 0.25 m 网格，基准排峰与 0.125 m 细网格相差 0.4759%。网格加密只在基准工况进行，不能把这一差值套到每一种车速与门距。更细化的三维模型应加入真实隧道口、泄压井、车辆截面、屏门泄漏和站厅通风边界，并在每个门位输出面积平均压差和积分力。</p>
+<h3 class="sub-title">复算材料及比较口径</h3>
+<p class="body-p">仿真包的输入文件为 sim/cases.yaml，工况号 RV02-G19-01，采用 UTF-8 编码。求解主程序与独立复跑按同一矩阵、同一软件版本与随机种子执行。修订时复用通过摘要校验的梁和客流记录，对气动矩阵单独重算和复跑。商业平台交付的是边界条件、测点、曲线和接口约定。未调用商业求解器，商业结果与开放程序之间的误差仍为空白。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 18　下游复核的比较量、对齐方式及容易引入的误差</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>目标平台</th><th>先对齐的量</th><th>比较量</th><th>应控制的差异</th></tr></thead><tbody><tr><td>Fluent</td><td>入洞零点、测站和压力参考面</td><td>整排峰值、峰谷相位及局部阵风</td><td>端部反射不得与人工阻尼重复</td></tr><tr><td>Mechanical</td><td>支点、恒载与移动荷载覆盖区</td><td>低阶频率、挠度和曲率应力</td><td>分清调整后线形和绝对标高</td></tr><tr><td>AnyLogic</td><td>同轮次到达、容量、发车时刻</td><td>小时末清队与等待分位数</td><td>统计最后一轮的全体乘客</td></tr><tr><td>Pathfinder</td><td>初始分布、终点和梯段几何</td><td>出口时间序列和在途人数</td><td>明确下游排队能否阻塞上游</td></tr></tbody></table><div class="tbl-note"></div></div><h3 class="sub-title">数据质量与适用范围</h3>
+<p class="body-p">基准空气、桥梁和客流在所列条件下分别达到混合速度、活载挠度与两项时间目标。结论对假设有明显依赖。未补偿恒载的长跨线形、进入周期激励关注带的三组工况、动态误差与静态偏差的联合气隙以及 54 组超时人流情景均需保留为待验证项。若需实证，首先应取得同步压力记录、列车过桥位移和分出口累计人流，然后以不同批次分别标定与检验。缺少这些资料时，研究结论只支持比较方案。</p>
+<p class="body-p">工作台不会发送调度、门禁或牵引指令。界面中的列车拖动和闸机调整只改变本地模型。所列材料参数按公开资料 [4–8] 比较数量级，不替代供货批次的检测报告。专著、可动样件与商业软件交接数据均不可作为设计放行、施工、运营或安全认证文件。</p><h3 class="sub-title">参考资料与方法出处</h3><ol class="ref-list"><li><a href="https://www.nfpa.org/news-blogs-and-articles/blogs/2021/08/27/means-of-egress-with-nfpa-130" target="_blank" rel="noopener">NFPA, Means of Egress with NFPA 130, 2021. 车站人员荷载与两个疏散终点的公开说明。</a></li><li><a href="https://scikit-fem.readthedocs.io/en/stable/api.html" target="_blank" rel="noopener">scikit-fem, Detailed API, ElementLineHermite. 一维四自由度 Hermite 单元及装配接口。</a></li><li><a href="https://simpy.readthedocs.io/en/stable/simpy_intro/shared_resources.html" target="_blank" rel="noopener">SimPy, Shared Resources. 离散事件、容量受限资源与排队语义。</a></li><li><a href="https://www.gov.cn/zhengce/zhengceku/2020-11/20/5562849/files/1af11e96ec7a451e9fac451dd22075d0.pdf#page=27" target="_blank" rel="noopener">交通运输部，JTG/T 3365-02—2020，表 4.3.3。仅用于比对 C50 弹性模量的量级。</a></li><li><a href="https://zfcxjs.tj.gov.cn/ztzl_70/bzgf/xxbz/xxbzgf/202402/W020240315403884634165.pdf#page=66" target="_blank" rel="noopener">天津市 DB/T 29-314-2024，附录 B。钢材弹性模量的数量级对照。</a></li><li><a href="https://www.pilkington.com/-/media/pilkingtonredesign/downloads/usa/architectural/technical-bulletins/ats-129---properties-of-soda-lime-silica-float-glass.pdf" target="_blank" rel="noopener">NSG Pilkington, ATS-129, Properties of Soda-Lime Silica Float Glass. 玻璃弹性参数量级。</a></li><li><a href="https://www.nipponsteel.com/en/product/electrolytic-tinplate/01.html" target="_blank" rel="noopener">Nippon Steel, Non-Oriented Electrical Steel Sheets. 参考 0.35 mm 硅钢的名义密度。</a></li><li><a href="https://online.kaiseraluminum.com/depot/PublicProductInformation/Document/1011/Kaiser_Aluminum_Soft_Alloy_Tube.pdf#page=13" target="_blank" rel="noopener">Kaiser Aluminum, Tube & Pipe Alloy 6061. 室温名义密度供材料估重对照。</a></li></ol></section>
+
+    <footer class="rep-footer">
+      <span>Cantus Engineering · LINE 02 · Renverse</span>
+      <span>RV02-E6-R1　/　研究展示</span>
+    </footer>
+  </div></main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+<script>
+for(const img of document.querySelectorAll('.fig-img')){const a=document.createElement('a');a.href=img.src;a.target='_blank';a.rel='noopener';a.title='查看原尺寸';img.replaceWith(a);a.appendChild(img)}
+</script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>

@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b3a6b'/%3E%3Ctext x='16' y='22' font-family='serif' font-size='15' font-weight='700' text-anchor='middle' fill='%23ffffff'%3ETR%3C/text%3E%3C/svg%3E" />
+  <title>NEURONAV · 分段电极的场分布与热响应 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "NEURONAV  /  DBS   ·   E5";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "SYNTHETIC PHANTOM   /   NON-CLINICAL STUDY";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+<style>html{scroll-padding-top:80px}
+.paper-sheet{font-family:"Microsoft YaHei",sans-serif;color:var(--ink-body)}
+h2.sec-title span{color:var(--accent-sub);padding-right:.9em;font-family:Consolas,monospace;font-weight:600}
+.high {display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper-subtle);margin:1em 0;border-left:3px solid var(--accent-sub)}
+.high div{display:grid;gap:3px;padding:.75em 1em}
+.high b{font-size:1.4em;color:var(--accent)}
+.high span,.high small{font-size:.91em;color:var(--muted)}
+.math{font:500 1em/1.5 Georgia,"Microsoft YaHei",sans-serif;padding:.5em 1em;color:var(--accent);border-left:2pt solid var(--accent-sub);background:var(--paper-subtle);margin:.7em 0;text-align:center}
+.chapter a{color:var(--accent)}
+.chapter h2{border-bottom:1px solid var(--rule-light);border-top:0;padding:0 0 .5em;color:var(--accent)}
+.chapter td,.chapter th{overflow-wrap:anywhere;text-align:left}
+.chapter h3{color:var(--accent-sub)}
+@media screen{
+.paper-sheet{max-width:940px;padding:50px 60px}
+.chapter{margin-top:3em}
+.chapter h2.sec-title{font-size:21px}
+.chapter h3.sub-title{font-size:16px;margin:1.4em 0 .6em}
+.chapter p.body-p,.paper-sheet .abstract-sec{font-size:15px;line-height:1.96;margin:0 0 .72em;text-indent:0}
+table.booktabs,.plat-tbl tr,figure.sci-fig figcaption,ol.ref-list{font-size:13px;line-height:1.65}
+.rep-tb-toc{justify-content:center}
+.rep-tb-left,.rep-tb-right{flex-wrap:nowrap}
+figure.sci-fig{margin:22px 0}
+}
+@media screen and (max-width:760px){
+.paper-sheet{padding:20px 16px}
+.tb-header-line,.plat-tier-bar{flex-wrap:wrap;gap:4px}
+.title-block h1{font-size:23px;line-height:1.45}
+.rep-toolbar,.rep-tb-right,.rep-tb-left{gap:4px}
+.rep-toolbar{padding:8px}
+.rep-toolbar .tb-link,.rep-toolbar .tb-btn{padding:6px;font-size:11px}
+button[onclick]{display:none}
+.paper-sheet,.title-block,.abstract-sec,.plat-showcase, td{overflow-wrap:anywhere}
+.high{grid-template-columns:1fr}.high div{grid-template-columns:1fr 1fr;align-items:center}
+.high b{font-size:15px}.high span{grid-column:1/3}
+.tbl-wrap{max-width:100%;overflow:auto}
+.tbl-wrap table{min-width:540px}
+.fig-frame[style]{grid-template-columns:1fr!important}
+.chapter .math{text-align:left}
+}
+@media print{
+@page{margin:13mm 13.5mm 14mm}
+body{font-family:Arial,"Microsoft YaHei",sans-serif!important}
+.paper-sheet .chapter:not(#s01){break-before:page}
+.chapter{display:flow-root;--body-text:11.2px;--leading:1.57;font-size:var(--body-text)}
+.chapter p.body-p{font-size:var(--body-text);line-height:var(--leading);margin:0 0 .57em;text-indent:0;font-family:Arial,"Microsoft YaHei",sans-serif}
+.chapter h2.sec-title{font-size:15.5px;margin:0 0 .58em}
+.chapter h3.sub-title{font-size:1.13em;margin:.82em 0 .32em}
+.chapter .tbl-wrap{margin:.65em 0}
+.chapter table.booktabs{font-size:.875em;line-height:1.35}
+.chapter table.booktabs td,.chapter table.booktabs th{padding:.28em .4em}
+.chapter figure.sci-fig figcaption{font-size:9.5px}
+.chapter ol.ref-list{font-size:9.7px}
+.chapter .math{font-size:1.02em}
+.chapter .fig-frame{padding:2px}
+.rep-footer{margin-top:8px}
+.title-block h1{font-size:22px}
+.abstract-sec{font-size:11.5px;line-height:1.6}
+.plat-showcase table.plat-tbl{font-size:9.4px}
+.plat-showcase .plat-head-title{font-size:10.8px}
+.plat-showcase .plat-tier-bar,.plat-showcase .tier-tag{font-size:9.5px}
+.plat-showcase table.plat-tbl td{padding:3.4px 5px}
+}
+@media print{
+#s02{--leading:1.51}
+#s03{--leading:1.47;--body-text:11px}
+#s05{--leading:1.46;--body-text:10.9px}
+#s06{--leading:1.53}
+#s08,#s09{--leading:1.50}
+#s10{--leading:1.49}
+.chapter .tbl-wrap{margin:.56em 0}
+}
+</style></head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./index.html" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#s01">摘要</a>
+<a class="toc-pill" href="#s02">电场模型</a>
+<a class="toc-pill" href="#s03">场与覆盖</a>
+<a class="toc-pill" href="#s04">电与热</a>
+<a class="toc-pill" href="#s05">收敛</a>
+<a class="toc-pill" href="#s06">结构力学</a>
+<a class="toc-pill" href="#s07">教具图纸</a>
+<a class="toc-pill" href="#s08">数据复核</a>
+<a class="toc-pill" href="#s09">复现方法</a>
+<a class="toc-pill" href="#s10">结论</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="./downloads/neuronav-dbs-2117998992_technical_report.pdf" download="neuronav-dbs-2117998992_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E5</span>
+        <span class="doc-ctrl">CE–NV–61 · 02 · 2026-12-27</span>
+      </div>
+      <h1>NEURONAV · 分段电极的场分布与热响应</h1>
+      <p class="subtitle">Directional and ring sources in an anisotropic phantom   /   Numerical study and passive demonstrator</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">研究类型</span><span class="mv">非临床 · 合成体模</span></div>
+<div class="meta-item"><span class="mk">电学</span><span class="mv">三维准静态导电</span></div>
+<div class="meta-item"><span class="mk">热学</span><span class="mv">稳态 Pennes 增量</span></div>
+<div class="meta-item"><span class="mk">结构</span><span class="mv">等效杆与放大教具</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">摘要　</span>本研究检验扇区加载能否在相同总电流下同时提高观察区覆盖并减少旁区溢出。对各向异性柱壳体模进行三级四面体离散，以 0.2 V/mm 的等值面划分空间，独立计算双相平均焦耳热驱动的稳态温升。固定 1 mm 偏置时，覆盖由 11.16% 提高到 40.77%，未达到 82% 的预期。旁区未检出超阈体素，扇区峰值温升约为环带的 4.78 倍。上述结果只描述预设算例，无法推断神经激活、疗效或患者风险。</p>
+      <p class="kw-row"><strong>关键词　</strong> DBS · 各向异性 · 电场阈值域 · 焦耳热 · 误差传播 · 非临床模型</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">3 Open Tools · 3 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>开源计算 · 已执行</span>
+        <span class="tier-tag">独立复跑最大偏差 1.99987 × 10<sup>−9</sup>%</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">scikit-fem 13.0.0</td><td class="p-dom">三维弱式装配</td><td class="p-spec">柱网 P1 四面体，周期接缝，电热两套算子</td><td class="p-stat"><span class="v-pass">三级网格</span></td></tr><tr><td class="p-name">SciPy 1.18.1</td><td class="p-dom">预条件共轭梯度</td><td class="p-spec">通量驱动电场与稳态热平衡，反序重算</td><td class="p-stat"><span class="v-pass">54 项对照</span></td></tr><tr><td class="p-name">NumPy 2.5.5</td><td class="p-dom">积分和离散统计</td><td class="p-spec">三维阈值、掩膜与单轴读数误差传播</td><td class="p-stat"><span class="v-pass">828 行矩阵</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>商业 CAE · 等效边界交接</span>
+        <span class="tier-tag">仅重建规范，未实跑</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">COMSOL Multiphysics</td><td class="p-dom">AC/DC + Bioheat</td><td class="p-scope">通量、热源与灌注</td><td class="p-deck">comsol.json</td></tr><tr><td class="p-name">ANSYS Maxwell</td><td class="p-dom">DC Conduction</td><td class="p-scope">转交稳态热模型</td><td class="p-deck">maxwell.json</td></tr><tr><td class="p-name">Sim4Life</td><td class="p-dom">EM-QS + Thermal</td><td class="p-scope">体素化边界及热增量</td><td class="p-deck">sim4life.json</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+
+    
+
+    
+
+    <section class="chapter" id="s01"><h2 class="sec-title"><span>01</span> 读数的适用范围</h2>
+<div class="high"><div><small>观察区覆盖 · 扇区</small><b>40.77%</b><span>低于 82% 比较线</span></div><div><small>旁区交集 · 环带 → 扇区</small><b>2.328 → 0 mm³</b><span>仅限合成窗口内的计数</span></div><div><small>扇区稳态峰值温升</small><b>0.0365 °C</b><span>固定系数、双相平均热源</span></div></div>
+<h3 class="sub-title">如何读这组对照</h3>
+<p class="body-p">同一个触点带可以把电流分散到整个圆周，也可以集中到一段圆弧。若两种模式的总电流相同，扇区的单位面积通量更大。比较时需要同时观察三个量。观察区与阈值域相交多少，旁区与阈值域相交多少，单位面积在一相中承担多少电荷。只看其中一项就可能得出相反的排序。下表的判断只适用于参数文件定义的两个几何掩膜与这一组边界条件。</p>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>考察项目</th><th>预设条件</th><th>模型输出</th><th>本次解释</th></tr></thead><tbody><tr><td>观察区 A 覆盖</td><td>扇区 ≥ 82%</td><td>40.771%</td><td><strong class="v-fail">未达到</strong>，与预设相差 41.23 个百分点</td></tr><tr><td>旁区 B 体积削减</td><td>相对环带 ≥ 65%</td><td>100.0%</td><td>采样点未命中，保留分辨率限制</td></tr><tr><td>基线热平衡</td><td>最大升温 < 0.35 °C</td><td>0.03650 °C</td><td>只评价体模内稳态结果</td></tr><tr><td>重复计算</td><td>最大偏差 ≤ 2%</td><td>1.99987 × 10<sup>−9</sup>%</td><td>两进程、三档网格、54 项标量</td></tr><tr><td>台架读数合成</td><td>单轴 RMS < 0.35 mm</td><td>0.2313 mm</td><td>按独立零均值假设成立</td></tr></tbody></table></div>
+<h3 class="sub-title">从显示层回到计算域</h3>
+<p class="body-p">原作中的大脑外壳给出方位感，切片保留了群体平均影像的灰度结构，彩色纤维用来展示空间穿插。电场与热场另在无患者信息的规则体模内计算。叠在同一画面里的结构未进行个体配准，表中的 STN 与 IC 分别是观察区和旁区的简写。读者可以比较场的方向性，不可从图上量取人体位置、避让距离或器械路径。三维图中出现的交叠也不构成碰撞检验。</p>
+<h3 class="sub-title">复核顺序</h3>
+<p class="body-p">先看第 3 节的两个绝对交集，再对照第 4 节的电荷与热量，最后查第 5 节的离散误差。若相邻网格的差值超过待比较的差异，应保留不确定性。复跑偏差只衡量同一计算在独立进程中的可重复性。第 6、7 节分开讨论理想细杆与放大教具，第 8、9 节给出场数据复核和跨平台重建方法，末节汇总限制与文献。</p></section>
+<section class="chapter" id="s02"><h2 class="sec-title"><span>02</span> 电流如何穿过各向异性体模</h2>
+<h3 class="sub-title">两种边界的公平比较</h3>
+<p class="body-p">本章的控制量是一个相位里的总电流。把内壁上一段给定高度的圆柱面记作 Γ，把外侧回流边界记作 Γ₀。环形源使用完整周向，扇区源只在给定角宽内施加通量。两者的有效表面积不同。若把相同的面电流密度直接复制到小面上，输入总电流会跟着缩小，比较将混入载荷差异。要锁定总量，必须使各自加载边界上的法向通量积分相同。曲面面积的理论值用于核算电荷，求解时还应区分离散多边形近似与理想圆弧。</p>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>对象</th><th>本件定义</th><th>在方程中的作用</th></tr></thead><tbody><tr><td>局部求解域</td><td>内孔半径 0.635 mm，外半径 12 mm，半高 12 mm</td><td>柱壳内无分布电流源，轴向两端参与回流</td></tr><tr><td>中央层</td><td>内壁至半径 4 mm，σ＝0.23 S/m</td><td>用单一等效电导隔离周向加载效应</td></tr><tr><td>外壳层</td><td>横向 0.083 S/m，轴向 0.60 S/m</td><td>主轴固定，轴向与横向电导比约 7.23</td></tr><tr><td>内壁源带</td><td>高 1.5 mm，环带 360° 或单个扇区 120°</td><td>均匀法向流入，余下内壁电绝缘，整面绝热</td></tr><tr><td>回流与散热</td><td>外壁和两个端面，电势与温升均取零</td><td>固定参考端，区别于远置电极和无限介质</td></tr><tr><td>周期接缝</td><td>起止角共享同一组自由度</td><td>约束几何连续，未强制角向电势相等于常值</td></tr><tr><td>两个合成区域</td><td>互相独立的椭球，尺度与相位由工况文件固定</td><td>仅在求解之后参与计数，不改变材料分区</td></tr></tbody></table></div><p class="body-p">电导率参照的是脊髓体导研究 [5] 的组织对比值，选择它们是为了构造可复查的异质介质。中央层和外壳的空间排布由试验定义。材料边界与轴对称分区使环带具有可检验的对称性，扇区则引入非轴对称的控制量。若两个算例结果完全相同，应优先检查周向自由度是否误绑。</p>
+<p class="body-p">把电势记作 φ，电场向量为 E，电流密度向量为 J。在每个均匀小区域内，欧姆关系写成 J＝σE，电荷守恒写成 ∇·J＝0。这里的 σ 是对称正定张量。取柱轴方向为第三个主轴，横向两个特征值相等时，绕轴旋转介质不会改变电导模型。这个对称性是将预计算场旋转到其他方位的重要条件。若改成一个来自影像的空间取向场，旋转边界的同时保持张量不动，通常必须重新解方程。</p>
+<div class="math">E = −∇φ　　 ∇·(σ∇φ) = 0　　 ∫Ω ∇w · σ∇φ dΩ = ∫Γ w g dS</div>
+<h3 class="sub-title">从守恒方程到线性系统</h3>
+<p class="body-p">取在参考电位边界为零的试函数 w，分部积分后得到上式。这里 g 表示约定正方向的流入通量。若代码采用区域外法向电流，边界项需要相应换号。电位的正负取决于极性与参考端，电场模和体积焦耳热对同时反相保持不变。只检查场强会漏掉方向错误，所以迁移时还应保存至少一条带符号的电位剖线及总回流量。</p>
+<p class="body-p">四面体的一次形函数由四个顶点值唯一确定，每个单元内部的形函数梯度为常量。把四个梯度排成矩阵 B，单元刚度为体积乘 B 的转置、局部电导张量和 B 的乘积。装配时按共享节点累加，消去参考边界的自由度。材料界面若与网格面一致，相邻单元使用同一电位自由度，法向通量通过弱形式平衡。直接在界面上平均两个材料的电场幅值，会抹去真实存在的梯度跳变。</p>
+<p class="body-p">一次元给出的电势连续，导数只在单元内定义。将单元梯度转换成规则采样数组时，邻域平均、插值、量化和边界填充都会改变峰值。在读图时可以沿远离加载边缘的径向比较衰减，在做积分时需要说明区域、采样尺度与掩膜。图像看起来平滑，不能说明加载边缘的梯度已经收敛。体积比对峰值更稳定的前提是阈值附近没有大面积近乎平坦的场。</p>
+<h3 class="sub-title">量纲、参考端与耗散</h3>
+<p class="body-p">几何通常以毫米描述，体电导率以西门子每米给出。若以米装配，面积要乘十的负六次方，体积要乘十的负九次方，电流从毫安换到安培。电势梯度由伏每米转为伏每毫米时除以一千。焦耳热源应在一致的 SI 单位内计算，否则把伏每毫米直接代入热源会产生一百万倍的偏差。这个错误不会改变按最大值归一化的场图，因此绝对量纲和能量检查都不可省略。</p>
+<p class="body-p">固定载荷时，电源向区域提供的瞬时功率是加载面电位对通量的加权积分。对离散系统，可把自由度向量与右端向量做内积，并与各单元的 E·σE 乘体积后求和相比较。这里需要用面积加权的接触电位，不能随意取峰值电位乘总电流。参考端电位为零时它不贡献边界功。若不同程序报告的功率差接近占空因子的倒数，首先应确认输出是导通瞬间还是周期平均。</p>
+<h3 class="sub-title">有限外边界的影响</h3>
+<p class="body-p">体模外边界给电位提供了确定的参考。有限距离的回流会改变整体阻抗与远场分布。即使近场采样差别很小，也不能把端电压直接外推到含封装、导线和电源内阻的系统。要单独考察截断误差，可以保持内壁分辨率不变，逐步扩大截断域，同时比较同一条物理剖线。本文的三级网格固定外形，只回答空间离散问题，未估计无限远边界的极限。</p>
+<p class="body-p">灰质与白质在这里代表两组电学系数。轴向电导较高会改变电流扩散的方向，但在给定总通量的试验中，局部电场强弱还取决于边界面积和周围导电路径。不能仅凭某一方向的电导较大，断言阈值域一定向该方向增长。要解释一个方向上的伸展，应同时看等势面的间隔、材料界面和等值面的采样误差。张量的主轴来自体模定义，未从原作的纤维颜色反演。</p>
+<p class="body-p">从圆柱坐标的几何关系还可以直接审查输入面。高度为 h、半径为 r、角宽为 α 的曲面面积为 rhα，其中角度以弧度计。在网格上对加载面形函数分别积分并求和，应当得到同一面积，因为形函数在每一点相加为一。装配时共用顶点获得多个相邻三角形的贡献，若简单地给每个节点分配相同的电流，边缘节点将承担偏大的载荷。程序以面积积分归一化，在离散层面固定总电流。</p></section>
+<section class="chapter" id="s03"><h2 class="sec-title"><span>03</span> 环带与扇区的空间代价</h2>
+<figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/f1.webp" alt="同一总电流下的径向场强与双掩膜交集。左图为对数纵轴，点线标出 0.2 V/mm。中图虚线为项目预期，右图以绝对体积保留零计数。" /></div><figcaption><strong>图 1　</strong>同一总电流下的径向场强与双掩膜交集。左图为对数纵轴，点线标出 0.2 V/mm。中图虚线为项目预期，右图以绝对体积保留零计数。</figcaption></figure>
+<h3 class="sub-title">在同一把尺上量两个区域</h3>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>细网格输出</th><th>环带</th><th>扇区</th><th>量的定义</th></tr></thead><tbody><tr><td>节点峰值电位 / V</td><td>1.66038</td><td>3.68015</td><td>全体有限元节点的最大值</td></tr><tr><td>导通功率 / mW</td><td>4.57180</td><td>8.98099</td><td>单相导通时体积损耗积分</td></tr><tr><td>阈值体积 / mm³</td><td>45.68750</td><td>47.28125</td><td>规则展示窗内的命中点体积和</td></tr><tr><td>观察区覆盖 / %</td><td>11.157</td><td>40.771</td><td>合成 A 内命中点的比例</td></tr><tr><td>旁区体积 / mm³</td><td>2.328125</td><td>0.000000</td><td>合成 B 内命中点数乘以体素体积</td></tr><tr><td>旁区比例 / %</td><td>17.717</td><td>0.000</td><td>以 B 的格点数为分母</td></tr><tr><td>平行采样线 / 条</td><td>19</td><td>14</td><td>对 48 条合成线去重计数</td></tr></tbody></table></div><p class="body-p">扇区的总阈值体积比环带多 1.5938 mm³，观察区覆盖却增加 29.61 个百分点。环带在旁区命中 149 个中心，扇区为零。若只观察左图的正向剖线，会漏掉负向旁区的变化。半径约 4 mm 处的折转与材料分界位置相符，读图时不宜把整条剖线拟合为单一幂律。</p>
+<p class="body-p">把阈值域记为 H，观察区记为 A，旁区记为 B。本文采用 |E| 至少为 0.2 V/mm 的空间判别。这个选择可以复现一个几何问题，却无法表达膜动力学、轴突直径、弯曲程度或脉冲历史。文献 [1] 区分了按场值划界与直接求解神经反应的模型。本文沿用 VTA 作为页面索引，全文读作电场阈值域。图中的曲线来自三维解的截线，一个方向上的优势不足以确定整个区域的覆盖。</p>
+<div class="math">Cₐ = |H ∩ A| / |A|　　 Lᵦ = |H ∩ B|　　 R = 1 − Lᵦ,扇区 / Lᵦ,环带</div>
+<p class="body-p">覆盖率的分母是观察区本身，旁区溢出体积有立方毫米量纲，削减率的分母是环形模式的旁区交集。若分母为零，削减率没有定义。若分母只包含少数采样点，增减一个点就可能使相对结果发生大幅跳动。这两种情况都应回到绝对体积。一个很高的削减率也可能伴随观察区损失。选择性只有在同时记录两个变化后才有清晰的物理含义。</p>
+<h3 class="sub-title">读懂衰减曲线</h3>
+<p class="body-p">在环带附近，流线可以沿整个圆周散开。扇区加载把相同的总量压到较小面积，近侧的通量密度随之提高，远侧主要依靠介质内部的横向扩散。到离源更远的位置，两种解中由总电流决定的部分占比增加，方向差异可能变弱。图中横轴从体模中心起算，曲线从介质内部的首个有效采样点开始。曲线之间的距离没有直接转换成生理效应。</p>
+<p class="body-p">固定几何和电导时，电位与场向量随输入幅值线性缩放。阈值集合的变化却取决于有多少位置恰好靠近给定场值。若某条法线上场强下降平缓，微小的幅值变化就能推动等值面移动较远。若下降很快，同样的幅值变化只会使边界略微移动。用一个固定倍数放大三维物体，无法同时表达这两类区域。</p>
+<h3 class="sub-title">偏置与方向不能合并为一个误差</h3>
+<p class="body-p">偏置在本试验中表达源与合成区域的相对位置。方位角改变强场一侧的朝向。两者即使诱发相似的覆盖率变化，也可能在旁区产生完全不同的交集。若仅以单个覆盖标量反推几何，往往有多组解。为避免把视角误解为偏置，工作台将场景旋转与局部方位分开。整体旋转应该保持积分指标，改变局部方位才可能触发重复采样。</p>
+<p class="body-p">一条示意纤维被阈值域穿过，只说明离散曲线与几何集合存在交集。改变采样点间距、插值方式或曲线条数都可能改变命中数。把同一条曲线复制十次，空间电场原封不动，按条计数却会增加。连接组示意因此只用于比较空间关系。若研究问题涉及沿纤维的激活函数，需要按弧长重采样电位并处理二阶差分对噪声的放大，进一步还要给定独立的动力学模型和验证资料。本文没有把这些量作为已解结果。</p>
+<h3 class="sub-title">反例检查</h3>
+<p class="body-p">把阈值提高而保持电场不变，新的阈值域必为旧域的子集。对于同一掩膜，绝对交集只会缩小或不变。两种模式的削减率则没有相同的单调性，因为它同时包含两个随阈值变化的量。这一集合关系提供了不依赖具体求解器的检查。第 8 节用发布的三维场另做阈值扫描，以观察这条约束和采样分辨率的影响。</p></section>
+<section class="chapter" id="s04"><h2 class="sec-title"><span>04</span> 电荷集中与稳态热平衡</h2>
+<figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/f2.webp" alt="在扇区基解上分别缩放相宽和幅值。各条曲线代表 30、60、120、180 μs 的合成相宽。右图固定为 185 Hz，虚线和点线均为项目比较线。" /></div><figcaption><strong>图 2　</strong>在扇区基解上分别缩放相宽和幅值。各条曲线代表 30、60、120、180 μs 的合成相宽。右图固定为 185 Hz，虚线和点线均为项目比较线。</figcaption></figure>
+<h3 class="sub-title">一个周期里的三种平均</h3>
+<p class="body-p">电荷、瞬时功率与稳态温升使用不同的平均方式。对于每周期两相、两相等宽且等幅反号的理想矩形波，带符号的净电荷为零。每相通过界面的电荷绝对值为 Q。电流反向后，电势梯度和电流密度一起反向，点积仍然为正。由此得到两个容易混淆的结果。两相电荷平衡仍有热源，平均电流为零也不代表均方电流为零。</p>
+<div class="math">Q [μC] = I [mA] · τ [μs] / 1000　　 D = Q / A　　 k = log₁₀(QD)　　 δ = 2 f τ [s]</div>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>模式与算例标签 · mA / μs / Hz</th><th>每相 Q / μC</th><th>D / μC·cm⁻²</th><th>指数 k</th><th>稳态温升 / °C</th><th>触及项目线</th></tr></thead><tbody><tr><td>环带　3 / 60 / 130</td><td>0.180</td><td>3.008</td><td>-0.266</td><td>0.007638</td><td>D、k、温升</td></tr><tr><td>扇区　3 / 60 / 130</td><td>0.180</td><td>9.023</td><td>0.211</td><td>0.036496</td><td>D、k、温升</td></tr><tr><td>扇区　5.5 / 60 / 130</td><td>0.330</td><td>16.542</td><td>0.737</td><td>0.122668</td><td>D、k、温升</td></tr><tr><td>扇区　5.5 / 180 / 185</td><td>0.990</td><td>49.626</td><td>1.691</td><td>0.523700</td><td>D、k、温升</td></tr><tr><td>扇区　6 / 180 / 185</td><td>1.080</td><td>54.138</td><td>1.767</td><td>0.623246</td><td>D、k、温升</td></tr></tbody></table></div><p class="body-p">两种面元面积按圆柱侧面积分别取 0.059847 cm² 和 0.019949 cm²。在基线下，两相合计占周期的 1.56%。环带和扇区的周期平均功率分别为 0.071320 与 0.140103 mW。扇区的总热源约为环带的 1.96 倍，而峰值温升之比约为 4.78。后者还受到热源在空间中集中程度的影响。</p>
+<p class="body-p">这里的 A 是通量施加区的几何面积，以平方厘米计。k 采用微库仑和微库仑每平方厘米下的数值计算，改变单位后不能直接沿用原来的比较线。相同 Q 分配给三分之一的面积，D 变为三倍，k 增加约 0.477。频率不会改变理想矩形单相的 Q 或 D，却会改变每秒重复次数与周期平均功率。只比较两条电荷标线，会漏掉热源的这一项变化。</p>
+<h3 class="sub-title">热场保留了哪些机制</h3>
+<p class="body-p">在基线温度附近做差，记升温为 θ。假设热导率 λ、等效灌注换热系数 B 和电导张量都不随温度变化，扣除背景代谢项，热平衡只保留空间热扩散、与温差成正比的散热和体积焦耳热。模型取 λ 为 0.481 W/(m·K)，B 为 14930.9 W/(m³·K)。二者借用文献 [6] 的示例系数，B 已带体积热容量纲，不能再乘一遍血液比热和密度。</p>
+<div class="math">−∇·(λ∇θ) + Bθ = δ E·σE　　 ℓ = √(λ/B) ≈ 5.68 mm</div>
+<p class="body-p">特征长度 ℓ 由扩散项和灌注项的比例得到，给出了理解截断边界的一个尺度。体模半径约为该尺度的两倍，外壁与端面的零温升约束会参与散热。内壁绝热意味着没有通过导体带走的热通量，也没有界面额外耗散。改变任一假设，最高温升的位置与数值都可能变化。把局部电场的平方直接当作温升云图还会漏掉热量向周围扩散的影响。</p>
+<h3 class="sub-title">曲线为何可以缩放</h3>
+<p class="body-p">电学系统是线性的，输入幅值乘以 a，向量场乘以 a，体热源乘以 a²。热学系统对体热源也线性，因此在同一几何与相同材料下，峰值稳态温升按 a² 和占空因子的比值缩放。图 2 的扫参曲线利用了这个性质。它们共享有限元基解，不应按图上的点数宣称进行了同样次数的独立求解。若电导率随温度变化或热源包含电极界面极化，这种简化将失效。</p>
+<h3 class="sub-title">标线的解释</h3>
+<p class="body-p">Shannon 关系 [2] 使用单相电荷与平均面电荷密度。文献 [3] 讨论了不同电极尺度、波形与实验条件下的适用限制。图中 30 μC/cm²、k＝1.5、稳态 1 °C 与基准 0.35 °C 均来自项目比较条件。任一指标单独越线时只标记该项，未越线时也不推断人体安全。文献 [4] 提示热输运会受灌注与波形影响。本试验没有计算瞬时界面温度、热剂量、腐蚀或长期组织响应。</p></section>
+<section class="chapter" id="s05"><h2 class="sec-title"><span>05</span> 网格变化与偏置敏感性</h2>
+<figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/f3.webp" alt="三档离散与相对偏置。左图纵轴从局部范围起绘以显示小幅变化。右图竖虚线为固定的 1 mm 对照位置。每个点对应 0.1 mm 的相对平移。" /></div><figcaption><strong>图 3　</strong>三档离散与相对偏置。左图纵轴从局部范围起绘以显示小幅变化。右图竖虚线为固定的 1 mm 对照位置。每个点对应 0.1 mm 的相对平移。</figcaption></figure>
+<h3 class="sub-title">两次不同意义的重复</h3>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>网格与模式</th><th>节点</th><th>四面体</th><th>体积 / mm³</th><th>覆盖 / %</th><th>旁区 / mm³</th><th>ΔT / °C</th><th>命中数</th></tr></thead><tbody><tr><td>粗 · 环带</td><td>6,552</td><td>34,560</td><td>44.5000</td><td>11.157</td><td>2.2969</td><td>0.007113</td><td>19</td></tr><tr><td>粗 · 扇区</td><td>6,552</td><td>34,560</td><td>45.4062</td><td>40.634</td><td>0.0000</td><td>0.033013</td><td>16</td></tr><tr><td>中 · 环带</td><td>21,204</td><td>116,640</td><td>45.4375</td><td>11.433</td><td>2.3594</td><td>0.007497</td><td>19</td></tr><tr><td>中 · 扇区</td><td>21,204</td><td>116,640</td><td>46.6250</td><td>40.634</td><td>0.0000</td><td>0.035552</td><td>15</td></tr><tr><td>细 · 环带</td><td>49,200</td><td>276,480</td><td>45.6875</td><td>11.157</td><td>2.3281</td><td>0.007638</td><td>19</td></tr><tr><td>细 · 扇区</td><td>49,200</td><td>276,480</td><td>47.2812</td><td>40.771</td><td>0.0000</td><td>0.036496</td><td>14</td></tr></tbody></table></div>
+<p class="body-p">第一级到第三级依次增加径向、周向和轴向分辨率。柱坐标中的每一小块拆成六个线性四面体，周向首尾共享未知量。角坐标不具有长度单位，积分测度包含半径因子，角向导数换算成弧长方向的梯度还要除以半径。忽略其中任一项都会改变径向能量权重。体模内孔排除了半径为零的坐标奇点，但保留了内壁通量边缘的高梯度。</p>
+<p class="body-p">同一层级改用逆序自由度并收紧相对残差容差，主要检查稀疏装配、求和顺序和线性求解的可重复性。即使两个进程得到几乎相同的答案，它们仍然共享同一几何、材料、形函数与边界近似。相反，改变网格会改变试函数空间与边缘分辨率。这两种误差需要分别报告。把很小的复跑差直接当成真实物理误差上限会严重高估模型证据。</p>
+<p class="body-p">用最细一级作分母，中细两档的环带与扇区体积差分别为 0.55%、1.39%，温升差为 1.85%、2.59%。环带覆盖从粗到中略升，细网格回到原值。扇区探针计数依次为 16、15、14，最后一步的相对变化为 7.14%。目前证据不支持声称所有指标均已达到 2% 网格独立性。</p><div class="tbl-wrap"><table class="booktabs"><thead><tr><th>相对偏置 / mm</th><th>环带覆盖 / %</th><th>扇区覆盖 / %</th><th>环带旁区 / mm³</th><th>扇区旁区 / mm³</th><th>扇区命中线数</th></tr></thead><tbody><tr><td>0.0</td><td>59.917</td><td>97.245</td><td>0.000</td><td>0.000</td><td>15</td></tr><tr><td>0.5</td><td>32.094</td><td>71.350</td><td>0.328</td><td>0.000</td><td>16</td></tr><tr><td>1.0</td><td>11.157</td><td>40.771</td><td>2.328</td><td>0.000</td><td>14</td></tr><tr><td>1.5</td><td>1.240</td><td>16.804</td><td>5.797</td><td>0.000</td><td>15</td></tr><tr><td>2.0</td><td>0.000</td><td>1.377</td><td>10.391</td><td>0.609</td><td>14</td></tr></tbody></table></div><p class="body-p">偏置为零的读数更高，但它属于另一个预先列出的算例。把这一行替换成 1 mm 工况会掩盖原假设的失败。表格保留两端点供判断窗口移动造成的变化。偏置达到 2 mm 时，观察区边缘可能超出展示格。分母只包含视窗内中心点，因而两端的比例还包含截断效应。</p>
+<h3 class="sub-title">哪些数值适合谈收敛</h3>
+<p class="body-p">功率是对整个区域的能量积分，峰值电位来自有限个节点，最高温升还经过扩散方程的空间平滑。阈值体积则包含一次不连续的比较操作。它们的误差随网格变化的趋势可以不同。即使电势误差逐级变小，靠近阈值的一批体素也可能在最后一级同时改变归属。表中保留每一级的原值，读者可以判断相邻变化是否同向。零体积只表示被采样的点中没有命中。</p>
+<p class="body-p">三个网格的细化比并不相同，且规则展示格没有随有限元网格同步细化。本文不把三个点直接套入等比 Richardson 外推，也不把最后两格差值当作已证明的误差界。更强的结论需要在固定的连续观察积分上，独立增加有限元阶次、采样分辨率和远边界距离，检查各误差来源是否相互抵消。</p>
+<h3 class="sub-title">如何复查偏置曲线</h3>
+<p class="body-p">扫描只改变场与两个合成掩膜的相对位置，采样域、通量、导电分区与体素间距保持固定。它回答的问题是同一个场若相对读数窗口平移，交集会怎样改变。对于材料分界随空间固定、源穿越界面的另一类问题，这个步骤没有更新电导张量，不能代替重新装配。图中曲线按离散样点连线，仅用于辨认趋势，点间没有求解新的结构。</p>
+<p class="body-p">在偏置步长小于采样间距时，相邻两点可能使用相同的一批体素，也可能恰巧跨过掩膜边界。相同读数的短平台不能解释成机械死区，突变也不能直接解释成生理阈值。将几何掩膜的解析体积与离散体积比较，可以辨认抽样引起的偏差。还可以对同一体素格试用不同起始相位，再比较各相位的极差。本文只对已存数组做第 8 节所列检查，未把建议的加密试验记入已执行项目。</p></section>
+<section class="chapter" id="s06"><h2 class="sec-title"><span>06</span> 理想杆的稳定性与读数误差</h2>
+<figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/f4.webp" alt="左图为五项单轴误差占总方差的比例。右图以基准临界力为中线，金色与青色分列各输入下降或上升 10% 的结果。横轴表示力而非概率。" /></div><figcaption><strong>图 4　</strong>左图为五项单轴误差占总方差的比例。右图以基准临界力为中线，金色与青色分列各输入下降或上升 10% 的结果。横轴表示力而非概率。</figcaption></figure>
+<h3 class="sub-title">两个独立的台架问题</h3>
+<p class="body-p">稳定性问题把一个均匀圆截面等效杆置于理想轴压下，询问第一次侧向失稳对应的力。误差问题把若干彼此独立的标量读数误差合成，询问单轴均方根。这两个问题都使用毫米描述几何，但力学计算没有给出操作力，误差计算也没有给出任何人的空间坐标。教具仅用于说明支承、截面与量测之间的关系。</p>
+<div class="math">J = π d⁴/64　　 Pcr = π² E J/(K L)²　　 s² = Σ sᵢ²　　 ηᵢ = sᵢ²/s²</div>
+<p class="body-p">台架算例采用直径 1.27 mm、自由长度 40 mm、等效弹性模量 420 MPa、K＝1 的实心杆。截面二次矩为 0.12770 mm⁴，临界力为 0.330837 N。与给定的 0.1 N 教学参考载荷相比，名义比值为 3.308。该载荷为演算假设，未由力传感器测得。</p>
+<p class="body-p">欧拉公式来自直杆小挠度平衡方程的最低特征值。示例把支承条件收进有效长度系数 K，把截面材料折算为一个假定弹性模量。对于真实复合截面，需要分别计算各层关于中性轴的惯性矩，并考虑各层之间的滑移和预弯曲。把金属的弹性模量赋给整个外径会显著夸大弯曲刚度。本节参数只对应参数文件中的等效杆。</p>
+<h3 class="sub-title">用斜率理解龙卷风图</h3>
+<p class="body-p">取对数后，临界力对直径的相对灵敏度为四，对弹性模量为一，对自由长度和有效长度系数各为负二。有限幅度的扰动不再左右对称。直径增加一成时，四次方项变为约 1.464 倍，减少一成时变为约 0.656 倍。图中条带表示每次仅改变一个量所跨过的区间。它不包含概率权重，不能把条带长度理解为置信区间或失效频率。</p>
+<p class="body-p">载荷比只在给定参考力下有意义。若改变端部约束，K 的变化会被平方放大。若杆已有偏心或出现明显挠曲，线性分岔模型不再给出峰值应力与载荷位移曲线。黏弹性、接触、摩擦、周围连续介质反力与动态过程都没有进入此式。因此这组数值不能用于实物穿刺、器械选型或手术规划。</p>
+<h3 class="sub-title">方差预算与偏差</h3>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>单轴输入</th><th>标准差 / mm</th><th>方差 / mm²</th><th>方差份额</th><th>该项减半后的合成 RMS / mm</th></tr></thead><tbody><tr><td>基座装夹</td><td>0.150</td><td>0.02250</td><td>42.06%</td><td>0.19138</td></tr><tr><td>读数</td><td>0.090</td><td>0.00810</td><td>15.14%</td><td>0.21777</td></tr><tr><td>回差</td><td>0.070</td><td>0.00490</td><td>9.16%</td><td>0.22322</td></tr><tr><td>径向跳动</td><td>0.060</td><td>0.00360</td><td>6.73%</td><td>0.22539</td></tr><tr><td>对准</td><td>0.120</td><td>0.01440</td><td>26.92%</td><td>0.20664</td></tr></tbody></table></div><p class="body-p">五项独立时为 0.231301 mm，完全正相关的对照为 0.490 mm。若五项具有相同的相关系数 ρ，总方差可以写成 (1−ρ) 乘独立方差再加 ρ 乘完全相关方差。代入 0.35 mm 的比较线，临界相关系数约为 0.370。这表明独立性的设定足以影响判断。</p>
+<p class="body-p">误差预算按方差份额排序。降低最大一项的标准差会产生较明显的收益，但收益不等于该项的降幅。若某项标准差减半，其方差减少四分之三，合成标准差仍需对其余误差的方差和开平方。把所有最大偏差直接相加对应另一种保守包络，也不能替代给定统计假设下的均方根。</p>
+<p class="body-p">存在公共基准时，误差可能相关。总方差应增加两两协方差之和的两倍。若某个固定偏置没有校正，均方误差还要加上平均偏差的平方。将所有误差设为同向完全相关，合成标准差等于各项标准差之和，可作为与独立模型对照的极端情形。实际相关性需要重复量测。没有量测样本，本报告不给出分位数、覆盖因子或三维定位精度声明。</p>
+<p class="body-p">角度读数和长度读数也不能直接平方相加。需要先定义相应的观测臂长与姿态映射，把角误差换成同一读数轴的线位移，再处理相关性。本文使用的五个输入已定义成单轴长度标准差。图纸上的双向公差属于几何极限尺寸，不能未经分布假设就填进方差预算。这也是本节预测与下一节尺寸审核分别列出的原因。</p></section>
+<section class="chapter" id="s07"><h2 class="sec-title"><span>07</span> 展示件尺寸、间隙与质量核对</h2>
+<figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1.406fr 1.406fr;gap:8px;align-items:center;">
+    <img class="fig-img" src="report_assets/dwg_02.webp" alt="01-segments.svg" />
+    <img class="fig-img" src="report_assets/dwg_01.webp" alt="02-frame.svg" />
+  </div>
+  <figcaption><strong>图 5　</strong>左为分段演示棒，右为弧形展架、滑块与套环。两张图共用教具参数建模，图内尺寸均为展示件毫米值。独立 SVG 和 DXF 见图纸包。</figcaption>
+</figure>
+<h3 class="sub-title">尺度相似并不保证物理相似</h3>
+<p class="body-p">桌面演示棒按直径十倍显示，保留两端整环、中间两组三片的拓扑。相邻扇片的中心方向相差 120°，每片占 108°，其余 12° 为图上可见的分隔。电学体模则把一整段 120° 视为均匀加载的连续面。前者便于解释零件分组与间隙，后者允许用严格的三分之一面积做对照。展示件没有导电、封装或电源功能，不具备实际植入器械的尺寸接口。</p>
+<p class="body-p">在高度与半径不变时，108° 对应的理想圆柱面积是 120° 的九成。假如仅改变角宽却要求总通量保持不变，面平均通量要乘以 10/9。这个简短的面积核算说明了为什么不能直接用图纸替换数值模型的边界。实际边缘场还要考虑沟槽与介质分布，不能用面积比校正所有结果。尺度放大十倍时，面积放大百倍，实体体积放大千倍，电阻与弯曲刚度的标度又各不相同。</p>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>教具分组</th><th>实体数</th><th>名义质量 / g</th><th>占总量</th><th>材料与用途</th></tr></thead><tbody><tr><td>A · 分段演示棒</td><td>9</td><td>11.35521</td><td>8.12%</td><td>PLA 棒芯与色片，不含触点导线</td></tr><tr><td>B · 展架样件</td><td>3</td><td>95.01078</td><td>67.93%</td><td>PETG 套环、滑块和名义钛合金弧轨</td></tr><tr><td>C · 概念展件</td><td>2</td><td>33.48947</td><td>23.95%</td><td>PETG 轮廓片与 PLA 外形牌</td></tr></tbody></table></div><p class="body-p">总计 139.85547 g。颜色相近的部件不一定具有相同的材料属性。图中银色分段只表示铂铱合金触点的概念位置，棒芯代替绝缘护套的外形关系，脉冲源外形牌用于指代钛壳和电池。它们都以实际列入清单的教具材料核算。没有把理想加载面的面积或源电流转换成真实导电部件的制造图。</p>
+<h3 class="sub-title">间隙是如何计算的</h3>
+<p class="body-p">棒芯外径与色片内径之间的名义单边间隙等于直径差的一半。尺寸公差取最不利组合，再扣除同轴基准上的偏心余量，就得到径向间隙的保守下界。圆周分隔另按相邻扇片内缘的弦长核查，轴向则检查相邻色片组的端面距离。三种限制分属不同方向，取最小值时要注明对应的零件对和运动假设。</p>
+<p class="body-p">共 91 对组合，扫掠筛选后保留 36 对。在轴向 ±10 mm 和整周旋转范围内，新增几何干涉 0 对，最小保守余量 0.15 mm。棒芯直径 8.6 mm、色片内径 9.3 mm，名义单边间隙为 0.35 mm。两件直径各向不利方向变化 0.10 mm，再扣除 0.10 mm 的偏心余量，即可复算下界。</p>
+<p class="body-p">全行程检查先给运动件建立扫掠包围盒，借助层次包围体排除不可能相交的组合，再按同心孔、环带与弧段的解析关系评估候选对。所有色片与棒芯共享角度和轴向位移，滑块与套环保持固定。这一约束排除了任意散件翻转与倾斜。爆炸视图为展示而分离组件，不属于装配审计。若更改驱动关系，原有间隙记录即不再适用。</p>
+<h3 class="sub-title">交换文件能证明什么</h3>
+<p class="body-p">STEP 回读检查封闭实体数、体积与质心，三角网格另行检查水密性与方向。两类检查互为补充。一个外壳可以完全闭合，却因单位换算错误而具有错误尺寸。一件体积接近的零件也可能有局部薄壁异常。图纸中的尺寸和公差给读者提供了第三个检查入口。装配质量由实体体积和假定材料密度相乘后求和，未扣除打印填充、支撑或工艺余量。</p>
+<p class="body-p">金属弧形样件只给出中心线空行程，未定义切削深度、工装与机床坐标。网格排盘按桌面设备的名义空间检查包围范围，未获得切片生成的实际路径，因而无法由本次输出证明打印时间、耗料、支撑稳定性或外观。透明件描述展示用途，透明度还会受材料和表面质量影响。本项目没有制造或测试实体样品。</p>
+<p class="body-p">本次装配交换文件在另一轮读取中得到 14 个有效实体。最大单体体积相对差为 2.07 × 10⁻¹³，最大质心偏移约 8.55 × 10⁻¹² mm。这是文件交换精度。三角网格另有弦差，两者均不代表加工精度。</p></section>
+<section class="chapter" id="s08"><h2 class="sec-title"><span>08</span> 从发布数组独立核对阈值域</h2>
+<h3 class="sub-title">一条可以直接复查的计算链</h3>
+<p class="body-p">工作台没有把网格节点直接当成等距体素。程序先在参数单元内计算电位导数，再用物理体积和形函数权重将三个方向的场分量投到节点。周向补上与起点相同的一层，随后按轴向、半径、方位在规则格点插值。最后才对三个分量求模并换成伏每毫米。先求模再插值会消除不同方向之间的抵消，特别是在靠近方位角接缝或材料分界的区域，两个算法不必相等。</p>
+<p class="body-p">发布数组每边有 41 个中心点，间距为 0.25 mm，中心位于局部原点。扁平数组中第一坐标最快，索引为 i＋41j＋1681k。每个命中的中心代表 0.015625 mm³，内孔位置以零填充。展示域的边长小于计算域，域外没有存入站点。用数组求得的总量应标成显示窗口内的离散估计，若阈值面截到窗口边缘就必须主动检查截断影响。</p>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>阈值 V/mm</th><th>环带点数</th><th>扇区点数</th><th>环带 mm³</th><th>扇区 mm³</th><th>环带边界点</th><th>扇区边界点</th></tr></thead><tbody><tr><td>0.15</td><td>4608</td><td>4621</td><td>72.0000</td><td>72.2031</td><td>0</td><td>0</td></tr><tr><td>0.18</td><td>3460</td><td>3531</td><td>54.0625</td><td>55.1719</td><td>0</td><td>0</td></tr><tr><td>0.19</td><td>3264</td><td>3248</td><td>51.0000</td><td>50.7500</td><td>0</td><td>0</td></tr><tr><td>0.20</td><td>2924</td><td>3026</td><td>45.6875</td><td>47.2812</td><td>0</td><td>0</td></tr><tr><td>0.21</td><td>2728</td><td>2800</td><td>42.6250</td><td>43.7500</td><td>0</td><td>0</td></tr><tr><td>0.22</td><td>2528</td><td>2637</td><td>39.5000</td><td>41.2031</td><td>0</td><td>0</td></tr><tr><td>0.25</td><td>2076</td><td>2174</td><td>32.4375</td><td>33.9688</td><td>0</td><td>0</td></tr></tbody></table></div>
+<h3 class="sub-title">怎样解释阈值敏感性</h3>
+<p class="body-p">上表直接读取构建后的 JSON，以相同的两组三维数组重新统计。每一行只修改一个比较值并保留所有几何常量。边界列检查六个外表面并集上的有效点，棱边和角点仅计一次。将比较值往下移，场强较低的远处样点开始加入，是否碰到窗口边缘需要逐行确认。这个试验改变的是观测规则，没有通过增加或减少总电流重新计算物理场。</p>
+<p class="body-p">体素中心计数具有明确的最小增量，旁区在基线下的零命中并不排除阈值面擦过边缘体素。将中心采样替换成每个体素内多点积分，会把跳变分散成若干较小的变化。另一个做法是提取等值面三角形并和解析椭球求交，但需要先处理孔洞、边界截断和三角形朝向。为了让网页与报告可直接核对，本报告仍采用同一种中心判别。</p>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>模式</th><th>节点最大值 / V</th><th>展示格最大值 / V</th><th>两峰值相差 / %</th><th>格点最大场强 / V·mm⁻¹</th></tr></thead><tbody><tr><td>环带</td><td>1.660379</td><td>1.51525</td><td>8.74</td><td>1.85873</td></tr><tr><td>扇区</td><td>3.680155</td><td>3.03935</td><td>17.41</td><td>5.45600</td></tr></tbody></table></div><p class="body-p">基线阈值下环带和扇区分别在外层命中 0、0 个采样中心。将比较值从 0.19 提高到 0.21 V/mm，阈值域体积分别减少 8.3750 与 7.0000 mm³。这里用两行的实际差值描述阈值敏感性，避免把离散阶梯的局部斜率误作连续导数。</p>
+<h3 class="sub-title">局部峰值和图例上限</h3>
+<p class="body-p">采样后的最大电位低于节点最大电位并不矛盾。首先，加载壁面半径通常不落在笛卡尔格点上。其次，从非均匀柱网插值到固定间距网格会平滑空间变化。再次，内孔中的零值只是排除区域的占位。若把该零值与相邻介质点做差，会在孔边人为生成一个很大的梯度。此处使用求解端输出的 E 数组，不从展示用电位差重新构造边缘场。</p>
+<p class="body-p">以环形输入为例，理论上围绕轴旋转不应改变连续的电位解。离散后的参数网格具有有限角分辨率，展示格也只有方形的旋转对称性。对比横向两条互相垂直的半径，可以发现明显的坐标转置、周期接缝或插值异常。这个检查针对算法对称性，不要求扇区模式具有同样的旋转不变性。即使环形结果完全对称，也不能证明电导率取值正确。</p>
+<h3 class="sub-title">采样线与原作纤维分开计数</h3>
+<p class="body-p">本研究在一个整数格中设置四十八条平行的抽象采样线。阈值域的某个体素中心与线的横向距离不大于 0.2 mm，就给该线记录一次命中。多次穿过同一条线仍只计一次。直线不携带直径、髓鞘、兴奋性或测量来源。该指标对横向离散方式敏感，而且沿线平移时可能不变。可以用它检查方位交互是否按预期作用到场，不能把它解释成被激活的神经元数量。</p>
+<p class="body-p">原作的三组曲线分别由 760、800、760 条样条构成，名称保留自视觉工程。它们提供了一个独立的方向着色示例。由程序合成的曲线没有对应扩散序列、纤维追踪置信度或空间配准变换。背景中的 MNI ICBM 152 2009a 群体平均模板同样没有进入电导分区。用群体模板进行三向剖切可以研究视图组织方式，不能验证真实血管或脑室关系。</p>
+<p class="body-p">对照表还有一个独立的计数检查。将 0.2 V/mm 这一行的格点数分别乘以体素体积，应回到第 3 节两列体积。若计数相符而交集不符，先检查观察窗口的平移符号和旋转次序。若两种体积都不同，优先核实数据索引、阈值单位、显示窗裁切和内孔填充值。把索引的两个方向颠倒，可能保持全域总量却破坏掩膜交集。</p>
+<h3 class="sub-title">量化与等号约定</h3>
+<p class="body-p">发布场以五位小数保存。四舍五入给一个标量带来的绝对差至多约为末位单位的一半，远小于表中两个相邻阈值的间隔。即便如此，恰在阈值附近的样点仍可能改变分类。包含等号的比较会把存成 0.20000 的点纳入统计，严格大于的实现则会排除它们。若在另一程序中复算，先用保存值复核相等点，再比较未舍入的原始解，便能区分编码差异和离散差异。</p></section>
+<section class="chapter" id="s09"><h2 class="sec-title"><span>09</span> 数值验证与异构求解器交接</h2>
+<h3 class="sub-title">先用已知答案检验装配</h3>
+<p class="body-p">仅凭两次运行都能结束，无法发现重复出现的坐标变换错误。这里另取一个可解析场 φ＝z，使用与正式计算不同的端面约束。径向分区不随轴向变化，轴向电流在各分区内为常量，横向分量为零。因为材料跳变面与电流平行，界面法向通量连续。将解析值直接代入节点，可以在不迭代求解的情况下检查离散算子作用后的自由节点残量。</p>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>粗网格解析检查</th><th>相对差或残量</th><th>主要排查对象</th></tr></thead><tbody><tr><td>常量电势的离散核</td><td>1.21403 × 10<sup>−16</sup></td><td>导数算子与周期接缝不应产生虚假电流</td></tr><tr><td>线性轴向势残量</td><td>3.42008 × 10<sup>−15</sup></td><td>材料分区、梯度换算和装配后的自由行</td></tr><tr><td>轴向耗散二次型</td><td>0（当前浮点精度）</td><td>体积权重、主轴方向与电导量纲</td></tr><tr><td>焦耳热源积分</td><td>3.33067 × 10<sup>−16</sup></td><td>由电场向热场转移时的能量守恒</td></tr><tr><td>均温灌注项积分</td><td>3.33067 × 10<sup>−16</sup></td><td>反应矩阵与体积积分的系数匹配</td></tr><tr><td>扇区通量总量</td><td>3.33067 × 10<sup>−16</sup></td><td>加载面节点权重的面积归一化</td></tr></tbody></table></div>
+<p class="body-p">电学核对还比较端口功与体积积分，两者通过不同的数据通路得到。前者使用装配后的载荷向量和节点电位，后者从逐单元梯度、材料张量与积分权重得到。热学核对使用均匀的温度增量，此时导热项的梯度为零，剩余的反应项积分应等于灌注系数乘以体积和温差。解析检查使用粗网格，目的是捕捉算子错误，不能替代细网格物理解或提供测量标定。</p>
+<h3 class="sub-title">同一求解器的独立进程复跑</h3>
+<p class="body-p">工况文件对几何、材料、角宽、网格、容差、时间平均、比较线和台架条件统一编号。首次运算保存每级的指标和最细一级的场数组。第二个进程按相反次序对自由度编号，并将预条件共轭梯度的相对容差从 10⁻⁹ 收紧到 10⁻¹¹。两次运行的网格层级、通量和体积定义保持一致。程序逐项检查求解代码与工况文件的摘要值，防止把修改过的工况误配成复验。</p>
+<p class="body-p">比较向量每组含阈值体积、覆盖、旁区体积与比例、命中线数、峰值电位、瞬时功率、平均功率和峰值温升。三档网格乘两种模式共五十四项。两项都为零时记录一致，基准为零而复跑非零时停止相对误差计算并报告差异。其余项取绝对差除以基准绝对值，再乘百分之百。这个规则保留了对小量的敏感性，因此也应同时保存原值与绝对差。</p>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>最细网格</th><th>电学迭代次数</th><th>热学迭代次数</th><th>基准温升 / °C</th><th>反序温升 / °C</th><th>功率核算相对差</th></tr></thead><tbody><tr><td>环带</td><td>314</td><td>272</td><td>0.0076378279972</td><td>0.0076378279971</td><td>7.10543 × 10<sup>−15</sup></td></tr><tr><td>扇区</td><td>382</td><td>292</td><td>0.0364963999044</td><td>0.0364963999052</td><td>5.10703 × 10<sup>−15</sup></td></tr></tbody></table></div><p class="body-p">最大相对偏差为 1.99987 × 10<sup>−9</sup>%，出现在细网格扇区温升。两次输出只在很靠后的小数位开始不同，表内保留额外数字以便核对算法。模型的物理可信位数远低于表格中的浮点位数。第 5 节给出的中细网格差已经比本表中的复跑偏差大多个数量级。</p>
+<h3 class="sub-title">跨程序时先统一边界</h3>
+<p class="body-p">对于 COMSOL AC/DC 与 Bioheat，可用固定法向电流密度表示理想通量边界，把导通损耗按双相占空比加权一次后作为热源。如果模型已经自动传递了全部焦耳损耗，额外再加一份手工体积源会导致重复加热。判断传递是否正确的简单办法，是对进入热学模型的源项做全域积分，并与报告的周期平均功率逐一核对。</p>
+<p class="body-p">对于 ANSYS Maxwell，交接对象为直流导电问题和独立的稳态热模型。指定总电流的等电位端子未必与均匀面通量等价。两者即使总电流一致，边缘的电流密度和端电压也可能不同。需要在结果中注明端子类型，并在转移体热源时检查守恒。对于 Sim4Life，体素化面可能造成加载面积台阶化，应记录实际面积、张量方向与背景场扣除规则。</p>
+<p class="body-p">商业交接文件包含边界的 SI 数值、公开基准结果和逐列比较工具。三份接口都是重建规范，未在商业软件里建立已验证的原生工程。导入外部结果时，应保留两种模式的唯一行，拒绝非有限数值。当参考项为零，比较表只解释绝对差。如果两套程序连端口功都对不上，先定位边界与单位问题，比直接对比等值面的颜色更有效。</p>
+<h3 class="sub-title">检查路径</h3>
+<p class="body-p">下载中的数值包保存了工况、源程序、原始标量输出和场数组。复核已有成果时，可以先查看两个 JSON 和验证记录，再依据数据键复算表格。更改参数时应使用新的工作副本，以免把旧场与新定义混在一起。运行顺序见包内说明。报告页的数值来自同一份数据，额外的阈值扫描只读发布数组，无需为查看报告重新求解。</p>
+<p class="body-p">可以把复核拆成三个层次。第一层只使用公开数组和算例标签，以体素计数和表面积公式交叉验证网页显示。第二层读取已封存的求解输出，检查载荷、残差、功率和网格指标。第三层才是从弱式重新装配，改变求解器或实现独立的离散方法。第一层通过无法推出第三层通过，同一套矩阵重复求解也无法提供第三方证据。</p>
+<h3 class="sub-title">建议保留的交换记录</h3>
+<p class="body-p">同一个软件名称不能唯一标识一次数值试验。一次有效的交接应保留版本、材料主轴的定义、面选择条件、积分阶次、单元数量、未知量数量、约束方法和停止准则。热场另需记录功率是瞬时值还是平均值，以及从电网格传递到热网格前后的积分。两张截图即使等值线相似，仍可能使用不同的参考电位和图例范围。先锁定数字对照，再用图像定位差异，通常更容易找到边界映射错误。</p></section>
+<section class="chapter" id="s10"><h2 class="sec-title"><span>10</span> 结论、证据边界与参考文献</h2>
+<h3 class="sub-title">在同一组输入下可以确定的差异</h3>
+<p class="body-p">固定 1 mm 偏置后，环带和扇区在观察区内的覆盖分别为 11.16% 与 40.77%。扇区的旁区交集从 2.3281 mm³ 减至采样零值，达到项目提出的相对削减条件，但没有达到 82% 的覆盖要求。这两个目标应按联合条件判断，<strong>本次基准算例未同时满足两项预期</strong>。</p>
+<p class="body-p">从总阈值体积看，环带和扇区之间的相对变化不大。换成与两个局部窗口的交集，空间重排就变得明显。一个总量接近的场可以同时提高观察区覆盖、降低旁区交集并减少命中的平行探针条数。这说明三者分别对局部位置、体积与采样规则敏感。用单个加权得分压缩这三项，需要先解释权重来自什么问题。本研究没有引入人为权重。</p>
+<h3 class="sub-title">对原始预期的反证</h3>
+<div class="tbl-wrap"><table class="booktabs"><thead><tr><th>模式与矩阵</th><th>样本行数</th><th>D 达线</th><th>k 达线</th><th>温升达 1 °C</th><th>矩阵内最高温升</th></tr></thead><tbody><tr><td>环带 · 23 × 6 × 3</td><td>414</td><td>0</td><td>0</td><td>0</td><td>0.13043 °C</td></tr><tr><td>扇区 · 23 × 6 × 3</td><td>414</td><td>75</td><td>30</td><td>0</td><td>0.62325 °C</td></tr></tbody></table></div><p class="body-p">在固定相宽和频率的单项反例中，扇区幅值标签为 5.5 mA 时，D 为 16.542 μC/cm²，k 为 0.737，峰值温升为 0.12267 °C，三项均未达到对应比较线。幅值保持不变而使用矩阵中的最长相宽、最高频率时，D 与 k 达线，峰值温升仍只有 0.52370 °C。上表按离散算例计数，同一行可同时出现在两列，不能把各列相加当作风险概率。</p>
+<p class="body-p">提高一项载荷不能预先指定程序必须发出两种告警。在整组离散比较中，电荷标线与热标线可能在不同条件下被跨过，也可能始终不被跨过。显示器若只通过输入幅值决定红灯，就会把工况标签误当成物理解。工作台分别使用当前的电荷、几何面积、波形和热基解做比较。标线的位置是本项目的对照约定，无标准合格或生物相容含义。</p>
+<h3 class="sub-title">哪些变化会推翻当前结论</h3>
+<p class="body-p">观察掩膜若改变相对位置或形状，旁区绝对交集的排序可能不同。换成有方向分散的电导张量场，按轴旋转预计算数组的依据就不再成立。将热学边界从恒温改成有限接触热阻，或把导体作为具有轴向输热能力的独立区域，温升也会变化。这些替代模型各自回答不同的问题。只有保持其他条件不变并逐项更换，才能辨认某一假设对结果的贡献。</p>
+<p class="body-p">对于需要更强证据的数值工作，优先级最高的是量化边界截断与采样相位，再检验分段间隙、导体界面和张量场方向。可用独立的非生物导电体模测量电位剖面与稳态温差，并把材料测量、传感器误差和环境散热与计算不确定性分别建账。这些属于后续方案，当前没有实验记录。即使未来台架数据吻合，仍只能说明该台架模型的预测能力。</p>
+<h3 class="sub-title">数据来源与阅读边界</h3>
+<p class="body-p">影像取自既有工程保存的 MNI 模板，许可文本随站点提供。原作里的热点、脉冲动画和示意读数只用于视觉叙事。体模电导借用了另一类神经组织体导问题中的示例系数 [5]，没有进行脑组织反演。热系数来源 [6] 所讨论的载荷也与这里不同。引用这些资料是为了明确假定的来源和量级，绝不等于原作者验证了本模型的几何、指标或结论。</p>
+<p class="body-p">从读者的角度，最容易混淆的是三种“零”。网格计数为零，表示采样集合中没有满足条件的中心点。解析场的某项相对差显示为零，表示机器精度下计算值和参照值相等。扫掠检查的新增干涉为零，表示在事先限定的刚体运动与容差包络内未发现相交。三者的证据对象完全不同，也都没有提供人体风险为零的证据。</p>
+<h3 class="sub-title">对模型用途的取舍</h3>
+<p class="body-p">如果教学问题是为什么相同总电流具有不同空间分布，可以把环带和扇区的截线、两组掩膜以及功率积分放在同一张记录表上。若问题改成哪组数字最接近真实组织，本研究缺少独立的材料测量与响应记录，现有表格没有可用于排序的参照。把计算重复性做得更好，并不能补足这些资料。报告因此保留未达标项、离散误差和未运行的商业对照，供后续研究区分计算与实验。</p>
+<p class="body-p">当项目目标同时包含覆盖率下限和旁区削减率下限时，逐项判断比平均完成率更有意义。前者以观察区为分母，后者以对照组交集为分母。一个接近百分之百的削减率不能抵消另一个指标的缺口。更改观察区定义还会移动基准，使既有结果失去可比性。这里保留原有工况定义与独立的数值包，使负结果也可以得到复核。</p>
+<h3 class="sub-title">参考文献与数据索引</h3><ol class="ref-list"><li><a href="https://pubmed.ncbi.nlm.nih.gov/38660012/">Modeling the volume of tissue activated in deep brain stimulation and its clinical influence.</a>　Frontiers in Human Neuroscience, 2024. PMID 38660012.</li><li><a href="https://pubmed.ncbi.nlm.nih.gov/1592409/">Shannon RV. A model of safe levels for electrical stimulation.</a>　IEEE Trans Biomed Eng, 1992. PMID 1592409.</li><li><a href="https://pubmed.ncbi.nlm.nih.gov/26792176/">Cogan et al. Tissue damage thresholds during therapeutic electrical stimulation.</a>　J Neural Eng, 2016. PMID 26792176.</li><li><a href="https://pubmed.ncbi.nlm.nih.gov/17124335/">Elwassif et al. Bio-heat transfer model of deep brain stimulation-induced temperature changes.</a>　J Neural Eng, 2006. PMID 17124335.</li><li><a href="https://doi.org/10.1371/journal.pone.0114938">Computational evaluation of intradural spinal cord stimulation.</a>　PLOS ONE, 2014. Table 1. DOI 10.1371/journal.pone.0114938.</li><li><a href="https://doi.org/10.1088/1741-2552/ad8efa">Safety of non-invasive brain stimulation in patients with implants.</a>　J Neural Eng. DOI 10.1088/1741-2552/ad8efa.</li><li><a href="./data/LICENSE-MNI.txt">McConnell Brain Imaging Centre. ICBM 152 nonlinear atlases, 2009a.</a>　群体平均模板与再分发许可。</li></ol>
+<p class="body-p">本报告不含个人影像、靶点坐标、植入路线、刺激处方或人体实验。文中每个电流、脉宽、频率和角度仅标识算例。结构输出是无源桌面展示件，不能缩制为人体器械。未进行风险管理认证、临床安全判定或任何形式的患者适用性评估。</p></section>
+
+    <footer class="rep-footer">
+      <span>NEURONAV    /    E5    ·    CANTUS ENGINEERING</span>
+      <span>非临床教学研究    ·    61</span>
+    </footer>
+  </main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "neuronav_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>

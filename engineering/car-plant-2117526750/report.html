@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>现代汽车自动化焊装工厂的多尺度数字孪生 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "CE · E6-001  /  Body shop";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Engineering study  /  Model predictions and verification limits";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+<style>
+html{scroll-padding-top:65px}main{overflow-wrap:anywhere}
+.paper-sheet{max-width:900px}
+.paper-sheet .rep-sec{display:flow-root}
+.paper-sheet a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.side{float:right;font:600 .76em Arial;color:var(--accent-sub);letter-spacing:.12em}
+.cover{float:left;width:31%;margin:0 15px 4px 0}
+.tb-header-line span{overflow-wrap:normal}
+@media screen{
+ p.body-p{font-size:14.6px;line-height:1.9;margin-bottom:12px}
+ .abstract-sec,.abstract-sec p{font-size:13.6px;line-height:1.77}
+ h2.sec-title{font-size:18px;margin:13px 0}
+ h3.sub-title{font-size:15px;margin:20px 0 8px}
+ .tbl-caption,.tbl-note,.fig-frame+figcaption{font-size:12px}
+ table.booktabs,table.plat-tbl{font-size:12px}
+ .tbl-wrap{overflow-wrap:normal}
+ table.booktabs{min-width:585px}
+ .tbl-foot,.tbl-note{line-height:1.55}
+ .ref-list li{font-size:12px}
+ .eq-row{font-size:14px}
+ .rep-tb-toc{justify-content:center}
+ .rep-tb-left,.rep-tb-right{flex-shrink:0}
+}
+@media screen and (max-width:760px){
+ .rep-toolbar{gap:3px;padding:6px}
+ .rep-tb-left,.rep-tb-right{gap:4px}
+ .tb-btn,.tb-link{font-size:11px;padding:6px}
+ .rep-tb-right button:not(#btn-theme-toggle),.side{display:none}
+ .tb-header-line{font-size:8px;gap:6px;flex-direction:column}
+ .nomen-row{grid-template-columns:64px 1fr auto}
+ .fig-frame[style]{display:block!important}
+ .fig-frame img+img{margin-top:7px}
+ table.plat-tbl td{font-size:12px}
+ table.plat-tbl .p-deck{font-size:11px!important}
+ .plat-showcase .plat-tier-bar{display:block;font-size:11.5px}
+ .plat-tier-bar .tier-tag{display:block}
+ .eq-row{font-size:12px;padding:8px 2px}
+ .cover{width:100%;margin-bottom:12px}
+ h2.sec-title{font-size:17px}
+}
+@media screen and (max-width:365px){.rep-toolbar{flex-wrap:wrap}}
+@media print{
+ .leaf{display:flow-root;break-before:page;--sz:11.35px;--lh:1.53;--mt:1}
+ .leaf:first-child{break-before:auto}
+ .paper-sheet section.rep-sec{margin-top:0}
+ .paper-sheet .leaf:first-child section.rep-sec{margin-top:9px}
+ .paper-sheet p.body-p,.paper-sheet .abstract-sec{font-size:var(--sz);line-height:var(--lh)}
+ .paper-sheet .body-p{margin-bottom:calc(6px * var(--mt))}
+ h2.sec-title{font-size:14px}
+ h3.sub-title{font-size:calc(var(--sz) + 1.5px);margin:calc(11px * var(--mt)) 0 5px}
+ .tbl-caption,.eq-row{font-size:var(--sz)}
+ .eq-row{margin:calc(7px * var(--mt)) 0}
+ table.booktabs{font-size:clamp(8.8px,calc(var(--sz)*0.87),10.7px)}
+ .tbl-note,figure.sci-fig figcaption{font-size:calc(var(--sz)*0.84);line-height:1.4}
+ ol.ref-list{font-size:calc(var(--sz)*.88)}
+ .fig-frame{padding:3px}
+ table.booktabs td,table.booktabs th{padding:calc(3px * var(--mt)) 4px}
+ .cover {width:30%}
+ .title-block h1{font-size:20px}
+ .paper-sheet a{color:inherit}
+}
+</style><style id="print-tuning">@media print{.paper-sheet .leaf:nth-child(1){--sz: 10.89px; --lh: 1.489; --mt: 0.983;}
+.paper-sheet .leaf:nth-child(2){--sz: 11.51px; --lh: 1.546; --mt: 1.082;}
+.paper-sheet .leaf:nth-child(3){--sz: 10.49px; --lh: 1.452; --mt: 0.919;}
+.paper-sheet .leaf:nth-child(4){--sz: 10.96px; --lh: 1.495; --mt: 0.994;}
+.paper-sheet .leaf:nth-child(5){--sz: 11.00px; --lh: 1.498; --mt: 0.999;}
+.paper-sheet .leaf:nth-child(6){--sz: 10.52px; --lh: 1.454; --mt: 0.923;}
+.paper-sheet .leaf:nth-child(7){--sz: 10.08px; --lh: 1.414; --mt: 0.852;}
+.paper-sheet .leaf:nth-child(8){--sz: 11.21px; --lh: 1.517; --mt: 1.033;}
+.paper-sheet .leaf:nth-child(9){--sz: 10.76px; --lh: 1.477; --mt: 0.962;}
+.paper-sheet .leaf:nth-child(10){--sz: 10.42px; --lh: 1.445; --mt: 0.908;}
+}</style></head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./index.html" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#s2">班次</a>
+<a class="toc-pill" href="#s3">运动</a>
+<a class="toc-pill" href="#s4">温场</a>
+<a class="toc-pill" href="#s5">工艺</a>
+<a class="toc-pill" href="#s6">制造</a>
+<a class="toc-pill" href="#s7">权衡</a>
+<a class="toc-pill" href="#s8">审计</a>
+<a class="toc-pill" href="#s9">复核</a>
+<a class="toc-pill" href="#s10">附录</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="downloads/car-plant-2117526750_technical_report.pdf" download="car-plant-2117526750_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ A4 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <div class="leaf"><header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E6</span>
+        <span class="doc-ctrl">CE-E6-001 · V2.0 · 2026-12-26</span>
+      </div>
+      <h1>现代汽车自动化焊装工厂的多尺度数字孪生</h1>
+      <p class="subtitle">An automotive body shop across scales — logistics, four-arm coordination and resistance spot welding</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">System / 系统边界</span><span class="mv">中线四站 · 单班 8 h</span></div>
+<div class="meta-item"><span class="mk">Workcell / 主焊单元</span><span class="mv">C4 · 4 × 6R · 38 点</span></div>
+<div class="meta-item"><span class="mk">Stack / 板组</span><span class="mv">DP780 · 2 × 1.2 mm</span></div>
+<div class="meta-item"><span class="mk">Reference / 研究类型</span><span class="mv">数值设计验证 · 非现场实测</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>同一台焊装工作站存在三种时钟。点焊通电持续 240 ms，四机完成一辆白车身的程序窗口为 62 s，生产计划按 8 h 结算。本文把三种时钟分别落到接触面温场、六轴轨迹与有限缓存事件网络，检验关键工位可达性、焊接窗口和交付数量。以 54 辆/h 下达任务，配置四台潜伏式搬运车和三位缓存，模型得到 53.375 辆/h，平衡率 93.95%，综合设备效率 91.92%。四机在 210 kg 载荷下的最小相互净距为 460.0 mm，扭矩占比最高的轴为 J2。在 11 kA、4.2 kN 下，热模型给出熔核直径 6.988 mm。结果用于筛选工位、物流和接触参数，现场可用性仍需实测工况、焊点破坏试验与控制系统复核。</p>
+      <p class="kw-row"><strong>Keywords:</strong> 白车身 · 有限缓存 · 多机器人协同 · 伺服焊钳 · 双相钢 · 电热接触 · 模型验证</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">3 Executed Solvers · 4 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>Tier I · 开源实跑验证引擎</span>
+        <span class="tier-tag">Executed · Design case</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">Node.js 24.19.0 · DES</td><td class="p-dom">离散事件与物流</td><td class="p-spec">四站有限缓存网络，闭环补料，班长 28 800 s</td><td class="p-stat"><span class="v-pass">班次求解</span></td></tr><tr><td class="p-name">NumPy 2.4.6 · DH</td><td class="p-dom">机器人运动与载荷</td><td class="p-spec">四条六转轴运动链，雅可比力矩与几何包络</td><td class="p-stat"><span class="v-pass">整周期</span></td></tr><tr><td class="p-name">SciPy 1.17.1 · FVM</td><td class="p-dom">电阻热与接触</td><td class="p-spec">二维轴对称瞬态导热，含潜热与接触电阻</td><td class="p-stat"><span class="v-pass">三级网格</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>Tier II · 商业 CAE 工业对标与交接平台</span>
+        <span class="tier-tag">仅交接输入与映射，未运行商业求解器</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">Siemens Plant Simulation</td><td class="p-dom">Discrete Event</td><td class="p-scope">占用、阻塞与补料事件</td><td class="p-deck">Siemens /<wbr> DES</td></tr><tr><td class="p-name">Siemens Process Simulate</td><td class="p-dom">Robotics</td><td class="p-scope">焊点、轨迹与干涉复核</td><td class="p-deck">Siemens /<wbr> C4</td></tr><tr><td class="p-name">ANSYS Mechanical &amp; Thermal</td><td class="p-dom">Transient Thermal</td><td class="p-scope">电热源、夹紧力与张口量</td><td class="p-deck">ANSYS /<wbr> RSW</td></tr><tr><td class="p-name">NVIDIA Omniverse Isaac Sim</td><td class="p-dom">Articulation / USD</td><td class="p-scope">关节资源与场景回放</td><td class="p-deck">Isaac /<wbr> URDF</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+    <section class="nomen-block" id="sec-nomen">
+      <div class="nomen-title">Nomenclature · 主要物理符号与量纲</div>
+      <div class="nomen-grid">
+        <div class="nomen-row"><span class="nomen-sym">N, B</span><span class="nomen-def">车队规模、站间缓存容量</span><span class="nomen-unit">台、辆</span></div>
+<div class="nomen-row"><span class="nomen-sym">Q</span><span class="nomen-def">末站折合小时产出</span><span class="nomen-unit">辆/h</span></div>
+<div class="nomen-row"><span class="nomen-sym">uᵢ</span><span class="nomen-def">工位 i 的作业占用率</span><span class="nomen-unit">%</span></div>
+<div class="nomen-row"><span class="nomen-sym">qⱼ</span><span class="nomen-def">第 j 个关节的转角</span><span class="nomen-unit">rad</span></div>
+<div class="nomen-row"><span class="nomen-sym">d<sub>min</sub></span><span class="nomen-def">机器人包络最小净距</span><span class="nomen-unit">mm</span></div>
+<div class="nomen-row"><span class="nomen-sym">τⱼ</span><span class="nomen-def">关节驱动扭矩</span><span class="nomen-unit">N·m</span></div>
+<div class="nomen-row"><span class="nomen-sym">I, F</span><span class="nomen-def">焊接电流、电极压力载荷</span><span class="nomen-unit">kA、kN</span></div>
+<div class="nomen-row"><span class="nomen-sym">D, T<sub>max</sub></span><span class="nomen-def">估算熔核直径、峰值温度</span><span class="nomen-unit">mm、°C</span></div>
+      </div>
+    </section>
+
+    
+
+    
+
+    <section class="rep-sec" id="s1"><h2 class="sec-title"><span class="sec-num">01</span>先看交付数量，再看三项局部约束<span class="side">SCOPE</span></h2><div class="tbl-wrap"><div class="tbl-caption"><strong>表 1　验收量与可追溯证据</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>对象</th><th>项目判据</th><th>基准结果</th><th>判断</th><th>可复核记录</th></tr></thead><tbody><tr class=""><td>班次产出</td><td>≥ 48 辆/h</td><td>53.375 辆/h</td><td>满足</td><td>末站完成计数</td></tr><tr class=""><td>产线平衡</td><td>≥ 86%</td><td>93.95%</td><td>满足</td><td>各站服务时长</td></tr><tr class=""><td>四机净距</td><td>≥ 120 mm</td><td>460.0 mm</td><td>满足</td><td>同步包络扫描</td></tr><tr class=""><td>关节负载</td><td>峰值低于额定</td><td>91.72%</td><td>满足</td><td>六轴峰值与设计额定值</td></tr><tr class=""><td>熔核直径</td><td>≥ 5.4 mm</td><td>6.988 mm</td><td>满足</td><td>板间界面熔化范围</td></tr></tbody></table><div class="tbl-note">所有判断均限于表内指标及对应模型。规格中的 5.4 mm 为委托筛选线，标准依据与试样验证范围见第 5 节。</div></div><p class="body-p">研究对象是厂房中线的四个工位及其供料环路。三维背景另外保留六列成组作业区，便于辨认厂房与物流关系。那些区域没有独立的订单、服务时间和出库记录，因此不把本线结果乘以背景线数。目标 54 辆/h 对应发车间隔 66.67 s，较 62 s 多出 4.67 s。只有工位及时取得车身、零件与下游空位，这段差额才可用于消化波动。按模型输出，全班完成约 427 辆，对照最低交付量 384 辆。读者可从表 1 的第一行开始复查，先确认成品计数，再判断应调整供料还是焊接节拍。</p><p class="body-p">本文以仿真输入文件锁定设计值。原始三维资产提供空间语境，站位、载荷与接触模型按本次工程研究明确赋值。现场控制器、焊机采样、制造执行系统和试样数据均未接入。这样划定范围后，模型给出的余量可以用于比较方案，也保留了后续现场数据对设计值提出反证的空间。</p><h3 class="sub-title">　如何对应三个尺度的误差</h3><p class="body-p">一辆车在 C4 占用一个工位。车体等待零件的时间进入班次事件表，点焊时长进入机器人任务表，脉冲中的电流和压力则进入接触面方程。两次求解只在定义明确的界面上交换量。例如，把通电时长从焊点槽内移出，再加到单车节拍上，会对同一动作计时两次。另一方面，若允许整班所有焊点采用同一时长而忽略磨损补偿，产能估计只对应这个固定程序。</p><p class="body-p">因此，选择一个工况要先看哪个约束最紧。若局部接触条件不再满足，整班产量只能当作通过前检的几何件数，不能当作焊接质量已经确认的良品数。若焊接筛查符合预期而交付量偏低，则从工位的开工和完工时刻反查缺料、阻塞或故障。这个区分对解释后文的车队增配结果尤其重要。</p></section></div><div class="leaf"><section class="rep-sec" id="s2"><h2 class="sec-title"><span class="sec-num">02</span>车身流与补料回路的共同瓶颈<span class="side">EVENT NETWORK</span></h2><h3 class="sub-title">2.1　在制品如何占用资源</h3><p class="body-p">将任务释放、服务结束和车辆归还放入同一事件日历。每次取下一时刻，先归并同时发生的资源变化，再从末站向首站反复尝试转移和开工，直到没有可立即执行的动作。已完工车身若遇下游缓存满，继续占住本台设备。这种服务后阻塞会把末站的延误传播到上游。首站外另设待入线订单池，池中数量和工位间的缓存占用分开计量。班初空线且四车可用，班末不延长时间清空尾件。</p><p class="body-p">四站基准服务时间依次为 57、62、58、56 s。输送速度 v 偏离 0.4 m/s 时，各站按 1.6×(1/v − 2.5) s 调整。上料每 35 件额外使用 118 s，补焊每 42 件增加 95 s，前检每 57 件增加 90 s。周期性附加时间使可用缓存具备实际意义。这些为重复性工况，尚未从设备故障日志拟合随机分布。</p><div class="eq-row"><span class="eq-math">Q = 3 600 n<sub>out</sub> / H　　η<sub>bal</sub> = Σ c<sub>i</sub> / (4 max c<sub>i</sub>)　　OEE = n<sub>out</sub> c<sub>ref</sub> (1 − p<sub>scrap</sub>) / H</span><span class="eq-no">(1)</span></div><p class="body-p">H 为统计窗秒数，n<sub>out</sub> 只计本窗末站离开的车身。平衡率采用基准单件时间，剔除批次附加和故障时长。综合设备效率以理想节拍折合良品时间，基准 c<sub>ref</sub> 取 62 s，废品率输入为零。工位占用率按服务记录与时间窗的交集计算，含批次附加，剔除故障停机，不含服务结束后的阻塞。由此四站平衡率相同的两条方案可以有完全不同的产出。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig1.webp" alt="图 1　班初空线下的逐小时波动与资源敏感性。上排橙虚线给出全班平均。左下数值为各站占用率的百分数，颜色越深表示占用越高。右下各点给出固定指令下不同车队规模的产出，橙虚线标注 48 辆/h 下限。" /></div><figcaption><strong>图 1　</strong>班初空线下的逐小时波动与资源敏感性。上排橙虚线给出全班平均。左下数值为各站占用率的百分数，颜色越深表示占用越高。右下各点给出固定指令下不同车队规模的产出，橙虚线标注 48 辆/h 下限。</figcaption></figure><h3 class="sub-title">2.2　为什么第三台车有效，而第四台车看不到增产</h3><p class="body-p">每次 C4 开工锁定一台车，80 m 环路按 1 m/s 运行，加装卸 70 s 与路口预留 26 s，合计占用 176 s。两台车连续周转的供料上界仅为 40.91 辆/h，运行得到 40.625 辆/h，每次开工平均等车 25.892 s。第三台车把上界提高到 61.36 辆/h，超过 C4 按 62 s 换算的 58.06 辆/h。此时首要限制移向主焊工位，继续加车无法提高同一释放计划的产量。</p><p class="body-p">逐小时的完成数为 49、55、55、51、56、54、55、52 辆。第五小时完成数可以超过该小时释放数，因为此前已经进入产线的车身在本窗出库。按 54 辆/h 下达的 432 件计划与全班完成数相差 5 件。首件无延误穿过四站也要 233 s，若直接按 3 600/62 推算班产，将同时遗漏开线过程、批次扰动与订单间隔。第 7 节进一步比较故障、缓冲和车队备用的价值。</p><h3 class="sub-title">　库存守恒与负荷边界</h3><p class="body-p">按车身编号做班末对账，任意一个已释放的编号应且仅应位于未入线池、四个等待区、在机集合和完工集合中的一处。工序已结束却未获下游接收的车身仍占本机。以班初为空为前提，释放数减去完工数给出待入线和在制品总和。基准差额为五辆，直接把五辆全部记为积压会混淆在制周转与逾期订单。判断是否需要扩容，还要观察等待区达到上限的时段与设备被阻塞的时段是否一致。</p><p class="body-p">把每小时下达率提高到 65 辆，可以观察生产能力用尽后缓存的作用。四车时从一个缓存位改为两个，得到的小时完成量从 55.875 辆升为 57.500 辆。新增的十三件班产来自减少上游短时停顿向下游传播的机会。若仍按 54 辆释放，两种设置面对的是另一组约束，不能把十三件增量直接代入正常班次的收益。</p><p class="body-p">同理，平均候车为零只描述成功开工的任务。若有任务在班末仍等车，它尚无确定的等待终点。现场复核可将终止时刻记作删失时间，分别保存已完成等待和剩余队列的年龄，避免长等待被剔除后误判车队宽裕。</p></section></div><div class="leaf"><section class="rep-sec" id="s3"><h2 class="sec-title"><span class="sec-num">03</span>四机同时作业的可达性、净距与负载<span class="side">ROBOTICS</span></h2><h3 class="sub-title">3.1　用工件坐标系安排 38 个任务</h3><p class="body-p">以 C4 中心地面为原点，沿车长为 X，横向为 Y，Z 朝上。四台机器人分占车身两侧的前、后区域。工具中心点沿同侧外缘接近焊点，在点间移动前沿外侧撤离。表 2 的坐标使用米，保留左右侧符号，导入机械设计软件时长度需放大一千倍。焊点是为研究配置的典型位置，未采用量产车型的保密焊接顺序。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 2　机器人基座与焊点分布</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>机号</th><th>基座 X / Y · m</th><th class="num">点数</th><th class="num">焊点 X · m</th><th class="num">Y · m</th><th class="num">Z · m</th></tr></thead><tbody><tr class=""><td>R1</td><td>-1.15 / -2.80</td><td class="num">10</td><td class="num">-1.96 … -0.32</td><td class="num">-0.92</td><td class="num">1.00</td></tr><tr class=""><td>R2</td><td>1.15 / -2.80</td><td class="num">9</td><td class="num">0.32 … 1.96</td><td class="num">-0.92</td><td class="num">1.00</td></tr><tr class=""><td>R3</td><td>-1.15 / 2.80</td><td class="num">10</td><td class="num">-1.96 … -0.32</td><td class="num">0.92</td><td class="num">1.00</td></tr><tr class=""><td>R4</td><td>1.15 / 2.80</td><td class="num">9</td><td class="num">0.32 … 1.96</td><td class="num">0.92</td><td class="num">1.00</td></tr></tbody></table></div><div class="eq-row"><span class="eq-math">A<sub>j</sub> = R<sub>z</sub>(q<sub>j</sub>) T<sub>z</sub>(d<sub>j</sub>) T<sub>x</sub>(a<sub>j</sub>) R<sub>x</sub>(α<sub>j</sub>)　　 T<sub>TCP</sub> = T<sub>base</sub> A<sub>1</sub> ··· A<sub>6</sub></span><span class="eq-no">(2)</span></div><p class="body-p">各机使用相同的标准 DH 连杆链，先应用基座朝向，再把局部解变换回工件坐标系。上臂、前臂与工具偏距按 1.18、1.14、0.38 m 计，三者相加给出 2.70 m 的名义尺度。该尺度没有扣除姿态约束、腕部偏置和障碍物，因此每个点仍需解逆运动学。比较相邻角度时要在同一角分支上展开，避免把越过零度的微动误判成整圈旋转。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig2.webp" alt="图 2　左图深色块为 5 s 作业槽，浅黄窄带为 240 ms 通电段，白色数字为各机的本地焊点序号。右图把六个关节各自最不利的绝对扭矩除以对应设计限值，虚线为 100%。六个峰值不要求出现在同一时刻。" /></div><figcaption><strong>图 2　</strong>左图深色块为 5 s 作业槽，浅黄窄带为 240 ms 通电段，白色数字为各机的本地焊点序号。右图把六个关节各自最不利的绝对扭矩除以对应设计限值，虚线为 100%。六个峰值不要求出现在同一时刻。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 3　六轴几何链与跨机峰值</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>关节</th><th class="num">a / m</th><th class="num">d / m</th><th class="num">α / °</th><th class="num">回放角域 / °</th><th class="num">峰值 / N·m</th><th class="num">额定 / N·m</th><th class="num">占用 / %</th></tr></thead><tbody><tr class=""><td>J1</td><td class="num">0.00</td><td class="num">0.70</td><td class="num">90</td><td class="num">-32.0 至 32.0</td><td class="num">367.3</td><td class="num">4800</td><td class="num">7.7</td></tr><tr class=""><td>J2</td><td class="num">1.18</td><td class="num">0.00</td><td class="num">0</td><td class="num">50.5 至 65.4</td><td class="num">7979.9</td><td class="num">8700</td><td class="num">91.7</td></tr><tr class=""><td>J3</td><td class="num">0.00</td><td class="num">0.00</td><td class="num">90</td><td class="num">-18.0 至 7.2</td><td class="num">4084.0</td><td class="num">5600</td><td class="num">72.9</td></tr><tr class=""><td>J4</td><td class="num">0.00</td><td class="num">1.14</td><td class="num">-90</td><td class="num">-46.2 至 46.2</td><td class="num">242.3</td><td class="num">1250</td><td class="num">19.4</td></tr><tr class=""><td>J5</td><td class="num">0.00</td><td class="num">0.00</td><td class="num">90</td><td class="num">38.6 至 47.2</td><td class="num">465.8</td><td class="num">1250</td><td class="num">37.3</td></tr><tr class=""><td>J6</td><td class="num">0.00</td><td class="num">0.38</td><td class="num">0</td><td class="num">-37.4 至 37.4</td><td class="num">80.3</td><td class="num">620</td><td class="num">13.0</td></tr></tbody></table><div class="tbl-note">角域取自四机回放数组。峰值来自独立的小步长审计，额定量是本工程的设计输入。</div></div><h3 class="sub-title">3.2　如何读这一组峰值</h3><p class="body-p">38 个焊点按 10、9、10、9 分工。以最忙的一臂计，每点分配 5 s，十点合计占用 50 s，周期还剩 12 s 用于进退场和工装配合。每点的电流持续 0.24 s，因此单只最忙焊钳通电时间为 2.40 s，占整车周期 3.87%。只缩短通电时间能节省的周期有限，却直接改变热输入。改善节拍应先复核点间移动、等待和进退场的关键路径。</p><p class="body-p">依据虚功关系，端部广义载荷 F 在关节空间的投影为 JᵀF。重力和随轨迹变化的惯性项需要分别计入相应作用点，不能只以腕部负载乘最大臂展。采用 210 kg 额定末端载荷计算后，J2 的设计余量最小，余量为 720.1 N·m。表 3 不涉及减速器疲劳、峰值允许时长或热降额。这些项目需对照所选实体机型的速度—扭矩曲线逐一复核。</p><h3 class="sub-title">　腕部修订与间距解释</h3><p class="body-p">初版把直径 250 mm 的前臂套筒一直延伸至腕心。在这一几何近似下，钳臂与前臂的代理最大重叠 6.55 mm，即使相邻两台机器人的距离足够，单臂也不具备通过条件。修订版把套筒终点放在腕前 120 mm 处，过渡到直径 180 mm 的短节。该形状同时写入运动模型与关节描述文件，修改后臂内最小间距为 28.45 mm。实物若还包含凸起的螺栓头、软管弯曲段或抓手线束，就必须连同它们的扫掠体复核。</p><p class="body-p">同步扫描包含起止两帧，共 3 101 帧。胶囊之间的距离取两轴线有限段的最短距离减去半径和。检查一对构件时，若最近点落在无穷延长线上，需要将参数约束到端点并重新求另一段的投影。否则短腕节会被等价为贯穿钳体的无限圆柱。以相邻采样区间内的相对运动估计，时间离散附加裕量约为 12.30 mm，仍须另行检查板件边缘和预期的电极接触。</p></section></div><div class="leaf"><section class="rep-sec" id="s4"><h2 class="sec-title"><span class="sec-num">04</span>电流、接触与相变如何决定熔化范围<span class="side">RESISTANCE SPOT WELDING</span></h2><h3 class="sub-title">4.1　用对称性减少未知量</h3><p class="body-p">两片 1.2 mm 的 DP780 板对称叠放，沿电极中心线旋转建模。计算只取接合面上方一层板和一个 CuCrZr 电极，板域半径 9 mm，电极端部半径 4 mm，电极计算高度 3.6 mm。钢板界面置于 z = 0，温度关于此面偶对称，电势按相反极性对称。图 3 以镜像还原双层板，几何对称是假设，实车搭边、涂层偏差和钳口偏心均可能破坏它。</p><p class="body-p">径向第 j 个控制体的横截面积为 π(2j+1)h²，侧面采用真实环带面积。接触斑边缘横跨单元时，按圆与环带重合面积加权。相邻单元在两半格上的电阻串联，电极与板间再串联薄膜电阻，形成电导 G。守恒电流求解得到节点电势 φ，面功率按两侧电阻份额分配。中面边界计入半个贴合面接触层，累计总热量时再乘二。</p><div class="eq-row"><span class="eq-math">Σ G<sub>ij</sub> (φ<sub>i</sub> − φ<sub>j</sub>) = I<sub>i</sub>　　 P<sub>ij</sub> = G<sub>ij</sub> (φ<sub>i</sub> − φ<sub>j</sub>)²</span><span class="eq-no">(3)</span></div><div class="eq-row"><span class="eq-math">m [c<sub>p</sub> ΔT + L Δf<sub>l</sub>] / Δt = P + Σ K<sub>ij</sub> (T<sub>j</sub> − T<sub>i</sub>) − h<sub>b</sub> A (T<sub>i</sub> − T<sub>∞</sub>)</span><span class="eq-no">(4)</span></div><p class="body-p">热方程使用后向欧拉离散，时间步长 2 ms，共 120 步。每步以已知温度更新电热物性，求电势后求温度，按液相区间重判潜热贡献。质量比潜热取 265 kJ/kg，液相分数在 1 430 至 1 510 °C 间线性变化。环境初始温度 20 °C，电极水冷端和空气侧换热系数分别为 28 000 和 20 W/(m²·K)。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig3.webp" alt="图 3　板厚方向按双层对称展开，虚线示接合面，青色点线为项目目标半径 2.7 mm。右上固定加压力，右下固定基准电流和加压力。横纵轴各自使用物理单位，图中外形不得直接量作金相截面。" /></div><figcaption><strong>图 3　</strong>板厚方向按双层对称展开，虚线示接合面，青色点线为项目目标半径 2.7 mm。右上固定加压力，右下固定基准电流和加压力。横纵轴各自使用物理单位，图中外形不得直接量作金相截面。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 4　固定时间步下的空间离散检查</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>板域网格</th><th class="num">h / mm</th><th class="num">总单元</th><th class="num">D / mm</th><th class="num">钢峰 / °C</th><th class="num">铜峰 / °C</th><th class="num">焦耳热 / J</th><th class="num">散热 / J</th></tr></thead><tbody><tr class=""><td>45 × 6</td><td class="num">0.20</td><td class="num">630</td><td class="num">6.9437</td><td class="num">2079.34</td><td class="num">786.94</td><td class="num">2160.11</td><td class="num">143.43</td></tr><tr class=""><td>90 × 12</td><td class="num">0.10</td><td class="num">2520</td><td class="num">6.9882</td><td class="num">2032.87</td><td class="num">793.98</td><td class="num">2139.96</td><td class="num">144.88</td></tr><tr class=""><td>180 × 24</td><td class="num">0.05</td><td class="num">10080</td><td class="num">6.9938</td><td class="num">2013.88</td><td class="num">797.72</td><td class="num">2132.90</td><td class="num">145.72</td></tr></tbody></table><div class="tbl-note">总单元含半模型中的电极。能量为双侧累计值，基准在线场取中网格。</div></div><p class="body-p">以最细网格为比较基准，中网格直径相差 0.080%，钢板峰值温度相差 0.943%。中网格输入 2139.96 J，其中 144.88 J 由边界带走，余量约 1995.08 J 进入计算域内的显热和潜热。能量平衡检查可发现热源重复施加、对称面倍数错误等问题。这里保留了时间步和物性输入，因此网格差值仅描述空间敏感性，不能估计本构参数或接触模型引起的系统误差。</p><h3 class="sub-title">　电流收支与接触面的局部化</h3><p class="body-p">轴对称网格中的同一径向宽度在外圈覆盖更大的端面。离散时应使用外半径平方与内半径平方之差乘以圆周率作为环形通量面积。接触边缘穿过一个单元时，只取被覆盖部分的面积。若改成按单元中心选择整圈通电，接触半径跨过网格中心时总电流分布会突然改变，在压力扫描图上表现成虚假的阶梯。</p><p class="body-p">可分别从电极端和接合面求和支路电流。固定总电流时，两次求和的差反映离散电势场的守恒误差。热源校验则按支路电流平方乘电阻和时间步累积电能，扣除冷却量后与焓增量比较。对称面有接触发热，不能因为该处温度法向导数为零就同时把界面电阻去掉。</p><p class="body-p">接合面的熔化半径由轴线向外寻找，第一个未达液相线的单元与内侧单元之间插值。遇到离轴高温斑时，这一读数只代表中心连续区。解释界面组织应保留完整径向剖面，不能简单用最高温所在点的坐标代替半径。</p></section></div><div class="leaf"><section class="rep-sec" id="s5"><h2 class="sec-title"><span class="sec-num">05</span>筛选焊接窗口并界定可验证的主张<span class="side">PROCESS WINDOW</span></h2><h3 class="sub-title">5.1　加压力同时改变有效面积和膜电阻</h3><p class="body-p">伺服力 F 以 kN 计，接触斑半径 R 取 3.6(F/4.2)<sup>0.18</sup> mm。名义接触压力按载荷除以斑面积计算。薄膜单位面积电阻以 20 °C、100 MPa 下的 1.6×10<sup>−9</sup> Ω·m² 为基值，随压力和温度共同下降。电极与钢板界面取这一薄膜值的一半，热接触系数取 105 000(p/100)<sup>0.6</sup> W/(m²·K)。这是力控制下的等效接触模型，未显式求解电极压痕与材料塑性流动。</p><div class="eq-row"><span class="eq-math">R″<sub>film</sub> / R″<sub>0</sub> = (p / 100 MPa)<sup>−0.55</sup> [0.05 + 0.95 exp(−max(T − 20, 0) / 380)]</span><span class="eq-no">(5)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 5　板材温度节点与电极电阻率对照</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th class="num">T / °C</th><th class="num">钢导热系数 / W·m⁻¹·K⁻¹</th><th class="num">钢电阻率 / μΩ·m</th><th class="num">钢比热 / J·kg⁻¹·K⁻¹</th><th class="num">铜线性式 / μΩ·m</th></tr></thead><tbody><tr class=""><td class="num">20</td><td class="num">41.0</td><td class="num">0.230</td><td class="num">470</td><td class="num">0.0220</td></tr><tr class=""><td class="num">400</td><td class="num">35.0</td><td class="num">0.590</td><td class="num">575</td><td class="num">0.0538</td></tr><tr class=""><td class="num">750</td><td class="num">28.0</td><td class="num">0.940</td><td class="num">770</td><td class="num">0.0830</td></tr><tr class=""><td class="num">1000</td><td class="num">27.0</td><td class="num">1.120</td><td class="num">680</td><td class="num">0.1039</td></tr><tr class=""><td class="num">1450</td><td class="num">30.0</td><td class="num">1.240</td><td class="num">740</td><td class="num">0.1415</td></tr><tr class=""><td class="num">1800</td><td class="num">32.0</td><td class="num">1.400</td><td class="num">800</td><td class="num">0.1708</td></tr></tbody></table><div class="tbl-note">钢密度 7 800 kg/m³，节点间线性插值，超出端点保持该端点值。铜密度 8 900 kg/m³，导热系数 315 W/(m·K)，比热 385 J/(kg·K)。铜列仅示公式斜率，超出电极温区的数值不作材料数据。</div></div><h3 class="sub-title">5.2　从连续液相区提取直径</h3><p class="body-p">在通电结束时，沿靠近贴合面的首排单元自中心向外寻找低于液相线的第一个控制体。以相邻单元温度对半径线性插值，半径加倍得到 D。中心尚未达到液相线则记零。该算法求的是预测的连续熔化范围，断电后凝固、收缩和剥离试验的破坏模式可能改变实际测量值。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 6　42 个独立工况的直径与筛选状态</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>电流</th><th class="num">3 kN</th><th class="num">3.5 kN</th><th class="num">4.2 kN</th><th class="num">4.5 kN</th><th class="num">5 kN</th><th class="num">5.5 kN</th><th class="num">T* / °C</th></tr></thead><tbody><tr class=""><td>8 kA</td><td class="num">0.00 欠熔</td><td class="num">0.00 欠熔</td><td class="num">0.00 欠熔</td><td class="num">0.00 欠熔</td><td class="num">0.00 欠熔</td><td class="num">0.00 欠熔</td><td class="num">1192.1</td></tr><tr class=""><td>9 kA</td><td class="num">5.34 欠熔</td><td class="num">3.19 欠熔</td><td class="num">0.00 欠熔</td><td class="num">0.00 欠熔</td><td class="num">0.00 欠熔</td><td class="num">0.00 欠熔</td><td class="num">1454.5</td></tr><tr class=""><td>10 kA</td><td class="num">6.75 待验</td><td class="num">6.37 待验</td><td class="num">5.28 欠熔</td><td class="num">4.13 欠熔</td><td class="num">0.00 欠熔</td><td class="num">0.00 欠熔</td><td class="num">1661.6</td></tr><tr class=""><td>11 kA</td><td class="num">7.08 过热</td><td class="num">7.08 过热</td><td class="num">6.99 待验</td><td class="num">6.70 待验</td><td class="num">6.23 待验</td><td class="num">5.44 待验</td><td class="num">2032.9</td></tr><tr class=""><td>12 kA</td><td class="num">7.41 过热</td><td class="num">7.41 过热</td><td class="num">7.41 过热</td><td class="num">7.42 过热</td><td class="num">7.39 待验</td><td class="num">7.22 待验</td><td class="num">2462.5</td></tr><tr class=""><td>13 kA</td><td class="num">7.66 过热</td><td class="num">7.67 过热</td><td class="num">7.67 过热</td><td class="num">7.69 过热</td><td class="num">7.69 过热</td><td class="num">7.69 过热</td><td class="num">2952.0</td></tr><tr class=""><td>14 kA</td><td class="num">7.90 过热</td><td class="num">7.91 过热</td><td class="num">7.93 过热</td><td class="num">7.96 过热</td><td class="num">7.97 过热</td><td class="num">7.99 过热</td><td class="num">3503.3</td></tr></tbody></table><div class="tbl-note">格内数字均为 mm。T* 仅列出 4.2 kN 列的峰温。欠熔指 D < 5.4 mm，过热指峰温 ≥ 2 200 °C 或 D ≥ 2R。两者均未触发的工况标为待验，需用真实试片检验。</div></div><p class="body-p">固定 4.2 kN 时，在离散电流中进入待验区的读数为 11 kA。基准压力 103.16 MPa，熔化直径超出下限 1.588 mm，距接触斑直径还剩 0.212 mm，钢板峰温距过热线尚余 167.13 °C。即使直径下限有较大余量，外缘裕量仍可能先被接触半径误差消耗。电极峰温 793.98 °C 为单脉冲预测值，寿命与连续点焊温升还取决于修磨、冷却和相邻焊点的实际时间间隔。</p><p class="body-p">将电流提高一级时，局部电流密度、膜电阻和液相分布都在变化，直接按 I² 放大原温场会丢失反馈。表 6 每格分别求解，数值之间的显示插值仅便于观察。过热判别使用温度与接触区两项代理量，未纳入熔池流动、局部间隙和夹持失稳，因而无法据该判别保证实物不飞溅。</p><h3 class="sub-title">5.3　钳臂张口与试样判定</h3><div class="eq-row"><span class="eq-math">I<sub>b</sub> = b h³ / 12　　 δ = 2 F L³ / (3 E I<sub>b</sub>)　　 σ = F L h / (2 I<sub>b</sub>)</span><span class="eq-no">(6)</span></div><p class="body-p">将 C 型钳两臂分别约化为等截面悬臂，长度 260 mm，宽 55 mm，高 60 mm，弹性模量 210 GPa。基准张口估计为 0.2367 mm，根部名义弯曲应力 33.09 MPa。扫描到 5.5 kN 时张口达 0.3100 mm。此处没有计入孔边应力集中、铰接柔度和回架弯曲。现场应测力—位移曲线，扣除驱动系统间隙，再核对两电极是否平行。</p><p class="body-p">AWS D8.9M:2022 规定薄板点焊性能试验方法，AWS D8.1M:2021 涉及钢点焊的外观与量测验收条件 [1–2]。5.4 mm 为本研究约定的设计指标。需按适用的车型规范准备相同板厚、镀层和电极状态的试样，记录电流范围、截面、破坏模式和飞溅，才能作产品质量判定。</p><h3 class="sub-title">　临界工况的复核次序</h3><p class="body-p">基准接触直径为 7.2 mm。计算的连续熔化范围与接触边界之间，每侧只余约 0.106 mm。直径超过最低尺寸要求并不意味着向高电流方向仍有同样宽的裕量。在电极压力波动、搭边不对称或帽端变形的情形下，应首先检查熔化区是否逼近接触边缘。相同总输入能量若集中在更小面积，局部峰温与流动风险也会改变。</p><p class="body-p">线上拖动滑块时，两相邻电流档和两相邻压力档提供四个离散解。温度、直径和形变分别双线性插值，再按当前条件筛查。若判定刚好改变，应把该参数组写回工况文件重新求解，并比较原始相场边界。在线读数不能单独形成工艺规程。</p></section></div><div class="leaf"><section class="rep-sec" id="s6"><h2 class="sec-title"><span class="sec-num">06</span>把空间布置转成可核对的工装与图纸<span class="side">MANUFACTURING</span></h2><h3 class="sub-title">6.1　在总图、工位和零件之间传递坐标</h3><p class="body-p">总图按厂房中心为零点，厂内边界位于 X = ±96 m 和 Y = ±48 m。示范工位 C4 在 (−48, 0) m，环路相对于 C4 向两侧各延伸 14 m 和 6 m。主线四站纵向坐标相对工位分别为 −10、0、5、11 m。将支路的工位坐标 X = 8 m 加到工位原点上，得到厂区坐标 X = −40 m。图 5 可用这一对坐标快速排查模型导入时的平移和镜像错误。</p><figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1.415fr 1.415fr;gap:8px;align-items:center;">
+    <img class="fig-img" src="report_assets/dwg_02.webp" alt="plant.svg" />
+    <img class="fig-img" src="report_assets/dwg_01.webp" alt="c4.svg" />
+  </div>
+  <figcaption><strong>Fig. 5.</strong> 二维工程设计图纸与制造公差蓝图（按工程坐标绘制，缩印仅供定位）。左图为 <code>plant.svg</code>，右图为 <code>c4.svg</code>。全套可编辑 DXF/SVG 工程图纸（共 4 份）随站内制造交付包一并归档。</figcaption>
+</figure><p class="body-p">工位围栏平面控制尺寸为 6 400 × 8 800 mm。两列底座相距 2 300 mm，两排相距 5 600 mm。白车身平面投影为 4 400 × 1 740 mm。阴影扇区表示名义可达方向，两个扇区在图面上重叠只能提示需要核查的相邻机器人，实际净距取决于同时刻的高度、肘部姿态、焊钳角度与运动顺序。右图给出的焊钳喉深为等效梁的几何输入，图注中的定位与同轴要求需要用各自的基准检验。</p><h3 class="sub-title">6.2　定位误差、几何回读和质量口径</h3><p class="body-p">底板名义外廓 2 800 × 1 300 × 50 mm，周边布置八处安装孔。三点硬支承确定主定位面，圆销约束平面内的两向平移，削边销只再限制绕面法向的转动，沿两销连线留出装配自由度。检验时将基准面倾斜、两孔中心距和销与孔之间的间隙分开记录。同一项偏差若既作为底板变换又作为机器人 TCP 偏差计入，会把末端误差重复放大。</p><p class="body-p">质量台账按清单的台数与单件设计质量归集。CAD 中的参考件为简化形体，尤其机械臂臂身不含全部驱动、走线和连接件。用包围盒体积乘材料密度会高估空腔构件的重量，将模型体积反算值与设备清单相加又会造成重复计量。回读只检验几何传递，对重心、转动惯量和实际称量仍要分别取证。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 7　STEP AP242 输出后重新导入的几何检查</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>对象</th><th class="num">实体数</th><th class="num">归一差最大值</th><th>适用范围</th></tr></thead><tbody><tr class=""><td>BIW 定位夹具</td><td class="num">21</td><td class="num">7.08 × 10⁻¹⁶</td><td>底板、支承、定位及安装界面</td></tr><tr class=""><td>伺服 C 型焊钳</td><td class="num">12</td><td class="num">1.07 × 10⁻¹⁴</td><td>焊臂和电极的尺寸核对</td></tr><tr class=""><td>潜伏式 AGV 04</td><td class="num">11</td><td class="num">9.48 × 10⁻¹⁶</td><td>外形与物流占地核对</td></tr><tr class=""><td>机械臂参考体</td><td class="num">2</td><td class="num">1.79 × 10⁻⁸</td><td>连杆外形参考，不替代关节模型</td></tr></tbody></table><div class="tbl-note">比较原几何与回读后的体积、表面积及包围框。数值为输出记录的舍入值，几何保持不代表完整特征历史或公差语义同步。</div></div><h3 class="sub-title">6.3　教学模型的分块方式与工艺边界</h3><p class="body-p">按 1:12 缩比，拼合占地约 533.33 × 733.33 mm，高 182.17 mm。若整体缩至能在 256 mm 打印舱一次放下，会改变教具原定的尺度关系。因此保留缩尺，将工位划为 3 × 3 共九块，最大外廓约为 208.33 × 244.44 × 182.17 mm。STL 和 3MF 各回读九块，均得到单连通的水密几何体。最大轴向仍有约 11.56 mm 标称余幅，裙边、夹具和支撑会进一步占用空间。实际切片时仍需检查有效成形区域、最薄壁及搭接间隙。</p><p class="body-p">现场环境未发现可用切片命令行工具，交付停在可切片网格。定位销与底板的数控文件用于工艺预审，实际加工取决于毛坯、装夹、机床坐标、刀具半径和控制系统设置。审核者应将刀路与图纸基准关联，检查安全高度和行程，再由工艺人员在对应机床环境复核。教学模型、程序草案和原尺度数字样机各自承担不同的验证任务。</p><h3 class="sub-title">　从定位链回到程序坐标</h3><p class="body-p">以夹具主定位面建立法向，以圆销轴线在该面上的投影为平移基准，用第二销指向限制绕法向的转角。工程图给出的是名义位置。装调时可以测量圆销中心和两个以上独立基准点，估算夹具坐标到工位坐标的刚体变换。把变换作用于每一个焊点后，与机器人标定点做残差图。如果所有点近似等量偏移，先查基座平移。如果残差随纵向距离扩大且在两端反号，优先查车身偏航和两定位点的相对偏移。</p><p class="body-p">对圆柱定位件，轴线偏差和半径偏差会沿不同途径影响装配。前者改变焊点的位置，后者改变装卸间隙。测量结果应分别进入定位误差预算和配合公差预算。用一个整体尺寸比例去修正两种偏差，虽然能让某个孔在图上对中，却会使远端特征偏离程式坐标。</p><p class="body-p">工装换型时先用不带电的标准件复现定位动作，再对照程序中的退枪方向和下一姿态。教学缩比件能展示工位占地与分块关系，无法按比例验证真实间隙、热输入或力矩。</p></section></div><div class="leaf"><section class="rep-sec" id="s7"><h2 class="sec-title"><span class="sec-num">07</span>把增配车队和扩容缓存放在同一张表里<span class="side">TRADE STUDY</span></h2><h3 class="sub-title">7.1　固定订单时比较设备投入与单位产出用电</h3><p class="body-p">经济比较只覆盖示范焊接单元和补料车队。缺少供应商报价和工厂电表时，设固定部分为 100 个投资单位，每车增加 5 个单位，以四车时为指数 100。另设固定待机功率 10 kW、每车平均功率 0.4 kW、C4 作业期间额外功率 4.5 kW。焊接部分取单点双侧焦耳热 E，按每车 38 点、变换效率 0.8 折算。所有功率与投资权重均为演示假设，便于代入实际账单做敏感性分析。</p><div class="eq-row"><span class="eq-math">K = 100 (100 + 5N) / 120　　 e = (10 + 0.4N + 4.5u<sub>C4</sub>) / Q + 38E / (3.6 × 10⁶ η)</span><span class="eq-no">(7)</span></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 8　四站 54 辆/h 指令，三位缓存，单班经济筛选</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th class="num">车数</th><th class="num">投资指数</th><th class="num">完成 / 辆</th><th class="num">Q / 辆·h⁻¹</th><th class="num">等车 / s</th><th class="num">P* / kW</th><th class="num">e / kWh·辆⁻¹</th><th>比较</th></tr></thead><tbody><tr class=""><td class="num">2</td><td class="num">91.67</td><td class="num">325</td><td class="num">40.625</td><td class="num">25.892</td><td class="num">13.967</td><td class="num">0.3720</td><td>产量不足</td></tr><tr class=""><td class="num">3</td><td class="num">95.83</td><td class="num">427</td><td class="num">53.375</td><td class="num">0.000</td><td class="num">15.367</td><td class="num">0.3161</td><td>非支配</td></tr><tr class=""><td class="num">4</td><td class="num">100.00</td><td class="num">427</td><td class="num">53.375</td><td class="num">0.000</td><td class="num">15.767</td><td class="num">0.3236</td><td>可替代</td></tr><tr class=""><td class="num">5</td><td class="num">104.17</td><td class="num">427</td><td class="num">53.375</td><td class="num">0.000</td><td class="num">16.167</td><td class="num">0.3311</td><td>可替代</td></tr><tr class=""><td class="num">6</td><td class="num">108.33</td><td class="num">427</td><td class="num">53.375</td><td class="num">0.000</td><td class="num">16.567</td><td class="num">0.3386</td><td>可替代</td></tr><tr class=""><td class="num">7</td><td class="num">112.50</td><td class="num">427</td><td class="num">53.375</td><td class="num">0.000</td><td class="num">16.967</td><td class="num">0.3461</td><td>可替代</td></tr><tr class=""><td class="num">8</td><td class="num">116.67</td><td class="num">427</td><td class="num">53.375</td><td class="num">0.000</td><td class="num">17.367</td><td class="num">0.3536</td><td>可替代</td></tr></tbody></table><div class="tbl-note">式中占用率使用小数。P* 为不含点焊脉冲的平均功率，e 为分摊到每一辆末站完成车身的电耗示例。</div></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig4.webp" alt="图 4　左图用数字标注车数，叉号未达到产出下限，绿色点为同时考虑单位电量与设备投入的非支配候选。右图只对四车基准逐项扰动 ±10%，保持事件记录不变。相同横轴上向左表示单位电量下降。" /></div><figcaption><strong>图 4　</strong>左图用数字标注车数，叉号未达到产出下限，绿色点为同时考虑单位电量与设备投入的非支配候选。右图只对四车基准逐项扰动 ±10%，保持事件记录不变。相同横轴上向左表示单位电量下降。</figcaption></figure><p class="body-p">筛去小时产出低于 48 辆的方案，再要求不存在另一方案能使两项代价均不升且至少一项下降，剩下 3 台车的配置。四车基准下，单点热输入折算为每车 0.0282 kWh，占示例总量的 8.7%。固定待机功率单独改变 10%，单位电量相对变化约 5.79%。待机项的影响排序来自所给功率假设，换成包含涂装、压缩空气或冷却站的车间总表，分摊分母与排序都可能改变。</p><h3 class="sub-title">7.2　放宽订单限制后再看缓存收益</h3><div class="tbl-wrap"><div class="tbl-caption"><strong>表 9　将订单指令提高到 65 辆/h 的压力试验，格内为实际输出辆/h</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>车队 / 台</th><th class="num">缓存 1</th><th class="num">缓存 2</th><th class="num">缓存 3</th><th class="num">缓存 4</th><th class="num">缓存 6</th></tr></thead><tbody><tr class=""><td>2</td><td class="num">40.625</td><td class="num">40.625</td><td class="num">40.625</td><td class="num">40.625</td><td class="num">40.625</td></tr><tr class=""><td>3</td><td class="num">55.875</td><td class="num">57.500</td><td class="num">57.500</td><td class="num">57.500</td><td class="num">57.500</td></tr><tr class=""><td>4</td><td class="num">55.875</td><td class="num">57.500</td><td class="num">57.500</td><td class="num">57.500</td><td class="num">57.500</td></tr><tr class=""><td>8</td><td class="num">55.875</td><td class="num">57.500</td><td class="num">57.500</td><td class="num">57.500</td><td class="num">57.500</td></tr></tbody></table><div class="tbl-note">此处仅改变供给任务密度与表列资源。65 辆/h 为压力测试输入，不作为交付承诺。</div></div><p class="body-p">在 54 辆/h 下，1 至 6 位的已测缓存取值给出相同班产，容易误判为缓存没有作用。提高订单密度后，四车工况从一位增加至两位使产出从 55.875 增至 57.500 辆/h，每班多交付 13 辆。继续增加容量未观察到增量。由此可见，缓存吸收的是批次波动与短时阻塞，当约束转到持续的主焊服务能力时，扩大缓存的边际收益会迅速下降。</p><p class="body-p">三车配置在基准中已足够，四车多出一台可用资源。若整班有一车退出且订单不变，四车降至三车仍能维持 427 辆，三车降至两车则只剩 325 辆。这里用已有车队规模工况构成反事实比较，未模拟行驶中失效、道路封堵与救援时间。是否保留第四台车，应比较设备退出概率、少交付的代价、充电策略和备用车折旧。</p><h3 class="sub-title">　如何比较不同时长的拥堵</h3><p class="body-p">把每分钟记录的各等待位占用数沿时间积分，可得到近似的车身分钟数。除以观测窗长度得到时间平均在制数，除以完成件数则得到按产出归一的滞留量。后者在空线启动和班末排空不足时带有端点偏差。若要估计严格的等待时间分布，应按编号配对进入和离开队列事件。仅凭最大队长不能区分一次短暂峰值和贯穿半班的连续阻塞。</p><p class="body-p">投资比较还应标注决策周期。保留第四辆车可能用于充电轮换、计划检修或临时替换，基准模型没有给这些收益定价。宜将它们作为独立场景，记录发生频率和可避免的停线时间，再以单位停线损失折算。把所有备用时段都按满负荷贡献计算，会夸大增配的效果。</p></section></div><div class="leaf"><section class="rep-sec" id="s8"><h2 class="sec-title"><span class="sec-num">08</span>两类容易遗漏的失效情形<span class="side">DESIGN REVIEW</span></h2><h3 class="sub-title">8.1　在相同负载上比较设计修订</h3><p class="body-p">单看最终扭矩无法解释方案为什么改变。表 10 将设备名义焊钳载荷与额定校核载荷分列，并在同一工作路径上逐轴比较。95 kg 代表名义焊钳，210 kg 是包含末端装备在内的额定载荷，两列各自独立，计算时不把两者相加。无补偿时 J2 在满载下达到 8943.2 N·m，相对 8700 N·m 额定值高出 2.80%。该构型保留为失败对照。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 10　载荷与补偿的交叉对照，单位为 N·m</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>轴</th><th class="num">额定</th><th class="num">初版 95 kg</th><th class="num">初版 210 kg</th><th class="num">修订 95 kg</th><th class="num">修订 210 kg</th><th class="num">满载差值</th></tr></thead><tbody><tr class=""><td>J1</td><td class="num">4800</td><td class="num">261.0</td><td class="num">367.3</td><td class="num">261.0</td><td class="num">367.3</td><td class="num">0.0</td></tr><tr class=""><td>J2</td><td class="num">8700</td><td class="num">6768.4</td><td class="num">8943.2</td><td class="num">5805.1</td><td class="num">7979.9</td><td class="num">-963.3</td></tr><tr class=""><td>J3</td><td class="num">5600</td><td class="num">2776.5</td><td class="num">4084.0</td><td class="num">2776.5</td><td class="num">4084.0</td><td class="num">0.0</td></tr><tr class=""><td>J4</td><td class="num">1250</td><td class="num">117.4</td><td class="num">242.3</td><td class="num">117.4</td><td class="num">242.3</td><td class="num">0.0</td></tr><tr class=""><td>J5</td><td class="num">1250</td><td class="num">229.1</td><td class="num">465.8</td><td class="num">229.1</td><td class="num">465.8</td><td class="num">0.0</td></tr><tr class=""><td>J6</td><td class="num">620</td><td class="num">36.3</td><td class="num">80.3</td><td class="num">36.3</td><td class="num">80.3</td><td class="num">0.0</td></tr></tbody></table><div class="tbl-note">满载差值按修订版减初版。各列报告绝对峰值的最大值，峰值时刻可不同。</div></div><p class="body-p">修订方案在肩轴引入辅助力矩以分担重力负荷。表中修订列保留原有各轴阈值，满载与名义载荷分别汇总。该差额是仿真内的峰值变化，实体机构的输出仍待台架试验。</p><p class="body-p">修订前后都不得以降低额定负载、更换路径或提高设计限值代替改进。补偿支路会增添安装界面、结构反力和失效模式。实机选型时需核对补偿机构的全角度输出、迟滞、剩余行程与失压保护，并在失去辅助力时评估制动器的保持能力。没有这些证据，数值改进只支持有条件的设计选择。</p><h3 class="sub-title">8.2　时序净距和通行权是两个不同的问题</h3><p class="body-p">机器人包络在同一工件时钟下检查。工作台每 0.10 s 存一帧用于交互，碰撞审计采用 0.02 s 的时间增量。各段包络由中心线距离扣除双方半径得到净距，不能把两个关节中心之间的距离直接当作安全间隔。四机最小值较 120 mm 的项目线多 340.0 mm。如果连杆几何、持枪方向、线缆弯曲半径或同步误差改变，这个余量必须重新计算。</p><p class="body-p">AGV 04 的外形按 2 400 × 1 200 × 360 mm，整备质量 610 kg，额定装载 1 500 kg。主环与支路交叉时，同步调度必须考虑车体尾端完全离开冲突区的时刻。班次模型只把路口时间折算进 176 s 的车辆占用。改变路口策略若明显延长车程，需要把新的往返时间反馈到班次模型，随后再判断第三台车能否支撑目标产量。</p><p class="body-p">几何结果限定在所检查的时间和简化形体上。焊接要求电极与板材有意接触，判定时要将接触对与无关刚体分开。投入实体调试前，须补入电缆包、夹具开合、钳体背部、反光装置、进出料和人员进入状态，再按控制器插补与停车轨迹逐项复核。本站允许在浏览器中拖动关节，手工形成的新路径超出已审计动作集。</p><h3 class="sub-title">8.3　主焊是名义瓶颈，停机损失最大的位置可能不同</h3><div class="tbl-wrap"><div class="tbl-caption"><strong>表 11　在开班 11 100 s 后令单站停机 1 800 s，其余条件保持基准</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>故障位置</th><th class="num">交付 / 辆</th><th class="num">减产 / 辆</th><th class="num">JPH</th><th class="num">OEE / %</th><th class="num">队列峰值</th><th class="num">池中待入</th></tr></thead><tbody><tr class=""><td>冲压上料</td><td class="num">418</td><td class="num">9</td><td class="num">52.250</td><td class="num">89.986</td><td class="num">3</td><td class="num">5</td></tr><tr class=""><td>C4 主焊</td><td class="num">419</td><td class="num">8</td><td class="num">52.375</td><td class="num">90.201</td><td class="num">3</td><td class="num">4</td></tr><tr class=""><td>补焊</td><td class="num">420</td><td class="num">7</td><td class="num">52.500</td><td class="num">90.417</td><td class="num">3</td><td class="num">2</td></tr><tr class=""><td>涂装前检</td><td class="num">424</td><td class="num">3</td><td class="num">53.000</td><td class="num">91.278</td><td class="num">3</td><td class="num">0</td></tr></tbody></table><div class="tbl-note">每行都从空线重新开始，故障只影响一站。队列峰值取全班，池中待入取班末，两者不能直接相加。</div></div><p class="body-p">本次故障注入中，上料停机比主焊停机多损失一辆。主焊的名义服务时间最长，但首站中断会让多台下游设备陆续断料，恢复后还需要完整的流动时间。末站停机时一部分上游工件已接近完成，复工后存在追回数量的机会。要决定维护优先级，需要改变故障发生时刻和修复时长，检验这一顺序能否跨班次保持。</p><h3 class="sub-title">　失压与路权失效应分别验证</h3><p class="body-p">初版满载的肩轴峰值达到 8 943.23 N·m，比设计额定值高 243.23 N·m。以距肩轴 0.38 m 的上臂作用点承受竖直向上的 4 000 N 恒力，肩轴获得 1 520 cos(q₂) N·m 的随角度变化的辅助力矩。逐时扣除该项再取峰值，满载降为 7 979.89 N·m。若补偿机构在循环中失压，不能继续引用修订版余量。应按失压时的瞬时姿态、重力矩和制动器接管延迟估计停止距离。</p><p class="body-p">对于支线与主环的相遇，先求两段有效运动区间的交集，再把相对位置与相对速度的负内积除以相对速度模平方，最后将所得时间投影到交集内。相对速度为零时，全段的相对距离不变。以半对角线为圆包络半径，扣除两车半径后得到保守间隙。支线按 90 s 周期申请，路口两侧各预留 6 s，发生 116 次让行，最长推迟约 11.67 s。共比较 1 605 对运动段，最小净距约 1.56 m。此结论只覆盖预约路线与匀速段，人工拖动后的临时绕行没有获得同等校核。</p></section></div><div class="leaf"><section class="rep-sec" id="s9"><h2 class="sec-title"><span class="sec-num">09</span>复核路径、现场取证与结论<span class="side">REPRODUCIBILITY</span></h2><h3 class="sub-title">9.1　先验证量纲和事件守恒</h3><p class="body-p">独立复核可以从不依赖求解器的恒等式开始。对事件网络，先确认各小时计数之和等于班次计数，再把理想节拍和废品率带回效率公式。对机器人，核对焊点分配列表和控制时序的长度，随后在四个基座坐标系中逐点正解。对焊接，先由载荷和接触面积得到平均压力，复查电流是安培还是千安，再看温度和熔化范围。表 12 只给出可以手算的交叉验证。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 12　同一批结果的独立算术核对</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>量</th><th>单位</th><th class="num">记录</th><th class="num">复算</th><th class="num">绝对差</th><th>计算来源</th></tr></thead><tbody><tr class=""><td>班产量</td><td>辆</td><td class="num">427.0000</td><td class="num">427.0000</td><td class="num">0.00000</td><td>各小时末站完成数之和</td></tr><tr class=""><td>效率</td><td>％</td><td class="num">91.9240</td><td class="num">91.9236</td><td class="num">0.00039</td><td>完成数乘以理想节拍后除以班长</td></tr><tr class=""><td>平衡率</td><td>%</td><td class="num">93.9520</td><td class="num">93.9516</td><td class="num">0.00039</td><td>四站平均服务时长与最大值之比</td></tr><tr class=""><td>焊点合计</td><td>点</td><td class="num">38.0000</td><td class="num">38.0000</td><td class="num">0.00000</td><td>四个机器人任务列表长度之和</td></tr><tr class=""><td>压力</td><td>MPa</td><td class="num">103.1600</td><td class="num">103.1560</td><td class="num">0.00402</td><td>电极力除以名义接触斑面积</td></tr><tr class=""><td>张口量</td><td>mm</td><td class="num">0.2367</td><td class="num">0.2367</td><td class="num">0.00001</td><td>双等截面梁端挠度相加</td></tr></tbody></table><div class="tbl-note">记录已按求解文件精度舍入，绝对差按输入原值计算。表中复算与重新调用全部求解器为两项不同检查。</div></div><h3 class="sub-title">9.2　如何追溯一项预测</h3><p class="body-p">从工程归档中的 sim/cases.yaml 读取单件工况，核对板厚、脉冲、车队、批次作业和关节载荷。固定输入后比较班产、站间占用、六轴峰值、最小间距、熔核直径与张口量。对非零基准值采用绝对差除以基准绝对值，对接近零的残差和碰撞计数直接比较绝对量。确定性程序的相同输入复跑只能证明可重复。改变物性后与实测值符合，才是对模型预测能力更强的检验。</p><p class="body-p">商业软件交接时，Siemens Plant Simulation 对照事件序列，Process Simulate 与 Isaac Sim 对照关节正解、工具方向和最近点，ANSYS 核对接触导热、压力和钳臂张口。交接目录提供边界与字段映射，本文只报告开源求解结果。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 13　工程归档的对应关系</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>记录相对路径</th><th>包含的证据</th><th>复核重点</th></tr></thead><tbody><tr class=""><td>manifest.yaml · bom_tree.json · parts.json</td><td>层级、质量、材料与设备口径</td><td>分清设备台数与标称重量</td></tr><tr class=""><td>sim/cases.yaml · sim/line.cjs</td><td>参数集与事件入口</td><td>目标间隔和班末截断规则</td></tr><tr class=""><td>sim/fvm.py · sim/weld.json</td><td>热电离散与独立扫描结果</td><td>界面电阻、液相线与步长</td></tr><tr class=""><td>kinematics/ · audit/clash.json</td><td>关节链与干涉记录</td><td>坐标、几何代理和同步时间</td></tr><tr class=""><td>site/data/sim_bundle.json</td><td>网页使用的回放与工况矩阵</td><td>区分降采样、插值和原始值</td></tr><tr class=""><td>mfg/drawings/ · site/data/mfg_bundle.json</td><td>工程图与可下载文件清单</td><td>图纸版本、单位、装配方向</td></tr><tr class=""><td>sim/closed_source_handoff/</td><td>跨平台接口与等效边界说明</td><td>导入后重算并检验差异</td></tr><tr class=""><td>audit/physics_claim_audit.md</td><td>逐项主张与证据边界</td><td>已覆盖的工况及尚未实测项</td></tr></tbody></table><div class="tbl-note">路径从完整工程归档根目录起算。公开工作台仅提供精简展示数据和下载清单内的交付物。</div></div><h3 class="sub-title">9.3　用实测数据检验模型是否需要修改</h3><p class="body-p">建议优先提取一个完整班次的订单释放、车身进出站、AGV 占用和缺料事件。按统一时钟记录停机原因及恢复时刻，对照不同工位的队列峰值和末站出库顺序。若实际等车时间显著增加，先复查装卸、路口等待与充电占用分布，再评估增配车辆。机器人侧应同时导出关节角、机械零位、末端重心与驱动电流，比较最不利姿态和负载方向，避免仅看一组峰值就接受补偿机构。</p><p class="body-p">接触参数优先通过试片上的同步电流、电压、压力与位移记录约束。即使动态总电阻吻合，局部电流密度也可能不同 [3–4]。应在不同压力、电极修磨阶段与板面状态下留出独立试样，比较凝固截面和破坏形态。若偏差集中于电极边缘，应检查接触斑演化和冷却边界。只有在物理输入有依据时，才据此收紧线上预警区间。</p><p class="body-p">综合现有证据，首选动作是在保持完整单车动作与额定载荷的前提下核实 J2 补偿能力，随后用现场周转记录判断四车方案是否需要备用，再以基准工况附近的试片校准焊接窗口。三项证据相互补充。稳定的班产无法替代接头质量，热解达到目标也无法消除机构的负载和通行风险。</p><h3 class="sub-title">9.4　方法来源与核对范围</h3><ol class="ref-list"><li><a href="https://pubs.aws.org/p/2095">American Welding Society. AWS D8.9M:2022.</a> 汽车薄钢板电阻点焊行为评价试验方法，参照其公开范围界定试片试验。</li><li><a href="https://pubs.aws.org/p/2067">American Welding Society. AWS D8.1M:2021.</a> 汽车钢制点焊接头质量规范，用于区分质量验收与焊接行为试验。</li><li><a href="https://doi.org/10.1016/j.apm.2013.10.060">Raoelison R. N. et al. Applied Mathematical Modelling 38 (2014), 2505–2521.</a> 电极接触半径、网格与接触条件的影响。该研究材料与本算例的设计输入不同。</li><li><a href="https://doi.org/10.1016/j.ijheatmasstransfer.2012.01.040">Wei P. S., Wu T. H. Electrical contact resistance effect on resistance spot welding (2012).</a> 局部接触电阻与熔核形态，为区分总电阻与局部热源提供依据。</li><li><a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/5-2-statics-of-open-chains/">Lynch K. M., Park F. C. Modern Robotics, §5.2.</a> 开链静力学，说明雅可比转置与端部载荷的关系。</li></ol><h3 class="sub-title">　独立复跑的判读</h3><p class="body-p">本次在单独进程中重新装配离散方程、计算全部温场并重建运动时序。独立复跑不复用首轮热场。相同输入下比对了 89 352 个数值，保存精度内的最大偏差为 0%。若以后更换线性代数库，首先区分浮点舍入、离散时间事件顺序与物理输入变化。尤其在焊核边界附近，小幅温差可能使单元跨过液相阈值。此时同时检查温度残差和等温线移动量，避免把几何读数的跳变误当成热量不守恒。</p></section></div><div class="leaf"><section class="rep-sec" id="s10"><h2 class="sec-title"><span class="sec-num">10</span>附录　可复算的时间序列与载荷切片<span class="side">DATA APPENDIX</span></h2><h3 class="sub-title">A.1　班次边界的完整记录</h3><div class="tbl-wrap"><div class="tbl-caption"><strong>表 14　固定四车、三位缓存和 54 辆/h 指令，利用率按服务占用积分</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th class="num">小时</th><th class="num">完成</th><th class="num">累计</th><th class="num">OEE / %</th><th class="num">上料 / %</th><th class="num">C4 / %</th><th class="num">补焊 / %</th><th class="num">前检 / %</th><th class="num">等车 / s</th></tr></thead><tbody><tr class=""><td class="num">01</td><td class="num">49</td><td class="num">49</td><td class="num">84.389</td><td class="num">88.778</td><td class="num">90.731</td><td class="num">84.454</td><td class="num">77.481</td><td class="num">0.00</td></tr><tr class=""><td class="num">02</td><td class="num">55</td><td class="num">104</td><td class="num">94.722</td><td class="num">89.852</td><td class="num">90.926</td><td class="num">89.204</td><td class="num">86.796</td><td class="num">0.00</td></tr><tr class=""><td class="num">03</td><td class="num">55</td><td class="num">159</td><td class="num">94.722</td><td class="num">90.981</td><td class="num">95.463</td><td class="num">91.991</td><td class="num">88.056</td><td class="num">0.00</td></tr><tr class=""><td class="num">04</td><td class="num">51</td><td class="num">210</td><td class="num">87.833</td><td class="num">90.657</td><td class="num">90.926</td><td class="num">88.009</td><td class="num">82.352</td><td class="num">0.00</td></tr><tr class=""><td class="num">05</td><td class="num">56</td><td class="num">266</td><td class="num">96.444</td><td class="num">90.176</td><td class="num">95.463</td><td class="num">93.435</td><td class="num">90.185</td><td class="num">0.00</td></tr><tr class=""><td class="num">06</td><td class="num">54</td><td class="num">320</td><td class="num">93.000</td><td class="num">91.463</td><td class="num">90.926</td><td class="num">88.537</td><td class="num">85.407</td><td class="num">0.00</td></tr><tr class=""><td class="num">07</td><td class="num">55</td><td class="num">375</td><td class="num">94.722</td><td class="num">89.370</td><td class="num">95.111</td><td class="num">91.657</td><td class="num">88.694</td><td class="num">0.00</td></tr><tr class=""><td class="num">08</td><td class="num">52</td><td class="num">427</td><td class="num">89.556</td><td class="num">92.056</td><td class="num">91.278</td><td class="num">89.009</td><td class="num">83.102</td><td class="num">0.00</td></tr></tbody></table><div class="tbl-note">完成与累计按辆计，等车时间只统计该小时内开工的供料请求，包括无需等待的请求。第一窗为开班到 3 600 s，统计出库时包含右端点。</div></div><p class="body-p">逐时产出和占用率不严格同相。工位在上一小时开始处理的车身，到下一小时才可能形成产出。两窗的占用时长按服务区间重叠量分配，出库数则全部记在完成时刻所属的窗口。更换分箱方式时，总完成数应保持不变。如果总数改变，先检查是否重复统计了整点事件或错误地清除了跨小时在制品。</p><h3 class="sub-title">A.2　通电阶段的动态电阻</h3><div class="tbl-wrap"><div class="tbl-caption"><strong>表 15　基准脉冲每 20 ms 抽取一组，功率按两侧合计</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th class="num">通电时间 / ms</th><th class="num">贴合区首格 / °C</th><th class="num">电极最高 / °C</th><th class="num">等效电阻 / μΩ</th><th class="num">等效功率 / kW</th></tr></thead><tbody><tr class=""><td class="num">20</td><td class="num">472.1</td><td class="num">150.5</td><td class="num">65.36</td><td class="num">7.909</td></tr><tr class=""><td class="num">40</td><td class="num">678.1</td><td class="num">211.9</td><td class="num">64.84</td><td class="num">7.846</td></tr><tr class=""><td class="num">60</td><td class="num">857.4</td><td class="num">267.4</td><td class="num">66.76</td><td class="num">8.078</td></tr><tr class=""><td class="num">80</td><td class="num">1037.5</td><td class="num">321.9</td><td class="num">69.30</td><td class="num">8.385</td></tr><tr class=""><td class="num">100</td><td class="num">1215.0</td><td class="num">377.8</td><td class="num">71.77</td><td class="num">8.684</td></tr><tr class=""><td class="num">120</td><td class="num">1384.2</td><td class="num">437.8</td><td class="num">73.81</td><td class="num">8.931</td></tr><tr class=""><td class="num">140</td><td class="num">1463.1</td><td class="num">501.8</td><td class="num">75.54</td><td class="num">9.140</td></tr><tr class=""><td class="num">160</td><td class="num">1506.4</td><td class="num">566.6</td><td class="num">76.95</td><td class="num">9.311</td></tr><tr class=""><td class="num">180</td><td class="num">1633.9</td><td class="num">627.7</td><td class="num">78.25</td><td class="num">9.468</td></tr><tr class=""><td class="num">200</td><td class="num">1773.3</td><td class="num">683.7</td><td class="num">79.79</td><td class="num">9.655</td></tr><tr class=""><td class="num">220</td><td class="num">1905.9</td><td class="num">737.9</td><td class="num">81.44</td><td class="num">9.854</td></tr><tr class=""><td class="num">240</td><td class="num">2032.9</td><td class="num">794.0</td><td class="num">82.99</td><td class="num">10.042</td></tr></tbody></table><div class="tbl-note">表内电阻由当前一步的离散焦耳功率反推，端电压和电流密度分布仍应从相应边界条件另行核对。</div></div><p class="body-p">在 11 kA 恒流近似下，1 μΩ 对应 0.121 kW。把时间积分得到的 2139.96 J 除以 0.24 s，可得平均热功率 8.917 kW，对应等效电阻 73.690 μΩ。表内仅保留部分时刻，直接对这十二行取算术平均与全步积分会有差别。电阻和温度分布共用同一脉冲时钟。电阻取自步内热源计算，温度取自该时间步末。</p><h3 class="sub-title">A.3　同一电流下考察力的影响</h3><div class="tbl-wrap"><div class="tbl-caption"><strong>表 16　固定 11 kA 和 240 ms 的压力扫描</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th class="num">F / kN</th><th class="num">R / mm</th><th class="num">p / MPa</th><th class="num">E / J</th><th class="num">T / °C</th><th class="num">D / mm</th><th class="num">δ / mm</th><th class="num">σ / MPa</th><th>状态</th></tr></thead><tbody><tr class=""><td class="num">3</td><td class="num">3.388</td><td class="num">83.17</td><td class="num">2497.68</td><td class="num">2649.07</td><td class="num">7.0811</td><td class="num">0.1691</td><td class="num">23.64</td><td>过热</td></tr><tr class=""><td class="num">3.5</td><td class="num">3.484</td><td class="num">91.79</td><td class="num">2325.63</td><td class="num">2339.13</td><td class="num">7.0789</td><td class="num">0.1973</td><td class="num">27.58</td><td>过热</td></tr><tr class=""><td class="num">4.2</td><td class="num">3.600</td><td class="num">103.16</td><td class="num">2139.96</td><td class="num">2032.87</td><td class="num">6.9882</td><td class="num">0.2367</td><td class="num">33.09</td><td>待验</td></tr><tr class=""><td class="num">4.5</td><td class="num">3.645</td><td class="num">107.81</td><td class="num">2063.57</td><td class="num">1910.42</td><td class="num">6.6981</td><td class="num">0.2536</td><td class="num">35.45</td><td>待验</td></tr><tr class=""><td class="num">5</td><td class="num">3.715</td><td class="num">115.33</td><td class="num">1966.92</td><td class="num">1765.46</td><td class="num">6.2290</td><td class="num">0.2818</td><td class="num">39.39</td><td>待验</td></tr><tr class=""><td class="num">5.5</td><td class="num">3.779</td><td class="num">122.59</td><td class="num">1879.46</td><td class="num">1636.26</td><td class="num">5.4410</td><td class="num">0.3100</td><td class="num">43.33</td><td>待验</td></tr></tbody></table><div class="tbl-note">R 为名义接触斑半径，p 为均布压力，T 为钢板峰温，σ 为等效悬臂弯曲应力。状态定义同表 6。</div></div><p class="body-p">比较这六行时，先看接触斑半径与压力，再看总热量和熔核直径。接触斑扩大改变局部电流密度，压力升高又会改变膜电阻和跨界面传热。即使总能量变化很小，发热位置和流入铜电极的热量仍会变化。与此相对，线弹性近似下张口和弯曲应力随载荷同比例变化，恰可作为单位换算的独立核对。</p><h3 class="sub-title">　附表读数的有效位数</h3><p class="body-p">表中多保留的小数位用于几何传递和程序复算。以局部网格检查为例，两个相邻网格给出的直径相差约 0.006 mm，只说明本次离散方法的读数变化。电极端面、涂层、板厚和夹紧偏心引入的物理变化尚未由同批试片估计，工程报告宜将名义直径概括为约 7.0 mm。</p></section>
+
+    <footer class="rep-footer">
+      <span>Cantus Engineering · E6 / 现代汽车焊装工厂</span>
+      <span>CE-E6-001　工况、方法与证据边界</span>
+    </footer>
+  </div></main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>

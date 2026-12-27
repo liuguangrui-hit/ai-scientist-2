@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>提踵时跟腱怎样承载？从踝力矩到局部纤维应变 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "Calf raise   /   Achilles loading";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Cantus Engineering   /   Applied Biomechanics";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+<style>
+.rep-sec,.plat-showcase{scroll-margin-top:68px}
+p.body-p{font-size:14px;line-height:1.84}
+table.booktabs{font-variant-numeric:tabular-nums}
+table.booktabs td,table.booktabs th{text-align:right}
+table.booktabs td:first-child,table.booktabs th:first-child{text-align:left}
+.plate{display:flow-root;min-width:0}
+.eq-row{overflow-wrap:anywhere;flex-wrap:wrap;white-space:normal}
+.ref-list a{color:var(--accent)}
+@media screen and (max-width:760px){
+.rep-toolbar{flex-wrap:wrap;height:auto;justify-content:space-between;padding:6px 8px;gap:4px}
+.rep-tb-toc,.rep-tb-right button[onclick]{display:none}
+.rep-tb-left,.rep-tb-right{gap:4px;min-width:0}
+.rep-toolbar .tb-link,.rep-toolbar .tb-btn{font-size:11px;padding:6px 5px;white-space:nowrap}
+.paper-sheet{width:100%;margin:0;padding:16px}
+p.body-p{font-size:14px;text-align:left}
+.plat-tier-bar,.plat-head-meta,.tb-header-line{white-space:normal;flex-wrap:wrap}
+.plat-showcase .plat-tbl td{font-size:12px;box-sizing:border-box}
+.fig-frame[style]{grid-template-columns:1fr!important}
+.tbl-wrap{max-width:100%;overflow:auto}
+table.booktabs{min-width:625px}
+.shot-strip{grid-template-columns:1fr}
+}
+@page{size:A4;margin:14mm 14mm 14mm 14mm}
+@media print{
+.plate{break-before:page;display:flow-root}
+.plate:first-child{break-before:auto}
+.plate section.rep-sec{margin-top:0}
+.plate p.body-p{font-size:var(--body,11px);line-height:1.56;margin:0 0 6px}
+.plate .booktabs{font-size:var(--cell,9.5px)}
+.plate .booktabs.compact{font-size:var(--small,9px)}
+.plate .booktabs.compact td{padding:2px 3px}
+.plate h2.sec-title{font-size:14px}
+.plate h3.sub-title{font-size:11.5px}
+.plate .tbl-caption,.plate figure.sci-fig figcaption{font-size:9.6px}
+.plate .ref-list{font-size:9.4px}
+}
+</style></head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./index.html" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#s1">核心结果</a>
+<a class="toc-pill" href="#s2">逆动力学</a>
+<a class="toc-pill" href="#s3">肌力分配</a>
+<a class="toc-pill" href="#s4">非线性有限元</a>
+<a class="toc-pill" href="#s5">减载检验</a>
+<a class="toc-pill" href="#s6">前足与误差</a>
+<a class="toc-pill" href="#s7">制造</a>
+<a class="toc-pill" href="#s8">载荷附表</a>
+<a class="toc-pill" href="#s9">结构附表</a>
+<a class="toc-pill" href="#s10">验证与引文</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="./downloads/calf-raise_technical_report.pdf" download="calf-raise_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet"><article class="plate" style="--body: 14.998px; --cell: 11.600px; --small: 10.600px;">
+    <header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E5</span>
+        <span class="doc-ctrl">CE-E5-CR-09 · v2.0 · 2026.12</span>
+      </div>
+      <h1>提踵时跟腱怎样承载？从踝力矩到局部纤维应变</h1>
+      <p class="subtitle">Achilles loading during heel rise · Ankle equilibrium, muscle recruitment and nonlinear tendon mechanics</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">CONDITIONS</span><span class="mv">双脚 / 单脚 / 负重 / 落地</span></div>
+<div class="meta-item"><span class="mk">DOMAIN</span><span class="mv">跟腱 0–96 mm</span></div>
+<div class="meta-item"><span class="mk">ANGLE</span><span class="mv">0°–42° ｜ Δ 1°</span></div>
+<div class="meta-item"><span class="mk">DESIGN</span><span class="mv">TPU 95A 及踝部助力</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>单脚提踵时，最大跟腱张力与足跟最高点是否重合？在固定外部负荷的条件下，屈膝和增加跟垫高度分别改变了什么？我们将足底载荷传递、肌群分工和局部胶原纤维拉伸分开求解。参考体重为 70 kg，跟腱最窄截面积为 70 mm²。单脚自重下模型预测的峰值张力为 1965.3 N。单独增加 12 mm 跟垫时，全程峰值应变的相对降幅为 3.31%。该结果仅适用于设定边界，未进行人体试验。</p>
+      <p class="kw-row"><strong>Keywords:</strong> 跟腱　逆动力学　肌群分工　有限元　矫形器</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">3 Executed Solvers · 2 Handoff Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>开源实跑验证引擎</span>
+        <span class="tier-tag">参见工况与复算记录</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">Node.js 22 / JavaScript</td><td class="p-dom">矢状面逆动力学</td><td class="p-spec">足段静力平衡、外载包络和 Hill 肌力分配</td><td class="p-stat"><span class="v-pass">见复算记录</span></td></tr><tr><td class="p-name">scikit-fem 11.0.0</td><td class="p-dom">轴对称超弹性</td><td class="p-spec">三级 P1 网格 · NumPy 2.3.5 / SciPy 1.16.3</td><td class="p-stat"><span class="v-pass">见网格表</span></td></tr><tr><td class="p-name">OpenSim 4.6</td><td class="p-dom">膝踝运动学</td><td class="p-spec">2 自由度、3 条肌肉路径、86 个姿态</td><td class="p-stat"><span class="v-pass">原生回读</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>肌骨平台与商业 CAE 工业对标交接</span>
+        <span class="tier-tag">未在所列平台执行</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">FEBio / Abaqus</td><td class="p-dom">非线性组织</td><td class="p-scope">材料关系、纤维方向与端部约束</td><td class="p-deck">材料与边界交接</td></tr><tr><td class="p-name">ANSYS Mechanical</td><td class="p-dom">非线性结构</td><td class="p-scope">截面、支撑、反力与应力路径</td><td class="p-deck">结构工况交接</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+
+    
+
+    <div class="shot-strip">
+<figure class="shot-card"><img src="report_assets/shot_profile.jpg" alt="A" loading="eager" /><figcaption><strong>A</strong> 矢状剖面</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_strain.jpg" alt="B" loading="eager" /><figcaption><strong>B</strong> 跟腱场映射</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_assist.jpg" alt="C" loading="eager" /><figcaption><strong>C</strong> 跟垫与支具</figcaption></figure>
+</div>
+
+    <section class="rep-sec" id="s1"><h2 class="sec-title">01　如何读这组载荷与应变</h2><div class="tbl-wrap"><div class="tbl-caption">表 1　同一参考人体的包络结果。各量独立取峰，角度列仅对应应变峰。</div><table class="booktabs"><thead><tr><th>边界</th><th>角度 °</th><th>张力 N</th><th>张力 / BW</th><th>踝反力 N</th><th>峰应力 MPa</th><th>峰应变 %</th><th>最小强度比</th></tr></thead><tbody><tr><td>双脚自重</td><td>7</td><td>983</td><td>1.43</td><td>1326</td><td>14.45</td><td>2.543</td><td>3.88</td></tr><tr><td>单脚自重</td><td>7</td><td>1965</td><td>2.86</td><td>2652</td><td>29.20</td><td>3.898</td><td>1.92</td></tr><tr><td>单脚加重 30 kg</td><td>7</td><td>2808</td><td>4.09</td><td>3788</td><td>42.14</td><td>5.105</td><td>1.33</td></tr><tr><td>落地 2.8 BW</td><td>0</td><td>4346</td><td>6.33</td><td>6268</td><td>66.46</td><td>7.310</td><td>0.84</td></tr><tr><td>单脚垫高 12 mm</td><td>7</td><td>1875</td><td>2.73</td><td>2561</td><td>27.83</td><td>3.768</td><td>2.01</td></tr><tr><td>垫高及辅助力矩</td><td>7</td><td>1454</td><td>2.12</td><td>2140</td><td>21.48</td><td>3.165</td><td>2.61</td></tr><tr><td>单脚屈膝 45°</td><td>7</td><td>1965</td><td>2.86</td><td>2652</td><td>29.20</td><td>3.898</td><td>1.92</td></tr></tbody></table></div><p class="body-p">单脚自重的应变峰出现在 7°。以该动作作为配对基线，仅加入 12 mm 跟垫时，峰值从 3.898% 变为 3.768%。按各自全程峰值计算，相对降幅为 3.31%，未达到 18% 设计目标。跟腱的最低参考强度比为 2.01。跟垫与支具缺少材料和整件试验，结构安全裕度能否达到 2.0 仍未验证。</p><p class="body-p">给系统另加一个上限 20 N·m 的助力矩，峰值降幅变为 18.79%。该力矩由外部理想力偶提供。把辅助力矩产生的收益归给跟垫，会高估一块无源楔垫能承担的任务。图中绿色、琥珀和红色分区仅用于本模型的数值筛查。本数字模型仅供工程研究和教学。</p></section></article><article class="plate" style="--body: 10.765px; --cell: 9.473px; --small: 8.827px;"><section class="rep-sec" id="s2"><h2 class="sec-title">02　从前足支点写出踝平衡方程</h2><p class="body-p">提踵时，跟骨向上运动，足趾仍与支撑面接触。若以跖骨头为支点观察，胫骨传来的载荷作用在前足与跟腱之间，足部近似一根第二类杠杆。研究肌腱张力时更便于把取矩点移到踝轴。这样做可以消去未知的过轴关节力，但支点并未真的移到踝关节。对同一个自由体，只有一套外力及对应的力矩。不能把两张示意图的机械优势相乘。</p><p class="body-p">在本算例里，BW 表示 70 kg 参考体重形成的重力。增加 30 kg 随身负荷时，地面反力包括载荷，归一化分母仍取人体自身重力。双脚自重按两侧均分，表中列出一侧。落地的 2.8 BW 指作用在建模足上的瞬时竖向地面反力。它与肌腱承受的体重倍数是两个物理量。落地行把这一外力施加于一系列假定姿态，不能把每个角度理解为一次跳跃中连续采到的时间样本。</p><div class="eq-row"><span>θ = α + atan(h / 186)　　 r = 46 + 8 sin θ　　 d = b cos θ − 53 sin θ　 [mm]</span><span>(1)</span></div><div class="eq-row"><span>T r + M<sub>assist</sub> = R<sub>fore</sub> d − R<sub>hind</sub> d<sub>hind</sub>　　 σ<sub>nom</sub> = T / A</span><span>(2)</span></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig1.webp" alt="左至右为跟腱张力、踝接触合力估计和体重归一化张力。四条线均使用相同角度网格。2.8 BW 为落地外力边界，曲线不代表力板时序。"></div><figcaption><strong>图 1</strong>　左至右为跟腱张力、踝接触合力估计和体重归一化张力。四条线均使用相同角度网格。2.8 BW 为落地外力边界，曲线不代表力板时序。</figcaption></figure><h3 class="sub-title">2.1　为什么最大载荷可能出现在行程中段以前</h3><p class="body-p">α 为工作台的提踵角，h 为楔垫名义高度。长度以毫米计，角度在计算前换为弧度。b 在常规提踵取 142 mm，在落地姿态取 104 mm，表示两种预先设定的压力中心位置。r 表示跟腱作用线至踝转轴的垂距。式（2）统一使用 N 与 mm，助力矩若按 N·m 指定需乘以 1000。T 是需求张力，负的需求不能由一根只能受拉的肌腱提供。踝反力来自足段力平衡，在本简化条件下用来表征关节压缩负荷量级。若要讨论距骨穹窿某一片软骨的压力，还需要关节面、接触面积和软骨厚度。</p><p class="body-p">表 2 中的 d 取式（2）中两支撑反力力矩除以总反力后的净等效臂。落地边界取全前掌承重。由足底平放过渡到前掌支撑时，后足还分担部分体重。前足份额自 0.47 增至 1，随后保持前掌支撑。转移阶段相同的地面反力可以产生快速增加的净力矩。足跟离地后，前掌力臂随姿态缩短，跟腱动力臂则增加。这两项同时降低维持姿态所需的肌腱力。单脚工况在 7° 得到最大张力 1965.3 N，42° 时为 936.6 N。盯着最高点读取单个数会遗漏 52.3% 的包络峰值。</p><div class="tbl-wrap"><div class="tbl-caption">表 2　单脚自重的姿态抽查。力臂列给出模型输入，角度未加跟垫偏置。</div><table class="booktabs"><thead><tr><th>α / °</th><th>r / mm</th><th>d / mm</th><th>GRF / N</th><th>T / N</th><th>T / BW</th><th>关节反力 / N</th><th>T × r / N·m</th></tr></thead><tbody><tr><td>0</td><td>46.00</td><td>43.42</td><td>686.5</td><td>648.0</td><td>0.944</td><td>1334.4</td><td>29.81</td></tr><tr><td>3</td><td>46.42</td><td>83.60</td><td>686.5</td><td>1236.3</td><td>1.801</td><td>1922.8</td><td>57.39</td></tr><tr><td>7</td><td>46.97</td><td>134.48</td><td>686.5</td><td>1965.3</td><td>2.863</td><td>2651.6</td><td>92.32</td></tr><tr><td>12</td><td>47.66</td><td>127.88</td><td>686.5</td><td>1841.7</td><td>2.683</td><td>2527.8</td><td>87.78</td></tr><tr><td>20</td><td>48.74</td><td>115.31</td><td>686.5</td><td>1624.2</td><td>2.366</td><td>2309.5</td><td>79.16</td></tr><tr><td>30</td><td>50.00</td><td>96.48</td><td>686.5</td><td>1324.5</td><td>1.930</td><td>2008.5</td><td>66.23</td></tr><tr><td>36</td><td>50.70</td><td>83.73</td><td>686.5</td><td>1133.6</td><td>1.651</td><td>1816.7</td><td>57.48</td></tr><tr><td>42</td><td>51.35</td><td>70.06</td><td>686.5</td><td>936.6</td><td>1.364</td><td>1618.8</td><td>48.10</td></tr></tbody></table></div><p class="body-p">OpenSim 4.6 原生回读两自由度、三肌肉模型，初始化后在膝角 0° 和 45° 各取 43 个姿态，得到 258 条肌腱单元路径及瞬时力臂。内侧腓肠肌的踝臂绝对值由中立位 46.00 mm 变为 42° 时的 51.54 mm。其最大值出现在中间姿态。若逐点把式（1）的 r 换成模型几何臂，其余外部力矩保持不变，需求张力的最大变化为 4.99%，而两种臂长最大差为 2.58 mm。这里检验的是几何假设对张力的影响，未执行 OpenSim 肌力逆解。</p><h3 class="sub-title">2.2　可识别性与独立测量</h3><p class="body-p">在前足独撑且无助力时，张力的一阶相对误差近似为地面反力误差加上压力中心力臂误差，再减去跟腱力臂误差。由同一组外力与角度数据不能同时反推出真实力臂和肌腱力。Rugg 等用磁共振追踪转轴与作用线，比较了固定轴与移动轴的估计，发现跟腱力臂从最大背屈到最大跖屈平均增加约两成 [1]。这个观察支持把力臂作为状态变量。本文正弦关系是待标定几何假设，不能直接用该研究替代本例个体测量。</p><p class="body-p">Revak 等报告单侧提踵比坐姿与双侧条件产生更大跟腱负荷 [2]。模型应先比较这种排序，再比绝对值。坐姿时座面、膝上配重和脚下测力台的力分配均可改变。工作台的屈膝对比保留原支撑负荷，目的是分离跨膝肌的长度效应。若要重建坐姿试验，需按实测足下反力替换站立边界。</p></section></article><article class="plate" style="--body: 10.191px; --cell: 8.968px; --small: 8.357px;"><section class="rep-sec" id="s3"><h2 class="sec-title">03　膝角改变肌力分配的途径</h2><p class="body-p">腓肠肌跨过膝关节和踝关节，比目鱼肌的近端固定在膝以下。给定相同踝角时，屈膝会改变腓肠肌的肌腱单元长度，缩短肌束可以令其离开主动张力最高的区间。观察者常在此处把比目鱼肌分担比例增加，理解成比目鱼肌被更多地募集。需要区分三个量。第一是肌束能产生的最大力，第二是模型为满足力矩平衡分配的激活，第三是两者相乘并考虑羽状角之后投影到跟腱上的力。</p><p class="body-p">以下标 i 表示肌群。简化的 Hill 描述用最优肌束长归一化当前长度，以最大缩短速度归一化肌束速度，fL 和 fV 表示相对的力长和力速因子。被动弹性项在拉长区承担部分张力，激活只作用在主动项。Millard 等比较了不同肌腱顺应性与平衡求解形式的计算代价 [3]。本文保留力长、力速及肌束投影机制，不直接套用其被试参数或宣称与完整 OpenSim 模型等效。</p><div class="eq-row"><span>Fᵢ = F₀ᵢ [ aᵢ fL(ℓᵢ) fV(vᵢ) + fP(ℓᵢ) ] cos φᵢ　　 ℓᵢ sin φᵢ = constant</span><span>(3)</span></div><div class="eq-row"><span>min Σᵢ aᵢ²　　 subject to　Σᵢ Fᵢ = T　　 0 ≤ aᵢ ≤ 1</span><span>(4)</span></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig2.webp" alt="蓝色代表腓肠肌，绿色代表比目鱼肌。实线为直膝，虚线为屈膝 45°。中图按投影力之和计算比目鱼肌占比。右图为归一化肌束长度与主动力长因子，水平参考线表示最适长度处的峰值。"></div><figcaption><strong>图 2</strong>　蓝色代表腓肠肌，绿色代表比目鱼肌。实线为直膝，虚线为屈膝 45°。中图按投影力之和计算比目鱼肌占比。右图为归一化肌束长度与主动力长因子，水平参考线表示最适长度处的峰值。</figcaption></figure><h3 class="sub-title">3.1　相同外载下的配对比较</h3><div class="tbl-wrap"><div class="tbl-caption">表 3　同一踝角下的肌群投影力与募集。G 为腓肠肌，S 为比目鱼肌，激活无量纲。</div><table class="booktabs"><thead><tr><th>踝角 °</th><th>膝角 °</th><th>G / N</th><th>S / N</th><th>G 激活</th><th>S 激活</th><th>S 占比 %</th><th>分配残差 N</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>213.2</td><td>434.7</td><td>0.104</td><td>0.146</td><td>67.1</td><td>0.00</td></tr><tr><td>0</td><td>45</td><td>200.2</td><td>447.7</td><td>0.110</td><td>0.151</td><td>69.1</td><td>0.00</td></tr><tr><td>7</td><td>0</td><td>629.6</td><td>1335.7</td><td>0.334</td><td>0.485</td><td>68.0</td><td>-0.00</td></tr><tr><td>7</td><td>45</td><td>493.1</td><td>1472.1</td><td>0.310</td><td>0.534</td><td>74.9</td><td>-0.00</td></tr><tr><td>21</td><td>0</td><td>513.0</td><td>1082.5</td><td>0.309</td><td>0.449</td><td>67.8</td><td>0.00</td></tr><tr><td>21</td><td>45</td><td>255.5</td><td>1340.0</td><td>0.243</td><td>0.556</td><td>84.0</td><td>0.00</td></tr><tr><td>33</td><td>0</td><td>423.1</td><td>806.8</td><td>0.349</td><td>0.482</td><td>65.6</td><td>-0.00</td></tr><tr><td>33</td><td>45</td><td>142.0</td><td>1088.0</td><td>0.235</td><td>0.650</td><td>88.5</td><td>0.00</td></tr><tr><td>42</td><td>0</td><td>350.6</td><td>586.0</td><td>0.416</td><td>0.537</td><td>62.6</td><td>0.00</td></tr><tr><td>42</td><td>45</td><td>87.6</td><td>849.0</td><td>0.250</td><td>0.778</td><td>90.6</td><td>0.00</td></tr></tbody></table></div><p class="body-p">先按同一外载求出肌腱需求，再讨论哪种肌群组合能够提供它。腓肠肌与比目鱼肌的标称最大等长力分别为 2250 和 3500 N，最适肌束长为 62 和 53 mm，初始羽状角参数为 17° 和 25°。膝屈曲力臂取 17 mm，45° 屈曲对腓肠肌路径的几何缩短约为 13.35 mm。提踵与落地角速度分别设为 22°/s 和 −60°/s。恒羽高近似把肌束缩短与羽状角变化联系起来。主动项采用有峰值的力长关系，沿缩短方向采用双曲型力速关系，拉长方向的力增长受限。肌束即使能够产生很大的轴向力，如果偏转角较大，传给肌腱的有效分量仍会下降。等容肌腹的可视化膨隆则属于几何表达，无法反推肌束横截面变化或激活值。</p><p class="body-p">在未触及激活边界的区间，令 cᵢ 代表单位激活能够新增的投影力，P 代表被动项之和。平方和最小化给出 aᵢ = (T − P)cᵢ / Σ cⱼ²。分母中的平方决定了为什么肌肉最大能力的轻微偏差也可能被放大为明显的分工变化。如果某一肌群已达上限，需在剩余肌群上重新分配。当二者都达到上限仍然不足时，输出保留完整外载和无约束需求解，超过 1 的激活仅标记不可行，不能解释为人体实测激活。需求张力仍可送入结构分析，人体能否主动维持该姿态则是另一个问题。</p><h3 class="sub-title">3.2　怎样判断屈膝效应是否可信</h3><p class="body-p">现有实验给出了必要的反例。动态跖屈研究在不同速度下观察到屈膝位力矩与内侧腓肠肌肌电降低，但对比目鱼肌能否补偿并无一致结论 [4,5]。研究的屈膝角、收缩速度、固定方式和肌电归一化各异。此处比较的是固定外部需求下的最小代价解。若实际试验让受试者尽力跖屈，外部需求本身就会随姿态改变。用最大的自主力矩直接校核模型中的力分担百分比，会把任务差异混入模型误差。</p><p class="body-p">更有区分力的实验是在两种膝角下同步记录测力计、超声肌束长度和表面肌电，先用力矩与超声约束力长曲线，再保留一段未参与标定的速度区间检验预测。肌电只比较激活时序及变化方向。若模型正确预测净力矩却系统性错判肌束缩短，应优先调整肌腱顺应性及几何路径，再审查代价函数。单纯调大比目鱼肌最大力也能改善净力矩，无法排除参数间的相互补偿。</p></section></article><article class="plate" style="--body: 12.963px; --cell: 11.407px; --small: 10.600px;"><section class="rep-sec" id="s4"><h2 class="sec-title">04　沿胶原纤维追踪应力与应变</h2><p class="body-p">在人为规定的恒截面拉杆里，端部以外的张应力近似处处相同。若想区分跟骨止点和游离段，几何模型必须先容纳截面变化。这里沿近端方向取轴坐标 z，零点放在跟骨附着端，名义计算长度 96 mm，在 z = 40 mm 设置狭窄区域。圆截面来自给定面积，未对原始展示网格作医学分割。预先设置薄弱截面后再发现该处轴向应力高，只能验证受力响应。有限元计算本身无法定位血管稀疏带，也无法从应变云图推断缺血。</p><p class="body-p">轴对称网格在半径与轴向两个方向内离散，位移包含径向与纵向分量。环向伸长反映周长变化，从而保留三维应力张量的环向贡献。体积与边界积分包含圆周权重 2πr。轴线上施加对称条件以排除非物理径向漂移。与一个平面应力切片相比，轴对称建模能表示缩颈和横向收缩，代价是主动排除了扭转、不对称接触与各束独立滑移。</p><div class="eq-row"><span>F = I + ∇u　　 J = det F　　 λf = ‖F A₀‖　　 e = max(λf − 1, 0)</span><span>(5)</span></div><div class="eq-row"><span>∂Wf / ∂λf = 980 e² / 0.044　 (e < 0.022)　　 980 (e − 0.011)　 (e ≥ 0.022)　 MPa</span><span>(6)</span></div><p class="body-p">基质按可压缩 neo-Hookean 形式表达，剪切模量取 7 MPa，第一拉梅参数取 80 MPa。叠加的胶原纤维仅在受拉时承载。式（6）给出纤维能量对伸长比的导数，在转换点两支均为 10.78 MPa，斜率均为 980 MPa。连续过渡避免把材料曲线中的折角误判成应力跳变。该斜率属于纤维项。由于基质贡献以及应力度量之间的转换，最终 Cauchy 应力对工程应变的切线一般并非恰好等于该值。</p><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig3.webp" alt="网格加密时的峰值主拉应变、单脚边界下的跟垫与助力对照、六种外载对应的最小强度比。右图虚线为目标 2.0，2L 和 1L 分别代表双侧和单侧。"></div><figcaption><strong>图 3</strong>　网格加密时的峰值主拉应变、单脚边界下的跟垫与助力对照、六种外载对应的最小强度比。右图虚线为目标 2.0，2L 和 1L 分别代表双侧和单侧。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption">表 4　相同外载下的网格敏感性。末列用最细网格为参照，表示离散间差异。</div><table class="booktabs"><thead><tr><th>层级</th><th>单元</th><th>节点</th><th>应力 MPa</th><th>应变 %</th><th>应变相对差 %</th></tr></thead><tbody><tr><td>1</td><td>192</td><td>125</td><td>29.1637</td><td>3.8941</td><td>0.1030</td></tr><tr><td>2</td><td>768</td><td>441</td><td>29.1369</td><td>3.8915</td><td>0.0350</td></tr><tr><td>3</td><td>3072</td><td>1649</td><td>29.1203</td><td>3.8901</td><td>0.0000</td></tr></tbody></table></div><h3 class="sub-title">4.1　网格误差、空间假设与真实组织</h3><p class="body-p">三级收敛算例的参考名义应力为 28 MPa，对应轴向合力 1960 N。最细网格止点以上 10 mm 内的局部峰值为 18.696 MPa，同一网格的全域峰值为 29.120 MPa。站点以名义应力为索引，对 23 个非线性载荷步的 Cauchy 应力与 Biot 主应变插值。改变截面时采用几何相似假设，云图沿纵向分箱投影。单脚峰值的主拉应变位置为距止点 40.33 mm。中、细网格的峰值主拉应变相差 0.035%。这个数回答不同空间分辨率下同一预测的稳定性。另一项独立复跑误差考察相同输入、相同离散再次执行的差异。两者都小，依然不能说明模型具有同量级的生理准确度。特别是固定面与自由面相接的边缘，边界条件可以诱发局部高梯度。若最大值随加密不断向一个节点收拢，应分别报告止点邻域面积平均和游离段峰值，保留未经平滑的场供复核。</p><p class="body-p">七个工况分别以峰值外载重新进行三级有限元求解，最细网格相对查表的主应力、等效应力及主应变最大差为 0.302% 以内。双脚低载时，最细网格的最大主应变在固定端上方 0.33 mm，达到 2.551%，而游离段峰值为 2.490%。固定端尖点对离散敏感，不能把所有工况的峰位均写成喉部。轴向拉伸时，主拉应力描述最大拉向，等效应力则汇总偏应力。等效应力无法保留胶原纤维受拉方向。只有在理想单轴应力状态下，两种读数才可能接近。把轴对称解转绘到立体表面时，相同轴向位置会共享求解信息。绕轴展开没有产生新的环向测量。Slane 与 Thelen 在被动及离心负荷下观察到跟腱内部位移分布不均 [6]。要研究这类现象需引入分束走向、界面滑移及不同近端牵引，不能靠增加云图颜色层数来弥补。</p></section></article><article class="plate" style="--body: 12.953px; --cell: 11.398px; --small: 10.600px;"><section class="rep-sec" id="s5"><h2 class="sec-title">05　跟垫与辅助力矩的独立贡献</h2><p class="body-p">一块跟垫可能改变足部初始角度、后足分担载荷的时间和鞋内接触位置。给定厚度无法同时确定这三个效应。本算例把垫高转换为初始姿态偏置，因此只检验几何路径。参考长度 186 mm 时，未受压的 12 mm 名义高度对应 atan(12/186)，约为 3.69°。承重后的有效高度、鞋帮约束与后足接触仍需测量。足跟离开支撑面后，跟垫能否继续改变力臂，取决于鞋内约束和足垫相对运动。模型若全程保留姿态偏置，就应把结果解释为该假设下的对照。</p><p class="body-p">设置三条路线。A 使用单脚基线。B 保持相同体重、面积、运动范围和外载，只换成 12 mm 跟垫。C 在 B 的基础上增加规定的辅助力矩。A 与 B 比较获得几何贡献，B 与 C 比较获得额外的助力贡献。若三个峰值发生在不同角度，峰对峰比值与同角度比值可以有明显差别。工作台的即时对照固定当前角度与助力，只把垫高归零。表 5 的 A → C 则以无垫、无助力的全程峰值为基准。</p><div class="eq-row"><span>Δε = 100 [1 − maxα εtest(α) / maxα εref(α)]　　 SF = σlimit / σpeak</span><span>(7)</span></div><div class="tbl-wrap"><div class="tbl-caption">表 5　把几何改变和外部力矩分开的对照。降幅出现负数表示增加。</div><table class="booktabs"><thead><tr><th>比较</th><th>张力降幅 %</th><th>应力降幅 %</th><th>应变降幅 %</th><th>峰位变化 °</th><th>目标工况最低强度比</th></tr></thead><tbody><tr><td>A → B　垫高</td><td>4.59</td><td>4.68</td><td>3.31</td><td>0</td><td>2.01</td></tr><tr><td>B → C　助力</td><td>22.46</td><td>22.83</td><td>16.01</td><td>0</td><td>2.61</td></tr><tr><td>A → C　两者合计</td><td>26.02</td><td>26.44</td><td>18.79</td><td>0</td><td>2.61</td></tr></tbody></table></div><h3 class="sub-title">5.1　两项验收条件能否同时成立</h3><p class="body-p">若要达到 18% 降幅，全程最大应变必须不超过 3.196%。B 的峰值为 3.768%，相对门槛还差 0.572 个百分点，正号表示仍偏高。C 的对应值为 3.165%。按不取整的峰值，B 未达到降幅要求，C 达到降幅要求。B 与 C 对应的最小组织强度比分别为 2.012 和 2.607。报告不把数值取整后再作判定，也不把有助力的条件改称无源跟垫。</p><p class="body-p">对于上限为 20 N·m 的理想助力，若有效动力臂是 50 mm，同一姿态可少要求跟腱传递约 400 N。这是力矩守恒关系给出的量级估计。若在全部 42° 转动中持续提供恒定力矩，单次理论正功约为 14.66 J。被动弹性件需要事先储能，且有回程损耗，无法在每个角度无条件提供恒定正功。需要实测的角度与力矩回线、安装预紧以及足底和小腿端的反力，才能把此情景换成真实支具性能。</p><div class="tbl-wrap"><div class="tbl-caption">表 6　瞬时与包络的区别。比较点沿用同一个控制角，所有应变单位为 %。</div><table class="booktabs"><thead><tr><th>角度 °</th><th>A 张力 N</th><th>B 张力 N</th><th>C 张力 N</th><th>A 应变</th><th>B 应变</th><th>C 应变</th><th>B − A 百分点</th></tr></thead><tbody><tr><td>0</td><td>648.0</td><td>615.1</td><td>185.1</td><td>2.094</td><td>2.046</td><td>1.115</td><td>-0.048</td></tr><tr><td>3</td><td>1236.3</td><td>1180.2</td><td>754.1</td><td>2.864</td><td>2.787</td><td>2.250</td><td>-0.077</td></tr><tr><td>5</td><td>1609.0</td><td>1536.3</td><td>1112.7</td><td>3.387</td><td>3.283</td><td>2.696</td><td>-0.104</td></tr><tr><td>7</td><td>1965.3</td><td>1875.1</td><td>1453.9</td><td>3.898</td><td>3.768</td><td>3.165</td><td>-0.129</td></tr><tr><td>10</td><td>1892.4</td><td>1797.7</td><td>1380.1</td><td>3.793</td><td>3.658</td><td>3.061</td><td>-0.136</td></tr><tr><td>15</td><td>1762.8</td><td>1661.3</td><td>1249.4</td><td>3.608</td><td>3.462</td><td>2.882</td><td>-0.145</td></tr><tr><td>20</td><td>1624.2</td><td>1516.7</td><td>1110.3</td><td>3.409</td><td>3.255</td><td>2.693</td><td>-0.154</td></tr><tr><td>25</td><td>1477.7</td><td>1365.2</td><td>963.9</td><td>3.199</td><td>3.040</td><td>2.521</td><td>-0.159</td></tr><tr><td>30</td><td>1324.5</td><td>1207.9</td><td>811.4</td><td>2.985</td><td>2.825</td><td>2.334</td><td>-0.160</td></tr><tr><td>35</td><td>1165.9</td><td>1045.9</td><td>653.7</td><td>2.767</td><td>2.617</td><td>2.103</td><td>-0.150</td></tr><tr><td>40</td><td>1002.8</td><td>880.2</td><td>492.0</td><td>2.567</td><td>2.423</td><td>1.835</td><td>-0.144</td></tr><tr><td>42</td><td>936.6</td><td>813.1</td><td>426.4</td><td>2.489</td><td>2.336</td><td>1.709</td><td>-0.153</td></tr></tbody></table></div><h3 class="sub-title">5.2　为什么外部实验不能替代这里的检验</h3><p class="body-p">Farris 等让十名女性在无垫、12 mm 和 18 mm 三种条件下跑步，利用逆动力学估计力并结合运动学与超声估计应变 [7]。其中 12 mm 组的峰应变均值从 7.4% 降至 5.8%，与无垫组比较未达到统计显著。18 mm 组的应变和力下降则达到显著水平。若只把两组均值相除，可以算出超过 18% 的相对变化。这个比值既没有给出个体配对差的分布，也没有说明提踵动作中的局部主拉应变。用它校准一个固定的 12 mm 折减系数会把要检验的结论写进输入。</p><p class="body-p">Wren 等对离体跟腱的研究还显示，肌腱实体与骨腱复合体的破坏应变不同，加载速率也会影响结果 [8]。较低应变率下的平均模量约为 816 MPa，样本间标准差为 218 MPa。这里把 4.5% 和 6.5% 作为统一显示阈值，分别区分低值、关注区间与高值。它们未被本算例验证为人体微损伤起点或断裂界限。即使瞬时读数低于下限，也无法据此排除长时间累积负荷造成的损伤。</p></section></article><article class="plate" style="--body: 10.941px; --cell: 9.628px; --small: 8.972px;"><section class="rep-sec" id="s6"><h2 class="sec-title">06　从跖骨头分压到参数敏感性</h2><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig4.webp" alt="81 种跟垫的轴向刚度与质量（红色为双目标前沿，绿色为 12 mm 等高组）、五个跖骨头的名义压强，以及无助力单脚峰值附近的单因素扰动。右图使用静力平衡式和名义面积，每一行只改变一个变量。"></div><figcaption><strong>图 4</strong>　81 种跟垫的轴向刚度与质量（红色为双目标前沿，绿色为 12 mm 等高组）、五个跖骨头的名义压强，以及无助力单脚峰值附近的单因素扰动。右图使用静力平衡式和名义面积，每一行只改变一个变量。</figcaption></figure><p class="body-p">脚底支撑从后足与前足共同承担过渡到前足集中承重时，需要区分分区总力与接触压强。五个独立的单向弹簧共享前掌压入量，按初始间隙决定各区何时参与支撑。由二分法使五区总反力与目标前掌载荷一致。分区面积依次为 490、420、375、325 与 295 mm²。同样的总力落在更小的有效接触面上，压强反而会增加。按从拇趾侧到小趾侧的顺序编号 I 至 V。若第 j 区分配到前足竖向合力的 wⱼ，接触面积为 Aⱼ，则区域平均压强为 1000 wⱼ Rfore / Aⱼ，单位 kPa，面积以 mm² 计。独立枚举五区可能的 32 种接触组合，301 个状态下与二分法对比，各区压力绝对差均不超过 5.3 × 10⁻⁸ kPa。五个压强相加没有直接的力学意义，应先乘各自面积，再将各区恢复出的力求和。</p><p class="body-p">表中的分区边界与鞋垫压力阵列的感测单元是两种不同的空间采样。区域平均值不能解析跖骨头正下方的局部峰值，也没有计入剪切。若用于样机比较，先把压力图注册到跖骨头中心，明确足趾与前掌的分区界线，分别核对支撑力与压力中心轨迹。一个分区的偏高如果能由相邻区反向偏差抵消，总力仍可通过校验。这是总力守恒不能替代分布验证的原因。</p><div class="tbl-wrap"><div class="tbl-caption">表 7　单脚自重分区平均压强。前掌横向编号从内侧至外侧，单位 kPa。</div><table class="booktabs"><thead><tr><th>角度 °</th><th>I</th><th>II</th><th>III</th><th>IV</th><th>V</th><th>最高区</th><th>最大值</th></tr></thead><tbody><tr><td>0</td><td>170.3</td><td>371.9</td><td>194.1</td><td>31.4</td><td>0.0</td><td>II</td><td>371.91</td></tr><tr><td>2</td><td>234.2</td><td>442.8</td><td>255.1</td><td>83.7</td><td>10.1</td><td>II</td><td>442.80</td></tr><tr><td>4</td><td>292.4</td><td>507.3</td><td>310.6</td><td>131.2</td><td>51.3</td><td>II</td><td>507.25</td></tr><tr><td>6</td><td>350.5</td><td>571.7</td><td>366.0</td><td>178.7</td><td>92.5</td><td>II</td><td>571.70</td></tr><tr><td>7</td><td>379.5</td><td>603.9</td><td>393.8</td><td>202.5</td><td>113.1</td><td>II</td><td>603.92</td></tr><tr><td>10</td><td>379.5</td><td>603.9</td><td>393.8</td><td>202.5</td><td>113.1</td><td>II</td><td>603.92</td></tr><tr><td>15</td><td>379.5</td><td>603.9</td><td>393.8</td><td>202.5</td><td>113.1</td><td>II</td><td>603.92</td></tr><tr><td>20</td><td>379.5</td><td>603.9</td><td>393.8</td><td>202.5</td><td>113.1</td><td>II</td><td>603.92</td></tr><tr><td>28</td><td>379.5</td><td>603.9</td><td>393.8</td><td>202.5</td><td>113.1</td><td>II</td><td>603.92</td></tr><tr><td>35</td><td>379.5</td><td>603.9</td><td>393.8</td><td>202.5</td><td>113.1</td><td>II</td><td>603.92</td></tr><tr><td>42</td><td>379.5</td><td>603.9</td><td>393.8</td><td>202.5</td><td>113.1</td><td>II</td><td>603.92</td></tr></tbody></table></div><h3 class="sub-title">6.1　为个体测量安排优先级</h3><p class="body-p">对前足独撑工况取对数微分，名义应力的相对变化可分解为竖向反力、阻力臂、肌腱力臂与截面积四项。图 4c 从同一参考点重新代入各扰动值，因此倒数项呈现不对称。面积增加 10% 时应力降低约 9.1%，面积减小 10% 时则增加约 11.1%。这个算例用于判断应该先改善哪项测量精度。它没有重建每种截面的非线性应力场，也不能给出参数共同变化时的置信区间。</p><p class="body-p">一项超声与磁共振测量比较发现，超声得到的平均截面积较磁共振小约 5.5%，且探头压力会改变读数 [9]。在相同轴力下，单是 5.5% 的面积差便会造成约 5.8% 的名义应力差。因此应优先记录测量方法、受试姿态、相对止点距离和探头压力，再判断多次读数能否合并。将不同方法取得的数直接求平均，可能把系统误差误作个体变异。</p><h3 class="sub-title">6.2　模型能排除哪些解释</h3><p class="body-p">调节额外负重时，应先看外力是否变化，再看踝矩、张力和应力的传递顺序。固定外载只调截面积，最直接的响应是名义应力变化。若张力也同步按反面积缩放，说明代码可能重复引入材料作用。固定足位只改变膝屈角时，净踝矩可维持不变，肌力分工仍能变化。这两项反事实操作有助于查出界面状态耦合错误。</p><p class="body-p">跟垫比较采用 8 至 16 mm 的九种后缘高度和 1.6 至 2.4 mm 的九种孔壁厚度。图 4a 用完整实体条带积分得到质量，并以 26 MPa 试算模量估计轴向刚度。减小楔高既减轻质量也提高同面积刚度，双目标前沿因此偏向矮垫。矫形设计还要满足有效垫高，须在相同高度内比较质量与刚度，不能简单选取整条前沿中最轻的一点。人体截面、肌力与体重在真实人群中并不独立。单因素扰动表描述模型对输入的条件响应。临床或人群外推还需按个体采集联合分布，在同一受试者内进行配对重测，并对未参与模型选择的样本报告误差。增加滑块采样密度不能增加受试者数量。</p></section></article><article class="plate" style="--body: 11.380px; --cell: 10.015px; --small: 9.332px;"><section class="rep-sec" id="s7"><h2 class="sec-title">07　把参数模型变成可检验的实体</h2><figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1.412fr 1.412fr;gap:8px;align-items:center;">
+    <img class="fig-img" src="report_assets/dwg_01.webp" alt="biomechanics.svg" />
+    <img class="fig-img" src="report_assets/dwg_02.webp" alt="orthosis.svg" />
+  </div>
+  <figcaption><strong>图 5</strong>　左图给出踝跖屈力臂及前足支点，右图为矫形件的几何基准与检验尺寸。两图按原始纵横比等高印刷，细部请在 SVG 或 DXF 原图中放大复核。</figcaption>
+</figure><p class="body-p">按图 5 复核模型时，先辨认长度基准。跟垫的名义高度是几何量，放入鞋内后的有效垫高是承载量，肌腱路径改变是运动学响应。三者的单位相同，却不能在计算中互换。若后跟接触区域压缩明显，体重转移时有效楔角也会改变。对于梯度结构，仅记录外形最大高度不足以再现垫高效果。应同时标出前后方向、实心边缘、分区节距、表皮厚度和材料批次。</p><div class="tbl-wrap"><div class="tbl-caption">表 8　质量分解。质量为行合计，装配层级与采购件以结构化物料表为准。</div><table class="booktabs compact"><thead><tr><th>编号</th><th>名称</th><th>分组</th><th>材料</th><th>数量</th><th>质量 g</th></tr></thead><tbody><tr><td>wedge</td><td>渐变晶格楔形跟垫</td><td>跟垫</td><td>TPU 95A</td><td>1</td><td>25.532</td></tr><tr><td>upright</td><td>小腿立板</td><td>支架</td><td>CFRP</td><td>2</td><td>59.943</td></tr><tr><td>stirrup</td><td>足侧摆臂</td><td>支架</td><td>CFRP</td><td>2</td><td>51.908</td></tr><tr><td>spring</td><td>可拆式回位扭簧盒，镜像左右件</td><td>铰链</td><td>302 SS / PA</td><td>2</td><td>32.000</td></tr><tr><td>pin</td><td>Ø8×12 肩螺钉及锁紧螺母</td><td>铰链</td><td>Ti-6Al-4V</td><td>2</td><td>15.000</td></tr><tr><td>bush</td><td>1 mm 止推垫片</td><td>铰链</td><td>PTFE</td><td>2</td><td>0.900</td></tr><tr><td>cuff</td><td>可调 20×420 小腿束带</td><td>固定</td><td>PA / hook-loop</td><td>2</td><td>22.400</td></tr><tr><td>underfoot</td><td>可调 20×380 鞋套带</td><td>固定</td><td>PA / hook-loop</td><td>2</td><td>20.400</td></tr><tr><td>liner</td><td>3 mm 包覆缓冲内衬</td><td>固定</td><td>EVA</td><td>2</td><td>12.000</td></tr></tbody></table></div><h3 class="sub-title">7.1　实体、网格与制造偏差</h3><p class="body-p">按物料表行项目相加得到 240.083 g，登记总量 240.083 g。设计质量通过体积、指定密度及采购件质量合成。称量实物时须确定是否包含支撑残料、衬垫、粘合剂与紧固件。解剖教学材料和人体组织使用不同的密度与用途。一个树脂打印跟骨的重量不应当被当成被试的跟骨质量。</p><p class="body-p">名义跟垫的三段孔列节距从后向前依次为 6、9、12 mm，104 个通孔保留 20 928 mm³ 的实体。按 1.22 g/cm³ 计，净质量为 25.532 g。各区实体率分别约为 48.33%、38.33% 和 38.33%，说明节距变化不保证各段等效刚度单调变化。材料方向、孔壁宽度和楔高也参与决定刚度。STEP 回读可比较壳体有效性、体积、外廓和孔位。体积一致不排除某个局部特征移位，因此还要检查配合面和基准孔。STL 没有稳定的长度单位约定，导入切片器时按 mm 核对外廓。3MF 可保存单位和对象组织。网格水密只表示三角面形成闭合边界。若薄壁小于实际挤出线宽，即使拓扑正确，切片时仍可能失去一条承力筋。</p><p class="body-p">装配检查对 9 个独立骨体和 5 个制造实体进行 91 对比较，从背屈 15° 到跖屈 42°，按 1° 采样。原模型中立位保留 5 对骨面交叉。固定转轴在 30° 起新增胫距交叉，因此教学运动在 25° 后每度增加 0.4 mm 向上滑移。调整后未检测到新增交叉。该修正未由人体运动捕捉标定，检测范围也未包含皮肤、绑带及缺失的独立趾骨。</p><p class="body-p">单脚 70 kg、静态后足分担 53% 时，后足承载 363.8 N。按实际孔列积分实体条带的轴向刚度，分别假定整面接触和仅后 1/3 接触。在试算压缩模量 26 MPa 下，两者下沉量分别为 0.027 和 0.130 mm。后者若要实现 2 倍静强度，材料试片至少需承受 0.779 MPa。两块 32 × 3 mm 立板均分 20 N·m 面内弯矩时，未开孔截面需要至少 39.06 MPa 的抗弯强度才有两倍余量。筛查忽略孔边应力集中、侧向屈曲、材料滞回及粘接失效，缺少实测许用值，不能确认成品安全系数达到 2。</p><h3 class="sub-title">7.2　刚度、贴合与装配的实测闭环</h3><p class="body-p">TPU 95A 指硬度等级，不能凭该标识推算打印件的压缩模量。将每个分区近似成只沿高度压缩的并联直杆，轴向刚度近似等于材料模量乘实体截面积再除以有效高度。弯曲、屈曲、层间弱面及拉压不对称均会破坏此近似。比较梯度方案时可先用材料用量和轴向刚度尺度淘汰明显不利的组合，再打印后跟、中部和前缘试块。取经循环预处理后的力位移回线，分别识别工作点切线、卸载恢复与滞回能量。</p><p class="body-p">碳纤维构件应独立核验铺层方向、边缘圆角、孔边承压及分层风险。刚性几何与小腿之间即使留有正间隙，绑带收紧仍可能造成局部压力集中。样机台架需同时记录足端反力、绑带张力、支柱应变和转轴偏移。加工文件只能用于工艺评审，刀具补偿、装夹、材料安全与设备行程均需在实机上复核。任何贴身试用之前都要完成独立安全评估。</p></section></article><article class="plate" style="--body: 12.149px; --cell: 10.691px; --small: 9.963px;"><section class="rep-sec" id="s8"><h2 class="sec-title">08　逐角度复核载荷与肌群分工</h2><p class="body-p">表 9 采用每度一个状态的直接输出。复核时从中任选一行，用单脚与双脚的需求张力检查体重分配，用附加载荷与单脚基线检查总质量增量。两组比例只有在压力中心、支点与力臂保持相同的条件下才可按质量线性解释。落地条件单独设定阻力臂，应按落地列自己的外载与姿态校核。若直接将单脚基线乘以 2.8，所得数值会同时忽略支撑位置改变和肌肉收缩速度改变。</p><div class="tbl-wrap"><div class="tbl-caption">表 9　全行程逆动力学结果。除角度、BW 与比例外，各力均以 N 为单位。</div><table class="booktabs compact"><thead><tr><th>角度 °</th><th>双脚 T</th><th>单脚 T</th><th>加重 T</th><th>落地 T</th><th>单脚 BW</th><th>单脚踝反力</th><th>直膝 G</th><th>直膝 S</th><th>屈膝 G</th><th>屈膝 S</th><th>屈膝 S %</th></tr></thead><tbody><tr><td>0</td><td>324.0</td><td>648.0</td><td>925.7</td><td>4345.6</td><td>0.944</td><td>1334.4</td><td>213.2</td><td>434.7</td><td>200.2</td><td>447.7</td><td>69.1</td></tr><tr><td>1</td><td>423.9</td><td>847.8</td><td>1211.2</td><td>4293.3</td><td>1.235</td><td>1534.3</td><td>279.2</td><td>568.7</td><td>261.4</td><td>586.4</td><td>69.2</td></tr><tr><td>2</td><td>522.0</td><td>1044.0</td><td>1491.4</td><td>4240.0</td><td>1.521</td><td>1730.4</td><td>342.6</td><td>701.4</td><td>315.1</td><td>728.9</td><td>69.8</td></tr><tr><td>3</td><td>618.2</td><td>1236.3</td><td>1766.2</td><td>4185.7</td><td>1.801</td><td>1922.8</td><td>403.7</td><td>832.6</td><td>361.9</td><td>874.5</td><td>70.7</td></tr><tr><td>4</td><td>712.3</td><td>1424.7</td><td>2035.3</td><td>4130.4</td><td>2.075</td><td>2111.1</td><td>462.8</td><td>961.9</td><td>402.5</td><td>1022.2</td><td>71.7</td></tr><tr><td>5</td><td>804.5</td><td>1609.0</td><td>2298.6</td><td>4074.3</td><td>2.344</td><td>2295.4</td><td>520.1</td><td>1089.0</td><td>437.6</td><td>1171.5</td><td>72.8</td></tr><tr><td>6</td><td>894.6</td><td>1789.3</td><td>2556.1</td><td>4017.3</td><td>2.606</td><td>2475.6</td><td>575.6</td><td>1213.7</td><td>467.6</td><td>1321.7</td><td>73.9</td></tr><tr><td>7</td><td>982.6</td><td>1965.3</td><td>2807.5</td><td>3959.4</td><td>2.863</td><td>2651.6</td><td>629.6</td><td>1335.7</td><td>493.1</td><td>1472.1</td><td>74.9</td></tr><tr><td>8</td><td>970.7</td><td>1941.4</td><td>2773.4</td><td>3900.7</td><td>2.828</td><td>2627.7</td><td>620.1</td><td>1321.3</td><td>471.6</td><td>1469.8</td><td>75.7</td></tr><tr><td>9</td><td>958.6</td><td>1917.1</td><td>2738.7</td><td>3841.2</td><td>2.793</td><td>2603.3</td><td>611.7</td><td>1305.4</td><td>450.8</td><td>1466.3</td><td>76.5</td></tr><tr><td>10</td><td>946.2</td><td>1892.4</td><td>2703.4</td><td>3780.9</td><td>2.757</td><td>2578.6</td><td>603.4</td><td>1289.0</td><td>430.8</td><td>1461.6</td><td>77.2</td></tr><tr><td>11</td><td>933.6</td><td>1867.3</td><td>2667.5</td><td>3719.8</td><td>2.720</td><td>2553.4</td><td>594.6</td><td>1272.7</td><td>411.2</td><td>1456.1</td><td>78.0</td></tr><tr><td>12</td><td>920.9</td><td>1841.7</td><td>2631.1</td><td>3658.0</td><td>2.683</td><td>2527.8</td><td>585.8</td><td>1255.9</td><td>392.3</td><td>1449.5</td><td>78.7</td></tr><tr><td>13</td><td>907.9</td><td>1815.8</td><td>2594.0</td><td>3595.4</td><td>2.645</td><td>2501.8</td><td>577.2</td><td>1238.6</td><td>374.2</td><td>1441.6</td><td>79.4</td></tr><tr><td>14</td><td>894.8</td><td>1789.5</td><td>2556.4</td><td>3532.2</td><td>2.607</td><td>2475.4</td><td>568.7</td><td>1220.8</td><td>356.9</td><td>1432.6</td><td>80.1</td></tr><tr><td>15</td><td>881.4</td><td>1762.8</td><td>2518.3</td><td>3468.3</td><td>2.568</td><td>2448.6</td><td>560.4</td><td>1202.4</td><td>340.3</td><td>1422.5</td><td>80.7</td></tr><tr><td>16</td><td>867.9</td><td>1735.8</td><td>2479.7</td><td>3403.7</td><td>2.529</td><td>2421.5</td><td>552.2</td><td>1183.6</td><td>324.5</td><td>1411.3</td><td>81.3</td></tr><tr><td>17</td><td>854.2</td><td>1708.4</td><td>2440.5</td><td>3338.5</td><td>2.489</td><td>2394.0</td><td>544.2</td><td>1164.2</td><td>309.4</td><td>1399.0</td><td>81.9</td></tr><tr><td>18</td><td>840.3</td><td>1680.6</td><td>2400.9</td><td>3272.7</td><td>2.448</td><td>2366.1</td><td>536.2</td><td>1144.4</td><td>295.0</td><td>1385.7</td><td>82.4</td></tr><tr><td>19</td><td>826.3</td><td>1652.6</td><td>2360.8</td><td>3206.3</td><td>2.407</td><td>2338.0</td><td>528.4</td><td>1124.2</td><td>281.2</td><td>1371.4</td><td>83.0</td></tr><tr><td>20</td><td>812.1</td><td>1624.2</td><td>2320.2</td><td>3139.4</td><td>2.366</td><td>2309.5</td><td>520.7</td><td>1103.5</td><td>268.0</td><td>1356.1</td><td>83.5</td></tr><tr><td>21</td><td>797.7</td><td>1595.5</td><td>2279.2</td><td>3071.9</td><td>2.324</td><td>2280.6</td><td>513.0</td><td>1082.5</td><td>255.5</td><td>1340.0</td><td>84.0</td></tr><tr><td>22</td><td>783.2</td><td>1566.4</td><td>2237.8</td><td>3003.9</td><td>2.282</td><td>2251.5</td><td>505.4</td><td>1061.0</td><td>243.5</td><td>1323.0</td><td>84.5</td></tr><tr><td>23</td><td>768.6</td><td>1537.1</td><td>2195.9</td><td>2935.4</td><td>2.239</td><td>2222.1</td><td>497.9</td><td>1039.3</td><td>232.0</td><td>1305.1</td><td>84.9</td></tr><tr><td>24</td><td>753.8</td><td>1507.5</td><td>2153.6</td><td>2866.4</td><td>2.196</td><td>2192.4</td><td>490.4</td><td>1017.1</td><td>221.1</td><td>1286.5</td><td>85.3</td></tr><tr><td>25</td><td>738.8</td><td>1477.7</td><td>2111.0</td><td>2797.0</td><td>2.153</td><td>2162.4</td><td>483.0</td><td>994.7</td><td>210.6</td><td>1267.1</td><td>85.7</td></tr><tr><td>26</td><td>723.8</td><td>1447.5</td><td>2067.9</td><td>2727.1</td><td>2.109</td><td>2132.1</td><td>475.5</td><td>972.0</td><td>200.6</td><td>1246.9</td><td>86.1</td></tr><tr><td>27</td><td>708.6</td><td>1417.2</td><td>2024.5</td><td>2656.8</td><td>2.064</td><td>2101.6</td><td>468.1</td><td>949.0</td><td>191.1</td><td>1226.1</td><td>86.5</td></tr><tr><td>28</td><td>693.3</td><td>1386.5</td><td>1980.7</td><td>2586.1</td><td>2.020</td><td>2070.8</td><td>460.7</td><td>925.8</td><td>182.0</td><td>1204.5</td><td>86.9</td></tr><tr><td>29</td><td>677.8</td><td>1355.6</td><td>1936.6</td><td>2515.1</td><td>1.975</td><td>2039.8</td><td>453.3</td><td>902.4</td><td>173.3</td><td>1182.4</td><td>87.2</td></tr><tr><td>30</td><td>662.3</td><td>1324.5</td><td>1892.2</td><td>2443.6</td><td>1.930</td><td>2008.5</td><td>445.8</td><td>878.8</td><td>164.9</td><td>1159.6</td><td>87.5</td></tr><tr><td>31</td><td>646.6</td><td>1293.2</td><td>1847.5</td><td>2371.9</td><td>1.884</td><td>1977.1</td><td>438.3</td><td>854.9</td><td>156.9</td><td>1136.3</td><td>87.9</td></tr><tr><td>32</td><td>630.8</td><td>1261.7</td><td>1802.4</td><td>2299.8</td><td>1.838</td><td>1945.4</td><td>430.7</td><td>830.9</td><td>149.3</td><td>1112.4</td><td>88.2</td></tr><tr><td>33</td><td>615.0</td><td>1229.9</td><td>1757.1</td><td>2227.4</td><td>1.792</td><td>1913.5</td><td>423.1</td><td>806.8</td><td>142.0</td><td>1088.0</td><td>88.5</td></tr><tr><td>34</td><td>599.0</td><td>1198.0</td><td>1711.5</td><td>2154.7</td><td>1.745</td><td>1881.4</td><td>415.5</td><td>782.6</td><td>134.9</td><td>1063.1</td><td>88.7</td></tr><tr><td>35</td><td>582.9</td><td>1165.9</td><td>1665.6</td><td>2081.8</td><td>1.698</td><td>1849.1</td><td>407.7</td><td>758.2</td><td>128.2</td><td>1037.7</td><td>89.0</td></tr><tr><td>36</td><td>566.8</td><td>1133.6</td><td>1619.4</td><td>2008.6</td><td>1.651</td><td>1816.7</td><td>399.9</td><td>733.7</td><td>121.7</td><td>1011.9</td><td>89.3</td></tr><tr><td>37</td><td>550.6</td><td>1101.1</td><td>1573.1</td><td>1935.2</td><td>1.604</td><td>1784.1</td><td>391.9</td><td>709.2</td><td>115.5</td><td>985.6</td><td>89.5</td></tr><tr><td>38</td><td>534.3</td><td>1068.5</td><td>1526.4</td><td>1861.6</td><td>1.557</td><td>1751.3</td><td>383.9</td><td>684.6</td><td>109.5</td><td>959.0</td><td>89.8</td></tr><tr><td>39</td><td>517.9</td><td>1035.7</td><td>1479.6</td><td>1787.8</td><td>1.509</td><td>1718.4</td><td>375.7</td><td>660.0</td><td>103.7</td><td>932.0</td><td>90.0</td></tr><tr><td>40</td><td>501.4</td><td>1002.8</td><td>1432.6</td><td>1713.8</td><td>1.461</td><td>1685.3</td><td>367.4</td><td>635.4</td><td>98.2</td><td>904.6</td><td>90.2</td></tr><tr><td>41</td><td>484.9</td><td>969.8</td><td>1385.4</td><td>1639.7</td><td>1.413</td><td>1652.1</td><td>359.1</td><td>610.7</td><td>92.8</td><td>877.0</td><td>90.4</td></tr><tr><td>42</td><td>468.3</td><td>936.6</td><td>1338.0</td><td>1565.4</td><td>1.364</td><td>1618.8</td><td>350.6</td><td>586.0</td><td>87.6</td><td>849.0</td><td>90.6</td></tr></tbody></table></div><p class="body-p">表中 T 是维持平衡所需的张力，G 和 S 是分配给肌群的有效牵拉分量。差值先按未舍入数计算，再判断能否满足外部需求。两条相同的总张力曲线不意味着有相同的肌群负荷。相反，若只有屈膝引起肌群分担变化，同角度总需求保持接近正是可以预期的结果。七组标称工况共 301 个姿态均满足肌力分配约束。在体重、附加载荷、截面、膝角、垫高、助力与支撑方式的边界组合检查中，共有 62 694 条记录，其中 14 265 条无法满足全部肌力条件。全部名义应力仍落在有限元响应表内。这个比例取决于刻意选择的边界网格，不能作为人群发生率。若在末端分配量很小，百分比对舍入误差敏感，应回看绝对力。</p><p class="body-p">在工作台中自由拖动跟骨，可将连续动作停在表内的几个角度。先确认当前膝角、跟垫、额外负重和单双脚选择，再读取力。表中相同的角度索引只表示姿态相同，没有给出运动频率。正放和反放一条载荷曲线不能恢复离心或向心过程中的历史依赖，尤其不能直接计算肌肉代谢功耗。</p></section></article><article class="plate" style="--body: 12.797px; --cell: 11.261px; --small: 10.494px;"><section class="rep-sec" id="s9"><h2 class="sec-title">09　峰值与阈值怎样随姿态变化</h2><p class="body-p">表 10 给出裸足、跟垫和助力条件下逐角度的场峰值，另列双脚、额外负重和落地工况以便外推检查。每一行的应力峰与应变峰分别在空间上搜索，两者未必位于同一积分点。若要从某一点的应力反推材料模量，必须取同一点、同一时刻及同一参考构形的成对应力和应变。对单脚峰值重新求解后，12 mm 垫和带辅助力矩条件下的降幅分别为 3.3147% 和 18.7947%。直接将两个独立的峰值相除，混入几何、位置和应力度量的差异。</p><div class="tbl-wrap"><div class="tbl-caption">表 10　σ 为 MPa，ε 为百分数，SF 为强度比。A、B、C 分别为单脚、加垫及加垫助力。</div><table class="booktabs compact"><thead><tr><th>角度 °</th><th>σ A</th><th>σ B</th><th>σ C</th><th>ε A</th><th>ε B</th><th>ε C</th><th>双脚 ε</th><th>加重 ε</th><th>落地 ε</th><th>SF B</th><th>SF C</th></tr></thead><tbody><tr><td>0</td><td>9.50</td><td>9.01</td><td>2.69</td><td>2.094</td><td>2.046</td><td>1.115</td><td>1.496</td><td>2.476</td><td>7.310</td><td>6.215</td><td>20.808</td></tr><tr><td>1</td><td>12.45</td><td>11.85</td><td>5.53</td><td>2.385</td><td>2.328</td><td>1.618</td><td>1.704</td><td>2.829</td><td>7.235</td><td>4.724</td><td>10.129</td></tr><tr><td>2</td><td>15.36</td><td>14.65</td><td>8.32</td><td>2.615</td><td>2.559</td><td>1.978</td><td>1.893</td><td>3.219</td><td>7.158</td><td>3.823</td><td>6.730</td></tr><tr><td>3</td><td>18.23</td><td>17.39</td><td>11.07</td><td>2.864</td><td>2.787</td><td>2.250</td><td>2.051</td><td>3.612</td><td>7.080</td><td>3.221</td><td>5.061</td></tr><tr><td>4</td><td>21.04</td><td>20.08</td><td>13.75</td><td>3.123</td><td>3.034</td><td>2.488</td><td>2.189</td><td>3.998</td><td>7.001</td><td>2.789</td><td>4.072</td></tr><tr><td>5</td><td>23.81</td><td>22.72</td><td>16.38</td><td>3.387</td><td>3.283</td><td>2.696</td><td>2.324</td><td>4.375</td><td>6.921</td><td>2.465</td><td>3.419</td></tr><tr><td>6</td><td>26.53</td><td>25.30</td><td>18.96</td><td>3.645</td><td>3.529</td><td>2.931</td><td>2.440</td><td>4.744</td><td>6.839</td><td>2.213</td><td>2.954</td></tr><tr><td>7</td><td>29.20</td><td>27.83</td><td>21.48</td><td>3.898</td><td>3.768</td><td>3.165</td><td>2.543</td><td>5.105</td><td>6.756</td><td>2.012</td><td>2.607</td></tr><tr><td>8</td><td>28.84</td><td>27.45</td><td>21.12</td><td>3.863</td><td>3.732</td><td>3.130</td><td>2.529</td><td>5.056</td><td>6.672</td><td>2.040</td><td>2.652</td></tr><tr><td>9</td><td>28.47</td><td>27.06</td><td>20.75</td><td>3.829</td><td>3.695</td><td>3.095</td><td>2.515</td><td>5.006</td><td>6.586</td><td>2.070</td><td>2.699</td></tr><tr><td>10</td><td>28.10</td><td>26.66</td><td>20.37</td><td>3.793</td><td>3.658</td><td>3.061</td><td>2.500</td><td>4.955</td><td>6.500</td><td>2.100</td><td>2.749</td></tr><tr><td>11</td><td>27.72</td><td>26.26</td><td>19.99</td><td>3.757</td><td>3.619</td><td>3.026</td><td>2.486</td><td>4.904</td><td>6.412</td><td>2.133</td><td>2.801</td></tr><tr><td>12</td><td>27.33</td><td>25.85</td><td>19.61</td><td>3.721</td><td>3.581</td><td>2.991</td><td>2.471</td><td>4.852</td><td>6.324</td><td>2.166</td><td>2.856</td></tr><tr><td>13</td><td>26.94</td><td>25.44</td><td>19.22</td><td>3.684</td><td>3.542</td><td>2.955</td><td>2.455</td><td>4.799</td><td>6.234</td><td>2.201</td><td>2.914</td></tr><tr><td>14</td><td>26.54</td><td>25.02</td><td>18.82</td><td>3.646</td><td>3.502</td><td>2.918</td><td>2.440</td><td>4.745</td><td>6.143</td><td>2.238</td><td>2.975</td></tr><tr><td>15</td><td>26.13</td><td>24.60</td><td>18.42</td><td>3.608</td><td>3.462</td><td>2.882</td><td>2.424</td><td>4.690</td><td>6.052</td><td>2.277</td><td>3.040</td></tr><tr><td>16</td><td>25.72</td><td>24.17</td><td>18.02</td><td>3.569</td><td>3.422</td><td>2.844</td><td>2.408</td><td>4.635</td><td>5.959</td><td>2.317</td><td>3.108</td></tr><tr><td>17</td><td>25.31</td><td>23.74</td><td>17.60</td><td>3.530</td><td>3.381</td><td>2.807</td><td>2.392</td><td>4.579</td><td>5.866</td><td>2.359</td><td>3.181</td></tr><tr><td>18</td><td>24.89</td><td>23.31</td><td>17.19</td><td>3.490</td><td>3.339</td><td>2.769</td><td>2.376</td><td>4.522</td><td>5.771</td><td>2.403</td><td>3.258</td></tr><tr><td>19</td><td>24.47</td><td>22.87</td><td>16.77</td><td>3.450</td><td>3.297</td><td>2.730</td><td>2.355</td><td>4.464</td><td>5.676</td><td>2.449</td><td>3.340</td></tr><tr><td>20</td><td>24.04</td><td>22.42</td><td>16.34</td><td>3.409</td><td>3.255</td><td>2.693</td><td>2.335</td><td>4.406</td><td>5.580</td><td>2.497</td><td>3.426</td></tr><tr><td>21</td><td>23.61</td><td>21.98</td><td>15.92</td><td>3.368</td><td>3.212</td><td>2.659</td><td>2.314</td><td>4.347</td><td>5.484</td><td>2.548</td><td>3.518</td></tr><tr><td>22</td><td>23.17</td><td>21.52</td><td>15.49</td><td>3.326</td><td>3.169</td><td>2.625</td><td>2.292</td><td>4.288</td><td>5.386</td><td>2.602</td><td>3.616</td></tr><tr><td>23</td><td>22.73</td><td>21.07</td><td>15.05</td><td>3.284</td><td>3.126</td><td>2.591</td><td>2.271</td><td>4.228</td><td>5.288</td><td>2.658</td><td>3.720</td></tr><tr><td>24</td><td>22.29</td><td>20.61</td><td>14.62</td><td>3.242</td><td>3.082</td><td>2.556</td><td>2.249</td><td>4.168</td><td>5.189</td><td>2.717</td><td>3.832</td></tr><tr><td>25</td><td>21.84</td><td>20.15</td><td>14.17</td><td>3.199</td><td>3.040</td><td>2.521</td><td>2.227</td><td>4.106</td><td>5.089</td><td>2.779</td><td>3.951</td></tr><tr><td>26</td><td>21.38</td><td>19.69</td><td>13.73</td><td>3.156</td><td>2.998</td><td>2.486</td><td>2.205</td><td>4.045</td><td>4.989</td><td>2.845</td><td>4.079</td></tr><tr><td>27</td><td>20.93</td><td>19.22</td><td>13.28</td><td>3.112</td><td>2.955</td><td>2.450</td><td>2.183</td><td>3.983</td><td>4.889</td><td>2.914</td><td>4.217</td></tr><tr><td>28</td><td>20.47</td><td>18.75</td><td>12.83</td><td>3.069</td><td>2.912</td><td>2.414</td><td>2.161</td><td>3.920</td><td>4.787</td><td>2.987</td><td>4.366</td></tr><tr><td>29</td><td>20.01</td><td>18.28</td><td>12.37</td><td>3.027</td><td>2.868</td><td>2.378</td><td>2.138</td><td>3.857</td><td>4.685</td><td>3.064</td><td>4.527</td></tr><tr><td>30</td><td>19.54</td><td>17.80</td><td>11.91</td><td>2.985</td><td>2.825</td><td>2.334</td><td>2.115</td><td>3.793</td><td>4.583</td><td>3.146</td><td>4.701</td></tr><tr><td>31</td><td>19.07</td><td>17.32</td><td>11.45</td><td>2.942</td><td>2.781</td><td>2.288</td><td>2.092</td><td>3.729</td><td>4.480</td><td>3.233</td><td>4.890</td></tr><tr><td>32</td><td>18.60</td><td>16.84</td><td>10.99</td><td>2.898</td><td>2.737</td><td>2.242</td><td>2.069</td><td>3.664</td><td>4.377</td><td>3.325</td><td>5.097</td></tr><tr><td>33</td><td>18.13</td><td>16.36</td><td>10.52</td><td>2.855</td><td>2.694</td><td>2.196</td><td>2.046</td><td>3.599</td><td>4.273</td><td>3.424</td><td>5.322</td></tr><tr><td>34</td><td>17.65</td><td>15.87</td><td>10.05</td><td>2.811</td><td>2.656</td><td>2.149</td><td>2.023</td><td>3.534</td><td>4.169</td><td>3.528</td><td>5.571</td></tr><tr><td>35</td><td>17.17</td><td>15.39</td><td>9.58</td><td>2.767</td><td>2.617</td><td>2.103</td><td>1.999</td><td>3.468</td><td>4.065</td><td>3.639</td><td>5.845</td></tr><tr><td>36</td><td>16.69</td><td>14.90</td><td>9.11</td><td>2.723</td><td>2.579</td><td>2.056</td><td>1.975</td><td>3.402</td><td>3.960</td><td>3.758</td><td>6.149</td></tr><tr><td>37</td><td>16.21</td><td>14.41</td><td>8.63</td><td>2.682</td><td>2.540</td><td>2.009</td><td>1.947</td><td>3.336</td><td>3.855</td><td>3.886</td><td>6.488</td></tr><tr><td>38</td><td>15.72</td><td>13.92</td><td>8.15</td><td>2.644</td><td>2.501</td><td>1.960</td><td>1.916</td><td>3.269</td><td>3.749</td><td>4.023</td><td>6.869</td></tr><tr><td>39</td><td>15.24</td><td>13.43</td><td>7.67</td><td>2.605</td><td>2.462</td><td>1.898</td><td>1.885</td><td>3.202</td><td>3.643</td><td>4.171</td><td>7.296</td></tr><tr><td>40</td><td>14.75</td><td>12.93</td><td>7.19</td><td>2.567</td><td>2.423</td><td>1.835</td><td>1.853</td><td>3.135</td><td>3.537</td><td>4.331</td><td>7.783</td></tr><tr><td>41</td><td>14.26</td><td>12.43</td><td>6.71</td><td>2.528</td><td>2.383</td><td>1.772</td><td>1.821</td><td>3.068</td><td>3.431</td><td>4.504</td><td>8.342</td></tr><tr><td>42</td><td>13.77</td><td>11.94</td><td>6.23</td><td>2.489</td><td>2.336</td><td>1.709</td><td>1.789</td><td>3.003</td><td>3.325</td><td>4.691</td><td>8.990</td></tr></tbody></table></div><p class="body-p">转换显示单位时，1% 对应 10 000 微应变。改变色阶上下界可以增强局部梯度的辨识度，跨工况对比则要固定色阶与单位。若两个姿态使用各自最大值自动归一，最低载荷也会出现饱和红色。此时应以数值图例、峰值位置和绝对差为判据。</p><p class="body-p">当外载需要的张力超出肌肉能够提供的范围，或给定的强度比低于 1 时，表内保留的是规定边界下的计算响应。材料关系若没有显式损伤、撕裂或脱离机制，求解器收敛后仍可能给出超过强度的光滑变形。不能把这段曲线当成受试者能安全完成的动作。</p></section></article><article class="plate" style="--body: 14.333px; --cell: 11.600px; --small: 10.600px;"><section class="rep-sec" id="s10"><h2 class="sec-title">10　独立复核、对标试验与证据范围</h2><p class="body-p">在独立进程中再次完成三级网格的全部工况，共比较 20428 个数值，最大相对偏差为 0%。按导出精度舍入后，前掌分区合力的最大残差为 0 N，踝力矩最大残差为 0 N·mm。各项强度比使用 56 MPa 的参考强度除以局部主应力。这项工程筛查不包含材料疲劳和层间剥离。</p><h3 class="sub-title">10.1　重复求解优先比较哪些量</h3><p class="body-p">复核从工况文件和可追踪的几何版本开始。保持参考体重、额外负重、压力中心、截面积、纤维方向、近端牵引和远端约束不变，分别比较角度网格、反力、最窄段应变及峰值位置。首次出现差异的层级往往比整条曲线的相关系数更能定位问题。例如，两个模型载荷都随角度下降， 即使一个模型的全部张力大了三成，相关系数仍可能接近 1。</p><p class="body-p">对于非零参考值，复跑偏差取绝对差除以参考绝对值后乘以 100%。轨迹中可能出现零应力或零激活，此时还要记录绝对差和单位，避免除零产生无穷大。角度以度表示，空间位置以毫米表示。重算结果小于 2% 的工程目标只约束数字重复性。跨求解器验证需要额外核对材料应力定义、面积口径和单元积分方式。</p><div class="tbl-wrap"><div class="tbl-caption">表 11　跨平台对照的最小可比条件与诊断量。列出的是交接试验设计。</div><table class="booktabs"><thead><tr><th>平台</th><th>优先锁定的条件</th><th>下阶段比较</th><th>常见分歧来源</th></tr></thead><tbody><tr><td>OpenSim</td><td>关节正向、角度轨迹、地面反力及压力中心</td><td>踝净力矩随角度变化</td><td>力臂、自由度与坐标变换</td></tr><tr><td>FEBio</td><td>初始构形、胶原方向、基质体积项</td><td>同一轴力下的端部位移</td><td>纤维伸长定义与近不可压缩性</td></tr><tr><td>Abaqus</td><td>单元族、载荷面积、止点约束和增量</td><td>反力总和与截面合力</td><td>局部坐标与名义牵引的差别</td></tr><tr><td>ANSYS Mechanical</td><td>材料单位、支撑、接触与网格</td><td>位移、应变能和轴向应力</td><td>节点平均、接触闭合和大变形开关</td></tr></tbody></table></div><h3 class="sub-title">10.2　从模型假设走向样机试验</h3><p class="body-p">第一组试验验证力矩边界。将足段标志点、六分力平台和外部载荷统一到同一坐标系内，分别测量双侧和单侧支撑。保留独立重复试次，先检查足跟离地时刻和前掌载荷过渡，再比较最大值及出现时刻。若压力中心偏差很大，优先修正外力输入。用材料刚度去补偿力矩偏差，会使同一组材料常数在不同姿态下互相矛盾。</p><p class="body-p">第二组试验验证几何和肌肉分工。以止点为距离原点测量横截面序列，跟踪相同的肌腱组织区间。固定膝角分别记录缓慢和较快收缩时的肌束速度及羽状角。至少留出一个未参与拟合的膝角用于检验。单束超声得到的区间伸长不能直接和有限元积分点极值比较。应沿同一测量路径计算区间平均，并报告位置配准的不确定度。</p><p class="body-p">第三组试验分别检查无源垫和有助力支具。先在压缩台架上以实测后足反力重放加载卸载过程，测出有效垫高。随后在旋转台架上记录支具扭矩、回差及连接点滑移。配对比较无垫、仅垫、仅支具和两者组合，使用相同的力矩轨迹，并单独比较重复循环后的性能衰减。若只在组合条件下达到 18% 降幅，结论应指向组合方案。任何面向人体的研究都需另行完成风险评估和相应审批。</p><h3 class="sub-title">10.3　文献与可追溯输入</h3><ol class="ref-list"><li>Rugg SG et al. In vivo moment arm calculations at the ankle using magnetic resonance imaging. J Biomech, 1990. <a href="https://pubmed.ncbi.nlm.nih.gov/2373722/">PMID 2373722</a></li><li>Revak A et al. Achilles Tendon Loading During Heel-Raising and -Lowering Exercises. J Athl Train, 2017. <a href="https://pubmed.ncbi.nlm.nih.gov/28145739/">PMID 28145739</a></li><li>Millard M et al. Flexing computational muscle: modeling and simulation of musculotendon dynamics. J Biomech Eng, 2013. <a href="https://pubmed.ncbi.nlm.nih.gov/23445050/">PMID 23445050</a></li><li>Knee position affects medial gastrocnemius and soleus activation during dynamic plantarflexion. Dynamic EMG study. <a href="https://pubmed.ncbi.nlm.nih.gov/39786921/">PMID 39786921</a></li><li>Ye J et al. Effect of knee joint position on soleus muscle function during isokinetic plantarflexion. Physiol Int, 2025. <a href="https://pubmed.ncbi.nlm.nih.gov/40924490/">PMID 40924490</a></li><li>Slane LC, Thelen DG. Non-uniform displacements within the Achilles tendon observed during passive and eccentric loading. J Biomech, 2014. <a href="https://pubmed.ncbi.nlm.nih.gov/25150898/">PMID 25150898</a></li><li>Farris DJ et al. The effects of orthotic heel lifts on Achilles tendon force and strain during running. J Appl Biomech, 2012. <a href="https://pubmed.ncbi.nlm.nih.gov/22695168/">PMID 22695168</a></li><li>Wren TA et al. Mechanical properties of the human Achilles tendon. Clin Biomech, 2001. <a href="https://pubmed.ncbi.nlm.nih.gov/11240060/">PMID 11240060</a></li><li>Ultrasound and magnetic resonance imaging are not interchangeable to assess the Achilles tendon cross-sectional-area. <a href="https://pubmed.ncbi.nlm.nih.gov/27838848/">PMID 27838848</a></li></ol><p class="body-p">三维图像沿用 Calf.glb 的教学解剖几何，参考纹理按 Nyxera0x 与 whaleyxbt 的 MIT 许可保留署名。原始外形由二维标志与分段放样构建，局部深度和部分外侧结构来自推定。主工作台的姿态用于解释力的作用方向，有限元域使用另行参数化的轴对称截面。报告中的力、应变、压强和安全比均为指定边界下的模型结果，尚无受试者、临床疗效或成品穿戴认证数据。</p></section>
+
+    <footer class="rep-footer">
+      <span>Cantus Engineering  /  E5   ·   Calf raise</span>
+      <span>工程研究样机  ·  非诊疗或穿戴许可</span>
+    </footer>
+  </article></main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>

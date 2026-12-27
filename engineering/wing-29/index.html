@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Wing 29 民航客机起飞与高涵道比涡扇剖面 | Cantus Engineering</title>
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
+  <link rel="stylesheet" href="./assets/style.css" />
+</head>
+<body class="ce-shell">
+  <!-- Zone [1]: Unified 48px Single-Row Top Bar -->
+  <header class="ce-topbar" id="ce-topbar">
+    <div class="ce-top-left">
+      <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台总览">← 工程平台</a>
+      <span class="ce-brand-diam" aria-hidden="true">◆</span>
+      <h1 class="ce-work-title">Wing 29 民航客机涡扇</h1>
+      <span class="ce-track-pill">E2</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="实时关键工程指标">
+      <span class="ce-kpi-pill">单发推力 <strong class="ce-num" id="kpi-thrust">120.2 kN</strong></span>
+      <span class="ce-kpi-pill">主翼梁 SF <strong class="ce-num" id="kpi-sf">2.38</strong></span>
+      <span class="ce-kpi-pill">BVH 审计 <strong class="ce-num" id="kpi-bvh">0 穿模</strong></span>
+    </div>
+
+    <div class="ce-top-actions">
+      <a class="ce-back-link ce-top-btn" href="./report.html" title="查看学术级多物理仿真与制造验证报告并下载 A4 PDF">学术报告</a>
+      <a class="ce-back-link ce-top-btn ce-hide-mob" href="../../previews/wing-29/" title="查看原版 3D 展示">原版 3D</a>
+      <button type="button" class="ce-back-link ce-top-btn ce-hide-mob" id="btn-reset" title="重置视角、机构与参数">重置</button>
+      <button type="button" class="ce-back-link ce-top-btn" id="btn-drawer-toggle" aria-expanded="true">工作台</button>
+    </div>
+  </header>
+
+  <!-- Main 3D Interactive Viewport (>= 72% desktop, >= 80% mobile) -->
+  <main class="ce-viewport" id="ce-viewport">
+    <canvas id="ce-canvas" aria-label="Wing 29 交互式三维工程数字孪生"></canvas>
+
+    <!-- Subtle Top-Left 2D Brand Corner Badge (Section VIII.2, pointer-events: none) -->
+    <div class="ce-canvas-badge" id="ce-canvas-badge" aria-hidden="true">
+      <span class="cb-diam">◆</span>
+      <span class="cb-brand">Cantus</span>
+      <span class="cb-sep">|</span>
+      <span class="cb-role">ENGINEER</span>
+    </div>
+
+    <!-- Thin Leader Tag for Selected Part / Active Field Legend (non-blocking) -->
+    <div class="ce-part-tag" id="ce-part-tag" hidden>
+      <span class="pt-dot"></span>
+      <span id="ce-part-tag-text">后缘富勒襟翼</span>
+    </div>
+    <div class="ce-field-legend" id="ce-field-legend" hidden>
+      <div class="fl-title" id="fl-title">冯米塞斯应力场 (MPa)</div>
+      <div class="fl-bar" id="fl-bar"></div>
+      <div class="fl-ticks ce-num"><span id="fl-lo">0</span><span id="fl-mid">250</span><span id="fl-hi">503</span></div>
+    </div>
+  </main>
+
+  <!-- Zone [2] & [3]: Bottom Unified 6-Mode Bar + Centered Natural Language Dock -->
+  <div class="ce-bottom-dock" id="ce-bottom-dock">
+    <!-- Optional single-line contextual slider strip (Explode or Section) -->
+    <div class="ce-subbar" id="ce-explode-strip" hidden>
+      <span class="sb-lbl">爆炸拆解</span>
+      <input type="range" id="inp-explode-dock" min="0" max="100" step="1" value="0" />
+      <span class="ce-num sb-val" id="val-explode-dock">0%</span>
+    </div>
+
+    <div class="ce-subbar" id="ce-section-strip" hidden>
+      <span class="sb-lbl">剖切轴</span>
+      <div class="sb-axes">
+        <button type="button" class="sb-ax active" data-axis="x">X</button>
+        <button type="button" class="sb-ax" data-axis="y">Y</button>
+        <button type="button" class="sb-ax" data-axis="z">Z</button>
+      </div>
+      <input type="range" id="inp-section-pos" min="0" max="100" step="1" value="55" />
+      <span class="ce-num sb-val" id="val-section-pos">55%</span>
+    </div>
+
+    <!-- Compact 1-line NL Execution Feedback Toast -->
+    <div class="ce-nl-toast" id="ce-nl-toast" hidden>
+      <span id="ce-nl-toast-text"></span>
+      <button type="button" id="ce-nl-toast-close" aria-label="关闭">×</button>
+    </div>
+
+    <!-- Unified 6-Mode Bar (Exact Canonical Order & Chinese Labels) -->
+    <div class="ce-mode-bar" role="toolbar" aria-label="三维交互模式">
+      <button type="button" class="ce-mode-btn active" data-mode="orbit" aria-pressed="true">轨道视角</button>
+      <button type="button" class="ce-mode-btn" data-mode="sixdof" aria-pressed="false">整机 6-DoF</button>
+      <button type="button" class="ce-mode-btn" data-mode="part_drag" aria-pressed="false">零件拖拽</button>
+      <button type="button" class="ce-mode-btn" data-mode="explode" aria-pressed="false">爆炸拆解</button>
+      <button type="button" class="ce-mode-btn" data-mode="section" aria-pressed="false">实时剖切</button>
+      <button type="button" class="ce-mode-btn" data-mode="avatar" aria-pressed="false">骨架 Avatar</button>
+    </div>
+
+    <!-- Unified Chinese Natural Language Command Bar -->
+    <form class="ce-nl-bar" id="ce-nl-form" autocomplete="off">
+      <input type="text" id="ce-nl-input" placeholder="输入中文指令，如：起飞大迎角爬升、放襟翼至 15 度、打开涡扇机匣剖检…" />
+      <div class="ce-nl-chips">
+        <button type="button" class="ce-chip" data-nl="起飞大迎角爬升">起飞爬升</button>
+        <button type="button" class="ce-chip" data-nl="打开涡扇机匣剖检">涡扇剖检</button>
+        <button type="button" class="ce-chip" data-nl="恢复默认">恢复默认</button>
+      </div>
+      <button type="submit" class="ce-nl-send" id="ce-nl-send">执行</button>
+    </form>
+  </div>
+
+  <!-- Zone [4]: Unified 352px Right Collapsible Engineering Workbench (Exact 4 Tabs) -->
+  <aside class="ce-drawer" id="ce-drawer" aria-label="工程参数与仿真工作台">
+    <div class="ce-tabs" role="tablist">
+      <button type="button" class="ce-tab active" role="tab" aria-selected="true" data-tab="controls">操控与骨架</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="cad">参数化建模</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="sim">多物理仿真</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="mfg">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- TAB 1: 操控与骨架 -->
+      <section class="ce-tab-panel active" id="tab-controls">
+        <div class="ce-card">
+          <div class="ce-card-title">关键机构与姿态自由度</div>
+          <div class="ce-ctrl-row">
+            <label>起飞迎角 Pitch <span class="ce-num" id="v-pitch">0.0°</span></label>
+            <input type="range" id="s-pitch" min="-4" max="16" step="0.5" value="0" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>富勒襟翼偏角 Flap <span class="ce-num" id="v-flap">15.0°</span></label>
+            <input type="range" id="s-flap" min="0" max="30" step="1" value="15" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>前缘缝翼伸出 Slat <span class="ce-num" id="v-slat">100%</span></label>
+            <input type="range" id="s-slat" min="0" max="100" step="5" value="100" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>主/前起落架收放 Gear <span class="ce-num" id="v-gear">0°</span></label>
+            <input type="range" id="s-gear" min="0" max="90" step="2" value="0" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>涡扇转子轴向剖检拉出 <span class="ce-num" id="v-pull">0.00 m</span></label>
+            <input type="range" id="s-pull" min="0" max="1.80" step="0.05" value="0" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>爆炸拆解比例 Explode <span class="ce-num" id="v-explode">0%</span></label>
+            <input type="range" id="s-explode" min="0" max="100" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">部件定位与描边检视</div>
+          <div class="ce-part-grid" id="part-list">
+            <button type="button" class="ce-mini-btn" data-focus="fuselage">机身主壳体</button>
+            <button type="button" class="ce-mini-btn" data-focus="engine">5.7:1 涡扇剖面</button>
+            <button type="button" class="ce-mini-btn" data-focus="engine_rotor">风扇与核心转子</button>
+            <button type="button" class="ce-mini-btn" data-focus="combustor">燃烧室与涡轮</button>
+            <button type="button" class="ce-mini-btn" data-focus="wing">机翼剖面主梁</button>
+            <button type="button" class="ce-mini-btn" data-focus="flap">富勒襟翼导轨</button>
+            <button type="button" class="ce-mini-btn" data-focus="slat">前缘缝翼</button>
+            <button type="button" class="ce-mini-btn" data-focus="main_gear">主起落架侧撑</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">通用骨架 Avatar 与全行程 BVH 审计</div>
+          <div class="ce-toggle-row">
+            <label><input type="checkbox" id="chk-avatar" /> 显示 11 关节运动链骨架线架</label>
+          </div>
+          <div class="ce-toggle-row">
+            <label><input type="checkbox" id="chk-proxies" /> 显示刚体碰撞代理包络</label>
+          </div>
+          <div class="ce-toggle-row">
+            <label><input type="checkbox" id="chk-wingcut" /> 打开 z=8.50 m 机翼内部翼肋剖面</label>
+          </div>
+          <div class="ce-bvh-box ce-num" id="bvh-status-box">
+            BVH 42 姿态实测：0 新增互穿 · 襟翼净距 138.0 mm · 轮舱净距 ≥ 40 mm
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 参数化建模 -->
+      <section class="ce-tab-panel" id="tab-cad">
+        <div class="ce-card">
+          <div class="ce-card-title">在线参数化三维几何重建 (CAD 源码联动)</div>
+          <div class="ce-ctrl-row">
+            <label>机翼翼展 <code>wingspan_m</code> <span class="ce-num" id="p-span-v">34.1 m</span></label>
+            <input type="range" id="p-span" min="28.0" max="40.0" step="0.5" value="34.1" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>襟翼偏角 <code>flap_deg</code> <span class="ce-num" id="p-flap-v">15.0°</span></label>
+            <input type="range" id="p-flap" min="0" max="30" step="1" value="15" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>涡扇涵道比 <code>bpr</code> <span class="ce-num" id="p-bpr-v">5.70 : 1</span></label>
+            <input type="range" id="p-bpr" min="4.0" max="8.5" step="0.1" value="5.7" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>压气机总压比 <code>opr</code> <span class="ce-num" id="p-opr-v">32.6×</span></label>
+            <input type="range" id="p-opr" min="22.0" max="42.0" step="0.5" value="32.6" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>主翼梁腹板厚 <code>spar_web_mm</code> <span class="ce-num" id="p-web-v">14.0 mm</span></label>
+            <input type="range" id="p-web" min="8.0" max="24.0" step="0.5" value="14.0" />
+          </div>
+          <button type="button" class="ce-mini-btn ce-btn-full" id="btn-cad-reset">恢复 G19 锁定默认尺寸</button>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时质量、气动与结构安全系数联动</div>
+          <div class="ce-metric-grid ce-num">
+            <div><span>整机起飞质量</span><strong id="cad-mtow">70,000 kg</strong></div>
+            <div><span>展弦比 AR</span><strong id="cad-ar">9.48</strong></div>
+            <div><span>起飞升力系数 C_L</span><strong id="cad-cl">1.86</strong></div>
+            <div><span>单发静推力</span><strong id="cad-thrust">120.2 kN</strong></div>
+            <div><span>主翼梁 2.5g SF</span><strong id="cad-spar-sf" class="ok">2.38</strong></div>
+            <div><span>风扇叶片 100% SF</span><strong id="cad-blade-sf" class="ok">2.24</strong></div>
+          </div>
+          <div class="ce-hint">对应本地 OpenCASCADE 源码 <code>cad/build_wing29_cad_and_mfg.py</code>，导出无损 AP242 STEP。</div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 多物理仿真 -->
+      <section class="ce-tab-panel" id="tab-sim">
+        <div class="ce-card">
+          <div class="ce-card-title">三维多物理场云图叠加</div>
+          <div class="ce-part-grid">
+            <button type="button" class="ce-mini-btn active" data-heat="none">关闭云图</button>
+            <button type="button" class="ce-mini-btn" data-heat="aero">气动升力压力场</button>
+            <button type="button" class="ce-mini-btn" data-heat="thermal">涡扇热负荷云图</button>
+            <button type="button" class="ce-mini-btn" data-heat="stress">翼梁/叶片应力场</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时仿真工况滑块 (sim_bundle.json)</div>
+          <div class="ce-ctrl-row">
+            <label>起飞空速 V <span class="ce-num" id="sim-v-val">267 km/h</span></label>
+            <input type="range" id="sim-v" min="0" max="300" step="5" value="267" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>机动过载 n_z <span class="ce-num" id="sim-g-val">2.50 g</span></label>
+            <input type="range" id="sim-g" min="1.0" max="3.75" step="0.05" value="2.50" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>风扇转速 N1 <span class="ce-num" id="sim-n1-val">100%</span></label>
+            <input type="range" id="sim-n1" min="0" max="110" step="2" value="100" />
+          </div>
+          <div class="ce-row-btns">
+            <button type="button" class="ce-mini-btn" id="btn-sim-play">暂停动态</button>
+            <span class="ce-alert-pill ce-num" id="sim-sf-badge">安全裕度充裕 · SF 2.38</span>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title" id="sim-chart-title">涡扇核心站位压比与温升曲线 (OPR 32.6×)</div>
+          <svg id="sim-mini-svg" viewBox="0 0 300 112" class="ce-mini-svg"></svg>
+          <div class="ce-metric-grid ce-num" style="margin-top:6px;">
+            <div><span>实测气动升力</span><strong id="sim-lift-kn">355 kN</strong></div>
+            <div><span>燃烧室出口 T_t4</span><strong id="sim-tt4">1,247 °C</strong></div>
+            <div><span>机匣 Inconel SF</span><strong id="sim-case-sf">2.84</strong></div>
+            <div><span>隔离复跑偏差</span><strong id="sim-rerun-dev" class="ok">0.000%</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 制造与下载 -->
+      <section class="ce-tab-panel" id="tab-mfg">
+        <div class="ce-card">
+          <div class="ce-card-title">分步装配、3D 打印切片与 CNC 刀路预演</div>
+          <div class="ce-ctrl-row">
+            <label>分步总装工序 <span class="ce-num" id="mfg-step-lbl">步骤 5/5 · 总装锁定</span></label>
+            <input type="range" id="mfg-step" min="1" max="5" step="1" value="5" />
+          </div>
+          <div class="ce-ctrl-row">
+            <label>FDM 切片层纹预演 <span class="ce-num" id="mfg-layer-lbl">184 / 184 层</span></label>
+            <input type="range" id="mfg-layer" min="5" max="100" step="1" value="100" />
+          </div>
+          <div class="ce-toggle-row">
+            <label><input type="checkbox" id="chk-cnc" /> 叠加翼肋与风扇盘 3 轴 CNC 刀路轨迹</label>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">100% 质量对账多级 BOM (70,000 kg / 1,480 g)</div>
+          <input type="search" id="bom-search" class="ce-search" placeholder="检索零件号、名称或材料…" />
+          <div class="ce-bom-list" id="bom-list"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">全套工程交付包下载 (CAD / CAE / CNC / 报告)</div>
+          <div class="ce-dl-list" id="dl-list"></div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script type="module" src="./assets/app.js"></script>
+
+<style id="cantus-brand-3d-css">
+.cantus-brand-3d{
+  position:fixed;top:60px;left:16px;z-index:18;pointer-events:none;user-select:none;-webkit-user-select:none;
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;
+  background:rgba(9,14,18,.68);border:1px solid rgba(94,234,212,.28);
+  box-shadow:0 4px 16px rgba(0,0,0,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1;
+}
+.cantus-brand-3d .cb-name{font-size:13px;font-weight:750;letter-spacing:.2px;color:#f3faf8}
+.cantus-brand-3d .cb-sep{width:1px;height:11px;background:rgba(255,255,255,.22)}
+.cantus-brand-3d .cb-sub{font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#5eead4}
+@media(max-width:680px){.cantus-brand-3d{top:54px;left:10px;padding:4px 9px;}.cantus-brand-3d .cb-name{font-size:11.5px}.cantus-brand-3d .cb-sub{font-size:9px;letter-spacing:1px}}
+</style>
+<div id="cantus-brand-3d" class="cantus-brand-3d" aria-label="Cantus Engineer">
+  <svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span class="cb-name">Cantus</span><span class="cb-sep"></span><span class="cb-sub">Engineer</span>
+</div>
+
+
+</body>
+</html>

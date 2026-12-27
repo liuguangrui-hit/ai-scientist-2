@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1519">
+<link rel="icon" href="data:," />
+<title>NEURONAV · 脑深部电刺激系统 | Cantus Engineering</title>
+<link rel="stylesheet" href="./assets/cantus_eng_theme.css">
+<link rel="stylesheet" href="./assets/studio.css">
+</head>
+<body class="ce-shell">
+<header class="ce-topbar">
+  <a class="ce-back-link back" href="../">← <span class="full">工程</span>平台</a>
+  <svg class="mark" width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 1 23 12 12 23 1 12Z M4 12h4l2-5 4 10 2-5h4" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+  <strong class="name"><span class="full">脑深部电刺激</span> DBS <span class="full">系统</span></strong><b class="ce-track-pill">E5</b>
+  <div class="ce-kpi-bar">
+   <div class="ce-kpi-pill">VTA <strong id="topVol">—</strong> mm³</div>
+   <div class="ce-kpi-pill">STN 覆盖 <strong id="topCover">—</strong></div>
+   <div class="ce-kpi-pill">IC 溢出 <strong id="topSpill">—</strong></div>
+  </div>
+  <a class="ce-back-link report" href="./report.html">学术报告 ↗</a>
+  <a class="ce-back-link legacy" href="https://liuguangrui.top/ai-scientist-2/previews/gallery/">原版 3D</a>
+  <button class="ce-back-link" id="reset">重置</button>
+  <button id="toggle" aria-expanded="true" aria-controls="drawer"><span class="toggleicon"></span>工作台</button>
+</header>
+<main id="viewport">
+ <canvas id="scene" aria-label="可旋转三维模型，群体模板与放大教学体模分别显示"></canvas>
+ <canvas id="labels" aria-hidden="true"></canvas>
+ <div class="title">
+  <div class="wordmark">NEURO<span>NAV</span><i></i><small>DBS <b>/</b> 01</small></div>
+  <div class="nav">
+   <button data-view="atlas" class="active">连接组总览</button>
+   <button data-view="local">局部体模</button>
+   <button data-view="frame">弧形展架</button>
+  </div>
+ </div>
+ <div id="legend"><div id="legendList"></div><span id="legendHint"></span></div>
+ <div class="panel-tag">教学模型 · 非临床</div>
+ <div id="loading">正在载入三维模型…</div>
+</main>
+<div class="ce-bottom-dock">
+ <output id="toast" role="status" hidden></output>
+ <div id="tool" hidden>
+   <label id="exTool" hidden>展开 <input aria-label="展开度" type="range" min="0" max="100" id="explode"><b id="exOut"></b></label>
+   <label id="sliceTool" hidden>
+    <select aria-label="剖切平面" id="sectionAxis"><option value="X">X 矢状</option><option value="Y">Y 冠状</option><option value="Z">Z 轴向</option><option value="XY">X + Y 正交</option></select>
+    <input aria-label="剖面位置" type="range" min="-100" max="100" id="sectionPos">
+    <b id="secOut"></b>
+   </label>
+ </div>
+ <div class="ce-mode-bar">
+   <button class="ce-mode-btn active" data-mode="orbit">轨道<span class="full">视角</span></button>
+   <button class="ce-mode-btn" data-mode="pose"><span class="full">整机 </span>6-DoF</button>
+   <button class="ce-mode-btn" data-mode="part"><span class="full">零件</span>拖拽</button>
+   <button class="ce-mode-btn" data-mode="explode">爆炸<span class="full">拆解</span></button>
+   <button class="ce-mode-btn" data-mode="section"><span class="full">实时</span>剖切</button>
+   <button class="ce-mode-btn" data-mode="avatar">骨架<span class="full"> Avatar</span></button>
+ </div>
+ <form class="ce-nl-bar">
+   <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5l5 5-5 5M9 15h9"/></svg>
+   <input id="nl" placeholder="输入指令，如“向右旋转 20 度”" autocomplete="off" aria-label="中文指令">
+   <button type="button" data-nl="展开爆炸 40%">爆炸 40%</button><button type="button" data-nl="对比全向和定向">模式对比</button>
+   <button id="run" class="ce-nl-send">执行</button>
+ </form>
+</div>
+<aside class="ce-drawer" id="drawer">
+ <nav class="ce-tabs">
+  <button class="ce-tab active" data-tab="0">操控与骨架</button>
+  <button class="ce-tab" data-tab="1">参数化建模</button>
+  <button class="ce-tab" data-tab="2">多物理仿真</button>
+  <button class="ce-tab" data-tab="3">制造与下载</button>
+ </nav>
+ <div class="ce-drawer-body">
+  <section id="summary">
+    <h2>体模横截面 <span id="mapName"></span></h2>
+    <button id="focus" title="查看局部三维体模"><canvas id="cross" width="544" height="225"></canvas><span>放大 ↗</span></button>
+    <div class="legend-row"><i></i><span id="mapLabel"></span></div>
+    <div class="summary-grid">
+     <div><small>STN 覆盖率</small><strong id="coverage"></strong><progress id="covBar" max="100"></progress></div>
+     <div><small>IC 溢出比</small><strong id="spill"></strong><progress id="icBar" max="100"></progress></div>
+    </div>
+  </section>
+  <div data-page="0">
+   <h2>图层与结构 <span>点击名称标记</span></h2>
+   <div class="layers" id="layers"></div>
+   <div class="sliders" id="poseControls"></div>
+   <div class="switches"><button id="avatar">骨架线架</button><button id="proxy">碰撞代理</button><button id="home">视角复位</button></div>
+   <p class="caption" id="clash"></p>
+   <details><summary>整体姿态与位移</summary><div class="sliders" id="dof"></div></details>
+   <div id="hint" class="footnote"></div>
+   <p class="caption">MNI ICBM 152 2009a 群体模板与示意纤维仅作视觉背景。放大体模独立显示，无影像配准或定位功能。<a href="./data/LICENSE-MNI.txt">模板许可</a></p>
+  </div>
+  <div data-page="1" hidden>
+   <h2>体模参数 <button id="defaults">恢复基线</button></h2>
+   <div class="switches contact"><button data-contact="ring">环形全向</button><button data-contact="sector">分段定向</button></div>
+   <div class="sliders" id="params"></div>
+   <section class="stats"></section>
+   <p class="caption">电流线性缩放准静态场。脉宽和频率改变电荷或温升，不改变峰值场的等值面。旋转与位移按同一体模场刚性换算。</p>
+   <details><summary>教具几何与桌面试杆</summary><div class="sliders" id="geometry"></div><p class="caption" id="mass"></p></details>
+  </div>
+  <div data-page="2" hidden>
+   <h2>有限元场 <span id="gridInfo"></span></h2>
+   <div class="switches contact"><button data-contact="ring">环形全向</button><button data-contact="sector">分段定向</button></div>
+   <div class="controls"><select id="field" aria-label="显示物理场"><option value="vta">VTA 等值面</option><option value="electric">电场模 |E|</option><option value="potential">电位 V</option></select><button id="play">扫幅回放</button></div>
+   <div class="sliders" id="drive"></div>
+   <section class="stats"></section>
+   <h2>同条件对比 <span>体素中心计数</span></h2>
+   <table id="comparison"></table>
+   <div class="footnote" id="diff"></div>
+   <p class="caption">STN、IC 为合成椭球标签。VTA 为 |E| ≥ 0.20 V/mm 的体积，采样线命中不代表神经激活。扇区理想角 120°，教具扇面 108°。全部筛线仅用于教学，不是临床安全结论。</p>
+  </div>
+  <div data-page="3" hidden>
+   <h2>展示件装配 <span>10∶1 教具</span></h2>
+   <div class="controls"><select id="preview" aria-label="展示件预览"><option value="build">分层装配</option><option value="print">切片层纹</option><option value="cnc">弧轨空行程</option></select><button id="assemble">播放</button></div>
+   <canvas width="540" height="182" id="plan"></canvas>
+   <input type="range" min="0" max="100" id="progress" value="0" aria-label="制造预览进度">
+   <p id="step" class="caption"></p>
+   <h2>下载文件 <span>仅限非临床教具</span></h2>
+   <div id="downloads"></div>
+   <h2>物料明细 <span id="total"></span></h2>
+   <input type="search" id="find" placeholder="搜索编号、名称或材料" aria-label="物料检索">
+   <div id="bom"></div>
+  </div>
+ </div>
+</aside>
+<script type="module" src="./assets/studio.js"></script>
+
+<style id="cantus-brand-3d-css">
+.cantus-brand-3d{
+  position:fixed;top:60px;left:16px;z-index:18;pointer-events:none;user-select:none;-webkit-user-select:none;
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;
+  background:rgba(9,14,18,.68);border:1px solid rgba(94,234,212,.28);
+  box-shadow:0 4px 16px rgba(0,0,0,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1;
+}
+.cantus-brand-3d .cb-name{font-size:13px;font-weight:750;letter-spacing:.2px;color:#f3faf8}
+.cantus-brand-3d .cb-sep{width:1px;height:11px;background:rgba(255,255,255,.22)}
+.cantus-brand-3d .cb-sub{font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:#5eead4}
+@media(max-width:680px){.cantus-brand-3d{top:54px;left:10px;padding:4px 9px;}.cantus-brand-3d .cb-name{font-size:11.5px}.cantus-brand-3d .cb-sub{font-size:9px;letter-spacing:1px}}
+</style>
+<div id="cantus-brand-3d" class="cantus-brand-3d" aria-label="Cantus Engineer">
+  <svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span class="cb-name">Cantus</span><span class="cb-sep"></span><span class="cb-sub">Engineer</span>
+</div>
+
+
+</body>
+</html>

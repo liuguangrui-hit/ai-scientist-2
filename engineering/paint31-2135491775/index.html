@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Paint 31 汽车六机静电喷涂产线 · Cantus Engineering 数字孪生工作台</title>
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
+  <link rel="stylesheet" href="./assets/workbench_extra.css" />
+</head>
+<body class="ce-shell">
+  <!-- Zone [1]: Unified 48px Single-Line Top Bar -->
+  <header class="ce-topbar" role="banner">
+    <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台总览">← 工程平台</a>
+    <div class="ce-brand-title">
+      <svg class="ce-diamond-sm" width="16" height="16" viewBox="0 0 36 36" aria-hidden="true">
+        <path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/>
+        <path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/>
+        <path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/>
+      </svg>
+      <span class="ce-title-full">Paint 31 汽车六机静电喷涂产线</span>
+      <span class="ce-title-short">Paint 31 喷涂产线</span>
+      <span class="ce-track-pill">E6</span>
+    </div>
+
+    <div class="ce-kpi-bar" aria-label="核心实时物理指标">
+      <span class="ce-kpi-pill">传递效率 <strong id="kpi-te" class="ce-num">85.4%</strong></span>
+      <span class="ce-kpi-pill">膜厚 / CV <strong id="kpi-dft" class="ce-num">45.2 µm · 2.9%</strong></span>
+      <span class="ce-kpi-pill">防干涉 <strong id="kpi-bvh" class="ce-num">0 穿模</strong></span>
+    </div>
+
+    <div class="ce-top-actions">
+      <a class="ce-back-link ce-btn-report" href="./report.html" title="查看学术级多物理仿真与制造专著及下载 A4 PDF">学术报告</a>
+      <a class="ce-back-link ce-hide-mob" href="https://liuguangrui.top/ai-scientist-2/previews/paint-31-2135491775/" target="_blank" rel="noopener" title="打开原版 3D 科普展品">原版 3D</a>
+      <button type="button" class="ce-back-link ce-hide-mob" id="btn-reset" title="恢复默认视角、姿态与工艺参数">重置</button>
+      <button type="button" class="ce-back-link ce-btn-drawer" id="btn-drawer" aria-expanded="true" title="展开或收起右侧工程工作台">工作台</button>
+    </div>
+  </header>
+
+  <!-- Subtle Top-Left 2D Brand Corner Badge (pointer-events: none) -->
+  <div id="cantus-brand-3d" class="cantus-brand-3d" aria-label="Cantus Engineer">
+    <svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true">
+      <path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/>
+      <path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/>
+      <path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/>
+    </svg>
+    <span class="cb-name">Cantus</span><span class="cb-sep"></span><span class="cb-sub">ENGINEER</span>
+  </div>
+
+  <!-- Main 3D Viewport (>= 72% Desktop / >= 80% Mobile) -->
+  <main id="viewport-wrap" class="ce-viewport">
+    <canvas id="gl-canvas"></canvas>
+    <div id="loading-overlay" class="ce-loading">正在加载 Paint 31 六机涂装数字孪生模型与物理场数据…</div>
+    <!-- Fine SVG Leader Line + Floating Selected Part Label (No PBR tinting) -->
+    <svg id="leader-svg" class="ce-leader-svg" aria-hidden="true">
+      <line id="leader-line" x1="0" y1="0" x2="0" y2="0" stroke="#0fb59b" stroke-width="1.4" stroke-dasharray="4 2" style="display:none"/>
+      <circle id="leader-dot" cx="0" cy="0" r="3.5" fill="#0fb59b" style="display:none"/>
+    </svg>
+    <div id="part-tag" class="ce-part-tag" style="display:none"></div>
+    <!-- Calibrated Physical Field Colorbar Overlay -->
+    <div id="field-legend" class="ce-field-legend" style="display:none">
+      <div class="fl-title" id="fl-title">漆膜干膜厚度 DFT (µm)</div>
+      <div class="fl-bar" id="fl-bar"></div>
+      <div class="fl-ticks ce-num"><span id="fl-min">36</span><span id="fl-mid">45</span><span id="fl-max">54</span></div>
+    </div>
+  </main>
+
+  <!-- Zone [2] & [3]: Bottom Centered 6-Mode Dock + NL Bar -->
+  <section class="ce-bottom-dock" aria-label="交互模式与自然语言操控台">
+    <!-- Dynamic Pop-up Bar for Explosion (0-100%) -->
+    <div id="pop-explode" class="ce-pop-bar" style="display:none">
+      <span>产线爆炸拆解</span>
+      <input id="sl-explode" type="range" min="0" max="100" step="1" value="0" aria-label="爆炸拆解百分比"/>
+      <strong id="val-explode" class="ce-num">0%</strong>
+    </div>
+    <!-- Dynamic Pop-up Bar for Real-Time Sectioning (X/Y/Z) -->
+    <div id="pop-section" class="ce-pop-bar" style="display:none">
+      <span>实时剖切轴</span>
+      <div class="ce-seg-group">
+        <button type="button" class="ce-seg-btn active" data-sec-axis="x">X</button>
+        <button type="button" class="ce-seg-btn" data-sec-axis="y">Y</button>
+        <button type="button" class="ce-seg-btn" data-sec-axis="z">Z</button>
+      </div>
+      <input id="sl-section" type="range" min="0" max="100" step="1" value="55" aria-label="剖切平面位置"/>
+      <strong id="val-section" class="ce-num">55%</strong>
+    </div>
+    <!-- Concise 1-Line NL Feedback Toast -->
+    <div id="nl-toast" class="ce-nl-toast" style="display:none" role="status" aria-live="polite">
+      <span id="nl-toast-text"></span>
+      <button type="button" id="nl-toast-close" aria-label="关闭提示">×</button>
+    </div>
+
+    <!-- Unified 6-Mode Bar (Exact Canonical Order & Names) -->
+    <div class="ce-mode-bar" role="toolbar" aria-label="六模式交互切换">
+      <button type="button" class="ce-mode-btn active" data-mode="orbit" aria-pressed="true">轨道视角</button>
+      <button type="button" class="ce-mode-btn" data-mode="6dof" aria-pressed="false">整机 6-DoF</button>
+      <button type="button" class="ce-mode-btn" data-mode="drag" aria-pressed="false">零件拖拽</button>
+      <button type="button" class="ce-mode-btn" data-mode="explode" aria-pressed="false">爆炸拆解</button>
+      <button type="button" class="ce-mode-btn" data-mode="section" aria-pressed="false">实时剖切</button>
+      <button type="button" class="ce-mode-btn" data-mode="avatar" aria-pressed="false">骨架 Avatar</button>
+    </div>
+
+    <!-- Unified Natural Language Command Bar -->
+    <form id="nl-form" class="ce-nl-bar" autocomplete="off">
+      <input id="nl-input" type="text" placeholder="输入中文指令：启动六机同步面漆节拍 / 抬起1号臂检修旋杯 / 爆炸40%…" aria-label="中文自然语言工程指令" />
+      <div class="ce-nl-chips">
+        <button type="button" class="ce-chip" data-nl="暂停并抬起 1 号臂检修旋杯">1号臂检修</button>
+        <button type="button" class="ce-chip" data-nl="展开产线爆炸 40%">爆炸 40%</button>
+        <button type="button" class="ce-chip" data-nl="切换VOC层流速度云图">VOC云图</button>
+      </div>
+      <button type="submit" class="ce-nl-send">执行</button>
+    </form>
+  </section>
+
+  <!-- Zone [4]: Unified Right Collapsible 352px Workbench (4 Canonical Tabs) -->
+  <aside id="workbench-drawer" class="ce-drawer" aria-label="工程数字孪生工作台">
+    <nav class="ce-tabs" role="tablist">
+      <button type="button" class="ce-tab active" data-tab="control" role="tab" aria-selected="true">操控与骨架</button>
+      <button type="button" class="ce-tab" data-tab="param" role="tab" aria-selected="false">参数化建模</button>
+      <button type="button" class="ce-tab" data-tab="sim" role="tab" aria-selected="false">多物理仿真</button>
+      <button type="button" class="ce-tab" data-tab="mfg" role="tab" aria-selected="false">制造与下载</button>
+    </nav>
+
+    <div class="ce-drawer-body">
+      <!-- TAB 1: 操控与骨架 -->
+      <div class="ce-pane active" data-pane="control">
+        <div class="ce-card">
+          <div class="ce-card-title">车间 PLC 节拍与六机姿态操控</div>
+          <div class="ce-row-btns">
+            <button type="button" class="ce-act-btn primary" id="btn-takt-play">暂停节拍</button>
+            <button type="button" class="ce-act-btn" id="btn-r1-service">1号臂检修</button>
+            <button type="button" class="ce-act-btn" id="btn-skid-step">滑橇步进</button>
+          </div>
+          <div class="ce-slider-row">
+            <label for="sl-skid-x">双轨白车身滑橇 X 位移</label>
+            <span id="val-skid-x" class="ce-num">0.26 m</span>
+          </div>
+          <input id="sl-skid-x" type="range" min="-5.40" max="9.60" step="0.05" value="0.26"/>
+          <div class="ce-robot-pills" id="robot-pills">
+            <button type="button" class="ce-rpill active" data-robot="0">R1 近前</button>
+            <button type="button" class="ce-rpill" data-robot="1">R2 近中</button>
+            <button type="button" class="ce-rpill" data-robot="2">R3 近后</button>
+            <button type="button" class="ce-rpill" data-robot="3">R4 远前</button>
+            <button type="button" class="ce-rpill" data-robot="4">R5 远中</button>
+            <button type="button" class="ce-rpill" data-robot="5">R6 远后</button>
+          </div>
+          <div id="joint-sliders" class="ce-joint-grid"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">通用骨架 Avatar 与全行程 BVH 碰撞审计</div>
+          <div class="ce-kv-grid">
+            <div><span>总自由度</span><strong class="ce-num">37-DoF (6×6+1)</strong></div>
+            <div><span>全行程互穿</span><strong id="bvh-clash" class="ce-num ce-ok">0 处 · PASS</strong></div>
+            <div><span>最小机间净距</span><strong id="bvh-r2r" class="ce-num">292.6 mm</strong></div>
+            <div><span>ATEX PLC 状态</span><strong id="plc-state" class="ce-num ce-ok">Ex d ib 在线</strong></div>
+          </div>
+          <div class="ce-check-row">
+            <label><input type="checkbox" id="chk-avatar"/> 显示六机骨架线架</label>
+            <label><input type="checkbox" id="chk-bvh-box"/> 显示 BVH 碰撞包络</label>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">产线核心部件目录（点击描边聚焦）</div>
+          <div id="part-list" class="ce-part-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: 参数化建模 -->
+      <div class="ce-pane" data-pane="param">
+        <div class="ce-card">
+          <div class="ce-card-title">涂装工艺与几何参数实时联动（5 关键变量）</div>
+          <div class="ce-param-item">
+            <div class="ce-slider-row"><label for="p-vline">线体输送速度 <code>v_line</code></label><strong id="pv-vline" class="ce-num">4.20 m/min</strong></div>
+            <input id="p-vline" type="range" min="2.50" max="6.50" step="0.10" value="4.20"/>
+          </div>
+          <div class="ce-param-item">
+            <div class="ce-slider-row"><label for="p-hv">高压静电电压 <code>U_hv</code></label><strong id="pv-hv" class="ce-num">-60.0 kV</strong></div>
+            <input id="p-hv" type="range" min="-90" max="-30" step="1" value="-60"/>
+          </div>
+          <div class="ce-param-item">
+            <div class="ce-slider-row"><label for="p-rpm">旋杯雾化转速 <code>N_bell</code></label><strong id="pv-rpm" class="ce-num">35,000 RPM</strong></div>
+            <input id="p-rpm" type="range" min="20000" max="50000" step="500" value="35000"/>
+          </div>
+          <div class="ce-param-item">
+            <div class="ce-slider-row"><label for="p-vair">下吹层流风速 <code>v_air</code></label><strong id="pv-vair" class="ce-num">0.35 m/s</strong></div>
+            <input id="p-vair" type="range" min="0.20" max="0.55" step="0.01" value="0.35"/>
+          </div>
+          <div class="ce-param-item">
+            <div class="ce-slider-row"><label for="p-dist">静电喷涂靶距 <code>standoff_mm</code></label><strong id="pv-dist" class="ce-num">220 mm</strong></div>
+            <input id="p-dist" type="range" min="150" max="320" step="5" value="220"/>
+          </div>
+          <button type="button" class="ce-act-btn full" id="btn-param-reset">恢复默认工艺与几何参数</button>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时多物理耦合重算指标</div>
+          <div class="ce-kv-grid">
+            <div><span>均膜厚度 DFT</span><strong id="pm-dft" class="ce-num">45.2 µm</strong></div>
+            <div><span>膜厚均匀性 CV</span><strong id="pm-cv" class="ce-num ce-ok">2.9%</strong></div>
+            <div><span>上漆传递效率 TE</span><strong id="pm-te" class="ce-num ce-ok">85.4%</strong></div>
+            <div><span>雾滴 SMD d32</span><strong id="pm-smd" class="ce-num">20.8 µm</strong></div>
+            <div><span>峰值 VOC 浓度</span><strong id="pm-voc" class="ce-num ce-ok">10.2% LEL</strong></div>
+            <div><span>整线实时功耗</span><strong id="pm-pwr" class="ce-num">55.3 kW</strong></div>
+          </div>
+          <div id="pm-alarm" class="ce-alarm" style="display:none"></div>
+          <p class="ce-hint">对应本地 CAD 源码 <code>cad_paint31_parametric.py</code> 参数：<code>bell_cup_od_mm=65</code>、<code>pedestal_wall_t_mm=14</code>、<code>pedestal_gusset_t_mm=12</code>。</p>
+        </div>
+      </div>
+
+      <!-- TAB 3: 多物理仿真 -->
+      <div class="ce-pane" data-pane="sim">
+        <div class="ce-card">
+          <div class="ce-card-title">三维物理场云图叠加</div>
+          <div class="ce-overlay-grid" id="field-btns">
+            <button type="button" class="ce-act-btn active" data-field="none">默认 PBR</button>
+            <button type="button" class="ce-act-btn" data-field="dft">漆膜厚度 DFT</button>
+            <button type="button" class="ce-act-btn" data-field="cfd">VOC / 层流 CFD</button>
+            <button type="button" class="ce-act-btn" data-field="es">静电雾化场</button>
+            <button type="button" class="ce-act-btn" data-field="fea">底座应力 FEA</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">ROG 实跑开源求解器核心核验矩阵</div>
+          <div id="sim-metrics-table" class="ce-sim-list"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">商业 CAE 工业对标交接</div>
+          <div class="ce-cae-tags">
+            <span>ANSYS Fluent DPM+UDF</span>
+            <span>MSC Adams 6-Robot</span>
+            <span>Siemens Process Simulate</span>
+            <span>SolidWorks Simulation</span>
+          </div>
+          <p class="ce-hint">独立空目录全套复跑偏差 <strong id="sim-drift" class="ce-num">0.000%</strong>（≤ 2.0% 红线），支持一键在「制造与下载」页签获取全套原生边界交接包与学术技术专著。</p>
+        </div>
+      </div>
+
+      <!-- TAB 4: 制造与下载 -->
+      <div class="ce-pane" data-pane="mfg">
+        <div class="ce-card">
+          <div class="ce-card-title">三维分步装配与工艺预演</div>
+          <div class="ce-slider-row">
+            <label for="sl-asm">产线分步装配进度</label>
+            <strong id="val-asm" class="ce-num">5/5 完工</strong>
+          </div>
+          <input id="sl-asm" type="range" min="1" max="5" step="1" value="5"/>
+          <div id="asm-note" class="ce-hint">步骤 5：-60 kV 高速旋杯组装、防爆 PLC 连线与干跑防干涉标定。</div>
+
+          <div class="ce-slider-row" style="margin-top:8px">
+            <label for="sl-slice">增材切片层纹预演 (0.20 mm)</label>
+            <strong id="val-slice" class="ce-num">100%</strong>
+          </div>
+          <input id="sl-slice" type="range" min="10" max="100" step="5" value="100"/>
+          <div class="ce-row-btns" style="margin-top:8px">
+            <button type="button" class="ce-act-btn" id="btn-cnc-preview">切换 CNC 刀路轨迹</button>
+            <a class="ce-act-btn primary" href="./report.html">打开学术专著</a>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">100% 质量对账多级 BOM（残差 0.000 kg）</div>
+          <input id="bom-filter" class="ce-search" type="text" placeholder="检索零部件、材料或工艺…" aria-label="检索 BOM 物料"/>
+          <div id="bom-table" class="ce-bom-list"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">工程交付包与技术报告下载</div>
+          <div id="dl-list" class="ce-dl-list"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>

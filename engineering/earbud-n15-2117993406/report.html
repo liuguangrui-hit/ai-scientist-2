@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>TEAR N°15 透明耳机的声腔、混合降噪与薄壳承载 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "TEAR N°15   /   E4   ·   ELECTROACOUSTICS";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Verified Open-Source Reproducibility & Engineering Dossier";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+<style>body{font-variant-numeric:tabular-nums} .plate-zoom{display:block;min-width:0;cursor:zoom-in}
+.paper-sheet a{color:var(--accent)}.leaf,#sec-platforms{scroll-margin-top:70px}
+.eq-math{font-family:"Times New Roman","Microsoft YaHei",serif;overflow-wrap:anywhere}
+table.booktabs thead tr{border-bottom:1px solid var(--rule-light)}
+@media screen{
+.paper-sheet{max-width:955px;font-family:"Microsoft YaHei","Segoe UI",sans-serif}
+p.body-p,.abstract-sec{font-size:15px;line-height:1.88}p.body-p{margin-bottom:12px}
+h2.sec-title{font-size:21px;padding-bottom:10px;margin-top:36px}h3.sub-title{font-size:16px;margin:22px 0 9px}
+table.booktabs{font-size:13px;line-height:1.6}.tbl-caption,figure.sci-fig figcaption,.eq-row,.ref-list li{font-size:13px}
+table.booktabs td,table.booktabs th{padding:6px}
+table.plat-tbl,table.plat-tbl td.p-deck{font-size:12.5px}
+.plat-head,.plat-tier-bar{flex-wrap:wrap}.plat-head-title,.plat-tier-bar{font-size:14px}
+.rep-toolbar{flex-wrap:wrap}.tbl-wrap{margin:16px 0 20px}.fig-frame{background:white}
+.tb-header-line,.rep-footer{flex-wrap:wrap}.ref-list li{overflow-wrap:anywhere}
+}
+@media screen and (max-width:760px){
+.rep-toolbar{gap:3px;justify-content:space-between;padding:8px 7px}
+.rep-tb-left,.rep-tb-right{gap:4px}.tb-btn,.tb-link{font-size:11px!important;padding:6px!important;white-space:nowrap}
+.rep-tb-right button[onclick]{display:none}.title-block h1{font-size:22px}
+.plat-head-title{font-size:13px}.plat-tier-bar span{white-space:normal}.plat-tier-bar{gap:3px}
+#ch7 .fig-frame{grid-template-columns:1fr!important}table.booktabs{min-width:560px}
+.shot-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.shot-card figcaption{padding:3px;font-size:10px}
+h2.sec-title{font-size:18px}.eq-row{padding:8px 0;gap:4px}.tbl-wrap{max-width:100%;overflow-x:auto}
+}
+@page{margin:12mm 13mm 13mm 13mm}
+@media print{
+.leaf:not(#ch1){break-before:page}.leaf:not(#ch1) section.rep-sec{margin-top:0}
+p.body-p{font-size:11.5px;line-height:1.56;margin-bottom:6px}
+h2.sec-title{font-size:15px}h3.sub-title{font-size:12.4px}
+table.booktabs{font-size:9.9px}table.booktabs td,table.booktabs th{padding:3px 4px}
+.tbl-caption{font-size:10.5px}.eq-row,.eq-math{font-size:11.2px}
+figure.sci-fig figcaption{font-size:10px}
+table.plat-tbl{font-size:9.8px}.plat-head-title{font-size:11px}.plat-tier-bar{font-size:9.6px}
+.abstract-sec{font-size:11px}ol.ref-list{font-size:9.2px}
+.paper-sheet a{color:inherit;text-decoration:none}
+}
+@media print{
+.leaf:not(#ch1) p.body-p{font-size:10.85px;line-height:1.49;margin-bottom:5px}
+.leaf:not(#ch1) table.booktabs{font-size:9.3px}
+.leaf:not(#ch1) table.booktabs td,.leaf:not(#ch1) table.booktabs th{padding:2.5px 4px}
+.leaf:not(#ch1) .tbl-wrap{margin:6px 0 8px}
+.leaf:not(#ch1) .tbl-caption{font-size:9.8px}
+#ch10 p.body-p,#ch6 p.body-p{font-size:11.4px;line-height:1.55}
+}
+@media print{
+#ch2.leaf p.body-p{font-size:10.25px;line-height:1.40;margin-bottom:4px}
+#ch2.leaf .eq-row{margin:4px 0;padding:3px 4px}
+#ch2.leaf h3.sub-title{margin:6px 0 3px}
+#ch2.leaf table.booktabs td,#ch2.leaf table.booktabs th{padding:1.9px 3px;font-size:9.1px}
+#ch4.leaf p.body-p,#ch5.leaf p.body-p{font-size:10.6px;line-height:1.45}
+#ch4.leaf table.booktabs td,#ch5.leaf table.booktabs td{padding:2.1px 4px}
+#ch4 .fig-frame,#ch5 .fig-frame{width:95%;margin:auto}
+#ch10.leaf p.body-p{font-size:11.65px;line-height:1.65}
+#ch10.leaf table.booktabs td{padding:3.5px 4px;font-size:10px}
+#ch9.leaf p.body-p{font-size:11.25px;line-height:1.56}
+#ch6.leaf p.body-p{font-size:11.4px;line-height:1.53}
+}
+</style></head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./index.html" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#ch2">阻抗</a>
+<a class="toc-pill" href="#ch3">频响</a>
+<a class="toc-pill" href="#ch4">降噪</a>
+<a class="toc-pill" href="#ch5">力学</a>
+<a class="toc-pill" href="#ch6">质量</a>
+<a class="toc-pill" href="#ch7">制造</a>
+<a class="toc-pill" href="#ch8">鲁棒性</a>
+<a class="toc-pill" href="#ch9">天线</a>
+<a class="toc-pill" href="#ch10">复核</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="downloads/earbud-n15-2117993406_technical_report.pdf" download="earbud-n15-2117993406_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E4</span>
+        <span class="doc-ctrl">CE–E4–N15 · Rev. 2.0 · 2026-12-27</span>
+      </div>
+      <h1>TEAR N°15 透明耳机的声腔、混合降噪与薄壳承载</h1>
+      <p class="subtitle">An 11 mm moving-coil earphone · Coupled acoustic loading, control robustness and manufacturing limits</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">研究对象</span><span class="mv">单耳 · 4.900 g 设计预算</span></div>
+<div class="meta-item"><span class="mk">输入</span><span class="mv">31.62 mV RMS · 标称密封</span></div>
+<div class="meta-item"><span class="mk">参考声压</span><span class="mv">20 μPa · 1 kHz 对齐 94 dB</span></div>
+<div class="meta-item"><span class="mk">证据等级</span><span class="mv">工程计算与原型设计</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>一副耳塞在耦合器上校平后，佩戴稍松，降噪还剩多少？本研究从 11 mm 动圈的反电动势出发，把振膜两面的腔压、耳道负载与双麦控制器放进同一频域模型。在标称密封、固定均衡器下，20 Hz 至 20 kHz 计算幅频相对 Harman IE 2019 目标的最大绝对误差为 0.35 dB。主动衰减在 40.0 Hz 达到 42.98 dB，按等对数带宽输入功率积分，40 至 1,500 Hz 的等效衰减为 13.37 dB。两项指标分别回答窄带和宽带问题。</p><p>另以 128 个组合角点检验同一组滤波器对制造和密封变化的敏感性。0.75 mm 透明壳按 30 N 捏压与 1.5 m 跌落分别核算，后者对停止行程敏感。计算、CAD 尺寸与原作外形分别留档，尚无样机、消声室或整机跌落实验支持量产宣称。</p>
+      <p class="kw-row"><strong>Keywords:</strong> 电动式换能器，微孔声阻，闭塞耳模拟器，主动噪声控制，聚碳酸酯，轴对称有限元</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">核心仿真平台架构　/　Simulation platforms</span>
+        <span class="plat-head-meta">3 Executed Solvers · 3 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>开源实跑验证引擎</span>
+        <span class="tier-tag">Independent Rerun Verified · 0.000% Drift</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">NumPy 2.5.5</td><td class="p-dom">电声网络与头部加载</td><td class="p-spec">复阻抗、50 Ω 端口与压力传递</td><td class="p-stat"><span class="v-pass">复算一致</span></td></tr><tr><td class="p-name">SciPy 1.18.1</td><td class="p-dom">膜模态与控制</td><td class="p-spec">广义特征值、FIR 与混合 ANC</td><td class="p-stat"><span class="v-pass">复算一致</span></td></tr><tr><td class="p-name">scikit-fem 13.0.0</td><td class="p-dom">壳体有限元</td><td class="p-spec">轴对称与三维侧捏各三级网格</td><td class="p-stat"><span class="v-pass">复算一致</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>商业 CAE 工业对标与交接平台</span>
+        <span class="tier-tag">边界包已归档 · 商业软件未运行</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">COMSOL Acoustics</td><td class="p-dom">Pressure Acoustics</td><td class="p-scope">腔体与耳模拟器负载</td><td class="p-deck">COMSOL/<wbr>variables.txt</td></tr><tr><td class="p-name">ANSYS Mechanical</td><td class="p-dom">MAPDL 静力</td><td class="p-scope">环压、侧捏、等效跌落</td><td class="p-deck">Mechanical/<wbr>make_<wbr>decks.py</td></tr><tr><td class="p-name">ANSYS HFSS</td><td class="p-dom">Driven Modal 对标</td><td class="p-scope">头模间距与端口电路</td><td class="p-deck">HFSS/<wbr>reference.cir</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+
+    
+
+    <div class="shot-strip">
+<figure class="shot-card"><img src="report_assets/shot_1.jpg" alt="Fig. 0(a)." loading="eager" /><figcaption><strong>Fig. 0(a).</strong> 原作外形与透明装配层次</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_2.jpg" alt="Fig. 0(b)." loading="eager" /><figcaption><strong>Fig. 0(b).</strong> 工程件沿导音轴分离</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_3.jpg" alt="Fig. 0(c)." loading="eager" /><figcaption><strong>Fig. 0(c).</strong> 剖切声腔与声压显示</figcaption></figure>
+</div>
+
+    <div class="leaf" id="ch1"><section class="rep-sec"><h2 class="sec-title"><span class="sec-num">01</span>判读结果时先固定测试边界</h2><div class="tbl-wrap"><div class="tbl-caption"><strong>表 1　设计评审值与可用范围</strong></div><table class="booktabs"><thead><tr><th>考核量</th><th>计算值</th><th>设计门槛</th><th>判定与限制</th></tr></thead><tbody><tr><td>幅频最大绝对偏差</td><td>0.346 dB</td><td>≤ 3.5 dB</td><td>满足 · 密封，固定数字均衡</td></tr><tr><td>主动衰减峰值</td><td>42.98 dB</td><td>≥ 40 dB</td><td>满足 · 未加被动隔声</td></tr><tr><td>最小下降穿越裕度</td><td>49.11°</td><td>&gt; 35°</td><td>满足 · 额定反馈</td></tr><tr><td>分割振动特征频率</td><td>13.299 kHz</td><td>&gt; 8.5 kHz</td><td>满足 · 轴对称近似</td></tr><tr><td>轴向指捏安全系数</td><td>38.10</td><td>≥ 2.0</td><td>满足 · 轴向环载</td></tr><tr><td>带端板侧捏安全系数</td><td>5.09</td><td>≥ 2.0</td><td>名义满足 · 无端板 1.28–1.69，未满足</td></tr><tr><td>跌落等效安全系数</td><td>15.12</td><td>≥ 2.0</td><td>满足 · 限停程 2.50 mm，0.10 mm 失效</td></tr></tbody></table></div><p class="body-p">原作 Earbud.blend 的 OPEN、XRAY 与 HEAT 三个场景分别给出 145、140 与 113 个网格对象。我们保留原作的透明壳轮廓、短柄方向和内部件层次，用单独的工程装配确定工作间隙。外观模型能说明部件在画面中的相对位置，精密配合应读取工程图。工程坐标以振膜为原点，负 X 指向耳道，负 Y 沿耳柄向下。</p><p class="body-p">读图时先比较第 3 节中固定均衡前后的差别，再把第 4 节的主动衰减与第 8 节的佩戴扰动合读。涉及开模的判断应同时查第 5 节的加载假设与第 7 节的尺寸链。评审中的“满足”只指本行列出的数值条件。</p></section></div><div class="leaf" id="ch2"><section class="rep-sec"><h2 class="sec-title"><span class="sec-num">02</span>从音圈电压到耳模拟器终端的复声压</h2><h3 class="sub-title">2.1　两个机电变换与一项反作用</h3><p class="body-p">取时间约定 exp(jωt)，以有效值相量表示正弦激励。音圈电流 i 穿过径向气隙，磁场对绕组产生轴向力 Bℓi。振膜向耳道运动时，音圈也在运动，感应电压 Bℓv 与外加电压相抵。把电流代回机械方程，得到与速度成正比的电磁负载。计算中保留线圈电感，所以这个负载含有虚部。若把全部输入电压除以直流电阻再直接乘力因子，会漏掉由负载反射回源端的阻尼。</p><p class="body-p">名义单元外径 11 mm，积分体积速度使用直径 9 mm 的等效活塞，作用面积 63.617 mm²。N52 磁钢厚 1.30 mm，径向磁隙 0.35 mm，回线相对磁导率 1.05，漏磁与绕组耦合系数合并取 0.78。按等截面磁势平衡，Bδ = Br η / (1 + μrec g / hm) = 0.8757 T。平均直径 5 mm 的 28 匝 CCAW 给出有效线长 0.4398 m，Bℓ = 0.3851 N/A。该结果是磁隙均值，未求极片局部饱和。</p><div class="eq-row"><div class="eq-math">Zₑ = Rₑ + sLₑ　　 Zₘ = Rₘ + sMₘ + K/s + S²(Zf + Zr)　　 v/U = (Bℓ/Zₑ) / [Zₘ + (Bℓ)²/Zₑ]</div><div class="eq-no">(1)</div></div><p class="body-p">Rₑ = 16.0 Ω，Lₑ = 28.0 μH。机械支路的运动质量 8.00 mg 包含等效随动负载，阻尼 0.027 N·s/m，悬挂刚度 160 N/m。移去腔体和电磁支路后，机械固有频率为 711.8 Hz。复装后峰位移动属于负载效应。正向体积速度 Sv 使前腔增压、后腔减压，净压差力由两个阻抗相加得到。相减会错误消去两面共同施加的阻力。</p><h3 class="sub-title">2.2　并联泄压孔与串联导音管</h3><p class="body-p">令空气密度为 1.204 kg/m³，声速 343 m/s，动力黏度 1.81e-05 Pa·s。每个腔体用容积顺性 C 表示。孔内气柱提供声质量 M，短孔两端辐射以总附加长度 0.85d 近似，黏性损耗用准稳态圆管式估算。固定网材的面流阻乘以面积的倒数得到集总声阻。扩孔保持网布等级，网阻随 d 的负二次方缩放，圆管黏阻随负四次方变化。高频黏热边界层和微孔毛刺可能改变这一规律。</p><div class="eq-row"><div class="eq-math">C = V/(ρc²)　　 M = 4ρ(l + 0.85d)/(πd²)　　 Zp = Rmesh + 128ηl/(πd⁴) + sM　　 fH = (2π√MC)⁻¹</div><div class="eq-no">(2)</div></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 2　气柱与阻尼网拆分。声质量单位 Pa·s²/m³，两列声阻单位 MPa·s/m³</strong></div><table class="booktabs"><thead><tr><th>支路</th><th>孔径 mm</th><th>长度 mm</th><th>声质量</th><th>黏阻</th><th>网阻</th><th>孤立 fH / Hz</th></tr></thead><tbody><tr><td>前腔泄压</td><td>0.160</td><td>0.75</td><td>53,055.49</td><td>843.9564</td><td>3000.00</td><td>671.5</td></tr><tr><td>后腔基准</td><td>0.400</td><td>0.75</td><td>10,443.43</td><td>21.6053</td><td>30.00</td><td>873.8</td></tr><tr><td>后腔扩孔</td><td>0.520</td><td>0.75</td><td>6,757.81</td><td>7.5646</td><td>17.75</td><td>1086.2</td></tr><tr><td>导音管</td><td>3.500</td><td>4.00</td><td>872.86</td><td>0.0197</td><td>18.00</td><td>串接耳腔</td></tr></tbody></table></div><p class="body-p">孤立亥姆霍兹频率只刻画气柱惯性与腔体顺性的交点。前腔另接导管，声网还会降低品质因数，整机低频截止不能从表中直接抄取。后腔 0.450 cm³ 的顺性和泄压孔并联。前腔 0.150 cm³ 有三条并联路径，分别为容积顺性、泄压孔以及导音管与终端负载的串联路径。耳套漏气放在导音管末端，阻网位于前端，区分这两个节点才能分离插入变化与滤网堵塞。</p><h3 class="sub-title">2.3　闭塞耳网络的递推与量纲</h3><p class="body-p">采用 Gazzola 等给出的耳模拟器元件表 [2]。只取其声学负载，本文驱动器遵循式 (1)。定义 Z₂、Z₄ 为各自串联的 RLC，Z₅ = sL₅ + 1/(sC₅)。由远及近计算 Zb = 1/(sC₃ + 1/Z₄ + 1/Z₅)，Za = 1/[sC₁ + 1/Z₂ + 1/(sL₃ + Zb)]，入口阻抗 Zear = sL₁ + Za。最后一级电容两端压力对应传声器位置。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 3　耳模拟器五个分段的离散常数。顺性按体积变化量除以压力定义</strong></div><table class="booktabs"><thead><tr><th>段</th><th>L / Pa·s²·m⁻³</th><th>C / 10⁻¹² m³·Pa⁻¹</th><th>R / MPa·s·m⁻³</th><th>连接方式</th></tr></thead><tbody><tr><td>1</td><td>84.1</td><td>0.983</td><td>—</td><td>入口惯性与节点 A</td></tr><tr><td>2</td><td>9722</td><td>1.760</td><td>57.2</td><td>A 至侧腔</td></tr><tr><td>3</td><td>128.1</td><td>1.500</td><td>—</td><td>A 至节点 B</td></tr><tr><td>4</td><td>1366</td><td>1.850</td><td>82.3</td><td>B 至侧腔</td></tr><tr><td>5</td><td>126.4</td><td>1.480</td><td>—</td><td>B 至测量面</td></tr></tbody></table></div><div class="eq-row"><div class="eq-math">pout = SvZf · Zt/(Zn + Zt) · (Za/Zear) · Zb/(sL₃ + Zb) · 1/(sC₅Z₅)</div><div class="eq-no">(3)</div></div><p class="body-p">式 (3) 的 Zn 为导音管阻抗，Zt 为 Zear 与泄漏支路并联后的值。漏气滑块 λ 在 0 与 1 间改变并联导纳 λ/(Rleak + sMleak)。零值切断旁路，满值仍有有限阻抗，读数不代表缝隙面积百分比。IEC 60318-4 的耳模拟范围是 100 Hz 至 10 kHz [1]。两端延伸频带保留计算结果，用于检查趋势和数字滤波器边缘。真实耳道几何、插入深度和机械密封的离散仍需单独测量。</p><h3 class="sub-title">2.4　压力节点和端口反射的交叉检查</h3><p class="body-p">同一驱动下，前腔、后腔与测量面各有自己的参考位置。下表以相同参考声压列出三个幅值，未对各列单独归一。若用传声器实测前腔，需先校正引压管负载，尤其不能把靠膜片的近端压力直接当作鼓膜声压。对复数结果还需检查后腔速度正负号，幅值相等并不意味着两腔同相。</p><p class="body-p">把负载折算到电气端，端口阻抗为 Zₑ + (Bℓ)²/Zₘ。这里的 Zₘ 取式 (1) 括号内机械与声学之和，避免两次计入反电动势。该量受后腔和悬挂共同影响，既可用于诊断堵孔，也可辅助区分线圈电阻漂移与密封异常。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 3a　固定均衡下的压力节点和输入阻抗幅值。定压灵敏度按声压级减去电压分贝数得到</strong></div><table class="booktabs"><thead><tr><th>频率 Hz</th><th>前腔 dB</th><th>后腔 dB</th><th>终端 dB</th><th>端口 Ω</th><th>灵敏度 dB SPL/V</th></tr></thead><tbody><tr><td>20</td><td>101.593</td><td>76.839</td><td>101.592</td><td>16.007</td><td>142.880</td></tr><tr><td>50</td><td>100.575</td><td>83.599</td><td>100.567</td><td>16.017</td><td>142.818</td></tr><tr><td>100</td><td>96.975</td><td>86.062</td><td>96.943</td><td>16.049</td><td>142.557</td></tr><tr><td>200</td><td>93.218</td><td>88.597</td><td>93.089</td><td>16.149</td><td>141.541</td></tr><tr><td>500</td><td>93.378</td><td>98.288</td><td>92.608</td><td>16.301</td><td>136.010</td></tr><tr><td>1000</td><td>96.696</td><td>105.336</td><td>93.998</td><td>16.252</td><td>131.425</td></tr><tr><td>1500</td><td>98.988</td><td>103.062</td><td>96.561</td><td>16.418</td><td>136.389</td></tr><tr><td>5000</td><td>111.276</td><td>97.940</td><td>101.721</td><td>16.516</td><td>133.627</td></tr><tr><td>10000</td><td>107.872</td><td>96.417</td><td>93.230</td><td>16.090</td><td>116.363</td></tr><tr><td>20000</td><td>92.969</td><td>82.937</td><td>73.417</td><td>16.354</td><td>96.299</td></tr></tbody></table></div></section></div><div class="leaf" id="ch3"><section class="rep-sec"><h2 class="sec-title"><span class="sec-num">03</span>固定均衡后的频响、低频泄漏与小信号谐波</h2><h3 class="sub-title">3.1　同一目标下的三条曲线</h3><p class="body-p">声压级以 20 μPa 为基准。为区分换能效率与调音精度，对同一耳模拟器先保留定压扫描，再施加一个冻结的有限脉冲响应滤波器。输入 31.623 mV RMS 作用于标称 16 Ω 纯阻时为 0.0625 mW。实机端口阻抗含电感和机械反射项，表中原始响应属于定电压条件。把它换算成单位电功率灵敏度时，应逐点用电压和共轭电流乘积的实部，不能沿全带套用 16 Ω。</p><p class="body-p">采用 AutoEq 的 Harman in-ear 2019 离散表 [3]，在对数频率轴上插值，平移到 1 kHz 为 94 dB。目标描述所选耳模拟器处的相对谱形。基准电压下，裸单元最大偏差为 18.56 dB。以 2,049 个对数频点构造补偿，增益限于 −50 至 +20 dB，Kaiser 窗参数 4.5，采样率 96 kHz，长度 4,097。这个对称滤波器的群延迟为 21.33 ms，只用于音频通路。</p><figure class="sci-fig"><div class="fig-frame"><a class="plate-zoom" href="report_assets/fig1.webp" target="_blank" rel="noopener" title="打开原尺寸图"><img class="fig-img" src="report_assets/fig1.webp" alt="密封与泄漏。左图的浅色带以目标为中心，宽度为 ±3.5 dB。右图保留同一滤波器，以密封值为零点，分别改变旁路导纳和后孔直径。" /></a></div><figcaption><strong>Fig. 1.</strong> 密封与泄漏。左图的浅色带以目标为中心，宽度为 ±3.5 dB。右图保留同一滤波器，以密封值为零点，分别改变旁路导纳和后孔直径。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 4　耳模拟器测量面声压级与运动量。扩孔、漏气均沿用名义均衡，位移为有效值</strong></div><table class="booktabs"><thead><tr><th>Hz</th><th>定压 dB</th><th>目标 dB</th><th>均衡 dB</th><th>扩孔 dB</th><th>λ=0.5 dB</th><th>电压 mV</th><th>位移 μm</th><th>THD %</th></tr></thead><tbody><tr><td>20</td><td>112.88</td><td>101.61</td><td>101.59</td><td>101.64</td><td>95.63</td><td>8.622</td><td>0.337</td><td>0.00185</td></tr><tr><td>40</td><td>112.85</td><td>101.42</td><td>101.10</td><td>101.18</td><td>97.63</td><td>8.176</td><td>0.312</td><td>0.00164</td></tr><tr><td>50</td><td>112.82</td><td>100.66</td><td>100.57</td><td>100.68</td><td>97.53</td><td>7.716</td><td>0.292</td><td>0.00152</td></tr><tr><td>100</td><td>112.56</td><td>96.81</td><td>96.94</td><td>97.28</td><td>94.63</td><td>5.240</td><td>0.192</td><td>0.000881</td></tr><tr><td>200</td><td>111.54</td><td>93.04</td><td>93.09</td><td>94.25</td><td>91.27</td><td>3.779</td><td>0.123</td><td>0.000376</td></tr><tr><td>500</td><td>106.01</td><td>92.60</td><td>92.61</td><td>96.50</td><td>91.93</td><td>6.759</td><td>0.114</td><td>0.000159</td></tr><tr><td>1000</td><td>101.42</td><td>94.00</td><td>94.00</td><td>92.46</td><td>93.79</td><td>13.449</td><td>0.119</td><td>0.000388</td></tr><tr><td>1500</td><td>106.39</td><td>96.56</td><td>96.56</td><td>94.66</td><td>96.38</td><td>10.200</td><td>0.106</td><td>0.000202</td></tr><tr><td>5000</td><td>103.63</td><td>101.72</td><td>101.72</td><td>101.73</td><td>101.76</td><td>25.394</td><td>0.076</td><td>4.47e-06</td></tr><tr><td>10000</td><td>86.36</td><td>93.23</td><td>93.23</td><td>93.23</td><td>93.09</td><td>69.713</td><td>0.066</td><td>8.85e-07</td></tr><tr><td>20000</td><td>66.30</td><td>73.39</td><td>73.42</td><td>73.42</td><td>73.29</td><td>71.763</td><td>0.014</td><td>1.6e-10</td></tr></tbody></table></div><h3 class="sub-title">3.2　低频失配的归因</h3><p class="body-p">主扫频 313 行的最大残差出现在 36.39 Hz，符号为 -0.346 dB。加密检查得到 0.349 dB。小残差说明名义线性系统可用该滤波器校平，不能据此估计不同人耳之间的差异。均衡后所需最大输入已达 147.55 mV，实际放大器还需为音乐峰值和抗噪信号的同时出现保留余量。</p><p class="body-p">将后孔从 0.40 扩到 0.52 mm，20、100、200 Hz 分别变化 +0.05、+0.33、+1.16 dB。相同位置的耳套泄漏会把低频压力直接旁路，扩后孔无法补回该损失。以未均衡 100 Hz 平台下降 3 dB 定义的低端交点为 1.12 Hz，来自 0.01–100 Hz 外推。工程验收应看带内离散值。</p><h3 class="sub-title">3.3　微扰法的适用振幅</h3><p class="body-p">以 200 μm 为位移标度，悬挂恢复力的二、三次归一系数取 0.06 和 0.35，力因子按位移平方减小，系数为 0.09。先由基波位移解二次谐波，再将二次位移与基波的混频项并入三次力。在 2f、3f 各自频率上求受力到终端声压的传函，谐波均方根之和开方后除以基波幅值。峰值 0.00185% 位于 20 Hz。这里的位移远小于参考值，模型未计摩擦、限幅或漏隙湍流。高频谐波还会越出耳模拟器的适用范围，表内小数只用于复算。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 4a　不重新拟合滤波器时的残差极值。误差为计算值减目标值</strong></div><table class="booktabs"><thead><tr><th>状态</th><th>极值频率 Hz</th><th>偏差 dB</th><th>20 Hz 偏差</th><th>100 Hz 偏差</th><th>1 kHz 偏差</th><th>3.5 dB 门槛</th></tr></thead><tbody><tr><td>定压原始</td><td>219.30</td><td>+18.560</td><td>+11.266</td><td>+15.746</td><td>+7.425</td><td>未通过</td></tr><tr><td>名义密封</td><td>36.39</td><td>-0.346</td><td>-0.022</td><td>+0.131</td><td>-0.002</td><td>通过</td></tr><tr><td>泄漏 0.5</td><td>20.00</td><td>-5.989</td><td>-5.989</td><td>-2.182</td><td>-0.211</td><td>未通过</td></tr><tr><td>泄漏 1.0</td><td>20.00</td><td>-10.584</td><td>-10.584</td><td>-4.338</td><td>-0.484</td><td>未通过</td></tr><tr><td>后孔 0.52 mm</td><td>550.85</td><td>+3.994</td><td>+0.023</td><td>+0.466</td><td>-1.541</td><td>未通过</td></tr></tbody></table></div><p class="body-p">扩孔后，20 Hz 的差别很小，整带最大偏差却增至 3.99 dB，越过设计门槛。换孔试验应覆盖中频，不能只在低端判断改动是否有效。</p></section></div><div class="leaf" id="ch4"><section class="rep-sec"><h2 class="sec-title"><span class="sec-num">04</span>混合主动降噪的残差与带外放大</h2><h3 class="sub-title">4.1　前馈抵消和反馈灵敏度</h3><p class="body-p">设外部参考噪声为单位声压，P 为经耳套到达耳内的被动路径，H 为音圈端电压到测量面的传递函数。前馈麦克风给出参考信号，反馈麦克风检测残余声压。参考端有 35 μs 的传播先行量，两条电路均计入 46 μs 的转换与运算延迟。故前馈总净延迟为 11 μs，反馈仍延迟 46 μs。骨传导拾音器用于语音，未作为第三个控制输入。</p><p class="body-p">以 F 表示含增益失配的前馈支路，B 表示反馈支路，L = HB。以关闭控制时的耳内噪声作分母，令 U = HF/P。相关部分按相量相减，前馈参考中的非相干量按功率相加。η = 0.025 给出噪声幅值比，正的 D 表示衰减。</p><div class="eq-row"><div class="eq-math">R = (1 − U)/(1 + L)　　D = −10 log₁₀ [ |R|² + η² |U/(1 + L)|² ]　　Dtotal = D − 20 log₁₀ |P|</div><div class="eq-no">(4)</div></div><figure class="sci-fig"><div class="fig-frame"><a class="plate-zoom" href="report_assets/fig2.webp" target="_blank" rel="noopener" title="打开原尺寸图"><img class="fig-img" src="report_assets/fig2.webp" alt="有源、被动和合计衰减与反馈回路的伯德图。阴影为主动设计带。右图实线读左轴，虚线读右轴，竖线标示下降穿越点。" /></a></div><figcaption><strong>Fig. 2.</strong> 有源、被动和合计衰减与反馈回路的伯德图。阴影为主动设计带。右图实线读左轴，虚线读右轴，竖线标示下降穿越点。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 5　混合控制的频带分解。主动项为关闭与开启控制之比，负值表示开启后该频点更响</strong></div><table class="booktabs"><thead><tr><th>频率 Hz</th><th>主动 dB</th><th>被动 dB</th><th>合计 dB</th><th>环增益 dB</th><th>相位 °</th><th>残余幅比</th></tr></thead><tbody><tr><td>40.0</td><td>42.98</td><td>0.05</td><td>43.03</td><td>15.29</td><td>-45.16</td><td>0.0071</td></tr><tr><td>50.0</td><td>42.26</td><td>0.07</td><td>42.33</td><td>14.40</td><td>-53.89</td><td>0.0077</td></tr><tr><td>100.0</td><td>36.97</td><td>0.28</td><td>37.25</td><td>10.15</td><td>-83.09</td><td>0.0142</td></tr><tr><td>200.0</td><td>28.76</td><td>1.01</td><td>29.77</td><td>3.81</td><td>-114.75</td><td>0.0365</td></tr><tr><td>500.0</td><td>9.63</td><td>4.21</td><td>13.84</td><td>-9.53</td><td>-158.31</td><td>0.3302</td></tr><tr><td>1000.0</td><td>13.12</td><td>8.76</td><td>21.88</td><td>-20.35</td><td>-147.96</td><td>0.2209</td></tr><tr><td>1200.0</td><td>11.21</td><td>10.15</td><td>21.36</td><td>-20.26</td><td>-146.40</td><td>0.2751</td></tr><tr><td>1500.0</td><td>2.61</td><td>11.90</td><td>14.52</td><td>-19.28</td><td>-161.72</td><td>0.7403</td></tr><tr><td>2697.9</td><td>-14.05</td><td>16.64</td><td>2.58</td><td>-22.06</td><td>-281.73</td><td>5.0431</td></tr><tr><td>5000.0</td><td>-5.80</td><td>21.37</td><td>15.57</td><td>-36.53</td><td>-421.08</td><td>1.9496</td></tr><tr><td>10000.0</td><td>-0.57</td><td>25.57</td><td>24.99</td><td>-64.58</td><td>-666.86</td><td>1.0682</td></tr><tr><td>20000.0</td><td>0.02</td><td>27.86</td><td>27.88</td><td>-96.30</td><td>-1045.81</td><td>0.9975</td></tr></tbody></table></div><h3 class="sub-title">4.2　冻结滤波器的构造</h3><p class="body-p">前馈取九个二阶低通基函数，固有频率为 45、100、190、320、520、820、1,250、1,900 和 2,900 Hz，品质因数均为 0.707。以 240 个通带样本拟合复残差，再以 100 个阻带样本约束 2.3–18 kHz 的输出。低频行权重为 1 + 7/[1 + (f/170)²]，阻带权重为 0.15，岭系数 0.002。用实权重求解后统一乘 0.968，模拟 3.2% 校准误差。反馈在 50 和 3,550 Hz 各有一个实极点，以名义 |H(100 Hz)| 归一，系数为 7.2。</p><p class="body-p">名义环路在 275.60 Hz 从上向下穿越 0 dB，最小相位裕度为 49.11°。使用同一组控制器，2697.9 Hz 处的主动衰减降到 -14.05 dB。该频点的被动路径虽已衰减，开启控制仍显著增加耳内声压。应先压低带外前馈输出并重新校核时延，再讨论样机试听。交越裕度只描述回路局部性质。</p><h3 class="sub-title">4.3　为何最大值不能代替频带性能</h3><p class="body-p">40 Hz 对应目标带的下边界。50 Hz 仍有 42.26 dB，1,500 Hz 已降至 2.61 dB。对每倍频程功率相同的耳内基准噪声，将残余功率比沿 ln f 积分并除以 ln(1500/40)，再取负十倍常用对数，得到 13.37 dB。实际交通噪声应以关机时耳内实测功率谱重加权。时域示例只画相干分量，图中两条波形相加不含独立噪声底。</p><h3 class="sub-title">4.4　控制器移植时保留相位</h3><p class="body-p">每个基函数按 1/[1 + j(f/fᵢ)/Q − (f/fᵢ)²] 定义。下表给出连续频域组合系数。若改成离散滤波器，需记录采样率及离散映射引入的相位差，重新核对闭环残余。直接把权重作为时域抽头将改变传递函数。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 5a　前馈复响应拟合所用的九个实权重。每两列为一个频率和权重对</strong></div><table class="booktabs"><thead><tr><th>fᵢ / Hz</th><th>权重</th><th>fᵢ / Hz</th><th>权重</th><th>fᵢ / Hz</th><th>权重</th></tr></thead><tbody><tr><td>45</td><td>+6.5412855e-07</td><td>320</td><td>+7.6356333e-04</td><td>1250</td><td>+9.7727197e-03</td></tr><tr><td>100</td><td>+9.0845408e-05</td><td>520</td><td>-2.9230140e-03</td><td>1900</td><td>-9.4537307e-03</td></tr><tr><td>190</td><td>-2.2515359e-04</td><td>820</td><td>-2.1493343e-03</td><td>2900</td><td>+7.6921460e-03</td></tr></tbody></table></div></section></div><div class="leaf" id="ch5"><section class="rep-sec"><h2 class="sec-title"><span class="sec-num">05</span>振膜分割模态与透明壳体的受力路径</h2><h3 class="sub-title">5.1　从振型换号辨认分割运动</h3><p class="body-p">振膜用半径 4.5 mm 的等效圆膜表示，面密度 0.030 kg/m²，预张力假设为 365 N/m。径向线性单元采用两点高斯积分，面积权重为 2πr。中心位移有限，外缘接 160 N/m 弹簧。以半径 2.5 mm 处的附加环形质量补足 8 mg 等效运动质量。解 Kφ = ω²Mφ，归一化各阶最大绝对位移，统一令中心向正方向运动。</p><figure class="sci-fig"><div class="fig-frame"><a class="plate-zoom" href="report_assets/fig3.webp" target="_blank" rel="noopener" title="打开原尺寸图"><img class="fig-img" src="report_assets/fig3.webp" alt="左图为轴对称环载下积分点最大等效应力，跌落按 2.50 mm 停程折算。右图为圆膜径向切片。第二条振型首次穿过零线，表示内外环开始反相。" /></a></div><figcaption><strong>Fig. 3.</strong> 左图为轴对称环载下积分点最大等效应力，跌落按 2.50 mm 停程折算。右图为圆膜径向切片。第二条振型首次穿过零线，表示内外环开始反相。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 6　径向模态及二次三角形壳壁网格的独立加密序列。频率单位 Hz，应力单位 MPa</strong></div><table class="booktabs"><thead><tr><th>径向环数</th><th>一阶</th><th>二阶</th><th>三阶</th><th>壳单元</th><th>自由度</th><th>轴向捏压</th><th>跌落</th><th>跌落反力 N</th></tr></thead><tbody><tr><td>60</td><td>700.19</td><td>13358.75</td><td>17663.12</td><td>320</td><td>1458</td><td>1.609</td><td>4.017</td><td>57.759</td></tr><tr><td>120</td><td>700.14</td><td>13319.27</td><td>17586.46</td><td>1280</td><td>5474</td><td>1.632</td><td>4.073</td><td>57.759</td></tr><tr><td>240</td><td>700.12</td><td>13299.09</td><td>17548.81</td><td>5120</td><td>21186</td><td>1.627</td><td>4.101</td><td>57.759</td></tr></tbody></table></div><p class="body-p">同相一阶约 700 Hz，二、三阶分别有一条和两条节点环。按首次换号定义，分割频率为 13.30 kHz。该数值超过 8.5 kHz 的设计门槛，但仅覆盖轴对称模态。卷边弯曲、引线偏置或局部褶皱可能产生更低的非轴对称模态。式 (1) 的活塞近似在高频也会丧失精度。应使用扫描测振同时记录径向和周向相位。</p><h3 class="sub-title">5.2　30 N 载荷下的两种支撑条件</h3><p class="body-p">采用 E = 2,350 MPa、ν = 0.37、屈服应力 62 MPa 的各向同性 PC。内半径 6 mm，长 8.0052 mm，壁厚 0.75 mm。轴向模型一端环面施加高斯分布载荷，另一端轴向约束且可径向滑移。另取带对称开孔端板的八分之一实体，指腹压力沿周向 45° 半宽与轴向各按余弦平方衰减。积分归一到同一 30 N，对称反力回算整机。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 7　带端板的三维侧捏，单元为一次六面体。中心压入与最大分量分别读取</strong></div><table class="booktabs"><thead><tr><th>层级</th><th>单元</th><th>自由度</th><th>反力 N</th><th>中心 μm</th><th>峰值 μm</th><th>等效应力 MPa</th><th>安全系数</th></tr></thead><tbody><tr><td>3</td><td>3564</td><td>15096</td><td>30.000</td><td>52.021</td><td>53.064</td><td>10.990</td><td>5.642</td></tr><tr><td>4</td><td>8448</td><td>33075</td><td>30.000</td><td>52.882</td><td>53.940</td><td>11.733</td><td>5.284</td></tr><tr><td>5</td><td>16500</td><td>61488</td><td>30.000</td><td>53.313</td><td>54.369</td><td>12.173</td><td>5.093</td></tr></tbody></table></div><p class="body-p">轴向捏压、跌落与三维侧捏的末两级应力差按细网格归一后依次为 0.28%、0.68% 与 3.61%。三维热点尚需细化。去掉端板后，在平面应变近似下把接触半角从 45° 增至 60° 和 75°，安全系数依次为 1.28、1.47、1.69，均低于 2。支撑路径决定结果，不能只报轴向值。</p><h3 class="sub-title">5.3　停止行程的不确定性</h3><p class="body-p">1.5 m 势能由线性弹性缓冲吸收，峰力为 2mg(h + s)/s，计入停止阶段重力做功。按 4.900 g 单耳质量换算端环压力，保持接触分布不变。短行程超屈服后线弹性外推只用于识别风险。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 8　跌落等效静力筛查。s 为外部缓冲总行程，不能从壳壁位移反推</strong></div><table class="booktabs"><thead><tr><th>s / mm</th><th>峰力 N</th><th>等效应力 MPa</th><th>屈服安全系数</th><th>门槛 2.0</th></tr></thead><tbody><tr><td>2.50</td><td>57.759</td><td>4.101</td><td>15.118</td><td>满足</td></tr><tr><td>1.00</td><td>144.254</td><td>10.242</td><td>6.053</td><td>满足</td></tr><tr><td>0.50</td><td>288.412</td><td>20.477</td><td>3.028</td><td>满足</td></tr><tr><td>0.10</td><td>1441.674</td><td>102.360</td><td>0.606</td><td>未满足</td></tr></tbody></table></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 8a　端板约束移除后的独立平面应变算例。各组总捏压力均为 30 N</strong></div><table class="booktabs"><thead><tr><th>半角 °</th><th>厚度向分层</th><th>位移 μm</th><th>应力 MPa</th><th>安全系数</th><th>门槛 2.0</th></tr></thead><tbody><tr><td>45</td><td>16</td><td>659.622</td><td>48.497</td><td>1.278</td><td>未满足</td></tr><tr><td>60</td><td>16</td><td>597.281</td><td>42.158</td><td>1.471</td><td>未满足</td></tr><tr><td>75</td><td>16</td><td>534.986</td><td>36.779</td><td>1.686</td><td>未满足</td></tr></tbody></table></div><p class="body-p">45° 工况的位移与壁厚同量级，线性小变形近似已经可疑。进一步的壳体计算应包含几何非线性、接缝摩擦与局部接触，并在端板连接区布置位移测点。</p></section></div><div class="leaf" id="ch6"><section class="rep-sec"><h2 class="sec-title"><span class="sec-num">06</span>单耳质量预算与后腔参数的取舍</h2><h3 class="sub-title">6.1　从材料体积到装配质量</h3><p class="body-p">先按功能把外壳、声学密封、换能器、电路与电源分开，再把每项材料、体积和数量映射到零件号。使用毫米制实体与 g/cm³ 密度时，数值相乘直接得到 mg。密度包括封装内的等效空隙。充电触点 PIN 以成对组件计一行，两个分离铜件在 STEP 中分别计体。因此材料清单有 32 行，几何回读有 33 个实体。</p><figure class="sci-fig"><div class="fig-frame"><a class="plate-zoom" href="report_assets/fig4.webp" target="_blank" rel="noopener" title="打开原尺寸图"><img class="fig-img" src="report_assets/fig4.webp" alt="左图按组质量由大到小排列，右轴为累积占比。右图给出 100 Hz 主动衰减相对于名义值的变化。除泄漏外各项依次取名义值的 90% 和 110%。" /></a></div><figcaption><strong>Fig. 4.</strong> 左图按组质量由大到小排列，右轴为累积占比。右图给出 100 Hz 主动衰减相对于名义值的变化。除泄漏外各项依次取名义值的 90% 和 110%。</figcaption></figure><div class="tbl-wrap"><div class="tbl-caption"><strong>表 9　材料清单汇总。组号与左图 G01–G05 一一对应，质量列以微克计</strong></div><table class="booktabs"><thead><tr><th>组别</th><th>行数</th><th>零件号</th><th>质量 μg</th><th>占比 %</th><th>累计 %</th></tr></thead><tbody><tr><td>05 / 电源与充电</td><td>5</td><td>BAT, CHG, PIN, LIN, BRK</td><td>1,765,337</td><td>36.027</td><td>36.027</td></tr><tr><td>01 / 光学壳体</td><td>6</td><td>PCF, PCR, PCL, PCT, BEZ, CAP</td><td>1,503,804</td><td>30.690</td><td>66.717</td></tr><tr><td>03 / 11 mm 动圈</td><td>8</td><td>Y01, Y02, Y03, MAG, COI, DIA, CLP, FRM</td><td>1,353,594</td><td>27.624</td><td>94.342</td></tr><tr><td>02 / 声学密封</td><td>5</td><td>TIP, M01, M02, M03, S01</td><td>192,565</td><td>3.930</td><td>98.271</td></tr><tr><td>04 / 信号与感知</td><td>8</td><td>FPC, SOC, LDS, FF, FB, BC, PRS, PMU</td><td>84,700</td><td>1.729</td><td>100.000</td></tr></tbody></table></div><p class="body-p">四件透明 PC 的质量合计 1,076.358 mg。光学壳体组还含定位衬环和绝缘端盖。柄内电芯的质量为 776.939 mg，磁吸定位环另占 681.195 mg。两者靠近耳柄，减轻定位环可能同时改变磁吸力、重心和充电接触的重复性。应先验证磁路和接触压力，再按剩余质量调整配重。</p><p class="body-p">CCAW 线圈按含骨架的 1.600 mg 预算入账，绕组包络不能当作实心导体。确定其余项后，以 304 不锈钢承托瓦外半径 2.66865 mm 闭合余量，配重项为 247.354 mg。微克表示取整单位，4,900,000 μg 的闭合依赖这一步。胶层、焊料和封装换型应按称量值重新分摊。振膜实体质量与式 (1) 的运动质量用途也不同，后一项包含随动负载。</p><h3 class="sub-title">6.2　灵敏度的方向与非对称性</h3><p class="body-p">保持控制器不变，每次只改变一个变量。下表记录变化前后的绝对衰减，图 4 的横轴减去了同一个名义值。泄漏是从零开始的单边变化。图中的扰动为设计探索范围，不能直接当成图纸公差。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 10　100 Hz 处的单因素试算。负的增量意味着主动抵消变弱</strong></div><table class="booktabs"><thead><tr><th>参数</th><th>低值</th><th>高值</th><th>低值 dB</th><th>高值 dB</th><th>两端差 dB</th><th>输入位置</th></tr></thead><tbody><tr><td>漏气导纳倍率</td><td>0</td><td>0.20</td><td>36.973</td><td>26.365</td><td>-10.608</td><td>leak</td></tr><tr><td>后孔 mm</td><td>0.36</td><td>0.44</td><td>29.956</td><td>37.765</td><td>+7.809</td><td>vent_mm</td></tr><tr><td>悬挂 N/m</td><td>144</td><td>176</td><td>39.707</td><td>34.096</td><td>-5.611</td><td>k_nm</td></tr><tr><td>反馈倍率</td><td>0.90</td><td>1.10</td><td>36.171</td><td>37.712</td><td>+1.542</td><td>fb</td></tr><tr><td>壁厚 mm</td><td>0.675</td><td>0.825</td><td>37.614</td><td>36.162</td><td>-1.452</td><td>wall_mm</td></tr><tr><td>后腔 cm³</td><td>0.405</td><td>0.495</td><td>37.251</td><td>36.700</td><td>-0.551</td><td>rear_cc</td></tr></tbody></table></div><p class="body-p">漏气倍率从 0 增到 0.20 后，100 Hz 主动衰减下降 10.61 dB。孔径减小 10% 带来约 7 dB 损失，增大 10% 却只提高约 0.8 dB。这种非对称性来自抵消点附近对幅值和相位的共同依赖。若只保留一条中心差分斜率，就容易高估扩孔收益。后腔容积在这个频点上的影响较小，仍须同时检查中频响应。</p><h3 class="sub-title">6.3　几何变动的联动边界</h3><p class="body-p">后腔容积控制轴向深度，孔径同时改变气柱惯性和阻尼，壁厚还进入气柱长度。悬挂刚度与泄漏是等效物理参数，屏幕上的变形用于指示变化方向。壁厚扫描的轴向应力来自五组独立剖面，侧向应力由粗网格扫描按名义位置的细粗比修正。页面在相邻样本之间插值。改变壁厚后还须在 CAD 中复核过渡区和衬环座，不能根据插值结果直接放行。</p></section></div><div class="leaf" id="ch7"><section class="rep-sec"><h2 class="sec-title"><span class="sec-num">07</span>声腔与磁隙图纸、微孔加工及修模位置</h2><figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1.455fr 1.455fr;gap:8px;align-items:center;">
+    <a class="plate-zoom" href="report_assets/dwg_01.webp" target="_blank" rel="noopener" title="打开原尺寸图"><img class="fig-img" src="report_assets/dwg_01.webp" alt="cavity.svg" /></a>
+    <a class="plate-zoom" href="report_assets/dwg_02.webp" target="_blank" rel="noopener" title="打开原尺寸图"><img class="fig-img" src="report_assets/dwg_02.webp" alt="driver.svg" /></a>
+  </div>
+  <figcaption><strong>Fig. 5.</strong> 声腔纵剖面与单元装配。两图以图框等高排列，比例由图签定义。打印缩放不影响标注值。原始 SVG 与 DXF 收入制造包。</figcaption>
+</figure><h3 class="sub-title">7.1　先控制基准，再分配装配余量</h3><p class="body-p">D01 以 Ø12.00 的声腔内孔轴线为基准 A，导音管内孔相对基准的位置度为 Ø0.06 mm。D02 的 A 改为极芯外圆轴线，上导磁环内孔相对它的位置度为 Ø0.04 mm。两个 A 各在本图独立建立。装配检验应通过单元座将两套坐标关联。主剖视图按标注读取，端视图经过缩绘，不宜从页面量取长度。</p><p class="body-p">D02 给出的气隙为单侧径向尺寸。线圈平均直径 5.00 mm，径向包络厚 0.082 mm，名义居中时到两侧各留约 0.134 mm。轴线位置度、磁钢粘接偏斜、绕组径向跳动与引线抬高将共同消耗余量。测量时先在转台上拟合极芯轴线，沿上环两端取截面，再对装配后线圈进行低幅扫频，排查擦圈。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 11　装配尺寸链。孔径和直径均为 mm，最小与最大余量按极限尺寸组合</strong></div><table class="booktabs"><thead><tr><th>配合</th><th>第一尺寸</th><th>第二尺寸</th><th>名义量</th><th>极限区间</th><th>量的含义</th></tr></thead><tbody><tr><td>LSR / 导管</td><td>4.48 ±0.03</td><td>4.60 +0/−0.02</td><td>0.120</td><td>0.070–0.150</td><td>直径压配量</td></tr><tr><td>导管孔 / M01</td><td>3.50 +0.02/0</td><td>3.46 ±0.01</td><td>0.040</td><td>0.030–0.070</td><td>直径间隙</td></tr><tr><td>上环 / 极芯</td><td>5.35 ±0.01</td><td>4.65 ±0.01</td><td>0.350</td><td>0.340–0.360</td><td>同轴单侧气隙</td></tr><tr><td>腔孔 / 单元</td><td>12.00 +0.03/0</td><td>11.00 ±0.02</td><td>1.000</td><td>0.980–1.050</td><td>衬环前直径差</td></tr></tbody></table></div><h3 class="sub-title">7.2　透明壁的脱模风险</h3><p class="body-p">以 ±X 为开模方向，计算三角面法线与开模轴点积绝对值的反正弦，按面积加权。小于 1° 的长直壁容易擦伤，绝对值筛查还不能分辨反向拔模和封闭倒扣。PCF、PCR 在 X = 0 的环端面分型，柄部两半在 X = 4 mm 处分开。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 12　实模三角面面积统计。前三列面积与端面均以 mm² 计</strong></div><table class="booktabs"><thead><tr><th>部件</th><th>低于 1°</th><th>1° 至 3°</th><th>3° 至 89°</th><th>端面</th><th>低于 1° 占比</th><th>修模关注区</th></tr></thead><tbody><tr><td>PCF</td><td>230.301</td><td>0.000</td><td>0.000</td><td>266.622</td><td>46.345%</td><td>前腔筒壁与导管</td></tr><tr><td>PCR</td><td>567.735</td><td>0.000</td><td>0.000</td><td>285.896</td><td>66.508%</td><td>后腔筒壁与衬环座</td></tr><tr><td>PCL</td><td>19.482</td><td>17.554</td><td>546.521</td><td>39.715</td><td>3.126%</td><td>底壳上缘相贯面</td></tr><tr><td>PCT</td><td>20.892</td><td>17.786</td><td>545.518</td><td>39.864</td><td>3.348%</td><td>后盖侧孔及边缘</td></tr></tbody></table></div><p class="body-p">后壳内壁全深 6.679 mm，若开口不动，1° 锥度会使远端半径减少约 0.117 mm，侵入半径 5.99 mm 的衬环座。建议独立保留 2.70 mm 精密座，先试用分段抽芯或成型后精镗。对剩余 3.979 mm 深的腔壁加 1°，端部半径收小 0.0695 mm，容积损失约 5.2 mm³。补偿深度前要重查后盖和电路空间。透明区避开顶针，进胶与排气位置用含水率受控的试片确认。</p><h3 class="sub-title">7.3　两种比例的样件能验证什么</h3><p class="body-p">先用三倍件检查分型、可达性与装配顺序，再用原寸件测量孔口和配合。前孔 Ø0.16 ±0.01、后孔 Ø0.40 ±0.02，建议二次微加工后清屑，测量两端孔径和定流量压差，装网后复测。SLA 需要检查残液和固化收缩。网格水密只表示三角形边成对闭合，不能代替气密或人体接触材料验证。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 12a　原寸和放大件的三角网格、实体体积及切片记录。末层高度按打印坐标读取</strong></div><table class="booktabs"><thead><tr><th>验证壳</th><th>三角面</th><th>体积 mm³</th><th>层数</th><th>末层 Z / mm</th><th>路径条目</th></tr></thead><tbody><tr><td>PCF_1x</td><td>2888</td><td>162.542</td><td>72</td><td>5.32</td><td>11,057</td></tr><tr><td>PCR_1x</td><td>1440</td><td>307.762</td><td>92</td><td>7.40</td><td>18,342</td></tr><tr><td>PCF_3x</td><td>2888</td><td>4388.622</td><td>220</td><td>15.96</td><td>133,460</td></tr><tr><td>PCR_3x</td><td>1440</td><td>8309.586</td><td>278</td><td>22.28</td><td>256,260</td></tr></tbody></table></div><p class="body-p">切片示例由 PrusaSlicer 2.7.2 生成，采用 0.20 mm 喷嘴、0.08 mm 层高和 0.12 mm 首层。Ø0.16 孔比喷嘴还小，不能承诺一次成形贯通。上机前须按目标机型重切并复核行程、支撑和温度。</p></section></div><div class="leaf" id="ch8"><section class="rep-sec"><h2 class="sec-title"><span class="sec-num">08</span>同一组控制器在 132 个工况中的表现</h2><h3 class="sub-title">8.1　如何复现密封变化</h3><p class="body-p">先固定后腔、孔径、悬挂与壁厚，把漏气导纳倍率 λ 分别取 0、0.2、0.5 和 1。为使改变后的耳机仍代表同一台设备，整组试验共用原定的均衡器与前馈系数。反馈支路也维持名义标定。测试频率由 1,501 个对数样点和若干控制频点合并而成。每次重算受载换能器和被动路径，记录均衡后声压、环路增益、开环相位以及相关和非相关残余。</p><p class="body-p">λ 同时控制导音管末端旁路与被动隔声的转折频率。旁路导纳按 λ 线性增加，隔声转折频率按 390(1 + 4λ) Hz 移动。两项共同作用使密封变化的影响贯穿输入与控制环节。实物上两者可能具有不同的频率依赖，应通过开机与关机两组测量分别辨识。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 13　四种佩戴边界。最大值和均方根列均为相对 Harman 目标的幅值误差</strong></div><table class="booktabs"><thead><tr><th>λ</th><th>最大值 dB</th><th>均方根 dB</th><th>50 Hz 偏差</th><th>100 Hz ANC</th><th>主动峰值</th><th>等效衰减</th><th>裕度 °</th><th>Ms</th></tr></thead><tbody><tr><td>0</td><td>0.349</td><td>0.101</td><td>-0.094</td><td>36.973</td><td>42.980</td><td>13.367</td><td>49.106</td><td>1.665</td></tr><tr><td>0.2</td><td>2.178</td><td>0.771</td><td>-1.219</td><td>26.365</td><td>28.079</td><td>8.733</td><td>56.922</td><td>1.528</td></tr><tr><td>0.5</td><td>5.989</td><td>2.016</td><td>-3.133</td><td>19.951</td><td>20.762</td><td>6.539</td><td>68.118</td><td>1.391</td></tr><tr><td>1</td><td>10.584</td><td>3.799</td><td>-6.048</td><td>14.670</td><td>15.301</td><td>5.590</td><td>84.954</td><td>1.257</td></tr></tbody></table></div><p class="body-p">密封略松时，50 Hz 只下降约 1 dB，100 Hz 主动降噪却已经损失约 10 dB。两项变化不同步，原因是固定前馈要求传声器到测量面的反相信号同时满足幅相条件。用音频响度判断密封，可能漏掉控制残差的快速上升。另一方面，漏气降低了部分频段内的反馈环增益，导致交越频率下降和相位裕度上升。裕度提高没有恢复丢失的前馈精度。</p><div class="eq-row"><div class="eq-math">Ms = max |1/(1 + L)|　　 Δmax = max |SPL − T|　　 Deq = −10 log₁₀ [ ∫ 10^(−D/10) d ln f / ln(1500/40) ]</div><div class="eq-no">(5)</div></div><h3 class="sub-title">8.2　制造与增益角点</h3><p class="body-p">再把五个变量放到高低两个边界上，形成 32 种组合，每种配四个泄漏条件。下表区分设计探索区间与本次角点。由于没有生产统计，所有端点按组合枚举，未赋予发生概率。相邻工况也共享换能器常数，因此这些样本不能用于推断量产良率。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 14　固定控制器的试验矩阵。括号中的乘数只作用于对应支路</strong></div><table class="booktabs"><thead><tr><th>变量</th><th>名义值</th><th>低端</th><th>高端</th><th>工程单位</th><th>变化进入模型的位置</th></tr></thead><tbody><tr><td>rear_cc</td><td>0.450</td><td>0.4275</td><td>0.4725</td><td>cm³</td><td>后腔声顺</td></tr><tr><td>vent_mm</td><td>0.400</td><td>0.380</td><td>0.420</td><td>mm</td><td>短管声质量、黏阻、网阻</td></tr><tr><td>k_nm</td><td>160</td><td>144</td><td>176</td><td>N/m</td><td>悬挂恢复力</td></tr><tr><td>wall_mm</td><td>0.750</td><td>0.720</td><td>0.780</td><td>mm</td><td>前、后孔物理长度</td></tr><tr><td>fb</td><td>1.000</td><td>0.900</td><td>1.100</td><td>倍率</td><td>反馈控制器 B</td></tr><tr><td>leak</td><td>0</td><td>0 / 0.2</td><td>0.5 / 1</td><td>倍率</td><td>终端旁路、密封隔声</td></tr></tbody></table></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 15　每组各含 32 个组合，区间为该组最小至最大值。三项并过要求幅频、峰值与裕度同时达标</strong></div><table class="booktabs"><thead><tr><th>λ</th><th>最大误差 dB</th><th>主动峰值 dB</th><th>等效衰减 dB</th><th>相位裕度 °</th><th>Ms</th><th>三项并过</th></tr></thead><tbody><tr><td>0</td><td>0.54 – 1.08</td><td>38.52 – 47.93</td><td>10.37 – 14.60</td><td>43.02 – 55.17</td><td>1.51 – 1.87</td><td>24 / 32</td></tr><tr><td>0.2</td><td>1.75 – 2.61</td><td>25.89 – 30.46</td><td>7.60 – 9.50</td><td>50.46 – 63.54</td><td>1.40 – 1.69</td><td>0 / 32</td></tr><tr><td>0.5</td><td>5.32 – 6.64</td><td>18.98 – 22.58</td><td>5.86 – 7.02</td><td>61.08 – 75.73</td><td>1.29 – 1.51</td><td>0 / 32</td></tr><tr><td>1</td><td>9.78 – 11.34</td><td>13.80 – 16.82</td><td>5.21 – 5.82</td><td>76.77 – 94.30</td><td>1.19 – 1.34</td><td>0 / 32</td></tr></tbody></table></div><h3 class="sub-title">8.3　从角点追踪失效</h3><p class="body-p">128 个组合中，有 64 个保持最大幅频误差不超过 3.5 dB，全部组合的下降交越裕度都大于 35°。仅 24 个同时通过三项，均来自完全密封组。即使完全密封也有 8 个组合达不到 40 dB 主动峰值。选择性能最好的一条曲线用于宣传，会掩盖对孔径与悬挂组合的依赖。</p><p class="body-p">主动峰值最低的角点采用 0.4725 cm³ 后腔、0.38 mm 后孔、176 N/m 悬挂、0.78 mm 壁厚、满倍率泄漏以及 0.9 倍反馈。峰值 13.80 dB，50 Hz 残差为 −6.69 dB，交越裕度仍达 94.30°。建议在样机上先用标定旁路复现这个状态，再依次关闭漏气和更换孔板，观察误差能否按预期回退。</p><p class="body-p">若低频声压随堵漏恢复，而主动残差仍大，应先测前馈参考延迟、麦克风相对增益和声网压差。若堵漏后压力也未恢复，则先排查耳套压配、导管泄漏和腔体接缝。上述区分能避免把每一种失配都交给反馈增益补偿。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 15a　壁厚样本与应力变化。侧向一列为按名义细粗网格比修正的估计值</strong></div><table class="booktabs"><thead><tr><th>壁厚 mm</th><th>轴向 MPa</th><th>侧向 MPa</th><th>跌落 MPa</th><th>轴向 SF</th><th>侧向 SF</th><th>跌落 SF</th></tr></thead><tbody><tr><td>0.600</td><td>2.0742</td><td>17.2297</td><td>5.1750</td><td>29.8905</td><td>3.5984</td><td>11.9807</td></tr><tr><td>0.675</td><td>1.8275</td><td>14.3833</td><td>4.5789</td><td>33.9258</td><td>4.3106</td><td>13.5405</td></tr><tr><td>0.750</td><td>1.6273</td><td>12.1726</td><td>4.1009</td><td>38.1008</td><td>5.0934</td><td>15.1185</td></tr><tr><td>0.825</td><td>1.4673</td><td>10.4174</td><td>3.7125</td><td>42.2554</td><td>5.9516</td><td>16.7002</td></tr><tr><td>0.900</td><td>1.3357</td><td>8.9985</td><td>3.3885</td><td>46.4167</td><td>6.8901</td><td>18.2972</td></tr></tbody></table></div><p class="body-p">安全系数用屈服应力除以各工况的应力峰值。页面对相邻壁厚先插值应力再作除法。此处跌落仍取 2.50 mm 停程，不能将较厚壁的结果外推到硬地短停程。</p></section></div><div class="leaf" id="ch9"><section class="rep-sec"><h2 class="sec-title"><span class="sec-num">09</span>头部加载下的天线匹配与柔板布置</h2><h3 class="sub-title">9.1　将耳旁介质接入端口模型</h3><p class="body-p">透明耳柄内的柔板、圆柱电芯和充电磁环共同限制净空。激光直接成型天线沿后盖布置，取折返后的等效长度为 21.0 mm，介质有效相对介电常数为 2.00。CAD 中约 13.1 mm 的轴向占位带只用来检查装配空间。折线长度、馈点和馈线回流路径还需在射频版图中定义。仅凭这条占位带无法提供全波模型的边界。</p><p class="body-p">以四分之一波长估计未加载谐振频率 f₀，取串联电感 12 nH。令 C = 1/[(2πf₀)²L]，辐射电阻与欧姆电阻分别为 37 Ω 和 4 Ω，另加并联匹配电容 0.18 pF。组织近似为电导和电容并联，厚度 h = 6 mm，有效面积 A = 9 mm²，相对介电常数 38，电导率 1.46 S/m。与组织串联的介质间隙取相对介电常数 2.8。近场影响在本节只通过这个支路引入。</p><div class="eq-row"><div class="eq-math">Zg = g/(s ε₀ εg A)　　 Zt = h/[A(σ + s ε₀ εt)]　　 Yin = 1/(41 + sL + 1/sC) + sCm + 1/(Zg + Zt)</div><div class="eq-no">(6)</div></div><div class="eq-row"><div class="eq-math">Zin = 1/Yin　　 Γ = (Zin − 50 Ω)/(Zin + 50 Ω)　　 S₁₁,dB = 20 log₁₀ |Γ|　　 RL = −S₁₁,dB</div><div class="eq-no">(7)</div></div><h3 class="sub-title">9.2　间距变化的可辨识量</h3><p class="body-p">在 2.20 至 2.70 GHz 均匀取 201 点，间隔 2.5 MHz。自由空间一列移除整个加载支路，另外三列只改变 g。保持 50 Ω 参考阻抗和匹配元件不变，以免把重新匹配后的效果计作人体加载差异。表中使用带符号的 S₁₁，回波损耗按式 (7) 取反。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 16　输入反射系数的幅值分贝数。2.4835 GHz 在邻近两点之间按 dB 线性插值</strong></div><table class="booktabs"><thead><tr><th>频率 GHz</th><th>无加载 dB</th><th>1 mm dB</th><th>3 mm dB</th><th>5 mm dB</th><th>1 mm 与 3 mm 差值 dB</th></tr></thead><tbody><tr><td>2.2000</td><td>-5.201</td><td>-4.732</td><td>-4.978</td><td>-5.056</td><td>+0.246</td></tr><tr><td>2.3000</td><td>-7.367</td><td>-6.567</td><td>-7.002</td><td>-7.131</td><td>+0.434</td></tr><tr><td>2.3500</td><td>-8.872</td><td>-7.829</td><td>-8.400</td><td>-8.568</td><td>+0.571</td></tr><tr><td>2.4000</td><td>-10.800</td><td>-9.430</td><td>-10.185</td><td>-10.404</td><td>+0.755</td></tr><tr><td>2.4200</td><td>-11.728</td><td>-10.195</td><td>-11.042</td><td>-11.286</td><td>+0.846</td></tr><tr><td>2.4400</td><td>-12.768</td><td>-11.051</td><td>-12.002</td><td>-12.276</td><td>+0.951</td></tr><tr><td>2.4600</td><td>-13.938</td><td>-12.014</td><td>-13.084</td><td>-13.390</td><td>+1.070</td></tr><tr><td>2.4800</td><td>-15.254</td><td>-13.107</td><td>-14.310</td><td>-14.651</td><td>+1.203</td></tr><tr><td>2.4835</td><td>-15.501</td><td>-13.314</td><td>-14.542</td><td>-14.888</td><td>+1.228</td></tr><tr><td>2.5000</td><td>-16.720</td><td>-14.358</td><td>-15.704</td><td>-16.076</td><td>+1.346</td></tr><tr><td>2.5500</td><td>-20.433</td><td>-18.418</td><td>-19.862</td><td>-20.135</td><td>+1.443</td></tr><tr><td>2.6000</td><td>-20.041</td><td>-23.230</td><td>-21.702</td><td>-21.103</td><td>-1.529</td></tr><tr><td>2.6500</td><td>-16.367</td><td>-21.058</td><td>-18.017</td><td>-17.368</td><td>-3.042</td></tr><tr><td>2.7000</td><td>-13.276</td><td>-16.421</td><td>-14.421</td><td>-13.976</td><td>-2.000</td></tr></tbody></table></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 17　离散扫描最深谷值与 2.400 GHz 端口指标。反射功率分数按 |Γ|² 计算</strong></div><table class="booktabs"><thead><tr><th>工况</th><th>谷频 GHz</th><th>谷值 dB</th><th>2.4 GHz dB</th><th>反射功率 %</th><th>驻波比</th></tr></thead><tbody><tr><td>无加载</td><td>2.5725</td><td>-21.057</td><td>-10.800</td><td>8.318</td><td>1.811</td></tr><tr><td>间隙 1 mm</td><td>2.6125</td><td>-23.616</td><td>-9.430</td><td>11.403</td><td>2.020</td></tr><tr><td>间隙 3 mm</td><td>2.5875</td><td>-21.913</td><td>-10.185</td><td>9.584</td><td>1.897</td></tr><tr><td>间隙 5 mm</td><td>2.5825</td><td>-21.571</td><td>-10.404</td><td>9.112</td><td>1.865</td></tr></tbody></table></div><p class="body-p">在 2.400 GHz，3 mm 名义间距给出 −10.18 dB，1 mm 间距变为 −9.43 dB。若将 −10 dB 当作端口筛查线，名义工况余量仅约 0.18 dB，较近工况越线。匹配电容容差、装配偏移与组织色散均未纳入。入射功率扣除反射后，还要在导体损耗、组织吸收和辐射之间分配。反射系数不能单独给出天线效率、覆盖距离或人体暴露量。</p><h3 class="sub-title">9.3　柔板样装与射频测量的先后顺序</h3><p class="body-p">两层柔板展开尺寸 3.40 × 22.1708 mm，基材为 25 μm 聚酰亚胺。两面各用 12 μm 压延铜，覆盖层与胶各面合计 25.5 μm，总厚 100 μm。距板尾 16.90 至 18.4708 mm 为一次静态弯折带，中心半径 1 mm，对应四分之一圆弧。区域内无焊盘和过孔。导线宽 0.14 mm，钻孔 0.18 mm。先用样板确认折线外侧应变、连接器方向和对电芯的 0.15 mm 名义余量。</p><p class="body-p">Gerber 和贴装坐标定义 VDD、GND、SCL、SDA 四线转接。U1 至 U4 需要对应转接模组，缺少可直接安装的音频 SoC 焊球映射、充电保护和射频匹配网络。制成真正的功能板后，应在同一馈电参考面做校准，先测空壳和装入电芯后的差异，再改变头模间距。每次保留复数反射系数和夹具照片，使介质扰动与电流回路变化可以分开检查。</p><p class="body-p">端口筛查应在频带两端分别给出数值。名义曲线最深谷位于 2.5875 GHz，已经偏离关注的蓝牙频段。若只比较谷深，容易忽略 2.400 GHz 带边的余量。建议将样机间距实测值与馈点去嵌后的复阻抗一并归档，先检查极小值是否随间距按相同方向移动，再决定调整导体有效长度还是修改匹配电容。</p></section></div><div class="leaf" id="ch10"><section class="rep-sec"><h2 class="sec-title"><span class="sec-num">10</span>复算依据、样机验证顺序与资料索引</h2><h3 class="sub-title">10.1　哪些结果可以直接核对</h3><p class="body-p">本研究以右耳名义设计为对象。零件号在物料清单、运动分组和工程几何中保持一致。声学常数与载荷见 cases.yaml。频响、模态、控制与应力都从同一结果包读取。前端在参数变化时重算复阻抗和闭环残差，有限元场根据已有样本显示。腔体压力颜色取自集总节点，空间插值和振幅放大仅用于解释相位与运动，不能当作三维驻波或漏磁的实测分布。</p><p class="body-p">两次独立解释器运行均从相同输入重建均衡器、控制器、膜单元和壳体网格。对每个标量计算 100 |重复值 − 基准值| / max(10⁻¹², |基准值|)，16,403 项最大差为 0.000%。该比较证明给定软件和输入下的数值重复性。求解器离散误差应读表 6 和表 7，结构模型误差须由实物对照确定。</p><p class="body-p">原始扫频有 313 行，存盘后 200 Hz 出现两次，数值一致。以频率作键时使用 312 个不同频率。目标文件最高频率为 19,955.54 Hz，再向上沿用末值。若更换目标表，应保留原始曲线并区分固定均衡和再次拟合。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 18　归档文件的核对入口。各包按相对路径在同一空目录解压</strong></div><table class="booktabs"><thead><tr><th>入口</th><th>核对对象</th><th>预期结果或记录</th></tr></thead><tbody><tr><td>manifest.yaml / parts.json</td><td>尺寸基线、材料、运动组和数量</td><td>32 项，4,900,000 μg</td></tr><tr><td>sim/results/reproduction.json</td><td>两次结果及九份输入的摘要</td><td>16,403 个数值，偏差 0%</td></tr><tr><td>sim/results/eq_FIR.csv</td><td>数字均衡的实系数</td><td>4,097 个抽头，96 kHz</td></tr><tr><td>sim/results/feedforward.csv</td><td>二阶基函数与实权重</td><td>9 对频率和权重</td></tr><tr><td>audit/robust.json</td><td>四种密封与五个两级变量</td><td>4 个基础例和 128 个角点</td></tr><tr><td>audit/clash.json</td><td>同步与分步名义装配路径</td><td>167 个位姿，634 对精查</td></tr><tr><td>audit/step_roundtrip.json</td><td>AP242 回读与拓扑有效性</td><td>33 个实体，体积相对差 ≤ 6.14 × 10⁻⁸</td></tr><tr><td>mfg/printing / audit/gcode.json</td><td>原寸与三倍验证件</td><td>4 个 STL，2 个 3MF，4 份切片示例</td></tr><tr><td>sim/closed_source_handoff</td><td>商业求解软件复核</td><td>参数、载荷生成器、电路与参考表</td></tr></tbody></table></div><h3 class="sub-title">10.2　按装配顺序检查干涉与公差</h3><p class="body-p">先将耳套沿负 X 抽离 12 mm，随后沿同向分离导管与前壳 7 mm，再抽离动圈 4 mm。另一侧先移开柄盖 15 mm，再向正 X 移出折叠柔板 9 mm，最后分离电芯 5 mm。回装按逆序进行。几何检查对包围盒进行层次划分，再计算候选对的布尔公共体积，以 10⁻⁷ mm³ 为判断阈值。41 个同步位姿及六段各 21 个分步位姿未出现新增刚体互穿。</p><p class="body-p">运动检查使用已套合的硅胶件和恒定折弯半径的柔板。连续运动、线束牵扯、弹性卡接及自由拖动后的任意姿态均需另检。三维视图中的自由移动和振膜拨动便于观察遮挡与顺序。确认过渡位置仍需基于尺寸装配进行更密的路径采样。AP242 回读比较拓扑、实体数和排序后的体积，未核验产品制造信息或装配颜色的传递。</p><h3 class="sub-title">10.3　样机验证计划与放行条件</h3><p class="body-p">先封堵泄漏旁路，测定压灵敏度、端口复阻抗和低幅扫频谐波。依次换上已测流阻的声网、后孔板与不同耳套，保存插拔前后曲线，避免先用均衡消除可辨认的几何差异。以相同声源分别记录前馈、反馈、混合以及全部关闭四个状态，重点检查 2.7 kHz 附近的增益隆起与控制器饱和。</p><p class="body-p">结构验证应先分别测定端板完整和接缝松脱两种样件的力位移关系。跌落复核增加耳套、腔边和柄端三类初始姿态，记录接触力与高速影像，由实际停程更新瞬态接触模型。能够复现静力曲线仍不足以推断胶接或电芯受冲击后的完整性。透明壳体需在修模后重新统计拔模与有效腔容积。现阶段宜保留工程验证件状态。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 19　商业平台的独立复核任务。三个平台均未运行，表格列明交接范围</strong></div><table class="booktabs"><thead><tr><th>平台</th><th>先复现的等效边界</th><th>再补充的三维效应</th><th>主要比对量</th></tr></thead><tbody><tr><td>COMSOL Acoustics</td><td>电声阻抗、导管与终端负载</td><td>微孔黏热损失与非轴对称振动</td><td>复声压、特征频率</td></tr><tr><td>ANSYS Mechanical</td><td>轴对称环压、八分体侧捏</td><td>端板接触、真实跌落与接缝</td><td>反力、位移与应力热点</td></tr><tr><td>ANSYS HFSS</td><td>50 Ω 参考面及三组间距</td><td>真实地平面、馈隙与组织频散</td><td>复反射、效率与方向图</td></tr></tbody></table></div><h3 class="sub-title">资料与引用</h3><ol class="ref-list"><li>IEC 60318-4:2010. Occluded-ear simulator for the measurement of earphones coupled to the ear by means of ear inserts. <a href="https://webstore.iec.ch/en/publication/1445">IEC 适用范围</a>.</li><li>Gazzola et al. J. Acoust. Soc. Am. 155 (2), 1503 (2024), Table I, Eqs. 8–9. <a href="https://doi.org/10.1121/10.0024939">doi:10.1121/10.0024939</a>.</li><li>J. Pasanen et al. AutoEq, <a href="https://github.com/jaakkopasanen/AutoEq/blob/master/targets/Harman%20in-ear%202019.csv">Harman in-ear 2019.csv</a>. Git blob f96afd93500fcf13466f53c3e9d56307dc5467b9.</li></ol></section></div>
+
+    <footer class="rep-footer">
+      <span>Cantus Engineering   /   E4   ·   N°15   ·   Design study</span>
+      <span>计算结果仅适用于文中定义的模型与载荷</span>
+    </footer>
+  </main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>

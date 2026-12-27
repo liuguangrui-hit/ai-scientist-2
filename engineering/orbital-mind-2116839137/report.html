@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>Thalos 三轴轨道天体仪的同心传动、配平与振动校核 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "OM–03    /    THALOS   ·   E5";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Orbital Mind    /    Design verification    ·    OM-26.12-C1";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+<style>section{scroll-margin-top:78px}
+body,.rep-toolbar,.plat-showcase,p.body-p,h1,.rep-sec .sub-title,table.booktabs,figure.sci-fig figcaption,.title-block h1{font-family:Arial,"Microsoft YaHei",sans-serif}
+.eq-math{font-family:"Cambria Math","Microsoft YaHei",serif}
+@media screen{
+ .paper-sheet{max-width:940px}
+ .rep-toolbar{max-width:1300px;margin:auto}
+ p.body-p{font-size:15px;line-height:1.82;margin-bottom:12px}
+ h2.sec-title{font-size:20px;padding:10px 0 8px}
+ h3.sub-title{font-size:16px;margin:20px 0 8px;color:var(--accent)}
+ table.booktabs,.plat-showcase table.plat-tbl{font-size:13px}
+ .tbl-wrap{overflow:auto}table.booktabs th,table.booktabs td{white-space:nowrap}
+ .nomen-def,.nomen-row,.eq-math,.fig-frame img{min-width:0}
+ .fig-frame{background:white} .fig-img{width:100%;height:auto}
+ .plat-tier-bar,.plat-head{flex-wrap:wrap}
+ .eq-row,.plat-showcase,.tb-header-line,figcaption{overflow-wrap:anywhere}
+ .rep-tb-toc{justify-content:center}
+}
+@media screen and (max-width:820px){
+ .rep-toolbar{padding:8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between}
+ .tb-link,.tb-btn{padding:5px 6px;font-size:11px}.rep-tb-toc,.tb-btn[onclick]{display:none}
+ .rep-tb-right,.rep-tb-left{display:flex;gap:4px}
+ .paper-sheet{margin:0;padding:16px 15px 24px;width:100%;max-width:100vw;overflow-wrap:anywhere}
+ .plat-head-meta,.plat-tier-bar span{max-width:100%;white-space:normal}
+ .title-block h1{font-size:20px;line-height:1.5}
+ .meta-strip,.nomen-grid{grid-template-columns:1fr 1fr}
+ .nomen-grid{grid-template-columns:1fr}
+ .tb-header-line,.rep-footer{flex-direction:column;align-items:flex-start;gap:3px}
+ .rep-sec .fig-frame[style]{grid-template-columns:1fr!important}
+ .fig-frame{padding:2px}.eq-math{font-size:12px;line-height:1.55}
+}
+@media print{
+ .rep-sec:not(#s1){break-before:page;margin-top:0}
+ .rep-sec{--body:11.8px;--leading:1.57}
+ .rep-sec p.body-p{font-size:var(--body);line-height:var(--leading);margin-bottom:6px}
+ h2.sec-title{font-size:14.5px;margin-bottom:7px}h3.sub-title{font-size:12px;color:#174971}
+ table.booktabs{font-size:9.6px}table.booktabs th,table.booktabs td{padding:3.1px 4px}
+ .tbl-caption{font-size:10.2px}
+ figure.sci-fig figcaption{font-size:9.6px}
+ .abstract-sec{font-size:11px}
+ .eq-row{font-size:11.6px}
+ .plat-showcase table.plat-tbl{font-size:9.6px}.plat-head-title{font-size:10px}
+ .plat-tier-bar{font-size:9.6px}.plat-tier-bar .tier-tag{font-size:9px}
+ .plat-showcase table.plat-tbl td.p-deck{font-size:8.5px}
+ .fig-img{width:100%;max-width:100%;display:block;height:auto}
+ .fig-frame{background:white}.rep-footer{font-size:8.8px}
+}
+@media print{
+#s1{--body:10.8px;--leading:1.55}
+#s2{--body:10.2px;--leading:1.6}
+#s3{--body:10.8px;--leading:1.5}
+#s4{--body:10.1px;--leading:1.5}
+#s5{--body:11.4px;--leading:1.60}
+#s6{--body:10.7px;--leading:1.55}
+#s7{--body:11.6px;--leading:1.6}
+#s8{--body:10.7px;--leading:1.6}
+#s9,#s10{--body:10.9px;--leading:1.6}
+}
+</style></head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./index.html" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#s1">基准</a>
+<a class="toc-pill" href="#s2">运动链</a>
+<a class="toc-pill" href="#s3">配平</a>
+<a class="toc-pill" href="#s4">有限元</a>
+<a class="toc-pill" href="#s5">回差</a>
+<a class="toc-pill" href="#s6">避频</a>
+<a class="toc-pill" href="#s7">公差</a>
+<a class="toc-pill" href="#s8">图纸</a>
+<a class="toc-pill" href="#s9">复核</a>
+<a class="toc-pill" href="#s10">实验附录</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="./downloads/orbital-mind-2116839137_technical_report.pdf" download="orbital-mind-2116839137_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E5</span>
+        <span class="doc-ctrl">OM-03 · Rev. 2.0 · 2026-12-27</span>
+      </div>
+      <h1>Thalos 三轴轨道天体仪的同心传动、配平与振动校核</h1>
+      <p class="subtitle">Concentric drives, rotor balancing and vibration limits of the Thalos three-axis orrery</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">工程系列</span><span class="mv">Orbital Mind</span></div>
+<div class="meta-item"><span class="mk">总装</span><span class="mv">84 件 · 7.1193 kg</span></div>
+<div class="meta-item"><span class="mk">计算基线</span><span class="mv">OM-26.12-C1</span></div>
+<div class="meta-item"><span class="mk">评审状态</span><span class="mv">试制前校核 · 待实测</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>低转速能否让三轴天体仪避开共振，取决于轴系与驱动器的共同作用。本文研究三层黄铜空心轴、三级固定内齿圈传动和带滑块的倾环悬臂。将最不利同侧载荷与正常相位分开求解后，轴端弹性双边跳动为 0.02953 mm，最低静强度系数为 6.08，配重使重力倾覆矩上界降低 99.984%，末轴回差为 0.02874°。</p><p>套筒一阶横向频率为 42.44 Hz，远高于最快公转频率。然而十倍速的电流基频 45 Hz 距外层球端模态 45.47 Hz 仅约 1.03%。建议首件优先验证 3.2 倍工况，在完成扫频、跳动与噪声实测前，保留十倍速运行限制。</p>
+      <p class="kw-row"><strong>Keywords:</strong> 同心套筒 · 行星齿轮 · 重力静矩 · 支杆柔度 · 阶次分析 · 首件检验</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">3 Executed Solvers · 3 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>Tier I · 开源实跑验证引擎 · Executed Open-Source Solvers</span>
+        <span class="tier-tag">独立复核最大偏差 0.00352%</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">scikit-fem 13.0.0</td><td class="p-dom">套筒与悬臂有限元</td><td class="p-spec">三档梁网格，六条支杆与四阶套筒模态</td><td class="p-stat"><span class="v-pass">已求解</span></td></tr><tr><td class="p-name">SciPy 1.18.1</td><td class="p-dom">稀疏本征与扭转动力学</td><td class="p-spec">逐阶谐响应与 17 280 区间周期重建</td><td class="p-stat"><span class="v-pass">已求解</span></td></tr><tr><td class="p-name">NumPy 2.5.5</td><td class="p-dom">静矩、反力与误差传播</td><td class="p-spec">27 组基准工况与 3.2 倍试转点</td><td class="p-stat"><span class="v-pass">已复核</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>Tier II · 商业 CAE 工业对标与交接平台 · Commercial CAE</span>
+        <span class="tier-tag">等效边界已交接 · 未实跑</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">ANSYS Mechanical</td><td class="p-dom">Static Structural / Modal</td><td class="p-scope">截面、支点及等效载荷</td><td class="p-deck">ANSYS_<wbr>Mechanical/<wbr>README.md</td></tr><tr><td class="p-name">MSC Adams</td><td class="p-dom">Multibody Dynamics</td><td class="p-scope">三轴相位、惯性与反力</td><td class="p-deck">MSC_<wbr>Adams/<wbr>README.md</td></tr><tr><td class="p-name">KISSsoft</td><td class="p-dom">Planetary Gears</td><td class="p-scope">三级齿形与回差折算</td><td class="p-deck">KISSsoft/<wbr>README.md</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+    <section class="nomen-block" id="sec-nomen">
+      <div class="nomen-title">Nomenclature · 主要物理符号与量纲</div>
+      <div class="nomen-grid">
+        <div class="nomen-row"><span class="nomen-sym">U</span><span class="nomen-def">径向质量一阶矩</span><span class="nomen-unit">g·mm</span></div>
+<div class="nomen-row"><span class="nomen-sym">J</span><span class="nomen-def">转动惯量</span><span class="nomen-unit">g·mm²</span></div>
+<div class="nomen-row"><span class="nomen-sym">M</span><span class="nomen-def">重力倾覆矩</span><span class="nomen-unit">N·mm</span></div>
+<div class="nomen-row"><span class="nomen-sym">Q</span><span class="nomen-def">斜环惯性积幅值</span><span class="nomen-unit">g·mm²</span></div>
+<div class="nomen-row"><span class="nomen-sym">j</span><span class="nomen-def">单处圆周侧隙</span><span class="nomen-unit">µm</span></div>
+<div class="nomen-row"><span class="nomen-sym">φ</span><span class="nomen-def">公转相位</span><span class="nomen-unit">°</span></div>
+<div class="nomen-row"><span class="nomen-sym">ω</span><span class="nomen-def">转动角速度</span><span class="nomen-unit">rad/s</span></div>
+<div class="nomen-row"><span class="nomen-sym">δ</span><span class="nomen-def">最近激励的相对频差</span><span class="nomen-unit">%</span></div>
+      </div>
+    </section>
+
+    
+
+    
+
+    <section class="rep-sec" id="s1"><h2 class="sec-title"><span class="sec-num">01</span>问题、基准与设计判断</h2><p class="body-p">把偏重的天体移到更远处，可以拉开三颗球在观察方向上的间距，却会直接增大轴承跨距内的力偶。三根套筒共用中心线，内轴支点还随外层位移。若把每层都作为独立的刚性地基，便会低估芯部的位移。本文以最不利同侧对齐估计结构上界，以不同转速下的真实相位序列估计反力变化，再把制造误差送回配重模型。三个问题分别由几何、力平衡和试验边界回答。</p><p class="body-p">研究对象是桌面演示仪的工程方案。原作 Orrery 场景保留了三颗天体的视觉身份和标度环，模型单位、行星尺度与虚构的公里读数之间没有统一的计量关系。此处采用毫米制机械尺寸，保留球面色图与运动层级，去掉装饰卫星、地形和基地对载荷的干扰。全部落在台架上的质量都列在工程清单内。按 84 个明细项汇总，计算总质量 7.119333 kg。胶层、润滑脂、紧固附加量及真实电机偏差须在首件称量时补录。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 1　材料与采购件的模型输入</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>部件或材料</th><th>密度 / kg·m⁻³</th><th>E / GPa</th><th>泊松比</th><th>建模边界</th></tr></thead><tbody><tr><td>C36000</td><td>8500</td><td>97</td><td>0.34</td><td>套筒、倾环与滑块，校核用强度 120 MPa</td></tr><tr><td>6061-T6</td><td>2700</td><td>69</td><td>0.33</td><td>悬臂矩形梁，校核用强度 240 MPa</td></tr><tr><td>304</td><td>7930</td><td>193</td><td>0.29</td><td>固定芯轴，不替代轴承径向支承</td></tr><tr><td>52100</td><td>7810</td><td>210</td><td>0.3</td><td>外包络采用等效填充，支点用弹簧</td></tr><tr><td>Walnut</td><td>650</td><td>11</td><td>0.33</td><td>干材纵向值，仅计入质量与几何</td></tr><tr><td>MOTOR</td><td>—</td><td>—</td><td>—</td><td>按采购包络和额定转矩预留</td></tr></tbody></table></div><h3 class="sub-title">判据的物理位置</h3><p class="body-p">轴端的径向读数以套筒末端为测点，支杆端竖向挠度在另一测点报告。未加配重同相位载荷给出的保守双边跳动为 0.02953 mm，限值为 0.12 mm。将额定最快输出轴的 18 r/min 与一阶临界转速 2546.2 r/min 相比，转频有充分距离。电机电流的低阶频率仍可能接近弯曲模态，十倍速用于检验上界，连续运行要另行选档。</p><p class="body-p">本书以试算、复算、工艺设计和待测项目划分证据。质量闭合表明模型内没有遗漏已列明的质量项，有限元收敛说明给定方程的数值误差受控。尺寸偏差、摩擦、安装应力、驱动器实际电流波形与声压仍需由实体测得。商业软件一栏给出交换和边界说明，尚无软件厂商或样机验收结论。</p></section>
+<section class="rep-sec" id="s2"><h2 class="sec-title"><span class="sec-num">02</span>几何还原、运动链与连续相位的净距</h2><p class="body-p">底板下表面为高度零面，固定芯轴朝上为正 Z。由正 Z 朝下看，角度向逆时针增加。每层把球心一侧定义为局部正 X，配重一侧为负 X。环面绕这根径向线倾斜，连接杆恰在节点线上。因此改变倾角时球心高度不随之改变。用投影椭圆表现三维环时，屏幕上两条线可能相交，此时只有同时检查空间深度，才能判断是否真的相撞。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 2　三级转子的几何基线，长度单位为 mm</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>轨道</th><th>套筒外径 / 内径</th><th>套筒起止 Z</th><th>支承 Z</th><th>臂高</th><th>臂长</th><th>球半径</th><th>环半径</th><th>倾角</th><th>初相位</th></tr></thead><tbody><tr><td>Thalos</td><td>36 / 30.0</td><td>65–149</td><td>71 / 83</td><td>146</td><td>180</td><td>19</td><td>205</td><td>8°</td><td>-24°</td></tr><tr><td>Arka</td><td>24 / 18</td><td>48–225</td><td>76 / 136</td><td>222</td><td>126</td><td>15</td><td>148</td><td>9°</td><td>145°</td></tr><tr><td>Solus</td><td>14 / 10</td><td>31–285</td><td>77 / 212</td><td>282</td><td>80</td><td>11</td><td>98</td><td>10°</td><td>55°</td></tr></tbody></table></div><h3 class="sub-title">2.1　固定内齿圈与三重同心输出</h3><p class="body-p">每级太阳轮 48 齿，三只行星轮各 24 齿，内齿圈 96 齿。齿数满足 Zr = Zs + 2Zp，且三等分安装条件 (Zs + Zr)/3 = 48 为整数。模数取 0.8 mm 时，节圆直径为 38.4、19.2 与 76.8 mm，行星轴中心距为 28.8 mm。固定圈约束将差动周转机构化为单自由度减速级。级间把行星架接到下一级太阳轮，逐级抽取输出。以箱体输入 5.4 r/min 为一倍工况，三根套筒由内至外依次为 1.8、0.6、0.2 r/min。</p><div class="eq-row"><div class="eq-math">(ωs − ωc) Zs + (ωr − ωc) Zr = 0　　　ωr = 0　　　ωc = ωs / 3</div><div class="eq-no">(1)</div></div><p class="body-p">以最外臂的增量角 θ 作为广义坐标，工作台三层姿态为 φᵢ = φᵢ₀ + nᵢ θ，nᵢ 依次为 1、3、9。手动拖动某一环时，先消除跨越 ±180° 的角度跳变，再用该层位移除以传动倍数，回写共享角度。全部绕回起点需要外轴一整周，一倍速下为 300 s，十倍速下为 30 s。独立设成同相位代表一种重新分度的装配工况。默认安装相位在联动时未必经过这个姿态，不能把两者拼成一段连续实测轨迹。</p><p class="body-p">球的自转用于观察贴图朝向。单个固定内齿圈并未定义球体自转副的摩擦与扭矩，球面明暗变化也不参与齿轮寿命计算。轨迹线以演示为目的，未求解多体引力摄动。机械速比约束的是绕立柱的公转角，球体附近的刻度不得按天文历表使用。</p><h3 class="sub-title">2.2　斜环的扫掠体与装配通路</h3><div class="eq-row"><div class="eq-math">p(α) = Rz(φ) · [R cos α, R sin α cos β, R sin α sin β]ᵀ + [0, 0, z]ᵀ</div><div class="eq-no">(2)</div></div><p class="body-p">式中 α 是环材中心线的参数角，β 是倾角，R 是中心线半径。环材沿竖直方向的极值位于 α 为四分之一周和四分之三周的位置。令 h 为 R |sin β| 加上截面半径，再与球半径、配重半径和臂包络半高取最大值。相邻层最小轴向间隔至少为高度差减去两侧 h。该不等式与公转角无关，在离散相位之间也成立。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 3　包络检查与解析净距下界，单位为 mm</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>尺寸组</th><th>底座至外层</th><th>外层至中层</th><th>中层至内层</th><th>外套自由间隙</th><th>最小轨道余量</th><th>新互穿</th></tr></thead><tbody><tr><td>名义装配</td><td>29.9695</td><td>21.3172</td><td>16.8302</td><td>3.000</td><td>4.500</td><td>0</td></tr><tr><td>最大伸出</td><td>19.3842</td><td>10.7319</td><td>16.8302</td><td>2.600</td><td>3.500</td><td>0</td></tr><tr><td>最小伸出</td><td>40.6331</td><td>31.9808</td><td>16.8302</td><td>3.400</td><td>5.500</td><td>0</td></tr></tbody></table></div><p class="body-p">每个环分成 96 段，把圆弧弓高 R[1 − cos(π/96)] 加到线段包围盒两侧。矩形臂用截面对角线的一半包络，平动滑块和球体用外接尺寸。每个姿态按最长轴递归划分，逐对比较三层运动体以及固定底座的层次包围盒。高度已经分离时可在根节点剔除整组。三种装配各扫 361 个外轴角，端点重复用来检查回环。套筒孔的空腔不能用实心盒代替，另以同轴圆柱半径差校核自由段。滚道、过盈定位和同层紧固连接属于有意接触，齿面另由啮合模型处理。</p><p class="body-p">最外环半径 205 mm，最外直径含线材达 413 mm。这个尺寸决定了展示空间，也解释了为何打印演示件需要分段或缩放。最大倾角下的轴向间距尚须承担装配翘曲、臂端下垂和运输扰动。图中拆解沿轴向移开物件，是检视内部结构的辅助动作。实际装配要从能穿过下一层最小内孔的一端套入，最后装上超出孔径的轮毂和臂。</p><h3 class="sub-title">2.3　从装配坐标到量具读数</h3><p class="body-p">实际复核时，先在底座上建立轴向基准，再分别记录三个轮毂中心相对于该基准的高度。若装配者在已倾斜的环面量取层距，量尺两端会随取点绕轴转动，同一对零件可能给出不同结果。表 3 的前三列均为相对于共同轴线的投影距离。可固定高度尺，随环转动寻找最高与最低母线，再把两次极值换算为同一基准下的净距。对每层各自取极值后相减会舍弃相位信息，因此量得的同时刻间隙可以更大。</p><p class="body-p">检验球端空间时要保留末端连接杆。以最外层为例，球心距轴线 180 mm，球外缘伸至 199 mm，环内缘为 203.5 mm，中间只有 4.5 mm 的连接长度。将前臂伸到 181 mm，连接长度缩短为 3.5 mm。仅观察横梁与环的投影容易忽视球壳接头占据的空间。若接头改用螺纹套、增设遮光罩或胶缝，须把相应实体加入最小间距计算，再决定长度上限。</p><p class="body-p">中层和内层的支承跨越外一级套筒的自由段。拆卸时先卸除高处的轮毂和伸出臂，给内件留出轴向退出路径。记录各轮毂的角向定位，再解除级间接套。重新装回后，依次测单级空转、双级联动、三级回环。若手动转动外轴一周而内轴只转三周，先查接套归属和观测标记，避免把中层误认作内层。由同一组关节定义导出的线架和 URDF 可用于核对角度正向。检查外部软件时还要区分毫米模型和以米为长度单位的交换坐标。</p><h3 class="sub-title">2.4　轮齿进入与退出啮合的单独检查</h3><p class="body-p">将观察坐标系固定在载架，依据与实体相同的渐开线生成齿廓。按一组相对齿周期取 97 个相位，在节圆相切和正确初始分度下计算太阳轮与行星轮、行星轮与内齿圈的二维重叠面积。以 10⁻⁸ mm² 为判别阈值，两类齿对均未检出面积超限。该试验可发现内齿圈方向反置、齿槽分度错误和几何穿入。它没有把齿面受载变形、齿宽方向偏斜或销轴弯曲计入相交条件。装配后仍应以齿面接触印迹检查偏载。</p></section>
+<section class="rep-sec" id="s3"><h2 class="sec-title"><span class="sec-num">03</span>静平衡、旋转力偶与轴承反力</h2><p class="body-p">静平衡首先要求每根轴的径向质量一阶矩趋近于零。三层输出转速不同，仅在某一时刻令三根臂的总质心回到轴线，转过片刻仍会失衡。这里先逐轴求带符号的静矩，再按各自相位叠加。所有球为 0.8 mm 壁厚的空心黄铜球，前臂、后臂、两段连接杆及滑块分别用实体质量与形心。对称斜环的一阶矩为零，二阶惯量和惯性积仍需保留。</p><div class="eq-row"><div class="eq-math">Uᵢ = Σ mⱼ xⱼ − mᵥ rᵥ　　　 Mᵢ = 0.00980665 Uᵢ　　　 Fᵢ = 10⁻⁶ Uᵢ ωᵢ²</div><div class="eq-no">(3)</div></div><p class="body-p">式中滑块单独列项，求和只含其余零件。若质量以 g、位置以 mm、角速度以 rad/s 计，U 的单位是 g·mm，重力倾覆矩 M 为 N·mm，离心力 F 为 N。负号表示重心落到配重侧。求理想位置时用未调平一阶矩除以配重质量，再按可锁紧的位置离散。轴承承受的横向力包括重力力偶在短支承跨距上分解出的分力，量级可远高于直接离心力。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 4　各臂独立配平与极惯量</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>轨道</th><th>臂组 / g</th><th>滑块 / g</th><th>理论位置 / mm</th><th>采用 / mm</th><th>初始 U / g·mm</th><th>残余 U / g·mm</th><th>Jz / g·mm²</th></tr></thead><tbody><tr><td>Thalos</td><td>223.1977</td><td>62.7177</td><td>88.0155</td><td>88</td><td>5520.131</td><td>+0.9738</td><td>5,043,768</td></tr><tr><td>Arka</td><td>147.0697</td><td>35.4633</td><td>65.9917</td><td>66</td><td>2340.284</td><td>-0.2953</td><td>1,787,969</td></tr><tr><td>Solus</td><td>86.1282</td><td>15.1641</td><td>47.9931</td><td>48</td><td>727.772</td><td>-0.1051</td><td>484,813</td></tr></tbody></table></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig1.webp" alt="相位与配重"></div><figcaption><strong>图 1　相位与配重。</strong>左图为去配重同相位时各层重力矩。中图以正交分量的模长比较轴承反力。右图给出最高倍速下滑块偏移和残余一阶矩的关系。两条偏移曲线可能因绝对值接近而重合。</figcaption></figure><h3 class="sub-title">3.1　为什么要保留力偶</h3><p class="body-p">将未调平静矩的绝对值相加可得 8588.187 g·mm，对应 84.2213 N·mm。名义配平后的同类保守上界为 1.3742 g·mm。外层滑块向轴心移动 15 mm，补偿量减少 940.765 g·mm，相当于增加 9.226 N·mm 的同向重力矩。由此可直接用一次手动位移检验转矩变化量与方向。</p><p class="body-p">对于倾斜薄环，若法向惯量为 Jₙ、平面内直径惯量为 Jd，惯性积的幅值为 |Jₙ − Jd| sin β cos β。相应旋转力偶随角速度平方放大。移动同一平面的单个配重块能修正径向一阶矩，却不能把这个惯性积也独立消除。对每层分别计算同步分量与相对于两支点的力臂，再矢量相加，避免将不同阶次强行作为同频信号抵消。</p><p class="body-p">工作台以等效偏心 e = U/m 与角速度的乘积显示平衡品质量纲，作为 ISO 1940 体系常用 G 值的比较参考。低转速下即使 G 值很小，重力矩仍会引起肉眼可见的倾斜。复合多轴系统也没有单一刚性转子试验的参考转速。选配时优先看每根轴对应的静矩和力偶，再检查整机反力。实物应在两个轴向平面记录幅值和相位，不能凭这一读数签发平衡等级合格证。</p><h3 class="sub-title">3.2　以底座两处径向支承闭合力系</h3><p class="body-p">取下支点高度为 z₁，上支点为 z₂，令复数平面表示底板内的两个正交方向。对每层沿瞬时臂向投影重力矩和离心力矩，斜环惯性偶取正交分量。先由下支点的矩平衡解出上支点反力，再由合力平衡求下支点反力。报告给出传向支座的载荷，画套筒自由体图时两者符号同时反转。相位起点由表 2 固定。</p><div class="eq-row"><div class="eq-math">R₂ = Σ [Mᵢ + (zᵢ − z₁) Fᵢ + i Qᵢ ωᵢ² · 10⁻⁶] exp(i φᵢ) / (z₂ − z₁)</div><div class="eq-no">(4)</div></div><div class="tbl-wrap"><div class="tbl-caption"><strong>表 5　基座径向支承的全周期统计，十倍速</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>外层状态</th><th>静矩上界 / N·mm</th><th>下支点峰值 / N</th><th>下支点 RMS / N</th><th>上支点峰值 / N</th><th>最大 eω / mm·s⁻¹</th></tr></thead><tbody><tr><td>全机去配重</td><td>84.221344</td><td>6.879794</td><td>4.946470</td><td>6.883386</td><td>19.331158</td></tr><tr><td>内移 15 mm</td><td>9.239233</td><td>0.781192</td><td>0.769885</td><td>0.781234</td><td>0.883689</td></tr><tr><td>名义配平</td><td>0.013476</td><td>0.013250</td><td>0.009590</td><td>0.013250</td><td>0.002299</td></tr><tr><td>外移 15 mm</td><td>9.220133</td><td>0.780343</td><td>0.768293</td><td>0.780385</td><td>0.881862</td></tr></tbody></table></div><p class="body-p">去配重时的峰值来自随相位改变的投影和。名义配平把重力静矩上界降低 99.9840%。合成反力仍有非零周期项，尤其内层的角速度是外层的九倍，离心项中的速度权重因此放大至八十一倍。只按外层的质量占比决定测点，容易漏掉内层引起的高阶波动。表内 RMS 对一整周积分，重复的终点不再计权。重力造成的轴向推力另由止推组件承受，不能由两列径向峰值相加得到。</p></section>
+<section class="rep-sec" id="s4"><h2 class="sec-title"><span class="sec-num">04</span>套筒与悬臂的有限元校核</h2><p class="body-p">对同侧对齐的三根臂，保留重力、转动惯量、未抵消的球端偏心及斜环力偶。去掉静矩中的配重抵消项，相当于为每根轴施加不利方向的保守弯矩。模态质量仍包括滑块。这样可以在同一质量矩阵上比较载荷上界与配平状态。最不利计算没有用降低倍速或缩短臂长换取裕量。轴系求解一个横向平面内的位移和转角，独立的六条悬臂分支另求竖向挠度。</p><h3 class="sub-title">4.1　分段梁与相邻套筒之间的连接</h3><div class="eq-row"><div class="eq-math">I = π (D⁴ − d⁴) / 64　　 K q = F　　 (K − ω² M) ψ = 0　　 σ = E κ D / 2</div><div class="eq-no">(5)</div></div><p class="body-p">沿轴向在支点、臂高、阶梯截面和套筒端点布置节点。每段采用三次 Hermite 插值，节点位移和斜率连续。对 EI 与试函数、形函数二阶导数的乘积作单元积分得到弯曲刚度，用线密度与位移插值的乘积组装一致质量。质量由克转为 N·s²/mm 时乘 10⁻⁶。外层两个支点分别以 18 000 N/mm 接地，中层和内层的 14 500、11 000 N/mm 弹簧连接至包围它的前一级套筒。每个层间弹簧的两个对角项为正，两个交叉项为负，保证整体同向平移时不产生虚假内力。</p><p class="body-p">在轮毂节点附加臂组平动质量及截面旋转惯量。在每根套筒的输入端附加对应行星架、行星及级间从动件的等效质量。底座和固定齿圈没有随轴转动。把外径约束在 36 mm 后，最外套筒的壁厚只在 Z 为 86 至 133 mm 的窗口中变化，两端支承配合仍以原尺寸计算。单元左右端分别从曲率恢复应力，跨跃支点处取两侧绝对值的较大者。云图的圆周颜色表示该截面极值，不能用于读取滚道接触斑。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 6　固定几何与载荷的三级离散结果</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>最大步长 / mm</th><th>单元数</th><th>自由度</th><th>单边位移 / µm</th><th>双边跳动 / mm</th><th>套筒应力 / MPa</th><th>一阶 / Hz</th></tr></thead><tbody><tr><td>24</td><td>33</td><td>72</td><td>14.763455</td><td>0.0295269</td><td>0.037266</td><td>42.437220</td></tr><tr><td>12</td><td>52</td><td>110</td><td>14.763455</td><td>0.0295269</td><td>0.037266</td><td>42.437220</td></tr><tr><td>6</td><td>93</td><td>192</td><td>14.763455</td><td>0.0295269</td><td>0.037266</td><td>42.437220</td></tr></tbody></table></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig2.webp" alt="轴系网格与模态"></div><figcaption><strong>图 2　轴系网格与模态。</strong>中图按外、中、内套筒分别绘实线、虚线与点线，位移由各阶最大绝对值归一。右图按每转一次的激励把频率折算为等效转速，未计高速陀螺分裂。</figcaption></figure><h3 class="sub-title">4.2　从截面转角推到测头，以及边界模型的限度</h3><p class="body-p">以臂高处的位移绝对值加外半径乘转角绝对值作为单边包络，再乘二得到 0.029527 mm。该算法将两个贡献取同号，允许它们同时处在最不利方位。实测全跳动还包括圆度、安装偏心、芯轴直线度和测头误差。两个细网格的单边位移差为 1.052e-07 µm。分段常截面、集中力与集中偶矩下，三次形函数已能精确表示许多区段的静挠曲线，因此相近的位移读数不能说明材料和边界已被实测。</p><p class="body-p">把相邻两轴的最大横移绝对值相加，对最内层取固定芯轴横移为零，再从几何半径差扣除这项上界与各层 0.05 mm 的装配预算。三处剩余自由径向间隙依次为 2.93517 / 1.92547 / 1.93553 mm。自由段的最小值仍为正。轴承所在截面有意被滚道占据，不能沿用该数值评判工作游隙。温升、接触非线性及芯轴柔度在详细设计时应分别加入。</p><p class="body-p">一阶弯曲频率折合 2546.23 r/min，约为十倍速最快轴转速的 141.5 倍。这里的换算只回答同步转动能否接近横向模态。绕组电流、整步节拍和齿面啮合的频率取决于各自的阶次。区分这几种激励，才可解释低转速下仍可能出现的共振，详见第 6 节。</p><h3 class="sub-title">4.3　对照力和位移的数量级</h3><div class="tbl-wrap"><div class="tbl-caption"><strong>表 6a　节点集中载荷与自由段半径预算</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>输出层</th><th>径向力 / mN</th><th>节点力偶 / N·mm</th><th>初始间隙 / mm</th><th>相对挠度上界 / mm</th><th>装配预算 / mm</th><th>净余 / mm</th></tr></thead><tbody><tr><td>Thalos</td><td>0.24214</td><td>54.14382</td><td>3.000</td><td>0.014833</td><td>0.050</td><td>2.93517</td></tr><tr><td>Arka</td><td>0.92391</td><td>22.98767</td><td>2.000</td><td>0.024531</td><td>0.050</td><td>1.92547</td></tr><tr><td>Solus</td><td>2.58582</td><td>7.24496</td><td>2.000</td><td>0.014466</td><td>0.050</td><td>1.93553</td></tr></tbody></table></div><p class="body-p">外套筒两支点在同侧对齐工况传递的带符号径向力为 -7.086226 / 7.089977 N。二者的代数和只有 3.7519 mN，与三个集中径向力之和相符。较大的相反分量乘以 12 mm 跨距形成抵抗偏心重力的力偶。若计算中把轴承反力先取绝对值再求和，平衡校验便会放大三个数量级。细网格的力平衡残差为 3.97e-09 N。</p><p class="body-p">测量时可先保持支架方向不变，在外轴与内轴两个高度同时记录位移。两支点刚度同时偏低时，整体平移分量增大，曲率却未必明显增加。若只在轮毂处观察单一横向读数，便无法把支座位移和梁体弯曲分开。建议增加支座本体的参考测点并记录加载前后的零位漂移。对比实物前先校核支承跨距与受力方向，再决定是否需要细化网格。</p></section>
+<section class="rep-sec" id="s5"><h2 class="sec-title"><span class="sec-num">05</span>行星轮系的失动角与带载传动误差</h2><p class="body-p">将输出角分为理想速比项、反向跨隙项、载荷下的弹性滞后和随齿位变化的误差。反向跨隙出现在换向或脱开后重新贴合的过程中。只要三个级的传递力矩始终保持同号，单向连续运动便不会在每次啮合时重新走完整个间隙。把上述分量分开列账可以避免把静态死区当作周期抖动，也能解释同一台机构为何在匀速观察和来回找零时表现不同。</p><h3 class="sub-title">5.1　两对啮合与逐级折算</h3><div class="eq-row"><div class="eq-math">b = 2 j / [(Zs + Zr) m / 2]　　 B₀ = 0　　 Bₖ = b + Bₖ₋₁ / 3</div><div class="eq-no">(6)</div></div><p class="body-p">按每级两处啮合各有切向侧隙 j 计，分母为等效节圆半径之和 57.6 mm。先把微米换为毫米，所得弧度再转为度。每一级传给下一级的角位移会被减速三倍。对最终外轴而言，第一级侧隙的权重仅为末级的九分之一。与其给三个级同样严的配合要求，更有效的做法是先测末级齿厚、偏心和行星销位置，再判断是否需要压缩前级侧隙。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 7　标称单啮合侧隙 10 µm 的误差传播</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>级次</th><th>累计减速比</th><th>输出 / r·min⁻¹</th><th>一倍啮合 / Hz</th><th>本级 / °</th><th>至本级累计 / °</th><th>折至外轴 / °</th></tr></thead><tbody><tr><td>1</td><td>3</td><td>1.80</td><td>2.88</td><td>0.0198944</td><td>0.0198944</td><td>0.0022105</td></tr><tr><td>2</td><td>9</td><td>0.60</td><td>0.96</td><td>0.0198944</td><td>0.0265258</td><td>0.0066315</td></tr><tr><td>3</td><td>27</td><td>0.20</td><td>0.32</td><td>0.0198944</td><td>0.0287363</td><td>0.0198944</td></tr></tbody></table></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig3.webp" alt="侧隙、齿位误差与转矩波动"></div><figcaption><strong>图 3　侧隙、齿位误差与转矩波动。</strong>左图比较各级新增量与该级输出端的累计量。中图取十倍速、名义配重时外轴前 30° 的动态角误差，已去掉静态偏置。右图用完整周期的最高值减最低值。</figcaption></figure><h3 class="sub-title">5.2　单侧受载模型的可用范围</h3><p class="body-p">把载盘的三个小转角排列成向量 q。变换 A 在主对角线上为 1，下副对角线上为 −1/3。Aq 给出当前级载盘相对上一级理想输入的扭转。每一路含两对串联啮合，三条路径并联。以 9 500 N/mm 的单啮合刚度、20° 压力角及等效半径构造扭转刚度 k。齿对阻尼比按 0.025 假设，轴承阻力由常数项和与转速成正比的项组成。定位误差采用 2 µm 等效齿距偏差，刚度谐波幅值取名义刚度的 12%，以静载变形线性化。</p><p class="body-p">对各级啮合阶和载盘转阶，分别在频域求解复振幅。等效惯量含本级输出套筒、臂组、架体和随行星销公转的质量，并计入行星轮自转。级间接套与下一级太阳轮并入同一自由度。每级效率按 0.94 折算稳态损失。以外轴角为时间基准，将谐波复振幅按原相位求和，在整周 17,280 个区间上检查三个级的最小接触力矩。</p><div class="eq-row"><div class="eq-math">[Aᵀ (k + i Ω c) A − Ω² J] q̂ = Aᵀ (k + i Ω c) ê − T̂d</div><div class="eq-no">(7)</div></div><p class="body-p">十倍速名义配重下，三个级的最小传递力矩分别为 0.28244 / 0.37719 / 0.55721 N·mm。全部 27 组稳态组合的最小值为 0.27883 N·mm，仍在假定的单侧受载范围内。若实测波形有零交叉，须改用分段接触、游隙和碰撞耗散模型。该线性解无法给出换向冲击、磨损后异响或局部齿根寿命。</p><p class="body-p">把侧隙取为 6、10、14 µm，外轴累计角背隙依次为 0.017242 / 0.028736 / 0.040231°，均小于 0.18°。标称值在 180 mm 球心半径上等效为 0.0903 mm 的切向回差。名义十倍速动态传动误差峰峰值为 0.004879°。可用双向接近同一刻线的方法测死区，再用连续单向编码器记录分离齿频成分，两项试验需保留各自的零位和加载方向。</p><h3 class="sub-title">5.3　回程测量的载荷方向</h3><p class="body-p">将表头置于外轴的已知半径处，用同一小转矩从正反两向靠近刻线。记录换向前的受载零点，减载后再反向施力，保留力矩与角度的完整关系。近似平直的中段可作为游隙区间的估计，两侧有斜率的区段则含弹性变形。如果把正反两侧最大加载位置之差全部归入背隙，会把轮毂扭转和支承弹性计入结果。可在多个相位重复测量，检验偏心对局部间隙的影响。单向定位应用还应独立报告每次同方向逼近时的重复性。</p></section>
+<section class="rep-sec" id="s6"><h2 class="sec-title"><span class="sec-num">06</span>支杆柔度、驱动谱线与试转窗口</h2><p class="body-p">用一只百分表观察臂的下垂，读到的可能是接杆弯曲、轮毂转角、轴承位移和球壳变形的总和。为区分最薄弱的部分，先把各轮毂视为固端，以正向表示球端，以反向表示配重端。矩形铝梁宽 8 mm、高 6 mm，接杆为直径 2.6 mm 的黄铜圆杆。球体按跨越直径的刚性连接传递位移与转角，滑块质量按所在节点加入。每侧承担一半环重，全部构件施加 9.80665 m/s² 重力。该分支模型能定位柔软部位，环向闭合产生的两侧载荷重分配还需壳梁联合模型验证。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 8　六条支杆分支在轮毂固支条件下的结果</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>分支</th><th>根部弯矩 / N·mm</th><th>末端下垂 / mm</th><th>铝臂 / MPa</th><th>接杆 / MPa</th><th>首阶 / Hz</th><th>安全系数</th></tr></thead><tbody><tr><td>Thalos 球端</td><td>-128.1702</td><td>0.1331</td><td>2.6701</td><td>0.9918</td><td>45.4672</td><td>89.8830</td></tr><tr><td>Thalos 配重端</td><td>-121.7286</td><td>0.4765</td><td>2.5359</td><td>19.7396</td><td>23.6261</td><td>6.0792</td></tr><tr><td>Arka 球端</td><td>-62.0278</td><td>0.0332</td><td>1.2922</td><td>0.8765</td><td>91.2230</td><td>136.9147</td></tr><tr><td>Arka 配重端</td><td>-59.6180</td><td>0.1274</td><td>1.2420</td><td>10.2486</td><td>45.5616</td><td>11.7089</td></tr><tr><td>Solus 球端</td><td>-24.7015</td><td>0.0057</td><td>0.5145</td><td>0.5814</td><td>220.3767</td><td>206.3808</td></tr><tr><td>Solus 配重端</td><td>-24.1181</td><td>0.0167</td><td>0.5024</td><td>3.7789</td><td>126.4542</td><td>31.7550</td></tr></tbody></table></div><p class="body-p">控制截面位于外层配重侧的细接杆。其弯曲应力为 19.7396 MPa，以 120 MPa 为材料比较值，最低静强度系数为 6.079，高于 2.5。这个支路的最低频率仅 23.626 Hz，低于套筒侧弯一阶。末端下垂 0.4765 mm 也比轴端跳动大，但测量位置和方向不同。若需减小环端下垂，先缩短细接杆的悬伸或改变支承位置，再核对增加的质量和静矩。只加厚外套筒无法直接消除这一局部柔度。</p><h3 class="sub-title">6.1　倍速筛选必须包括电流基频</h3><div class="eq-row"><div class="eq-math">fₑ = n N / 240　　 fstep = 4 fₑ　　 fµ = mµ fstep　　 δ = min |fexc / fn − 1|</div><div class="eq-no">(8)</div></div><p class="body-p">n 为电机转速，单位 r/min。按两相驱动每四整步一个电周期，基线每转 N 为 200 整步，每步 mµ 为 16 个微步。逐点比较内轴转频、三处啮合频率、电流基频、整步与微步节拍以及 32 kHz 载波和已算出的四阶轴系、六条支杆首阶。表内最小间隔以被接近的固有频率为分母。12% 是本方案选用的避频带宽，未包含控制器全部边带。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 9　关键激励与最近弯曲模态，频率单位为 Hz</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>档位</th><th>最快啮合</th><th>电流</th><th>整步</th><th>微步</th><th>最近激励 / 模态</th><th>间隔 %</th><th>判断</th></tr></thead><tbody><tr><td>1×</td><td>2.88</td><td>4.50</td><td>18.00</td><td>288.00</td><td>288.00 / 321.27</td><td>10.35</td><td>避开</td></tr><tr><td>3.2×</td><td>9.22</td><td>14.40</td><td>57.60</td><td>921.60</td><td>57.60 / 45.56</td><td>26.42</td><td>候选</td></tr><tr><td>5×</td><td>14.40</td><td>22.50</td><td>90.00</td><td>1440.00</td><td>90.00 / 91.22</td><td>1.34</td><td>避开</td></tr><tr><td>10×</td><td>28.80</td><td>45.00</td><td>180.00</td><td>2880.00</td><td>45.00 / 45.47</td><td>1.03</td><td>避开</td></tr><tr><td>10× 换电机</td><td>28.80</td><td>14.40</td><td>57.60</td><td>1843.20</td><td>28.80 / 23.63</td><td>21.90</td><td>候选</td></tr></tbody></table></div><p class="body-p">十倍速时电流基频 45 Hz 与外层球端的 45.467 Hz 接近，也靠近中层配重端和套筒首阶。按 3% 单模态阻尼假设，最近一对频率对应的归一化放大指标为 15.92。这一数值不包含实测激励幅值和参与因子。更换为每转 64 整步、32 微步的备选驱动，会改变整个电气阶次组合，仍应重新检查低速转矩、电流环和装配空间。仅提高细分数不会移动原电机的电流基频。</p><h3 class="sub-title">6.2　起动储备与稳速波动</h3><div class="tbl-wrap"><div class="tbl-caption"><strong>表 10　名义配重与 10 µm 侧隙下的输入转矩</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>档位</th><th>均值 / N·mm</th><th>峰峰 / N·mm</th><th>峰峰比 %</th><th>去均值 RMS 比 %</th><th>起动峰值 / N·mm</th><th>储备倍数</th></tr></thead><tbody><tr><td>1×</td><td>0.5102</td><td>0.0866</td><td>16.9740</td><td>3.8568</td><td>0.6052</td><td>38.6650</td></tr><tr><td>3.2×</td><td>0.5194</td><td>0.1548</td><td>29.8061</td><td>5.9593</td><td>0.7625</td><td>30.6887</td></tr><tr><td>5×</td><td>0.5270</td><td>0.2627</td><td>49.8385</td><td>11.6179</td><td>0.9173</td><td>25.5108</td></tr><tr><td>10×</td><td>0.5481</td><td>0.8093</td><td>147.6361</td><td>42.3787</td><td>1.4706</td><td>15.9122</td></tr></tbody></table></div><p class="body-p">电机额定转矩取 36 N·mm，折减后可用值 23.4 N·mm。将输出惯量按各级速比平方和效率折算到输入端，加入转子与接盘惯量。三秒升速采用端点平滑的七次速度曲线，最大加速度为终值角速度的 2.1875 倍除以升速时间。以最大惯性需求和稳态峰值相加估计启动需求。十倍速时转矩储备充足，但波动比例达到 147.64%。驱动余量只说明电机模型能够提供相应力矩，匀速感和声学表现仍需试验。</p><p class="body-p">首件建议从 3.2 倍的稳态目标开始，外轴每周 93.75 s。该点相对弯曲谱的最近间隔为 26.42%，还需检查升速中穿越的频带。让转速、电流与支座振动共用时钟，记录经过危险带时的响应。出现持续放大、擦碰或失步时应中止试转并定位。没有实测声压谱、背景噪声和约定测距前，不能据此给出低噪声验收结论。</p><h3 class="sub-title">6.3　加入扭转模态后的复核</h3><p class="body-p">由三个载盘的等效惯量和级间刚度得到的扭转频率为 413.91 / 756.19 / 1449.07 Hz。把这三阶加入筛选后，3.2 倍的最近组合改为 921.60 / 756.19 Hz，间隔降为 21.87%。该点仍在设定排除带外。步进脉冲的频率接近某阶模态只代表存在激励通道，实际幅值还取决于电流纹波、传动误差和该阶模态的方向。首轮记录应同时观察支杆竖向振动与载盘角速度，拆分两种响应。</p></section>
+<section class="rep-sec" id="s7"><h2 class="sec-title"><span class="sec-num">07</span>质量、惯量与装配偏差的传播</h2><p class="body-p">将总装沿基座、支承、轮系和黄道组件分解，避免把同一个行星架同时分配给输出轴和齿轮箱。物料树按采购归属计重，动力学则按实际转速折算惯量。两种分组在接口处不同，质量总和应当一致。底板和上盖分别为 1750.04 g 和 2110.65 g，均固定在机架上。这两件直接影响搬运重量和抗倾覆基准，却没有随电机加速。若把底座质量集中到轮毂上，预测的临界转速和启动转矩都会失去意义。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 11　按一级装配归属汇总的质量</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>总成</th><th>子组数</th><th>实例数</th><th>质量 / g</th><th>整机占比 %</th><th>计入范围</th></tr></thead><tbody><tr><td>B</td><td>1</td><td>12</td><td>5184.18037</td><td>72.818</td><td>底板、木圈、上盖、电机及安装体</td></tr><tr><td>C</td><td>4</td><td>10</td><td>756.91803</td><td>10.632</td><td>三套筒、深沟组件及止推件</td></tr><tr><td>G</td><td>3</td><td>38</td><td>721.83937</td><td>10.139</td><td>三级太阳轮、内齿圈、行星及载架</td></tr><tr><td>T</td><td>3</td><td>24</td><td>456.39562</td><td>6.411</td><td>三组臂、接杆、球、滑块与倾环</td></tr></tbody></table></div><figure class="sci-fig"><div class="fig-frame"><img class="fig-img" src="report_assets/fig4.webp" alt="质量分布与参数敏感性"></div><figcaption><strong>图 4　质量分布与参数敏感性。</strong>左图按 11 个子组由重到轻累计。中图仅计入轮毂以上的各臂组件。右图比较各尺寸下、上限相对名义值的变化，配重项的归一化基准为去配重静矩。</figcaption></figure><h3 class="sub-title">7.1　五个变量的独立端点</h3><div class="tbl-wrap"><div class="tbl-caption"><strong>表 12　低值 / 高值两端的响应，除所列变量外保持名义设计</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>变量</th><th>输入区间</th><th>质量 / kg</th><th>跳动 / mm</th><th>静矩 / N·mm</th><th>一阶 / r·min⁻¹</th><th>背隙 / °</th></tr></thead><tbody><tr><td>臂长 / mm</td><td>166.00 / 181.00</td><td>7.1182 / 7.1194</td><td>0.02768 / 0.02966</td><td>5.6043 / 0.4204</td><td>2557.8 / 2545.4</td><td>0.02874 / 0.02874</td></tr><tr><td>配重 / mm</td><td>65.00 / 104.00</td><td>7.1193 / 7.1193</td><td>0.02953 / 0.02953</td><td>14.1596 / 9.8352</td><td>2561.4 / 2533.2</td><td>0.02874 / 0.02874</td></tr><tr><td>壁厚 / mm</td><td>2.60 / 3.40</td><td>7.1041 / 7.1342</td><td>0.02954 / 0.02951</td><td>0.0135 / 0.0135</td><td>2546.8 / 2545.5</td><td>0.02874 / 0.02874</td></tr><tr><td>倾角 / °</td><td>5.00 / 11.00</td><td>7.1193 / 7.1193</td><td>0.02953 / 0.02953</td><td>0.0135 / 0.0135</td><td>2547.5 / 2544.3</td><td>0.02874 / 0.02874</td></tr><tr><td>模数 / mm</td><td>0.75 / 0.85</td><td>7.1683 / 7.0673</td><td>0.02953 / 0.02953</td><td>0.0135 / 0.0135</td><td>2549.6 / 2542.6</td><td>0.03065 / 0.02705</td></tr></tbody></table></div><p class="body-p">同一滑块沿导轨滑动时零件质量不变，一阶矩却可改变数百 g·mm。壁厚只改变外轴局部截面，对整体临界转速的影响还取决于该段模态曲率。环倾角主要影响惯性积，静矩保持不变。改变模数会同时改变节径、齿槽面积和行星轴位置，固定外径的齿圈随模数增大变薄。工作台以单因素样点分段插值并叠加相对名义值的变化，适合挑出值得详算的参数。多个尺寸同时取极值时，应以新的三维实体、载荷和装配净距再求解。</p><h3 class="sub-title">7.2　制造散差与锁紧后的残余量</h3><p class="body-p">采用固定随机种子 2116839137 生成 65,536 组相互独立的均匀偏差。球重、球心半径、滑块质量和设定位置的半宽依次取 0.10 g、0.05 mm、0.05 g、0.025 mm。轮毂在径向和切向各允许 0.02 mm 的等效偏心。先在每层分别合成径向与切向一阶矩，再对三个幅值求和。模拟调整时把径向残差除以实际滑块质量，按 0.05 mm 步长取最近位置，切向误差保持原值。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 13　累计残余量与力矩的样本分位数</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>状态与量纲</th><th>P5</th><th>P50</th><th>P95</th><th>P99</th><th>样本最大值</th></tr></thead><tbody><tr><td>初装 / g·mm</td><td>10.09988</td><td>20.87145</td><td>33.78061</td><td>38.82134</td><td>48.66033</td></tr><tr><td>重调 / g·mm</td><td>2.56157</td><td>4.94115</td><td>7.43547</td><td>8.20305</td><td>9.17728</td></tr><tr><td>初装 / N·mm</td><td>0.09905</td><td>0.20468</td><td>0.33127</td><td>0.38071</td><td>0.47719</td></tr><tr><td>重调 / N·mm</td><td>0.02512</td><td>0.04846</td><td>0.07292</td><td>0.08044</td><td>0.09000</td></tr></tbody></table></div><p class="body-p">名义设计给出的残余静矩约为 0.01348 N·mm，重调后的样本中位数为 0.04846 N·mm。两者相差来自质量与中心偏差，不能以名义读数设定生产线合格率。若首件调整仍不理想，需区分锁紧回退和切向偏心。沿径向反复移动同一滑块无法消掉切向分量。应重新检查装配基准和轮毂位置，并在锁紧后复读两正交方向的零点。</p></section>
+<section class="rep-sec" id="s8"><h2 class="sec-title"><span class="sec-num">08</span>工程图、精密车铣与展示件</h2><p class="body-p">从总装换到加工图时，先确定哪一段圆柱用于定心，再指定需要控制的圆周。立柱中心的 304 定轴 B06 提供共同轴线 A，齿圈筒座 B07 提供箱体基准 B。套筒外圆是轴承的配合表面，内孔则容纳相邻转轴或定轴。用自由段半径差代替轴承配合公差，会把完全不同的检验对象混在一起。下图使用毫米标注，几何公差框与材料表共同给出首件复核依据。</p><figure class="sci-fig">
+  <div class="fig-frame" style="display:grid;grid-template-columns:1.414fr 1.414fr;gap:8px;align-items:center;">
+    <img class="fig-img" src="report_assets/dwg_01.webp" alt="OM-DWG-01-shafts.svg" />
+    <img class="fig-img" src="report_assets/dwg_02.webp" alt="OM-DWG-02-gearbox.svg" />
+  </div>
+  <figcaption><strong>图 5　装配公差与基准。</strong>左为中央套筒纵剖，右为行星齿轮箱与轴向层次。两图以原幅面比例等高并置。尺寸检验请打开随附的 SVG 或 DXF 矢量原图，以标注值为准。</figcaption></figure><h3 class="sub-title">8.1　套筒内孔、外圆与基准转换</h3><div class="tbl-wrap"><div class="tbl-caption"><strong>表 14　套筒精车与检查位置，单位为 mm</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>件号</th><th>名义外径</th><th>预制通孔</th><th>总长</th><th>支点间距</th><th>装配同轴度</th><th>径向圆跳动</th></tr></thead><tbody><tr><td>C10</td><td>36</td><td>30.0</td><td>84</td><td>12</td><td>Ø0.040 A</td><td>0.030 A</td></tr><tr><td>C20</td><td>24</td><td>18</td><td>177</td><td>60</td><td>Ø0.040 A</td><td>0.030 A</td></tr><tr><td>C30</td><td>14</td><td>10</td><td>254</td><td>135</td><td>Ø0.040 A</td><td>0.030 A</td></tr></tbody></table></div><p class="body-p">工艺设想以已制通孔的黄铜管坯为起点。先核对端面垂直度、孔径、直线度和夹持后圆度，精镗和校孔完成后再以内孔定心。用胀芯支承长套筒，复查两端的指示表读数。外圆程序为 LinuxCNC 车削格式，X 值按直径解释。三段精车逐次减小余量，末档指令外径比名义值小 0.005 mm。实切直径还取决于刀尖、材料弹性回退和热漂移。程序未包括制孔、端面加工、定位槽和所有装夹动作。</p><p class="body-p">分别测量靠近两端和跨中截面的圆度，再在基准工装上缓慢转一周，记录每一截面的最大与最小示值。指示表圆跳动包含截面形状误差，同轴度要由多个截面的拟合中心判断。图中 0.030 mm 的圆跳动目标与 0.12 mm 的工作状态轴端双边限值分别考核。前者检验加工与装配，后者还包括受载变形。模型中的 0.02953 mm 只覆盖弹性部分。</p><h3 class="sub-title">8.2　齿圈、黄道环与刀路检查</h3><p class="body-p">三个齿轮平面的中心高为 22、39、56 mm。对 B 基准检验定圈外圆同轴度 Ø0.030 mm 与载架外圆圆跳动 0.025 mm。先核对三销等分与中心距，再装入行星轮、止推垫圈和载架。用规定的小反向载荷复测每级的起动死区。齿面形状、销孔位置和垫片厚度都会影响接触状态。当前刀路限于三根套筒外圆与三只黄道环的成形加工，齿轮精加工需要另行确定刀具和检具。</p><p class="body-p">环坯以圆心为工件坐标原点，内外沿各分三层走圆弧，单面共六圈。每个圆周分为 96 段，程序以增量圆心给出弧段。翻面要重新装夹、找正与设定工件零点，镜像完成另一半圆截面。最大环的成品外径 413 mm，需额外预留成形刀和夹具空间。工作台仅显示轨迹投影，三轴控制器的行程、刀长与夹持干涉必须另行核对。程序开头有检查停顿，离线算术核对不等于机床试切。</p><h3 class="sub-title">8.3　切片所能证明的装配关系</h3><p class="body-p">展示盘采用单级齿轮与缩短的三根套筒，共 9 个实例。内齿圈、太阳轮、三只行星轮、载架和三个套筒分别通过水密网格检查。整盘占用 224.33 / 154.00 / 24.00 mm，落在 256 mm 立方构建空间内。打印件的齿侧留量为 0.22 mm，与金属机构的 10 µm 不同。PrusaSlicer 2.7.2 按 0.4 mm 喷嘴、0.2 mm 层高、三道外壁及 18% 填充切片，估算 PLA 11.305 m、27.19 cm³，普通模式约 4 小时 48 秒。以上是切片估算。实机须核对固件、回零、温度、挤出方式和热床边界，再决定是否重新切片。</p><p class="body-p">用展示件检查太阳轮、行星轮和固定齿圈之间的方向关系，验证套筒能按预期顺序套入。对打印件测得的摩擦和游隙不可外推到金属齿轮。若发生卡滞，先检查首层外扩、齿顶毛刺和载架销距。记录修整位置，再决定是修正工艺补偿还是修改设计尺寸。</p><h3 class="sub-title">8.4　交换模型的回读</h3><p class="body-p">CadQuery 2.8.0 生成的 AP242 交换模型包含 84 个实体，重新导入后有效实体数为 84。总几何体积为 1640028.33236 mm³，回读为 1640028.33236 mm³，最大单体相对体积差为 1.59e-12。按材料账本对比的质量差为 0.001206 g，来自几何与积分表示的微小差别。材料属性、采购件折算与装配约束仍以参数表和物料树为准。导入其他软件后还需检查单位、轴线方向与对象数，避免按包络实心体给轴承和电机重复计重。</p></section>
+<section class="rep-sec" id="s9"><h2 class="sec-title"><span class="sec-num">09</span>复核、试验设计与交付边界</h2><p class="body-p">设计判断需要经过三层核对。先检查同一物理模型的方程和单位是否可复算，再比较不同模型对同一测点的预测，最后用试验确定支承、摩擦和激励的实际参数。本次完成第一层并给出后两层的输入和判读规则。现场数据还未进入模型。把三类偏差分开保留，可以在首次出现差异时定位到数值实现、模型简化或实物变化。</p><h3 class="sub-title">9.1　独立计算对照</h3><p class="body-p">主解采用 scikit-fem 的梁单元和 SciPy 稀疏求解。复核程序独立构造最大步长 8 mm 的闭式 Hermite 刚度及质量矩阵，以稠密广义本征问题提取模态。支杆下垂采用虚功积分，反力在两个正交方向直接相加。扭转部分把三个小转角和三个传递力矩作为六个未知量，同时满足级间变形协调和节点平衡。两路保留相同的工况输入。按 |复核值 − 主解值| 除以主解绝对值统计，18 项中最大偏差为 0.003518%，发生在接杆控制的安全系数，低于 2% 判据。表中显示值经过舍入，差异按原始精度计算。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 15　主要物理量的交叉核算，时序项取十倍速与名义配重</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>物理量</th><th>主解</th><th>独立解</th><th>相对偏差 %</th></tr></thead><tbody><tr><td>整机质量 / kg</td><td>7.119333389</td><td>7.119333389</td><td>1.1213e-12</td></tr><tr><td>跳动上界 / mm</td><td>0.029526911</td><td>0.029526911</td><td>5.1061e-07</td></tr><tr><td>套筒应力 / MPa</td><td>0.037266470</td><td>0.037266470</td><td>3.1643e-09</td></tr><tr><td>一阶频率 / Hz</td><td>42.437220168</td><td>42.437220106</td><td>1.4582e-07</td></tr><tr><td>最小余隙 / mm</td><td>1.925469161</td><td>1.925469161</td><td>6.5224e-09</td></tr><tr><td>分支下垂 / mm</td><td>0.476492969</td><td>0.476492969</td><td>1.1864e-10</td></tr><tr><td>最低安全系数</td><td>6.079165658</td><td>6.078951805</td><td>0.0035178</td></tr><tr><td>静矩降低 / %</td><td>99.983999220</td><td>99.983999220</td><td>1.783e-11</td></tr><tr><td>外轴背隙 / °</td><td>0.028736309</td><td>0.028736309</td><td>1.0444e-10</td></tr><tr><td>下支点峰值 / N</td><td>0.013250334</td><td>0.013250334</td><td>8.2712e-11</td></tr><tr><td>输入峰峰值 / N·mm</td><td>0.809260744</td><td>0.809260744</td><td>6.4748e-11</td></tr><tr><td>传动误差峰峰 / °</td><td>0.004878885</td><td>0.004878885</td><td>4.734e-11</td></tr></tbody></table></div><p class="body-p">复现时将仿真包解压到独立目录，核对 cases.yaml 中的重力、弹性模量、支承位置、齿数、阻尼、速度和取样数。按 requirements.txt 选择相同版本的依赖。先运行 solve.py 得到基准工况，再以 supplement.py 补入 3.2 倍试转点及扭转频率筛选，最后用 verify.py 比较独立解。保留输入文件摘要、版本号与原始小数位。若更换载荷或轴承型号，应另建带修订号的工况，把原计算保留为对照，不将不同几何的差异记作求解器漂移。</p><h3 class="sub-title">9.2　商业程序的等效边界</h3><p class="body-p">ANSYS Mechanical 接收套筒截面、离散节点、层间弹簧、集中惯量和远程力矩。首先约束至同一平面，检查支点反力的代数和及各端截面转角。之后再引入实体形状、滚道刚度及预载。比较振型时先将最大横移归一，允许整个特征向量符号翻转。若两个相邻频率互换顺序，按位移形状辨认同一模态。加载表中已包含的重力矩不能再次施加。</p><p class="body-p">MSC Adams 接收外、中、内三个转子的质心、相位、速度约束及力偶。用基座固定坐标系输出两处支反力，在外轴同一角位置比较相位和方向。规定输入转速与施加输入转矩是两种边界条件，进行速度驱动的对照时应把反算转矩作为输出。观察单侧受载是否在换向附近失效，再决定是否启用分段齿隙模型。</p><p class="body-p">KISSsoft 接收齿数、模数、压力角、齿宽、固定件和每级侧隙。先核对中心距与方向，再按末级输出端报告回差。若引入制造精度等级、齿向修形和寿命谱，须给出数据来源。三套交接材料均为边界文件与建模步骤，尚无商业程序结果。接收者可把软件版本、建模方法和实算数据写回模板，使用 compare_external.py 报告偏差。未回填的项目保留为空。</p><h3 class="sub-title">9.3　首件的可证伪判断</h3><p class="body-p">第一轮先称量三组运动件，建立每层独立的静矩零点。测量基准与轮毂外圆的相对位移，在无电状态慢转一周记录圆跳动，再施加已知试重测增量。若位移显著超出计算，核对支座松动、装配偏心和弹簧刚度。第二轮用轻敲响应识别支杆竖向和立柱横向模态，尤其检查 23 至 24 Hz 与 42 至 46 Hz 两个区间。在同一位置重复测量，区分底座整体摇摆和支杆局部形变。</p><p class="body-p">第三轮在防护和限流条件满足后记录 3.2 倍试转的轴角、电流、振动和背景声压。观察至少一个外轴周期，分别保留升速和稳态数据。以转速标记做阶次跟踪，若谱峰随速度同步移动则检查驱动阶次，若能量在同一频率附近聚集则复核结构模态。只有在实测排除带、温升和接触状态得到确认后，才有依据决定连续运行档位。目前可以进入首件评审，不能凭静强度与背隙达标批准十倍速连续低噪运行。</p><h3 class="sub-title">9.4　资料与参数来源</h3><p class="body-p">[1] OM-03 总装定义，manifest.yaml、parts.json、bom_tree.json 与 BOM.csv。几何、采购包络、材料和密度属于本修订的设计输入。[2] OM-26.12-C1 计算文件，cases.yaml、flex.py、drive.py、solve.py 及独立核算 verify.py。相位、速度和支承定义以工况表为准。[3] 运动学与公差资料，rig.json、sweep.py、tolerance.py 及对应检查记录。[4] OM-DWG-01 与 OM-DWG-02、车铣程序和切片记录。设计值、求解值和待验项目分别保存，以实测回填作为下一版的修订依据。</p></section>
+<section class="rep-sec" id="s10"><h2 class="sec-title"><span class="sec-num">10</span>实验附录　读数、采样与工况复现</h2><h3 class="sub-title">10.1　把读数还原到可调尺寸</h3><p class="body-p">在外轴装一只已知质量的试重，沿导轨移动已知距离，可以用两次静矩差反算系统灵敏度。名义外滑块每移动 0.10 mm，改变约 6.27 g·mm 的一阶矩，已经大于理想状态下三层合计的残余量。若仪表读数变化远小于此量，应先检查刻线与滑块实际质心之间的偏置，再检查锁紧时是否回退。以同一夹具测量移动前后差值，可以消去部分固定偏置。校正结束后拆除试重，再核对整周反力轨迹。</p><p class="body-p">实际运行中，极小的配平残差容易被摩擦、配线或零点误差淹没。可在工作台上依次固定两个输入条件，只改变第三个。先在同侧对齐下移动滑块观察重力矩，再保持滑块不动改变转速观察离心项，最后恢复装配相位观察不同阶次的叠加。若反力随速度的趋势与重力矩不同，应先分离这些分量，再判断配重是否需要移动。</p><h3 class="sub-title">10.2　多工况求解与相位采样</h3><div class="tbl-wrap"><div class="tbl-caption"><strong>表 16　外层滑块偏移对载荷和稳速性能的影响，侧隙 10 µm</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>倍速</th><th>偏移 / mm</th><th>下支反力峰值 / N</th><th>输入均值 / N·mm</th><th>波动峰峰 / N·mm</th><th>角误差峰峰 / ″</th><th>最小贴合矩 / N·mm</th></tr></thead><tbody><tr><td>1×</td><td>-15</td><td>0.769968</td><td>0.51015</td><td>0.08657</td><td>17.5500</td><td>1.25968</td></tr><tr><td>1×</td><td>+0</td><td>0.001154</td><td>0.51015</td><td>0.08659</td><td>17.5500</td><td>1.25965</td></tr><tr><td>1×</td><td>+15</td><td>0.768364</td><td>0.51015</td><td>0.08662</td><td>17.5500</td><td>1.25961</td></tr><tr><td>5×</td><td>-15</td><td>0.772571</td><td>0.52704</td><td>0.26218</td><td>17.5533</td><td>1.04375</td></tr><tr><td>5×</td><td>+0</td><td>0.003746</td><td>0.52704</td><td>0.26267</td><td>17.5534</td><td>1.04303</td></tr><tr><td>5×</td><td>+15</td><td>0.771128</td><td>0.52704</td><td>0.26325</td><td>17.5535</td><td>1.04218</td></tr><tr><td>10×</td><td>-15</td><td>0.781192</td><td>0.54815</td><td>0.80723</td><td>17.5637</td><td>0.28549</td></tr><tr><td>10×</td><td>+0</td><td>0.013250</td><td>0.54815</td><td>0.80926</td><td>17.5640</td><td>0.28244</td></tr><tr><td>10×</td><td>+15</td><td>0.780343</td><td>0.54815</td><td>0.81167</td><td>17.5643</td><td>0.27883</td></tr></tbody></table></div><p class="body-p">最快啮合在外轴一周内经历 864 次，完整解每个最快周期有 20 个角区间。工作台把整周划为 180 个显示区间，直接从原始序列抽点可能把高频运动显示成低频摆动。传动误差与转矩在降采样前先去除第 90 阶及以上的频率成分，并在末尾补回起点。图 3 中间使用另一段高分辨率数据，以每两个原始区间取一点的方式呈现局部齿频。复核峰峰值时应使用未抽稀标量，不能在屏幕缩略线上量两个峰。</p><p class="body-p">静矩的改变量随滑块位移近似线性，极惯量则随半径平方变化。因此内移和外移相同距离所造成的转矩波动并不严格对称。表内侧隙固定，可单独检查这一效应。对给定速度和配重状态改变侧隙，模型只改变换向死区和当前贴合侧的角度原点。若实验呈现随侧隙剧烈变化的周期冲击，便有理由怀疑预设的单侧贴合条件已不成立。</p><h3 class="sub-title">10.3　从离散筛查选取候选转速</h3><p class="body-p">按每 0.05 倍取一点，在 1.00 至 10.00 倍共筛查 181 个稳态设定值。将与各模态的最近相对频差超过 12% 的相邻网格点归在同一段。四个轴系弯曲模态与六条分支首阶给出的候选倍速为 1.65–2.05、2.85–4.45、5.90–6.15。再纳入三个轮系扭转模态，剩余候选倍速为 1.65–2.05、2.95–4.40、5.90–6.15。区间端点只是满足筛查的离散点，不能视作已鉴定的连续工作范围。</p><div class="tbl-wrap"><div class="tbl-caption"><strong>表 17　加入扭转模态后的驱动筛查，基线每转 200 整步与 16 微步</strong></div><table class="booktabs"><thead><tr class="col-hdr"><th>倍速</th><th>外轴周期 / s</th><th>外轴 / r·min⁻¹</th><th>最近激励 / Hz</th><th>对应模态 / Hz</th><th>相对间隔 %</th><th>判读</th></tr></thead><tbody><tr><td>1.00</td><td>300.000</td><td>0.200</td><td>288.000</td><td>321.265</td><td>10.355</td><td>避开</td></tr><tr><td>2.00</td><td>150.000</td><td>0.400</td><td>36.000</td><td>42.437</td><td>15.169</td><td>候选</td></tr><tr><td>3.00</td><td>100.000</td><td>0.600</td><td>864.000</td><td>756.190</td><td>14.257</td><td>候选</td></tr><tr><td>3.20</td><td>93.750</td><td>0.640</td><td>921.600</td><td>756.190</td><td>21.874</td><td>候选</td></tr><tr><td>3.50</td><td>85.714</td><td>0.700</td><td>1008.000</td><td>1449.069</td><td>30.438</td><td>候选</td></tr><tr><td>5.00</td><td>60.000</td><td>1.000</td><td>1440.000</td><td>1449.069</td><td>0.626</td><td>避开</td></tr><tr><td>6.00</td><td>50.000</td><td>1.200</td><td>27.000</td><td>23.626</td><td>14.281</td><td>候选</td></tr><tr><td>8.00</td><td>37.500</td><td>1.600</td><td>23.040</td><td>23.626</td><td>2.481</td><td>避开</td></tr><tr><td>10.00</td><td>30.000</td><td>2.000</td><td>45.000</td><td>45.467</td><td>1.028</td><td>避开</td></tr></tbody></table></div><p class="body-p">用试验验证时先标出外轴相位零点，记录控制器发出的步数、输入轴实转角及末端光学标记。指令角与输入轴实转角的差值包括跟随误差，输入轴实转角折算到末端后的差值才可与轮系传动误差比较。若只保留指令和末端读数，无法区分失步、支承弹性和齿轮游隙。每轮数据都应记录样机编号、控制器设置、配重质量与半径、负载方向、环境温度及传感器校准时间。</p><p class="body-p">在同一试验中比较工作台与测量波形，先按外轴相位重新采样，剔除启动和停机区间。对低频趋势使用相同的截止阶次，对啮合谐波则保留原始时序。若要比较两处轴承载荷，必须给出支座轴系的坐标正向以及测量的是支承对转子的作用力还是转子对支承的力。最终将偏差连同测量不确定度、负载配置和接触状态一起归档。</p></section>
+
+    <footer class="rep-footer">
+      <span>Cantus Engineering  /  Orbital Mind · OM-03</span>
+      <span>设计验证稿 · 未作样机验收</span>
+    </footer>
+  </main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>
