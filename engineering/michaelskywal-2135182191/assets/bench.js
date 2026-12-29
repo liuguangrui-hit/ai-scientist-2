@@ -109,7 +109,7 @@ function UI(){
  if($('condition'))$('condition').className=peak>=88?'warn':'ok';
  const hints={orbit:'拖动旋转，Shift 拖动平移，点选器件追踪网络。',body:'拖动平移，Shift 拖动旋转，滚轮调纵深，Alt 拖动调滚转。',part:'沿青色轴拖动圆点。双板原件没有 HDMI，独立对插座仅演示机械行程。',explode:'沿 Z 轴分离四层铜箔，使用图层按钮检查内层平面。',section:'沿本地 X / Y / Z 切开实体，Z 轴可逐层检查铺铜和反焊盘。',avatar:'青蓝线为高速通道，琥珀线为供电轨。线框按器件包络和当前行程更新。'};
  txt('hint',hints[s.mode]);
- txt('plane',s.view==='stack'?'高速线邻层无铺铜累计 A 24.24 / B 21.15 mm，含反焊盘。局部空缺提示回流风险，需结合参考层复核。':s.view==='route'?'按原帖时序回放走线与改线，可点选任一网络。':'');
+ txt('plane',s.view==='stack'?'高速线邻层无铺铜累计 A 24.24 / B 21.15 mm，含反焊盘。局部空缺提示回流风险，需结合参考层复核。':s.view==='route'?'按时序回放走线与改线，可点选任一网络。':'');
  txt('limit',s.housing||s.cable?'轴向限位 · USB-C 40 / 顶盖 45 / 底板 40 mm。松开紧固件后方可抽离。顶盖或底板离座时，对应板切换为裸板热边界。插头仅演示装配。':'');
  txt('warning',`${peak>=88?'结温超限':'结温低于 88 °C'} · ${s.power>45||s.rate>5?'超出原板能力':'原设计功率范围'}${Math.max(Math.abs(a.error),Math.abs(b.error))>9?' · 偏离 90 Ω 超过 10%':''}`);
  txt('compare',`A ${bound[0]} / B ${bound[1]} · ${a.temp>b.temp?'B':'A'} 板关键结温低 ${fmt(Math.abs(a.temp-b.temp))} °C。${s.shell?'盖板按等温近似，触感须实测。':''}`);
@@ -242,7 +242,7 @@ function execNaturalLanguage(text){
   if(/热点|密度/.test(t))s.field='vias';
   if(t.includes('%'))route(clamp(num,0,100));
   else{run('route');if(/热点|密度/.test(t))s.field='vias'}
-  newTab=0;out='双板布线回放 · 按原帖改线时序';
+  newTab=0;out='双板布线回放 · 按改线时序';
  }else if(/叠层|四层|爆炸|回流|分层/.test(t)){
   const amt=Number.isFinite(num)&&t.includes('%')?rel(s.explode,num):80;
   setMode('explode');s.explode=clamp(amt,0,100);newTab=0;
