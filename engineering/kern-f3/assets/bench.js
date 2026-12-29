@@ -227,7 +227,7 @@ function refresh(refit=false){
  put('currentH',air&&(s.time<touch||s.isBaseline)?fixed(s.drop,3)+' m':'—');put('momentum',air&&s.time<touch?s.L.toExponential(2):'—');
  put('compressed',fixed(s.compression,2)+' mm');put('force',air&&s.time>=touch&&s.success?fixed(s.groundForce??sample(impact.trace,s.time-touch)[2]*s.factor,0)+' N':'—');
  put('modeName',s.field!=='none'?'应力分布':modes[s.mode][0]);
- put('status',s.field!=='none'?'VON MISES':beam?'窄梁抗扰':air?'质心跟踪 · '+fixed(s.drop,2)+' m':s.detail?'局部视图':'KERN F-3 / E1');
+ put('status',s.field!=='none'?'VON MISES':beam?'窄梁抗扰':air?'质心跟踪 · '+fixed(s.drop,2)+' m':s.detail?'局部视图':'F-3 / E1');
  $('modeName').classList.toggle('warn',outside);
  if(outside)put('modeName','> 50° 仅研究 · 耳板可能干涉');
  const ground=s.isBaseline?(s.contacts?'接触 '+s.contacts+' 足 · 合力 '+fixed(s.groundForce,1)+' N':'回弹离地'):'正立缓冲 · 压入 '+fixed(s.compression,2)+' mm';

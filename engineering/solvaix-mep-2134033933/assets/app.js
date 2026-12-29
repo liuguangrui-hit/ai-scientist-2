@@ -1,5 +1,5 @@
 /* ============================================================================
- * Solvaix 5-Agent Residential Building & MEP Digital Twin (Cantus Engineering E6)
+ * 5-Agent Residential Building & MEP Digital Twin (Cantus Engineering E6)
  * Pure zero-dependency WebGL2 PBR + Soft PCF Shadows + GPU Section Clipping +
  * Native 272-Piece bim_geometry.json Centered SI Engine + 2D->3D Staged Build +
  * Live BVH Clash & Drag + Parametric BIM + Multi-Physics Field Overlays +
@@ -136,7 +136,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 2. Palette & Fallback Centered Solvaix Geometry (upgraded by bim_geometry)
+   * 2. Palette & Fallback Centered Geometry (upgraded by bim_geometry)
    * ------------------------------------------------------------------------ */
   const TRADE_COLOR = {
     struct: '#8f9ba8',
@@ -383,7 +383,7 @@
     hoveredId: null,
     sliceLayer: 142,
 
-    // Centered camera looking at origin-centered Solvaix residence
+    // Centered camera looking at origin-centered residence
     cam: {
       target: [0.6, -0.4, 1.75],
       az: -0.66,
@@ -968,7 +968,7 @@
     ctx.fillStyle = 'rgba(235, 244, 241, 0.72)';
     ctx.textAlign = 'left';
     ctx.font = 'bold 21px monospace';
-    ctx.fillText('SOLVAIX 5-AGENT RESIDENCE · INTEGRATED BIM / MEP DIGITAL TWIN (SI METERS)', 48, cv.height - 64);
+    ctx.fillText('5-AGENT RESIDENCE · INTEGRATED BIM / MEP DIGITAL TWIN (SI METERS)', 48, cv.height - 64);
     ctx.fillStyle = 'rgba(142, 165, 159, 0.72)';
     ctx.font = '15px monospace';
     ctx.fillText('CONDITIONED: 218.5 m² (2352 SF)  |  GARAGE: 53.5 m²  |  CLEAR CEILING: 2.74 m  |  272 BIM/MEP ELEMENTS', 48, cv.height - 36);
@@ -2692,7 +2692,7 @@
     let desc = '<strong>阶段 5 · 电气桥架与斜屋面封顶：</strong>完成配电箱与顶灯布线，吊装三坡轻钢保温屋顶与雨棚，全宅 BVH 复核 0 碰撞交付。';
     if (tl < 5) {
       badge = `${tl}% 2D 建筑平面蓝图`;
-      desc = '<strong>阶段 0 · 2D 平面放线：</strong>展示 Solvaix 五智能体协同绘制的 218.5 m² 住宅与 53.5 m² 车库轴网平面图。';
+      desc = '<strong>阶段 0 · 2D 平面放线：</strong>展示五智能体协同绘制的 218.5 m² 住宅与 53.5 m² 车库轴网平面图。';
     } else if (tl < 30) {
       badge = `${tl}% 地基楼板与柱梁`;
       desc = '<strong>阶段 1 · 主体结构框架：</strong>浇筑 C35 条形基础、现浇筏板、16 根框架柱与 21 根主次框架梁。';
