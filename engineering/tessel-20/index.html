@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="version" content="2.0.0" />
+  <link rel="icon" href="data:," />
+  <title>TESSEL-20 SMT 芯片贴装与回流焊整线 · Cantus Engineering 数字孪生</title>
+  <link rel="stylesheet" href="./assets/cantus_eng_theme.css" />
+  <style>
+    @font-face { font-family: "Tessel Mono"; src: url("./assets/tessel400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "Tessel Mono"; src: url("./assets/tessel700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("./assets/mono400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "JetBrains Mono"; src: url("./assets/mono700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+    @font-face { font-family: Inter; src: url("./assets/inter.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
+    html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    body.ce-shell { position: relative; background: var(--ce-bg-studio); }
+    #stage-wrap {
+      position: fixed; inset: var(--ce-topbar-h) 0 0 0; z-index: 1;
+      background: var(--ce-bg-studio); overflow: hidden;
+    }
+    #view {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+      cursor: grab; outline: 0; touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    #view.held { cursor: grabbing; }
+    #view.drag-mode { cursor: move; }
+
+    /* Topbar brand & right actions */
+    .ce-brand-title {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700;
+      color: var(--ce-ink); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ce-top-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+    .ce-top-btn {
+      display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px;
+      border-radius: var(--ce-radius-sm); border: 1px solid var(--ce-border);
+      background: var(--ce-surface-card); color: var(--ce-ink); font-size: 12px; font-weight: 600;
+      text-decoration: none; cursor: pointer; white-space: nowrap;
+    }
+    .ce-top-btn:hover { border-color: var(--ce-accent-border); color: var(--ce-accent); background: var(--ce-accent-soft); }
+    .ce-top-btn.accent { background: var(--ce-accent-soft); border-color: var(--ce-accent-border); color: var(--ce-accent); }
+
+    /* Restrained 2D Cantus Engineer Corner Badge */
+    .cantus-brand-3d {
+      position: fixed; top: 60px; left: 16px; z-index: 18; pointer-events: none; user-select: none;
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 5px 9px; border-radius: 999px;
+      background: rgba(9,14,18,.68); border: 1px solid rgba(94,234,212,.28);
+      box-shadow: 0 4px 16px rgba(0,0,0,.32); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      line-height: 1;
+    }
+    .cantus-brand-3d .cb-name { font-size: 13px; font-weight: 700; letter-spacing: .2px; color: #f3faf8; }
+    .cantus-brand-3d .cb-sep { width: 1px; height: 11px; background: rgba(255,255,255,.22); }
+    .cantus-brand-3d .cb-sub { font-size: 10px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; color: #5eead4; }
+
+    /* Contextual sub-bar (Explode / Section / Receipt) above Mode Dock */
+    .ce-subbar {
+      display: none; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px;
+      background: var(--ce-surface-strong); border: 1px solid var(--ce-border-strong);
+      backdrop-filter: var(--ce-blur); box-shadow: var(--ce-shadow); font-size: 12px; color: var(--ce-ink);
+    }
+    .ce-subbar.show { display: inline-flex; }
+    .ce-subbar input[type="range"] { width: 150px; }
+    .ce-axis-btn {
+      height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--ce-border);
+      background: var(--ce-surface-card); color: var(--ce-muted); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .ce-axis-btn.active { background: var(--ce-accent); color: #06211c; border-color: var(--ce-accent); }
+
+    .ce-nl-receipt {
+      display: none; align-items: center; gap: 8px; max-width: 100%; padding: 5px 11px; border-radius: 8px;
+      background: rgba(15, 181, 155, 0.16); border: 1px solid var(--ce-accent-border);
+      color: #d7fff6; font-size: 11.8px; backdrop-filter: blur(8px);
+    }
+    .ce-nl-receipt.show { display: inline-flex; }
+    .ce-nl-receipt button { background: none; border: 0; color: var(--ce-muted); cursor: pointer; font-size: 13px; padding: 0 2px; }
+
+    .ce-nl-chips { display: inline-flex; gap: 4px; flex-shrink: 0; }
+    .ce-chip {
+      height: 24px; padding: 0 8px; border-radius: 99px; border: 1px solid var(--ce-border);
+      background: var(--ce-surface-card); color: var(--ce-muted); font-size: 11px; cursor: pointer; white-space: nowrap;
+    }
+    .ce-chip:hover { color: var(--ce-ink); border-color: var(--ce-accent-border); background: var(--ce-accent-soft); }
+
+    /* Part selection callout leader badge */
+    #part-callout {
+      position: fixed; z-index: 19; pointer-events: none; display: none;
+      padding: 4px 9px; border-radius: 6px; background: rgba(11,18,22,.90);
+      border: 1px solid var(--ce-accent); color: #d8fff7; font-size: 11.5px; font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,.35); white-space: nowrap;
+    }
+
+    /* Cloud Legend Pill */
+    #cloud-legend {
+      position: fixed; left: 14px; top: 102px; z-index: 18; display: none;
+      padding: 8px 11px; border-radius: 10px; background: var(--ce-surface-strong);
+      border: 1px solid var(--ce-border); backdrop-filter: var(--ce-blur); width: 210px; font-size: 11px;
+    }
+    #cloud-legend.show { display: block; }
+    .cl-grad { height: 8px; border-radius: 4px; margin: 5px 0 3px; }
+    .cl-scale { display: flex; justify-content: space-between; color: var(--ce-muted); font-family: var(--ce-mono); font-size: 10px; }
+
+    /* Drawer controls */
+    .ce-drawer.collapsed ~ .ce-bottom-dock { --ce-drawer-offset: 0px; width: min(640px, calc(100vw - 32px)); }
+    .ce-tab-pane { display: none; flex-direction: column; gap: 10px; }
+    .ce-tab-pane.active { display: flex; }
+    .ce-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .ce-slider-grp { display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px; }
+    .ce-slider-grp:last-child { margin-bottom: 0; }
+    .ce-slider-lbl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ce-muted); }
+    .ce-slider-lbl strong { color: var(--ce-ink); font-family: var(--ce-mono); font-variant-numeric: tabular-nums; }
+    .ce-param-code { font-family: var(--ce-mono); font-size: 10px; color: var(--ce-dim); }
+    .ce-btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .ce-btn-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .ce-mini-btn {
+      height: 28px; padding: 0 7px; border-radius: 7px; border: 1px solid var(--ce-border);
+      background: var(--ce-surface-card); color: var(--ce-ink); font-size: 11.2px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ce-mini-btn:hover { border-color: var(--ce-accent-border); background: var(--ce-accent-soft); }
+    .ce-mini-btn.active { background: var(--ce-accent); border-color: var(--ce-accent); color: #06211c; }
+    .ce-metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .ce-metric { padding: 7px 8px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--ce-border); }
+    .ce-metric .mk { font-size: 10px; color: var(--ce-muted); }
+    .ce-metric .mv { font-size: 13.5px; font-weight: 700; font-family: var(--ce-mono); color: var(--ce-ink); margin-top: 2px; }
+    .ce-badge-ok { color: var(--ce-ok); font-weight: 700; }
+    .ce-badge-warn { color: var(--ce-warn); font-weight: 700; }
+    .ce-badge-danger { color: var(--ce-danger); font-weight: 700; }
+
+    .ce-dl-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 9px; border-radius: 8px; border: 1px solid var(--ce-border);
+      background: rgba(255,255,255,0.03); text-decoration: none; color: var(--ce-ink); margin-bottom: 6px;
+    }
+    .ce-dl-item:hover { border-color: var(--ce-accent-border); background: var(--ce-accent-soft); }
+    .ce-dl-meta { min-width: 0; flex: 1; }
+    .ce-dl-title { font-size: 11.6px; font-weight: 600; color: var(--ce-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ce-dl-desc { font-size: 10.2px; color: var(--ce-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ce-dl-tag { font-size: 10px; font-family: var(--ce-mono); color: var(--ce-accent); white-space: nowrap; flex-shrink: 0; text-align: right; }
+
+    .ce-bom-tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+    .ce-bom-tbl th, .ce-bom-tbl td { padding: 4px 3px; border-bottom: 1px solid var(--ce-border); text-align: left; }
+    .ce-bom-tbl th { color: var(--ce-muted); font-weight: 600; }
+    .ce-bom-tbl td.num { text-align: right; font-family: var(--ce-mono); white-space: nowrap; }
+
+    /* Clean Cover Mode (hides all UI overlays cleanly) */
+    body.clean-cover .ce-topbar,
+    body.clean-cover .ce-drawer,
+    body.clean-cover .ce-bottom-dock,
+    body.clean-cover .cantus-brand-3d,
+    body.clean-cover #cloud-legend,
+    body.clean-cover #part-callout { display: none !important; }
+    body.clean-cover #stage-wrap { inset: 0; }
+
+    @media (max-width: 820px) {
+      .ce-topbar { padding: 0 8px; gap: 6px; }
+      .ce-brand-title { font-size: 12.5px; }
+      .ce-hide-mob { display: none !important; }
+      .ce-nl-chips { display: none; }
+      .ce-mode-bar { gap: 2px; padding: 3px; }
+      .ce-mode-btn { height: 27px; padding: 0 7px; font-size: 10.8px; }
+      .ce-nl-bar { padding: 4px 5px 4px 9px; }
+      .ce-nl-bar input { font-size: 12px; height: 28px; }
+      .ce-nl-send { height: 28px; padding: 0 10px; font-size: 11.5px; }
+      .cantus-brand-3d { top: 54px; left: 10px; padding: 4px 9px; }
+      .cantus-brand-3d .cb-name { font-size: 11.5px; }
+      .cantus-brand-3d .cb-sub { font-size: 9px; letter-spacing: 1px; }
+      #cloud-legend { left: 10px; top: 92px; width: 176px; padding: 6px 8px; }
+    }
+  </style>
+</head>
+<body class="ce-shell">
+
+  <!-- Zone [1]: Unified 48px Top Bar -->
+  <header class="ce-topbar">
+    <a class="ce-back-link" href="../" title="返回 Cantus Engineering 工程平台">← <span class="ce-hide-mob">工程平台</span></a>
+    <span class="ce-brand-title">
+      <svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true">
+        <path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/>
+        <path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/>
+        <path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/>
+      </svg>
+      <span>TESSEL-20 SMT 产线</span>
+      <span class="ce-track-pill">E6</span>
+    </span>
+    <div class="ce-kpi-bar" aria-label="核心实时工程指标">
+      <span class="ce-kpi-pill">贴装节拍 <strong id="kpi-cph" class="ce-num">14.4 kcph</strong></span>
+      <span class="ce-kpi-pill">回流峰值 <strong id="kpi-peak" class="ce-num">243.3 °C</strong></span>
+      <span class="ce-kpi-pill">AOI / 干涉 <strong id="kpi-aoi" class="ce-num">100% · 0 穿模</strong></span>
+    </div>
+    <div class="ce-top-actions">
+      <a class="ce-top-btn accent" href="./report.html" title="查看学术级多物理仿真与制造验证专著及 PDF">学术报告</a>
+      <a class="ce-top-btn ce-hide-mob" href="../../previews/tessel-20/" title="查看原版 3D 复现网页">原版 3D</a>
+      <button type="button" class="ce-top-btn ce-hide-mob" id="btn-reset" title="一键复原视角与参数">重置</button>
+      <button type="button" class="ce-top-btn" id="btn-drawer" aria-expanded="true" title="展开或收起工程工作台">工作台</button>
+    </div>
+  </header>
+
+  <!-- Main 3D Viewport (>= 72%) -->
+  <main id="stage-wrap">
+    <canvas id="view" tabindex="0" aria-label="TESSEL-20 SMT 芯片贴装与回流焊整线交互式三维数字孪生"></canvas>
+  </main>
+
+  <!-- Restrained 2D Corner Badge -->
+  <div id="cantus-brand-3d" class="cantus-brand-3d" aria-label="Cantus Engineer">
+    <svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true">
+      <path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/>
+      <path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/>
+      <path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/>
+    </svg>
+    <span class="cb-name">Cantus</span><span class="cb-sep"></span><span class="cb-sub">Engineer</span>
+  </div>
+
+  <div id="part-callout" aria-hidden="true"></div>
+  <div id="cloud-legend" aria-hidden="true">
+    <div id="cl-title" style="font-weight:700;color:var(--ce-ink)">云图</div>
+    <div id="cl-grad" class="cl-grad"></div>
+    <div class="cl-scale"><span id="cl-min">0</span><span id="cl-mid">50</span><span id="cl-max">100</span></div>
+  </div>
+
+  <!-- Zone [4]: Unified Right Workbench Drawer (352px Desktop, Collapsed on Mobile <= 820px) -->
+  <aside class="ce-drawer" id="ce-drawer" aria-label="工程工作台">
+    <div class="ce-tabs" role="tablist">
+      <button type="button" class="ce-tab active" role="tab" aria-selected="true" data-tab="ctrl">操控与骨架</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="cad">参数化建模</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="sim">多物理仿真</button>
+      <button type="button" class="ce-tab" role="tab" aria-selected="false" data-tab="mfg">制造与下载</button>
+    </div>
+
+    <div class="ce-drawer-body">
+      <!-- TAB 1: 操控与骨架 -->
+      <section class="ce-tab-pane active" data-pane="ctrl">
+        <div class="ce-card">
+          <div class="ce-card-title">产线循环与 8 工位视角</div>
+          <div class="ce-row" style="margin-bottom:7px;">
+            <button type="button" class="ce-mini-btn active" id="btn-play" style="width:68px;">暂停</button>
+            <input type="range" id="sl-loop" min="0" max="25" step="0.05" value="8.1" style="flex:1;" />
+            <span id="val-loop" class="ce-num" style="font-size:11.5px;width:44px;text-align:right;">8.1s</span>
+          </div>
+          <div class="ce-btn-grid-4" id="st-grid">
+            <button type="button" class="ce-mini-btn" data-cam="all">全线</button>
+            <button type="button" class="ce-mini-btn" data-cam="1">S1 印刷</button>
+            <button type="button" class="ce-mini-btn" data-cam="2">S2 供料</button>
+            <button type="button" class="ce-mini-btn" data-cam="3">S3 贴装</button>
+            <button type="button" class="ce-mini-btn" data-cam="4">S4 飞拍</button>
+            <button type="button" class="ce-mini-btn" data-cam="5">S5 回流</button>
+            <button type="button" class="ce-mini-btn" data-cam="6">S6 AOI</button>
+            <button type="button" class="ce-mini-btn" data-cam="7">S7/8 料框</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">关键运动轴手动操控（与零件拖拽双向同步）</div>
+          <div class="ce-slider-grp">
+            <div class="ce-slider-lbl"><span>S3 贴片龙门 Z 轴</span><strong id="v-j-gz">自动循环</strong></div>
+            <input type="range" id="j-gz" min="-420" max="420" step="5" value="0" />
+          </div>
+          <div class="ce-slider-grp">
+            <div class="ce-slider-lbl"><span>S3 六吸嘴贴装头 X 轴</span><strong id="v-j-hx">自动循环</strong></div>
+            <input type="range" id="j-hx" min="-5080" max="-3940" step="10" value="-4510" />
+          </div>
+          <div class="ce-slider-grp">
+            <div class="ce-slider-lbl"><span>S1 印刷刮刀桥架 Z 轴</span><strong id="v-j-sq">自动循环</strong></div>
+            <input type="range" id="j-sq" min="-220" max="0" step="2" value="-110" />
+          </div>
+          <div class="ce-slider-grp">
+            <div class="ce-slider-lbl"><span>S6 AOI 光学扫描头 X 轴</span><strong id="v-j-ax">自动循环</strong></div>
+            <input type="range" id="j-ax" min="-160" max="120" step="4" value="0" />
+          </div>
+          <div class="ce-row" style="margin-top:6px;">
+            <button type="button" class="ce-mini-btn" id="btn-j-auto" style="flex:1;">恢复自动工艺节拍</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">通用骨架 Avatar 与全行程 BVH 碰撞审计</div>
+          <div class="ce-metric-grid" style="margin-bottom:8px;">
+            <div class="ce-metric"><div class="mk">18-DoF 刚体互穿</div><div class="mv ce-badge-ok" id="bvh-clash">0 穿模</div></div>
+            <div class="ce-metric"><div class="mk">最窄净距 (702 帧)</div><div class="mv" id="bvh-min">1.62 mm</div></div>
+          </div>
+          <div class="ce-btn-grid">
+            <button type="button" class="ce-mini-btn" id="btn-skel-toggle">骨架线架 关</button>
+            <button type="button" class="ce-mini-btn" id="btn-bvh-toggle">BVH 包络 关</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">核心子总成目录（点击高亮描边定位）</div>
+          <div class="ce-btn-grid" id="part-dir">
+            <button type="button" class="ce-mini-btn" data-part="printer">S1 锡膏印刷机</button>
+            <button type="button" class="ce-mini-btn" data-part="feeders">S2 25 料道供料</button>
+            <button type="button" class="ce-mini-btn" data-part="placer">S3 贴片龙门头</button>
+            <button type="button" class="ce-mini-btn" data-part="camera">S4 飞拍对位相机</button>
+            <button type="button" class="ce-mini-btn" data-part="oven">S5 8 温区回流炉</button>
+            <button type="button" class="ce-mini-btn" data-part="aoi">S6 5 相机 AOI</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 参数化建模 -->
+      <section class="ce-tab-pane" data-pane="cad">
+        <div class="ce-card">
+          <div class="ce-card-title">在线参数化几何与工艺建模（实时联动 3D）</div>
+          <div class="ce-slider-grp">
+            <div class="ce-slider-lbl"><span>龙门箱梁截面高度 <span class="ce-param-code">beam_height_mm</span></span><strong id="pv-bh">122 mm</strong></div>
+            <input type="range" id="p-bh" min="84" max="140" step="2" value="122" />
+          </div>
+          <div class="ce-slider-grp">
+            <div class="ce-slider-lbl"><span>回流焊炉带速度 <span class="ce-param-code">belt_speed_m_min</span></span><strong id="pv-bs">1.05 m/min</strong></div>
+            <input type="range" id="p-bs" min="0.95" max="1.93" step="0.02" value="1.05" />
+          </div>
+          <div class="ce-slider-grp">
+            <div class="ce-slider-lbl"><span>第 7 峰值区设定 <span class="ce-param-code">z7_setpoint_c</span></span><strong id="pv-z7">270 °C</strong></div>
+            <input type="range" id="p-z7" min="258" max="282" step="1" value="270" />
+          </div>
+          <div class="ce-slider-grp">
+            <div class="ce-slider-lbl"><span>激光钢网厚度 <span class="ce-param-code">stencil_thick_um</span></span><strong id="pv-st">120 µm</strong></div>
+            <input type="range" id="p-st" min="100" max="150" step="5" value="120" />
+          </div>
+          <div class="ce-slider-grp">
+            <div class="ce-slider-lbl"><span>印刷刮刀压力 <span class="ce-param-code">squeegee_force_n</span></span><strong id="pv-sf">62 N</strong></div>
+            <input type="range" id="p-sf" min="40" max="80" step="2" value="62" />
+          </div>
+          <button type="button" class="ce-mini-btn" id="btn-param-reset" style="width:100%;margin-top:6px;">恢复 Iter 2 优化默认参数</button>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">实时耦合重算指标（锚定 FreeCAD/CCX/OpenFOAM）</div>
+          <div class="ce-metric-grid">
+            <div class="ce-metric"><div class="mk">龙门梁质量 / 挠度</div><div class="mv" id="pm-gantry">12.58 kg · 16.5 µm</div></div>
+            <div class="ce-metric"><div class="mk">4.5g 急停 SF / f1</div><div class="mv" id="pm-sf">181.4 · 230.1 Hz</div></div>
+            <div class="ce-metric"><div class="mk">BGA 峰值 / TAL</div><div class="mv" id="pm-reflow">243.3 °C · 46.5 s</div></div>
+            <div class="ce-metric"><div class="mk">QFP 转移率 / 门限</div><div class="mv" id="pm-te">89.8% · PASS</div></div>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">FreeCAD 1.1.4 B-rep AP242 回读核验</div>
+          <div style="font-size:11px;color:var(--ce-muted);line-height:1.55;">
+            源码：<code style="color:var(--ce-ink)">cad/build_tessel_cad.py</code><br/>
+            4 大承力与精密子总成 + 总装 STEP 共 31 实体 600 面，<span class="ce-badge-ok">Part.read() 体积漂移 0.00000%</span>，全部导出的 STL/3MF 100% 水密。
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 多物理仿真 -->
+      <section class="ce-tab-pane" data-pane="sim">
+        <div class="ce-card">
+          <div class="ce-card-title">三维物理场云图叠加（实跑开源解）</div>
+          <div class="ce-btn-grid">
+            <button type="button" class="ce-mini-btn active" data-cloud="none">关闭云图</button>
+            <button type="button" class="ce-mini-btn" data-cloud="thermal">回流热风温场 CFD</button>
+            <button type="button" class="ce-mini-btn" data-cloud="fea">龙门动态应力 FEA</button>
+            <button type="button" class="ce-mini-btn" data-cloud="warpage">PCB 热翘曲 40×</button>
+            <button type="button" class="ce-mini-btn" data-cloud="aoi" style="grid-column:1 / -1;">AOI 5 相机 12 视场光学景深</button>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">回流焊 BGA 温度曲线（Iter 1 vs Iter 2 vs 当前）</div>
+          <svg id="svg-reflow" viewBox="0 0 310 135" style="width:100%;height:auto;display:block;background:rgba(0,0,0,0.22);border-radius:6px;"></svg>
+          <div id="sim-alarm" style="margin-top:6px;font-size:11px;color:var(--ce-ok);">✓ 当前工况满足 IPC/JEDEC J-STD-020 与龙门刚度门限</div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">开源实跑收敛与 Iter 1 → Iter 2 迭代对比</div>
+          <table class="ce-bom-tbl">
+            <thead><tr><th>关键工程指标</th><th class="num">Iter 1</th><th class="num">Iter 2</th><th class="num">细网漂移</th></tr></thead>
+            <tbody id="sim-cmp-body">
+              <tr><td>BGA 峰温 (°C)</td><td class="num">213.0</td><td class="num ce-badge-ok">243.3</td><td class="num">0.22%</td></tr>
+              <tr><td>TAL &gt;217°C (s)</td><td class="num">0.0</td><td class="num ce-badge-ok">46.5</td><td class="num">0.54%</td></tr>
+              <tr><td>PCB 翘曲 (%)</td><td class="num">0.092</td><td class="num ce-badge-ok">0.079</td><td class="num">0.09%</td></tr>
+              <tr><td>龙门挠度 (µm)</td><td class="num">426.2</td><td class="num ce-badge-ok">16.5</td><td class="num">0.00%</td></tr>
+              <tr><td>一阶模态 (Hz)</td><td class="num">27.4</td><td class="num ce-badge-ok">230.1</td><td class="num">0.14%</td></tr>
+              <tr><td>QFP 转移率 (%)</td><td class="num">88.0</td><td class="num ce-badge-ok">89.8</td><td class="num">0.00%</td></tr>
+              <tr><td>AOI MTF / DOF</td><td class="num">0.29</td><td class="num ce-badge-ok">0.45/2.6</td><td class="num">0.02%</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:6px;font-size:10.5px;color:var(--ce-muted);">独立复跑 6,353 项数值最大偏差 <strong class="ce-badge-ok">0.000%</strong> · 商业交接包（ANSYS/Zemax/Adams）已归档</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 制造与下载 -->
+      <section class="ce-tab-pane" data-pane="mfg">
+        <div class="ce-card">
+          <div class="ce-card-title">工艺预演：分步装配与 3 轴 CNC 刀路</div>
+          <div class="ce-slider-grp">
+            <div class="ce-slider-lbl"><span>整线分步装配进度</span><strong id="v-asm">8 / 8 工位</strong></div>
+            <input type="range" id="sl-asm" min="1" max="8" step="1" value="8" />
+          </div>
+          <div class="ce-btn-grid" style="margin-top:6px;">
+            <button type="button" class="ce-mini-btn" id="btn-cnc-vis">龙门 CNC 刀路 关</button>
+            <a class="ce-mini-btn" href="./report.html#sec-drawings" style="display:grid;place-items:center;text-decoration:none;">查看白底蓝图</a>
+          </div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">全套工程交付包下载</div>
+          <div id="dl-list"></div>
+        </div>
+
+        <div class="ce-card">
+          <div class="ce-card-title">多级 BOM 质量对账（总重 <span id="bom-tot" class="ce-num">3,889.02</span> kg · 残差 0.000）</div>
+          <input type="text" id="bom-search" placeholder="筛选工位、零件号或材料…" style="width:100%;height:26px;padding:0 8px;border-radius:6px;border:1px solid var(--ce-border);background:rgba(0,0,0,.22);color:var(--ce-ink);font-size:11.5px;margin-bottom:6px;outline:0;" />
+          <div style="max-height:175px;overflow-y:auto;">
+            <table class="ce-bom-tbl">
+              <thead><tr><th>工位</th><th>名称</th><th class="num">质量 kg</th></tr></thead>
+              <tbody id="bom-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Zone [2] & [3]: Bottom 6-Mode Bar + Natural Language Command Dock -->
+  <div class="ce-bottom-dock" id="ce-dock">
+    <div class="ce-nl-receipt" id="nl-receipt">
+      <span id="nl-receipt-txt"></span>
+      <button type="button" id="nl-receipt-close" aria-label="关闭回执">×</button>
+    </div>
+
+    <div class="ce-subbar" id="sub-explode">
+      <span>爆炸拆解</span>
+      <input type="range" id="sl-explode" min="0" max="100" step="1" value="0" />
+      <strong id="val-explode" class="ce-num">0%</strong>
+    </div>
+
+    <div class="ce-subbar" id="sub-section">
+      <button type="button" class="ce-axis-btn" data-axis="hood">机罩剖开</button>
+      <button type="button" class="ce-axis-btn active" data-axis="z">Z 剖面</button>
+      <button type="button" class="ce-axis-btn" data-axis="x">X 剖面</button>
+      <button type="button" class="ce-axis-btn" data-axis="y">Y 剖面</button>
+      <input type="range" id="sl-sec" min="0" max="100" step="1" value="58" />
+      <strong id="val-sec" class="ce-num">58%</strong>
+    </div>
+
+    <div class="ce-mode-bar" role="toolbar" aria-label="三维交互模式">
+      <button type="button" class="ce-mode-btn active" data-mode="orbit" aria-pressed="true">轨道视角</button>
+      <button type="button" class="ce-mode-btn" data-mode="whole6dof" aria-pressed="false">整机 6-DoF</button>
+      <button type="button" class="ce-mode-btn" data-mode="partdrag" aria-pressed="false">零件拖拽</button>
+      <button type="button" class="ce-mode-btn" data-mode="explode" aria-pressed="false">爆炸拆解</button>
+      <button type="button" class="ce-mode-btn" data-mode="section" aria-pressed="false">实时剖切</button>
+      <button type="button" class="ce-mode-btn" data-mode="avatar" aria-pressed="false">骨架 Avatar</button>
+    </div>
+
+    <form class="ce-nl-bar" id="nl-form" autocomplete="off">
+      <input type="text" id="nl-input" placeholder="输入中文工程指令，如：剖开回流焊炉查看 243 度热风温场云图" aria-label="中文自然语言工程指令" />
+      <div class="ce-nl-chips">
+        <button type="button" class="ce-chip" data-nl="剖开回流焊炉查看 243 度热风温场云图">回流温场</button>
+        <button type="button" class="ce-chip" data-nl="把 6 吸嘴贴片头龙门和 25 料道供料器展开爆炸 65%">爆炸 65%</button>
+        <button type="button" class="ce-chip" data-nl="一键复原">复原</button>
+      </div>
+      <button type="submit" class="ce-nl-send">执行</button>
+    </form>
+  </div>
+
+  <script type="module" src="./assets/ce_app.js"></script>
+</body>
+</html>

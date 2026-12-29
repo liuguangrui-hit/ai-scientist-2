@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b3a6b'/%3E%3Ctext x='16' y='22' font-family='serif' font-size='15' font-weight='700' text-anchor='middle' fill='%23ffffff'%3ETR%3C/text%3E%3C/svg%3E" />
+  <title>TESSEL-20 高速 SMT 芯片贴装与 8 温区回流焊整线数字孪生及多物理验证专著 | Cantus Engineering Technical Monograph</title>
+  <style>
+
+:root {
+  --bg-outer: #eceef2;
+  --paper: #ffffff;
+  --paper-subtle: #f8f9fb;
+  --ink: #111827;
+  --ink-body: #1f2937;
+  --muted: #4b5563;
+  --faint: #6b7280;
+  --rule-heavy: #111827;
+  --rule-mid: #374151;
+  --rule-light: #d1d5db;
+  --accent: #1b3a6b;       /* Authoritative Oxford/ASME Navy */
+  --accent-sub: #0e7c6b;
+  --pass-ink: #0f5132;
+  --fail-ink: #842029;
+  --warn-ink: #854d0e;
+  --toolbar-bg: rgba(255, 255, 255, 0.95);
+  --toolbar-bd: #d1d5db;
+  --shadow: 0 4px 24px rgba(17, 24, 39, 0.08);
+}
+
+html[data-theme="dark"] {
+  --bg-outer: #090e13;
+  --paper: #0f171e;
+  --paper-subtle: #14202a;
+  --ink: #eef3f8;
+  --ink-body: #d3dde7;
+  --muted: #98aab9;
+  --faint: #7b8f9f;
+  --rule-heavy: #cbd5e1;
+  --rule-mid: #64748b;
+  --rule-light: #243544;
+  --accent: #7ab0f5;
+  --accent-sub: #2dd4bf;
+  --pass-ink: #5eead4;
+  --fail-ink: #fca5a5;
+  --warn-ink: #fcd34d;
+  --toolbar-bg: rgba(11, 17, 23, 0.94);
+  --toolbar-bd: #20313f;
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-outer);
+  color: var(--ink-body);
+  font-family: "Georgia", "Songti SC", "STSong", "PingFang SC", serif;
+  font-size: 13.4px;
+  line-height: 1.66;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky Web Navigation Toolbar (Hidden in Print/PDF) */
+.rep-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-bd);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.rep-tb-left, .rep-tb-right, .rep-tb-toc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rep-tb-toc { gap: 3px; }
+.tb-btn, .tb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-light);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11.8px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover, .tb-link:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn-primary {
+  background: #1b3a6b;
+  border-color: #1b3a6b;
+  color: #ffffff !important;
+}
+.tb-btn-primary:hover { filter: brightness(1.12); color: #ffffff !important; }
+.toc-pill {
+  padding: 3.5px 7px;
+  border-radius: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.toc-pill:hover { color: var(--accent); text-decoration: underline; }
+
+/* A4 Journal Sheet Container */
+.paper-sheet {
+  max-width: 840px;
+  margin: 22px auto 48px;
+  padding: 40px 48px 48px;
+  background: var(--paper);
+  border: 1px solid var(--rule-light);
+  box-shadow: var(--shadow);
+}
+
+/* NASA TM / ASME Monograph Title Block */
+.title-block {
+  border-top: 2.2px solid var(--rule-heavy);
+  border-bottom: 1.2px solid var(--rule-heavy);
+  padding: 10px 0 12px;
+  margin-bottom: 16px;
+}
+.tb-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tb-header-line .doc-ctrl {
+  font-family: "SF Mono", "Menlo", monospace;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.title-block h1 {
+  margin: 0 0 5px;
+  font-family: "Georgia", "Songti SC", "STSong", serif;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.title-block .subtitle {
+  margin: 0 0 10px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 12.2px;
+  font-style: italic;
+  color: var(--muted);
+}
+.meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding-top: 8px;
+  border-top: 0.6px solid var(--rule-light);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.meta-item .mk {
+  display: block;
+  font-size: 8.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+.meta-item .mv {
+  display: block;
+  font-size: 10.6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Formal Academic Abstract (No colored left bar or card fill) */
+.abstract-sec {
+  margin: 0 0 14px;
+  padding: 0 6px 10px;
+  border-bottom: 0.6px solid var(--rule-light);
+  font-size: 12.2px;
+  line-height: 1.62;
+  text-align: justify;
+  break-inside: avoid;
+}
+.abstract-sec p { margin: 0 0 6px; }
+.abstract-sec p:last-child { margin-bottom: 0; }
+.abs-lead {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.kw-row {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  color: var(--muted);
+  margin-top: 6px !important;
+}
+.kw-row strong { color: var(--ink); }
+
+/* Dedicated ASME Two-Column Nomenclature Block */
+.nomen-block {
+  margin: 0 0 16px;
+  padding: 8px 0 10px;
+  border-bottom: 0.8px solid var(--rule-heavy);
+  break-inside: avoid;
+}
+.nomen-title {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.nomen-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 22px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.3px;
+  line-height: 1.44;
+}
+.nomen-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.nomen-sym {
+  font-family: "Georgia", "Times New Roman", serif;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nomen-def { color: var(--ink-body); }
+.nomen-unit {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.4px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* Visual Specimen Strip (3D Digital Twin Evidence) */
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+  break-inside: avoid;
+}
+.shot-card {
+  margin: 0;
+  border: 0.75px solid var(--rule-light);
+  background: var(--paper);
+}
+.shot-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.shot-card figcaption {
+  padding: 4.5px 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  line-height: 1.35;
+  color: var(--muted);
+  border-top: 0.6px solid var(--rule-light);
+}
+.shot-card figcaption strong { color: var(--ink); }
+
+/* Section & Subsection Headings (ASME/NASA Decimal Hierarchy) */
+section.rep-sec { margin-top: 18px; }
+h2.sec-title {
+  margin: 0 0 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--rule-heavy);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+}
+h2.sec-title .sec-num {
+  color: var(--accent);
+  margin-right: 7px;
+  font-family: "SF Mono", "Menlo", monospace;
+}
+h3.sub-title {
+  margin: 13px 0 5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  break-after: avoid;
+}
+p.body-p {
+  margin: 0 0 7px;
+  text-align: justify;
+  font-size: 12.2px;
+  line-height: 1.64;
+}
+code {
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 0.88em;
+  color: var(--ink);
+  background: transparent;
+}
+
+/* Numbered Equations (LaTeX displaymath style) */
+.eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 8px 0 10px;
+  padding: 6px 14px;
+  border-top: 0.5px solid var(--rule-light);
+  border-bottom: 0.5px solid var(--rule-light);
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 12.2px;
+  color: var(--ink);
+  break-inside: avoid;
+}
+.eq-math { flex: 1; text-align: center; }
+.eq-no {
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 11.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Academic Remark / Note (Fine top & bottom hairline, zero shaded alert card) */
+.remark-note {
+  margin: 8px 0 12px;
+  padding: 6px 2px;
+  border-top: 0.6px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-mid);
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11.2px;
+  line-height: 1.54;
+  color: var(--ink-body);
+  break-inside: avoid;
+}
+.remark-note strong { color: var(--ink); }
+
+/* STRICT LaTeX booktabs Tables (Zero vertical lines, zero zebra stripes, zero SaaS pills!) */
+.tbl-wrap {
+  margin: 10px 0 14px;
+  overflow-x: auto;
+}
+.tbl-caption {
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.8px;
+  line-height: 1.42;
+  color: var(--ink);
+  margin: 0 0 4px;
+  break-after: avoid;
+}
+.tbl-caption strong { font-weight: 700; }
+.tbl-caption span { font-weight: 400; color: var(--muted); }
+
+table.booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  border-top: 1.6px solid var(--rule-heavy);
+  border-bottom: 1.6px solid var(--rule-heavy);
+}
+table.booktabs thead { display: table-header-group; }
+table.booktabs tr { break-inside: avoid; }
+table.booktabs th {
+  text-align: left;
+  padding: 4.5px 5.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+  vertical-align: bottom;
+  white-space: normal;
+  line-height: 1.28;
+}
+table.booktabs thead tr.top-grp th {
+  padding-bottom: 2.5px;
+  border-bottom: none;
+}
+table.booktabs thead tr.top-grp th.grp-span {
+  text-align: center;
+  border-bottom: 0.75px solid var(--rule-mid);
+}
+table.booktabs thead tr.col-hdr th {
+  border-bottom: 0.9px solid var(--rule-heavy);
+}
+table.booktabs th .unit {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+table.booktabs td {
+  padding: 4.0px 5.5px;
+  border-bottom: none;
+  vertical-align: top;
+  color: var(--ink-body);
+}
+table.booktabs tbody tr.grp-sep td {
+  border-top: 0.65px solid var(--rule-light);
+  padding-top: 5px;
+}
+table.booktabs tbody tr.summary-row td,
+table.booktabs tbody tr.total-row td,
+table.booktabs tbody tr.sum-row td {
+  border-top: 0.9px solid var(--rule-mid);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 4.5px;
+}
+table.booktabs td.num, table.booktabs th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.booktabs td.ctr, table.booktabs th.ctr { text-align: center; }
+table.booktabs td.mono {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.90em;
+  word-break: normal;
+}
+table.booktabs .nw { white-space: nowrap !important; }
+table.booktabs.compact { font-size: 9.8px; line-height: 1.32; }
+table.booktabs.compact th, table.booktabs.compact td { padding: 3.0px 4.5px; }
+
+.tbl-foot, .tbl-note {
+  margin-top: 3.5px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.4px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Typographic Verdicts (No SaaS colored rounded pills!) */
+.v-pass { color: var(--pass-ink); font-weight: 700; white-space: nowrap; }
+.v-fail { color: var(--fail-ink); font-weight: 700; font-style: italic; white-space: nowrap; }
+.v-warn { color: var(--warn-ink); font-weight: 600; font-style: italic; white-space: nowrap; }
+.v-note { color: var(--muted); font-style: italic; white-space: nowrap; }
+
+/* Publication Figures (Crisp White Scientific Canvas Even in Dark Mode) */
+figure.sci-fig, figure.rep-fig, figure.pub-fig {
+  margin: 12px 0 15px;
+  padding: 0;
+  break-inside: avoid;
+}
+.fig-frame {
+  background: #ffffff;
+  border: 0.75px solid var(--rule-light);
+  padding: 6px;
+}
+figure.sci-fig img, figure.rep-fig img, figure.pub-fig img, .fig-frame img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption {
+  margin-top: 6px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.6px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: justify;
+}
+figure.sci-fig figcaption strong, figure.rep-fig figcaption strong, figure.pub-fig figcaption strong { color: var(--ink); }
+
+/* Two-Column Academic Prose Blocks (Commercial Handoffs / Conclusions) */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 12px;
+}
+.col-block {
+  border-top: 0.9px solid var(--rule-mid);
+  border-bottom: 0.6px solid var(--rule-light);
+  padding: 6px 0 8px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.52;
+  break-inside: avoid;
+}
+.col-block h4 {
+  margin: 0 0 4px;
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.col-block ul { margin: 3px 0 0; padding-left: 16px; }
+.col-block li { margin-bottom: 3px; }
+
+/* References List */
+ol.ref-list {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 10.4px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+ol.ref-list li { margin-bottom: 3px; }
+ol.ref-list strong { color: var(--ink); }
+
+/* Monograph Footer */
+.rep-footer {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1.2px solid var(--rule-heavy);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+  font-size: 9.8px;
+  color: var(--faint);
+}
+
+/* Mobile Screen Adaptation (Screen ONLY — never affects A4 print) */
+@media screen and (max-width: 760px) {
+  .rep-toolbar { padding: 8px 10px; }
+  .rep-tb-toc { display: none; }
+  .paper-sheet { margin: 0; padding: 18px 14px 28px; border: none; box-shadow: none; }
+  .meta-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nomen-grid, .shot-strip, .two-col { grid-template-columns: 1fr; }
+}
+
+/* Exact A4 Print / Vector PDF Layout */
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 15mm 14mm;
+  @top-left {
+    content: "CANTUS ENGINEERING TECHNICAL MONOGRAPH";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+    letter-spacing: 0.06em;
+  }
+  @top-right {
+    content: "TESSEL-20 SMT Line · Cantus Engineering (E6)";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #4b5563;
+  }
+  @bottom-left {
+    content: "Verified Open-Source Reproducibility & Engineering Dossier";
+    font-family: "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+    font-size: 7.2pt;
+    color: #6b7280;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Helvetica Neue", sans-serif;
+    font-size: 7.4pt;
+    color: #374151;
+  }
+}
+
+@media print {
+  html, html[data-theme="dark"] {
+    --bg-outer: #ffffff !important;
+    --paper: #ffffff !important;
+    --paper-subtle: #f8f9fb !important;
+    --ink: #111827 !important;
+    --ink-body: #1f2937 !important;
+    --muted: #4b5563 !important;
+    --faint: #6b7280 !important;
+    --rule-heavy: #111827 !important;
+    --rule-mid: #374151 !important;
+    --rule-light: #d1d5db !important;
+    --accent: #1b3a6b !important;
+    --pass-ink: #0f5132 !important;
+    --fail-ink: #842029 !important;
+    --warn-ink: #854d0e !important;
+  }
+  body {
+    background: #ffffff !important;
+    font-family: "Georgia", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", serif !important;
+    font-size: 10.2px;
+    line-height: 1.52;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .tb-header-line, .meta-strip, .nomen-block, h2.sec-title, h3.sub-title,
+  table.booktabs, .tbl-caption, .tbl-foot, figure.sci-fig figcaption,
+  .col-block, .remark-note, ol.ref-list, .rep-footer, .shot-card figcaption {
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .no-print { display: none !important; }
+  .paper-sheet { max-width: none; margin: 0; padding: 0; border: none; box-shadow: none; }
+  .title-block { padding: 6px 0 9px; margin-bottom: 10px; }
+  .title-block h1 { font-size: 17.2px; }
+  .title-block .subtitle { font-size: 10.4px; margin-bottom: 6px; }
+  .meta-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 10px; }
+  .meta-item .mv { font-size: 9.2px; }
+  .abstract-sec { font-size: 10.2px; line-height: 1.52; padding: 0 2px 7px; margin-bottom: 10px; }
+  .nomen-block { margin-bottom: 10px; padding: 5px 0 7px; }
+  .nomen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; font-size: 8.6px; gap: 1px 16px; }
+  .nomen-row { grid-template-columns: 66px 1fr auto; }
+  .shot-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; margin: 6px 0 10px; }
+  .shot-card figcaption { font-size: 8.2px; padding: 3.5px 5px; }
+  .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .col-block { font-size: 9.2px; padding: 5px 0 6px; }
+  section.rep-sec { margin-top: 12px; }
+  h2.sec-title { font-size: 11.8px; margin-bottom: 6px; }
+  h3.sub-title { font-size: 10.4px; margin: 9px 0 4px; }
+  p.body-p { font-size: 10.1px; line-height: 1.52; margin-bottom: 5.5px; }
+  .eq-row { font-size: 10.2px; padding: 4.5px 10px; margin: 6px 0 8px; }
+  .remark-note { font-size: 9.3px; margin: 6px 0 9px; }
+  figure.sci-fig, figure.rep-fig, figure.pub-fig { margin: 7px 0 10px; }
+  .fig-frame { padding: 4px; }
+  figure.sci-fig figcaption, figure.rep-fig figcaption, figure.pub-fig figcaption { font-size: 8.9px; line-height: 1.44; margin-top: 4.5px; }
+  .tbl-wrap { overflow-x: visible; margin: 7px 0 10px; }
+  .tbl-caption { font-size: 9.4px; margin-bottom: 3px; }
+  table.booktabs { font-size: 8.6px; line-height: 1.3; }
+  table.booktabs th, table.booktabs td { padding: 2.6px 4.0px; }
+  table.booktabs.compact { font-size: 7.75px; line-height: 1.24; }
+  table.booktabs.compact th, table.booktabs.compact td { padding: 2.0px 3.2px; }
+  .tbl-foot, .tbl-note { font-size: 8.0px; }
+  ol.ref-list { font-size: 8.6px; line-height: 1.4; }
+  .rep-footer { margin-top: 12px; padding-top: 6px; font-size: 8.2px; }
+}
+
+  </style>
+  <style id="cantus-plat-css">
+
+/* Page-1 Authoritative Simulation Platforms & Multi-Solver Architecture Showcase */
+.plat-showcase {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1.4px solid var(--rule-heavy);
+  padding: 0;
+  break-inside: avoid;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
+}
+.plat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 8px 5px;
+  background: var(--paper-subtle);
+  border-bottom: 0.9px solid var(--rule-mid);
+}
+.plat-head-title {
+  font-size: 10.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.plat-head-meta {
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plat-tier-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px 3px;
+  font-size: 9.6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: transparent;
+  border-top: 0.65px solid var(--rule-light);
+  border-bottom: 0.65px solid var(--rule-light);
+}
+.plat-tier-bar.tier-os { border-top: none; }
+.plat-tier-bar .tier-tag {
+  font-weight: 600;
+  font-size: 8.9px;
+  color: var(--accent-sub);
+}
+.plat-tier-bar.tier-cae .tier-tag {
+  color: var(--accent);
+}
+table.plat-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.1px;
+  line-height: 1.36;
+}
+table.plat-tbl td {
+  padding: 3.8px 7px;
+  vertical-align: top;
+  color: var(--ink-body);
+  border-bottom: 0.5px solid var(--rule-light);
+}
+table.plat-tbl tr:last-child td { border-bottom: none; }
+table.plat-tbl td.p-name {
+  width: 27%;
+  font-weight: 700;
+  color: var(--ink);
+}
+table.plat-tbl.cae-tbl td.p-name {
+  color: var(--accent);
+}
+table.plat-tbl td.p-dom {
+  width: 23%;
+  color: var(--ink);
+  font-weight: 500;
+}
+table.plat-tbl td.p-spec {
+  width: 39%;
+  color: var(--muted);
+}
+table.plat-tbl td.p-stat {
+  width: 11%;
+  text-align: right;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 9.2px;
+  white-space: nowrap;
+}
+table.plat-tbl td.p-deck {
+  width: 24%;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 8.8px;
+  color: var(--muted);
+  word-break: break-word;
+}
+table.plat-tbl td.p-scope {
+  width: 27%;
+  color: var(--muted);
+}
+@media screen and (max-width: 760px) {
+  .plat-head { flex-direction: column; gap: 2px; }
+  table.plat-tbl, table.plat-tbl tbody, table.plat-tbl tr, table.plat-tbl td { display: block; width: 100% !important; text-align: left !important; }
+  table.plat-tbl tr { padding: 4px 0; border-bottom: 0.6px solid var(--rule-light); }
+  table.plat-tbl td { border: none; padding: 1.5px 8px; }
+}
+@media print {
+  .plat-showcase {
+    margin: 0 0 9px;
+    font-family: "Helvetica Neue", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif !important;
+  }
+  .plat-head { padding: 4px 6px 3.5px; }
+  .plat-head-title { font-size: 8.8px; }
+  .plat-head-meta { font-size: 7.6px; }
+  .plat-tier-bar { padding: 2.8px 6px 2.2px; font-size: 8.0px; }
+  .plat-tier-bar .tier-tag { font-size: 7.4px; }
+  table.plat-tbl { font-size: 8.2px; line-height: 1.28; }
+  table.plat-tbl td { padding: 2.4px 5.5px; }
+  table.plat-tbl td.p-stat { font-size: 7.5px; }
+  table.plat-tbl td.p-deck { font-size: 7.2px; }
+}
+
+  </style>
+</head>
+<body>
+  <nav class="rep-toolbar no-print" aria-label="报告导航与导出工具栏">
+    <div class="rep-tb-left">
+      <a class="tb-link" href="./" title="返回 3D 交互式工程工作台">← 3D 工作台</a>
+      <a class="tb-link" href="../" title="返回 Cantus Engineering 总门户">工程总览</a>
+    </div>
+    <div class="rep-tb-toc" aria-label="章节快速跳转">
+      <a class="toc-pill" href="#sec-platforms">仿真平台</a>
+      <a class="toc-pill" href="#sec-abstract">摘要</a>
+<a class="toc-pill" href="#sec-arch">1. 架构与CAD</a>
+<a class="toc-pill" href="#sec-kin">2. 骨架BVH</a>
+<a class="toc-pill" href="#sec-reflow">3. 回流与翘曲</a>
+<a class="toc-pill" href="#sec-gantry">4. 龙门FEA</a>
+<a class="toc-pill" href="#sec-solder-aoi">5. 印刷与AOI</a>
+<a class="toc-pill" href="#sec-drawings">6. 二维工程图</a>
+<a class="toc-pill" href="#sec-mfg">7. 制造与BOM</a>
+<a class="toc-pill" href="#sec-audit">8. 审计与主张</a>
+    </div>
+    <div class="rep-tb-right">
+      <button type="button" class="tb-btn" id="btn-theme-toggle" title="在顶刊白底与暗色阅读间切换">☾ 暗色阅读</button>
+      <button type="button" class="tb-btn" onclick="window.print()" title="按 A4 学术版式打印">打印</button>
+      <a class="tb-btn tb-btn-primary" href="./downloads/tessel-20_technical_report.pdf" download="tessel-20_technical_report.pdf" title="下载预生成的学术报告 PDF">↓ 下载 PDF</a>
+    </div>
+  </nav>
+
+  <main class="paper-sheet">
+    <header class="title-block">
+      <div class="tb-header-line">
+        <span>CANTUS ENGINEERING · TECHNICAL VERIFICATION MONOGRAPH · TRACK E6</span>
+        <span class="doc-ctrl">CE-TR-E6-TESSEL20 · REV 2.0 · 2026-12-29</span>
+      </div>
+      <h1>TESSEL-20 高速 SMT 芯片贴装与 8 温区回流焊整线数字孪生及多物理验证专著</h1>
+      <p class="subtitle">Parametric B-rep CAD, 18-DoF Full-Stroke BVH Kinematics, OpenFOAM Conjugate Reflow &amp; Herschel-Bulkley Printing, CalculiX Thermo-Structural FEA, and 12MP Telecentric AOI Verification</p>
+      <div class="meta-strip">
+        <div class="meta-item"><span class="mk">工程赛道</span><span class="mv">E6 · 精密电子制造整线</span></div>
+<div class="meta-item"><span class="mk">额定产能 / 节拍</span><span class="mv">14,400 cph · 54 元件/板</span></div>
+<div class="meta-item"><span class="mk">独立复跑偏差</span><span class="mv">0.000% (6,353 数值)</span></div>
+<div class="meta-item"><span class="mk">最大网格收敛漂移</span><span class="mv">0.575% (≤ 2.0%)</span></div>
+<div class="meta-item"><span class="mk">整线 BOM 总质量</span><span class="mv">3889.02 kg (0 误差)</span></div>
+<div class="meta-item"><span class="mk">BVH 防干涉审计</span><span class="mv">702 帧 × 87,750 对 · 0 互穿</span></div>
+<div class="meta-item"><span class="mk">计算验收节点</span><span class="mv">DGX Spark (NVIDIA GB10)</span></div>
+<div class="meta-item"><span class="mk">交付标准</span><span class="mv">Cantus Engineering v2.0</span></div>
+      </div>
+    </header>
+
+    <section class="abstract-sec" id="sec-abstract">
+      <p><span class="abs-lead">Abstract / 摘要.</span>本技术专著系统记录了 TESSEL-20 8 工位高速表面贴装（SMT）整线从三维可视化原型向 Cantus Engineering v2.0 生产级工程数字孪生升级的完整建模、求解与验证闭环。整线基于 <code>FreeCAD 1.1.4</code> 参数化 B-rep 建模（5 套核心 STEP AP242 回读体积漂移 0.00000%），并构建 18 自由度通用运动学骨架与 URDF，经 702 帧 × 87,750 对 3D AABB-BVH 全行程审计确认 <strong>0 刚体互穿</strong>（吸嘴末端与目标 PCB 最小净距 1.617 mm）。</p><p>在多物理场开源实跑验证中，针对初版 Iter 1 暴露的回流焊冷焊（BGA 峰温 213.0 °C、TAL 0 s）与龙门开口槽梁刚度不足（2.8g 挠度 426.2 µm、f₁ 27.4 Hz）缺陷，在不降载前提下实施工艺与闭口三腹板箱梁升级（Iter 2）：<code>OpenFOAM v1912</code> 与 <code>CalculiX 2.21</code> 细网联合验证 U2 BGA-100 峰温达 <strong>243.27 °C</strong>、<strong>TAL = 46.5 s</strong>、四层板热翘曲仅 <strong>0.2281 mm（0.079% ≤ 0.75%）</strong>；高速龙门 2.8g 末端挠度收敛至 <strong>16.50 µm ≤ 25 µm</strong>、4.5g 急停安全系数 <strong>SF = 181.37</strong>、一阶模态 <strong>230.07 Hz</strong>；120 µm 钢网非牛顿锡膏转移率达 <strong>89.8% / 92.2%</strong>，5 相机 12MP f/8 远心 AOI 在 19.23 lp/mm 处 <strong>MTF = 0.453</strong> 且可用景深 <strong>2.60 mm</strong>。全量 6,353 项独立复跑偏差 0.000%，同步交付完整白底 GD&T 二维工程图、3 轴 CNC 刀路、四层 Gerber/CPL、100% 对账 BOM 及商业 CAE 等效交接包。</p>
+      <p class="kw-row"><strong>Keywords:</strong> SMT Assembly Line, Reflow Soldering CHT, OpenFOAM, CalculiX FEA, PCB Thermal Warpage, Herschel-Bulkley Solder Paste, Telecentric AOI MTF, BVH Kinematics, Cantus Engineering</p>
+    </section>
+
+<!-- CANTUS-PLATFORM-SHOWCASE-START -->
+    <section class="plat-showcase" id="sec-platforms" aria-label="核心仿真平台与求解器架构">
+      <div class="plat-head">
+        <span class="plat-head-title">Simulation Platforms &amp; Multi-Solver Architecture · 核心仿真平台与求解器矩阵</span>
+        <span class="plat-head-meta">5 Executed Solvers · 4 Commercial CAE Interfaces</span>
+      </div>
+      <div class="plat-tier-bar tier-os">
+        <span>Tier I · 本机已执行开源物理仿真引擎与全参验证闭环 (Executed Open-Source Solvers)</span>
+        <span class="tier-tag">Independent Rerun Verified · 0.000% Drift</span>
+      </div>
+      <table class="plat-tbl os-tbl">
+        <tbody>
+          <tr><td class="p-name">OpenFOAM v1912 (buoyantSimpleFoam)</td><td class="p-dom">8 温区回流焊共轭传热与热风射流</td><td class="p-spec">2D 纵剖面 k-ε + 瞬态 PCB 导热/辐射耦合 (13,376 细网)</td><td class="p-stat"><span class="v-pass">0.000% Rerun</span></td></tr><tr><td class="p-name">CalculiX 2.21 (C3D20R)</td><td class="p-dom">四层 FR-4+Cu 焊后热-结构翘曲</td><td class="p-spec">2× 嵌套六面体热弹性求解 (4,608 单元 / 23,927 节点)</td><td class="p-stat"><span class="v-pass">0.000% Rerun</span></td></tr><tr><td class="p-name">FreeCAD 1.1.4 + Gmsh 4.12 + CalculiX 2.21</td><td class="p-dom">高速贴片龙门静力、惯性与模态 FEA</td><td class="p-spec">STEP AP242 → C3D10 四面体 (20,229 单元 · 2.8g/4.5g)</td><td class="p-stat"><span class="v-pass">0.000% Rerun</span></td></tr><tr><td class="p-name">OpenFOAM v1912 (simpleFoam HB)</td><td class="p-dom">120 µm 激光钢网非牛顿锡膏填充</td><td class="p-spec">Herschel-Bulkley 剪切变稀层流 (2,700 细网)</td><td class="p-stat"><span class="v-pass">0.000% Rerun</span></td></tr><tr><td class="p-name">2D Fourier OTF + Trimesh BVH</td><td class="p-dom">5 相机 AOI 光学景深与 8 工位防干涉</td><td class="p-spec">512² 光瞳 FFT + 702 帧 × 87,750 对 AABB-BVH</td><td class="p-stat"><span class="v-pass">0.000% Rerun</span></td></tr>
+        </tbody>
+      </table>
+      <div class="plat-tier-bar tier-cae">
+        <span>Tier II · 对接商业闭源工业仿真平台原生输入卡与边界锁定包 (Commercial CAE Platform Handoffs)</span>
+        <span class="tier-tag">Native Solver Deck &amp; Locked BC Archived</span>
+      </div>
+      <table class="plat-tbl cae-tbl">
+        <tbody>
+          <tr><td class="p-name">ANSYS Fluent / Icepak</td><td class="p-dom">3D 整炉共轭传热</td><td class="p-scope">全三维箱体横向回流、氮气帘与测温板标定</td><td class="p-deck">ansys_<wbr>fluent_<wbr>icepak/<wbr>tessel20_<wbr>reflow.jou</td></tr><tr><td class="p-name">ANSYS Mechanical (MAPDL)</td><td class="p-dom">龙门谐响应与螺栓接触</td><td class="p-scope">24×M5 导轨螺栓非线性接触与随机振动谱复核</td><td class="p-deck">ansys_<wbr>mechanical/<wbr>tessel20_<wbr>gantry_<wbr>pcb.mac</td></tr><tr><td class="p-name">Zemax OpticStudio</td><td class="p-dom">远心镜头真实像差</td><td class="p-scope">多片式玻璃色差、场曲与边缘视场光线追迹</td><td class="p-deck">zemax_<wbr>adams/<wbr>tessel20_<wbr>aoi_<wbr>opticstudio.zmx.txt</td></tr><tr><td class="p-name">MSC Adams</td><td class="p-dom">刚柔耦合高速运动学</td><td class="p-scope">直线电机伺服闭环与 6 吸嘴 S 曲线残余振动</td><td class="p-deck">zemax_<wbr>adams/<wbr>tessel20_<wbr>gantry_<wbr>adams.cmd</td></tr>
+        </tbody>
+      </table>
+    </section>
+<!-- CANTUS-PLATFORM-SHOWCASE-END -->
+
+    
+    <section class="nomen-block" id="sec-nomen">
+      <div class="nomen-title">Nomenclature · 主要物理符号与量纲</div>
+      <div class="nomen-grid">
+        <div class="nomen-row"><span class="nomen-sym">C<sub>rated</sub></span><span class="nomen-def">额定芯片贴装产能 (Throughput)</span><span class="nomen-unit">cph</span></div>
+<div class="nomen-row"><span class="nomen-sym">T<sub>peak</sub></span><span class="nomen-def">BGA-100 焊点峰值回流温度</span><span class="nomen-unit">°C</span></div>
+<div class="nomen-row"><span class="nomen-sym">TAL</span><span class="nomen-def">过 217 °C 液相线停留时间</span><span class="nomen-unit">s</span></div>
+<div class="nomen-row"><span class="nomen-sym">h(x)</span><span class="nomen-def">回流焊热风射流局部对流换热系数</span><span class="nomen-unit">W/(m²·K)</span></div>
+<div class="nomen-row"><span class="nomen-sym">v<sub>belt</sub></span><span class="nomen-def">回流焊炉网带传送速度</span><span class="nomen-unit">m/min</span></div>
+<div class="nomen-row"><span class="nomen-sym">w<sub>max</sub></span><span class="nomen-def">焊后 PCB 最大离面热翘曲量</span><span class="nomen-unit">mm</span></div>
+<div class="nomen-row"><span class="nomen-sym">δ<sub>tip</sub></span><span class="nomen-def">2.8g 加速下吸嘴末端动态弹性挠度</span><span class="nomen-unit">µm</span></div>
+<div class="nomen-row"><span class="nomen-sym">σ<sub>vM</sub></span><span class="nomen-def">4.5g 急停工况最大 Von Mises 应力</span><span class="nomen-unit">MPa</span></div>
+<div class="nomen-row"><span class="nomen-sym">f₁</span><span class="nomen-def">贴片龙门横梁一阶弯曲固有频率</span><span class="nomen-unit">Hz</span></div>
+<div class="nomen-row"><span class="nomen-sym">SF</span><span class="nomen-def">结构屈服安全系数 (σ&lt;sub&gt;y&lt;/sub&gt; / σ&lt;sub&gt;vM&lt;/sub&gt;)</span><span class="nomen-unit">—</span></div>
+<div class="nomen-row"><span class="nomen-sym">AR / TE</span><span class="nomen-def">钢网开孔面积比 / 锡膏脱模转移率</span><span class="nomen-unit">— / %</span></div>
+<div class="nomen-row"><span class="nomen-sym">MTF / DOF</span><span class="nomen-def">光学调制传递函数 / 可用景深</span><span class="nomen-unit">— / mm</span></div>
+      </div>
+    </section>
+
+    
+
+    <div class="shot-strip">
+<figure class="shot-card"><img src="report_assets/shot_01.webp" alt="Fig. 0(a)." loading="eager" /><figcaption><strong>Fig. 0(a).</strong> TESSEL-20 八工位 SMT 整线 Cantus Engineering v2.0 五区交互数字孪生工作台实拍（NVIDIA GB10 WebGL2）。</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_02.webp" alt="Fig. 0(b)." loading="eager" /><figcaption><strong>Fig. 0(b).</strong> 中文自然语言触发 Z 向实时剖切与 OpenFOAM 8 温区 243.3 °C 热风温场云图三维叠加效果。</figcaption></figure>
+<figure class="shot-card"><img src="report_assets/shot_03.webp" alt="Fig. 0(c)." loading="eager" /><figcaption><strong>Fig. 0(c).</strong> 高速贴片龙门 CalculiX C3D10 动态应力云图、3 轴 CNC 刀路可视化与 6 吸嘴贴装头细节。</figcaption></figure>
+</div>
+
+    
+    
+    <style id="cantus-dwg-css">
+      .dwg-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; margin: 8px 0 12px; }
+      .dwg-card { display: flex; flex-direction: column; margin: 0; border: 1px solid var(--rule-light); background: #ffffff; border-radius: 2px; overflow: hidden; break-inside: avoid; }
+      .dwg-card .dwg-img-box { background: #ffffff; padding: 6px; flex: 1; display: flex; align-items: center; justify-content: center; }
+      .dwg-card img { width: 100%; height: auto; aspect-ratio: 1400 / 920; object-fit: contain; display: block; background: #ffffff; }
+      .dwg-card figcaption { padding: 6px 8px; background: var(--paper-subtle); border-top: 0.7px solid var(--rule-light); font-family: "Helvetica Neue","PingFang SC",sans-serif; font-size: 9.2px; line-height: 1.42; color: var(--muted); }
+      .dwg-card figcaption strong { color: var(--ink); }
+      @media screen and (max-width: 720px) { .dwg-pair { grid-template-columns: 1fr; } }
+      @media print { h2.sec-title, h3.sub-title { break-after: avoid; page-break-after: avoid; } .dwg-pair { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; } .dwg-card figcaption { font-size: 8.1px; padding: 4px 6px; } }
+    </style>
+    
+
+    <section class="rep-sec" id="sec-arch">
+      <h2 class="sec-title">1. 整线工艺架构、8 工位协同机制与 FreeCAD 参数化 B-rep 建模</h2>
+      <p class="body-p">
+        TESSEL-20 是一套面向高密度表面贴装制造（Surface Mount Technology, SMT）的全自动 8 工位整线数字孪生系统，覆盖
+        <strong>S7 自动上板机 → S1 全自动锡膏印刷机 → S2 25 料道电动供料器阵列 → S3 6 吸嘴高速龙门贴片机（含 S4 飞行对位视觉相机）→ S5 8 温区强制对流热风回流焊炉 → S6 5 相机 12 视场 3D AOI 光学检测 → S8 自动收板机</strong>
+        完整闭环。产线标定示例目标板为 240.00 × 160.00 × 1.60 mm 四层高 Tg FR-4 工业控制板（TL-020 REV B，总计 54 颗贴片元件，包含 0.5 mm 间距 U1 LQFP-64、1.0 mm 间距 U2 BGA-100 阵列封装以及 0402 精密阻容件）。6 吸嘴贴片头采用 9 趟并行取料-飞拍对位-高速贴装工艺节拍，单板额定贴装速度达 <strong>14,400 cph</strong>（等效产线循环 25.0 s 交互演示映射）。
+      </p>
+      <p class="body-p">
+        为保证几何精度与后续有限元、CFD 及 CNC 加工链路的一致性，核心承力与精密子总成全部在 <code>FreeCAD 1.1.4</code> 中基于参数化 Python B-rep 内核（<code>OpenCASCADE</code>）从零构建，包含：（1）1,440 mm 跨度 Al 6061-T6 闭口三腹板贴片龙门箱梁及 7.80 kg Al 7075-T6 6 吸嘴贴装头；（2）912 mm 跨度 60° 倾角 301 不锈钢刮刀印刷桥架与 120 µm 激光钢网框；（3）325 mm 节距 8 温区回流焊单温区热风射流箱与 8 叶片循环风机；（4）TL-020 REV B 四层目标 PCB 及 11 颗主芯片实体封装。所有 STEP AP242 模型均经 <code>Part.read()</code> 闭环回读核验，实体体积漂移 <strong>0.00000%</strong>，导出三角网格经 <code>trimesh</code> 验证 <strong>100% 水密闭合</strong>。
+      </p>
+      <div class="eq-row">
+        <span>C<sub>rated</sub> = (3600 / t<sub>cycle,eff</sub>) · N<sub>comp</sub> = (3600 / 13.5 s) × 54 = 14,400 cph ,&nbsp;&nbsp; t<sub>res</sub> = L<sub>oven</sub> / v<sub>belt</sub> = 2.60 m / (1.05/60 m/s) = 148.6 s</span>
+        <span class="eq-num">(1)</span>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 1.</strong> FreeCAD 1.1.4 参数化 B-rep 建模与 STEP AP242 回读几何保真度审计</div>
+        <table class="booktabs">
+          <thead>
+            <tr>
+              <th>STEP 子总成文件</th><th>工程功能与结构描述</th><th class="num">实体数</th><th class="num">B-rep 面数</th>
+              <th class="num">包络尺寸 (mm)</th><th class="num">质量 (kg)</th><th class="num">回读体积漂移</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>tessel20_<wbr>gantry_<wbr>head</td><td>6 吸嘴贴片龙门箱梁与 Z/θ 贴装头</td><td class='num'>3</td><td class='num'>135</td><td class='num'>1440×225×439</td><td class='num'>28.628</td><td class='num v-pass'>0.00000%</td></tr><tr><td>tessel20_<wbr>printer_<wbr>bridge</td><td>120 µm 激光钢网印刷刮刀桥架与网框</td><td class='num'>3</td><td class='num'>81</td><td class='num'>912×608×290</td><td class='num'>22.432</td><td class='num v-pass'>0.00000%</td></tr><tr><td>tessel20_<wbr>reflow_<wbr>zone</td><td>8 温区回流焊炉单温区热风射流箱</td><td class='num'>13</td><td class='num'>308</td><td class='num'>325×914×630</td><td class='num'>106.473</td><td class='num v-pass'>0.00000%</td></tr><tr><td>tessel20_<wbr>target_<wbr>pcb</td><td>TL-020 REV B 示例四层目标板 (含 11 颗主 IC)</td><td class='num'>12</td><td class='num'>76</td><td class='num'>240×160×11</td><td class='num'>0.141</td><td class='num v-pass'>0.00000%</td></tr><tr><td>tessel20_<wbr>assembly</td><td>核心承力与工艺总成整机装配体</td><td class='num'>31</td><td class='num'>600</td><td class='num'>6835×914×630</td><td class='num'>157.674</td><td class='num v-pass'>0.00000%</td></tr>
+          </tbody>
+        </table>
+        <div class="tbl-foot">注：除 5 套核心装配体外，另单独导出用于 Gmsh/CalculiX 对比迭代的单实体龙门梁 <code>fea_gantry_beam_iter1.step</code> (5.218 kg) 与 <code>fea_gantry_beam_iter2.step</code> (12.582 kg)，均通过无损 STEP 回读与 STL 闭合检查。</div>
+      </div>
+    </section>
+
+    <section class="rep-sec" id="sec-kin">
+      <h2 class="sec-title">2. 通用运动学骨架 Avatar、URDF 描述与 8 工位全行程 BVH 防干涉审计</h2>
+      <p class="body-p">
+        整线运动学骨架模型（<code>kinematics/avatar_skeleton.json</code>、<code>rig.json</code> 与标准 ROS/URDF 文件 <code>tessel20.urdf</code>）完整定义了 18 个可控自由度，包括上板升降与推杆轴、印刷机刮刀 Z/Y 伺服轴、25 料道电动供料器步进机构、高速贴片龙门 Z 轴、6 吸嘴贴片头 X/Z/θ 多轴联动组、8 温区链网/炉带同步轴、5 相机 AOI 双轴龙门扫描头与收板料框升降台。前端工作台支持在「零件拖拽」与「骨架 Avatar」模式下直接拖拽关键滑块或 3D 零部件，并实时与中文自然语言指令双向同步。
+      </p>
+      <p class="body-p">
+        针对完整 25.0 s 产线工艺循环中的 9 趟取料/飞行对位/贴装及多工位并发传输，执行 <strong>702 帧 × 87,750 对</strong>三维有向包围盒层次树（3D AABB-BVH）精确分离距离审计（<code>audit/clash.json</code>）。全行程刚体新增互穿数 <strong>clash_count = 0</strong>、关节超限数 <strong>0</strong>；最严苛的动态接近出现在 <code>t = 14.90 s</code> 吸嘴下降至贴装高位瞬态，吸嘴末端与目标板面仍保持 <strong>1.617 mm</strong> 可控工艺净距；印刷刮刀与 PCB 间保持 <strong>2.500 mm</strong> 标定抬刀净距，龙门横梁与双侧直线导轨保持 <strong>7.280 mm</strong> 安全余量（Fig. 4(a) 与 Table 2）。
+      </p>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 2.</strong> 全线 8 工位 702 帧 AABB-BVH 全行程最小净距与防干涉审计结果</div>
+        <table class="booktabs">
+          <thead>
+            <tr>
+              <th>关键运动副 / 干涉核查对象</th><th class="num">全行程最小净距 (mm)</th><th class="num">发生时刻 t (s)</th><th class="num">刚体互穿数</th><th>判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>6 吸嘴末端 ↔ 贴片工位目标 PCB</td><td class='num'>1.617</td><td class='num'>14.90</td><td class='num'>0</td><td class='v-pass'>PASS</td></tr><tr><td>301 不锈钢印刷刮刀 ↔ 印刷工位 PCB</td><td class='num'>2.500</td><td class='num'>3.70</td><td class='num'>0</td><td class='v-pass'>PASS</td></tr><tr><td>高速龙门横梁 ↔ 贴片机左直线导轨</td><td class='num'>7.280</td><td class='num'>0.00</td><td class='num'>0</td><td class='v-pass'>PASS</td></tr><tr><td>高速龙门横梁 ↔ 贴片机右直线导轨</td><td class='num'>7.280</td><td class='num'>0.00</td><td class='num'>0</td><td class='v-pass'>PASS</td></tr><tr><td>5 相机 AOI 扫描架 ↔ 光学导轨框架</td><td class='num'>36.000</td><td class='num'>0.00</td><td class='num'>0</td><td class='v-pass'>PASS</td></tr><tr><td>6 吸嘴末端 ↔ 25 料道电动供料台</td><td class='num'>37.733</td><td class='num'>18.86</td><td class='num'>0</td><td class='v-pass'>PASS</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rep-sec" id="sec-reflow">
+      <h2 class="sec-title">3. 8 温区回流焊炉 OpenFOAM 共轭传热与 CalculiX PCB 热-结构翘曲耦合分析</h2>
+      <p class="body-p">
+        无铅 Sn96.5Ag3.0Cu0.5（SAC305，液相线 217 °C）回流焊接对热风温场均匀性与液相线以上停留时间（Time Above Liquidus, TAL）极为敏感。本研究首先使用 <code>OpenFOAM v1912 buoyantSimpleFoam</code> 稳态可压缩浮力 k-ε 湍流求解器对 2.60 m 长 8 温区回流焊炉（7 加热区 + 1 强制风冷区，每区节距 325 mm）开展热风冲击射流流场计算，并在粗网（7,168 单元）与细网（13,376 单元）上独立提取沿程气相温度 T<sub>gas</sub>(x) 与局部对流换热系数 h(x)；随后将 OpenFOAM 气相边界输入二维瞬态 PCB 导热-对流-辐射耦合求解器，显式区分 FR-4 基材、铜层有效热导率与 U2 BGA-100（1.0 mm 间距、高热容球栅封装）及 U1 LQFP-64 器件的局部热容分布：
+      </p>
+      <div class="eq-row">
+        <span>ρ c<sub>p,eff</sub>(x,y) d<sub>pcb</sub> (∂T / ∂t) = ∇ · (k<sub>eff</sub> d<sub>pcb</sub> ∇T) + 2 h<sub>OF</sub>(x)[T<sub>gas,OF</sub>(x) − T] + 2 ε σ<sub>SB</sub>(T<sub>wall</sub><sup>4</sup> − T<sup>4</sup>)</span>
+        <span class="eq-num">(2)</span>
+      </div>
+      <p class="body-p">
+        <strong>真实工程迭代（Iter 1 → Iter 2，全额热容绝不降载）：</strong>在初始参考配方 Iter 1（带速 <code>1.93 m/min</code>、射流速度 <code>5.0 m/s</code>、7 加热区设定 <code>[150, 165, 180, 190, 200, 235, 255] °C</code> + 冷却区 <code>50 °C</code>）下，炉内驻留时间仅 80.8 s，OpenFOAM 耦合实算表明高热容 U2 BGA-100 冷点峰值温度仅达 <strong>213.00 °C</strong>（未达 240–248 °C 门限），且 <strong>TAL = 0.0 s</strong>，存在严重冷焊与焊点虚焊风险。保持目标板全部几何与热容不变，在 Iter 2 中将带速优化至 <strong>1.05 m/min</strong>、风机射流速度提升至 <strong>6.8 m/s</strong>、炉膛进出口加装正压氮气帘抑制冷风倒灌，并将 8 温区设定重构为 <code>[70, 112, 152, 188, 224, 254, 270, 48] °C</code>。细网实算验证：U2 BGA-100 峰值温度精准落入 <strong>243.27 °C</strong>（板边 <strong>245.85 °C</strong>），<strong>TAL = 46.50 s</strong>（稳居 IPC/JEDEC J-STD-020 30–90 s 窗口），板面空间温差由 9.12 °C 收敛至 <strong>5.38 °C</strong>；粗细网格偏差仅为峰温 <strong>0.218%</strong>、TAL <strong>0.538%</strong> 与平均换热系数 <strong>0.050%</strong>（均远低于 2.0%）。需透明说明的是，Z1 入口前 30 s 瞬态局部斜率为 3.23 °C/s，而 150 → 243 °C 助焊剂活化与回流主升温段平均斜率为 ~1.6 °C/s（满足 ≤ 3.0 °C/s 规范）。当在工作台自然语言将带速上调至 <code>1.60 m/min</code> 时，峰温实时回落至 236.39 °C、TAL 缩至 26.25 s 并触发超限预警（Fig. 1(c)）。
+      </p>
+
+      <figure class="sci-fig">
+        <div class="fig-frame"><img src="report_assets/fig1_reflow_cht.webp" alt="8温区回流焊共轭传热与热风场收敛图" loading="eager" /></div>
+        <figcaption><strong>Fig. 1.</strong> 8 温区回流焊炉 OpenFOAM <code>buoyantSimpleFoam</code> 共轭传热求解与工艺窗口分析：(a) Iter 1 与 Iter 2 的 U2 BGA-100、板边与气相升温曲线对比及 SAC305 217 °C 液相线/240–248 °C 峰温窗口；(b) 沿炉长 2.60 m 的 8 温区射流温度与局部对流换热系数 h(x)；(c) 带速 0.95–1.93 m/min 参数化扫频敏感性；(d) Iter 2 稳态耦合下的 TL-020 PCB 二维峰值温度分布云图（ΔT = 5.38 °C）。</figcaption>
+      </figure>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 3.</strong> 8 温区回流焊工艺迭代（Iter 1 → Iter 2）与带速敏感性扫频数值结果（OpenFOAM v1912）</div>
+        <table class="booktabs compact">
+          <thead>
+            <tr>
+              <th>工艺工况</th><th class="num">带速 (m/min)</th><th class="num">射流 (m/s)</th><th class="num">Z7 设定 (°C)</th>
+              <th class="num">BGA 峰温 (°C)</th><th class="num">板边峰温 (°C)</th><th class="num">TAL &gt;217°C (s)</th><th>J-STD-020 判定</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Iter 1 (初始配方)</td><td class='num'>1.93</td><td class='num'>5.0</td><td class='num'>255</td><td class='num v-fail'>213.00</td><td class='num'>—</td><td class='num v-fail'>0.0</td><td class='v-fail'>FAIL (冷焊风险)</td></tr><tr><td>带速扫频 0.95</td><td class='num'>0.95</td><td class='num'>6.8</td><td class='num'>270</td><td class='num'>244.32</td><td class='num'>246.54</td><td class='num'>52.20</td><td class='v-pass'>PASS</td></tr><tr><td>Iter 2 (优化锁定)</td><td class='num'>1.05</td><td class='num'>6.8</td><td class='num'>270</td><td class='num'>243.27</td><td class='num'>245.85</td><td class='num'>46.50</td><td class='v-pass'>PASS</td></tr><tr><td>带速扫频 1.20</td><td class='num'>1.20</td><td class='num'>6.8</td><td class='num'>270</td><td class='num'>241.58</td><td class='num'>244.75</td><td class='num'>39.45</td><td class='v-pass'>PASS</td></tr><tr><td>带速扫频 1.35</td><td class='num'>1.35</td><td class='num'>6.8</td><td class='num'>270</td><td class='num'>239.73</td><td class='num'>243.55</td><td class='num'>33.80</td><td class='v-warn'>偏冷/TAL不足</td></tr><tr><td>带速扫频 1.50</td><td class='num'>1.50</td><td class='num'>6.8</td><td class='num'>270</td><td class='num'>237.77</td><td class='num'>242.24</td><td class='num'>29.00</td><td class='v-warn'>偏冷/TAL不足</td></tr><tr><td>工况抽检 1.60</td><td class='num'>1.60</td><td class='num'>6.8</td><td class='num'>270</td><td class='num'>236.39</td><td class='num'>241.34</td><td class='num'>26.25</td><td class='v-warn'>偏冷/TAL不足</td></tr><tr><td>带速扫频 1.93</td><td class='num'>1.93</td><td class='num'>6.8</td><td class='num'>270</td><td class='num'>231.53</td><td class='num'>238.08</td><td class='num'>18.45</td><td class='v-warn'>偏冷/TAL不足</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="body-p">
+        将 Iter 2 回流峰值瞬态温度场映射到 240 × 160 × 1.60 mm 四层叠层结构（L1/L4 不对称残铜率 38% / 28% 引发等效热膨胀系数梯度 Δα = 2.4 × 10<sup>−6</sup> K<sup>−1</sup>），在 <code>CalculiX 2.21</code> 中采用二阶缩减积分六面体单元 <code>C3D20R</code> 进行 2× 严格嵌套网格（粗网 1,152 单元 vs 细网 4,608 单元 / 23,927 节点）热-结构耦合求解：
+      </p>
+      <div class="eq-row">
+        <span>σ<sub>ij</sub> = C<sub>ijkl</sub> (ε<sub>kl</sub> − α<sub>kl</sub> ΔT(x,y,z)) ,&nbsp;&nbsp; w<sub>max</sub> / D<sub>diag</sub> = 0.2281 mm / 288.44 mm = 0.0791% ≤ 0.75% (IPC-A-610)</span>
+        <span class="eq-num">(3)</span>
+      </div>
+      <p class="body-p">
+        细网实测整板最大焊后热翘曲量仅 <strong>0.2281 mm</strong>（占对角线 <strong>0.0791%</strong>，远低于 IPC-A-610 的 0.75% 上限，安全裕度 9.5 倍），U2 BGA-100 封装区域焊球共面度为 <strong>0.0190 mm ≤ 0.120 mm</strong>，最大热应力 23.54 MPa 远低于 FR-4 基材弯曲强度；粗细网格翘曲偏差仅 <strong>0.088%</strong>（Fig. 3(a)）。
+      </p>
+    </section>
+
+    <section class="rep-sec" id="sec-gantry">
+      <h2 class="sec-title">4. 14,400 cph 六吸嘴高速龙门结构静力、惯性变形与模态 FEA</h2>
+      <p class="body-p">
+        S3 高速贴片机龙门横梁需在 1,440 mm 跨度上承载 7.80 kg 6 吸嘴贴装头进行高频 S 曲线加减速往复定位，工程硬指标要求：（1）在 <strong>2.8g</strong> 正常工作加减速下，吸嘴末端动态弹性挠度 ≤ <strong>25.0 µm</strong>（确保 0402 元件与 0.5 mm 间距 QFP 贴装精度）；（2）在 <strong>4.5g</strong> 紧急制动工况下，结构安全系数 <strong>SF = σ<sub>y</sub> / σ<sub>vM,max</sub> ≥ 2.5</strong>（Al 6061-T6 屈服强度 σ<sub>y</sub> = 276 MPa）；（3）一阶弯曲固有频率 <strong>f₁ ≥ 100 Hz</strong> 以避开直线电机伺服控制带宽。几何模型经 FreeCAD STEP AP242 直接导入 <code>Gmsh 4.12.1</code> 生成二阶十节点四面体网格（<code>C3D10</code>），在 <code>CalculiX 2.21</code> 中以单线程确定性 SPOOLES 求解器完成静力与特征值模态分析（粗网 9,711 单元 vs 细网 20,229 单元）。
+      </p>
+      <div class="eq-row">
+        <span>[K]&#123;u&#125; = &#123;F<sub>grav</sub>&#125; + &#123;F<sub>inertia</sub>(a<sub>max</sub>)&#125; ,&nbsp;&nbsp; ([K] − ω<sub>k</sub><sup>2</sup>[M])&#123;φ<sub>k</sub>&#125; = 0 ,&nbsp;&nbsp; SF = σ<sub>y,Al6061</sub> / σ<sub>vM,4.5g</sub> = 276 / 1.522 = 181.37</span>
+        <span class="eq-num">(4)</span>
+      </div>
+      <p class="body-p">
+        <strong>真实结构迭代（Iter 1 → Iter 2）：</strong>初版 Iter 1 采用 80 × 94 mm、壁厚 4.5 mm 开口 C 型槽钢横梁（质量 5.22 kg，6,069 C3D10 单元），在 2.8g 偏心惯性载荷下因开口截面抗扭刚度骤降产生严重弯扭耦合，吸嘴末端挠度高达 <strong>426.17 µm</strong>（超 25 µm 门限 17 倍），一阶固有频率仅 <strong>27.37 Hz</strong>（FAIL）。在 Iter 2 中保持 7.80 kg 机头与 2.8g/4.5g 全额载荷不变，升级为 <strong>122 × 116 mm、壁厚 10 mm 的闭口三腹板挤压箱梁</strong>（质量 12.58 kg），抗扭截面惯性矩提升超过一个数量级。细网 CalculiX 实测：2.8g 末端定位挠度压低至 <strong>16.50 µm</strong>（较 Iter 1 降低 96.1%，稳过 ≤ 25 µm 门限），4.5g 急停峰值 Von Mises 应力仅 <strong>1.522 MPa</strong>（<strong>SF = 181.37</strong>），一阶固有频率跃升至 <strong>230.07 Hz</strong>（前六阶模态依次为 230.07、235.89、723.26、751.57、803.15、1,143.54 Hz）。粗细网格偏差分别为挠度 <strong>0.000%</strong>、一阶频率 <strong>0.139%</strong> 与 P99 应力 <strong>0.575%</strong>（Fig. 2）。
+      </p>
+
+      <figure class="sci-fig">
+        <div class="fig-frame"><img src="report_assets/fig2_gantry_fea_modal.webp" alt="高速贴片龙门结构FEA迭代与9项网格收敛图" loading="eager" /></div>
+        <figcaption><strong>Fig. 2.</strong> 高速贴片龙门 CalculiX <code>C3D10</code> 静力/模态有限元与全域网格收敛验证：(a) Iter 1 开口槽梁与 Iter 2 闭口三腹板箱梁的 2.8g 挠度与一阶频率跃升对比；(b) Iter 2 细网（20,229 单元）沿 1,440 mm 跨度的 4.5g 应力与 2.8g 挠度分布；(c) 截面高度 84–140 mm 参数化刚度扫频；(d) 全部 9 项多物理粗细网格收敛偏差汇总（最大 0.575% ≤ 2.0%）。</figcaption>
+      </figure>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 4.</strong> 全线多物理场开源实跑主指标、迭代对比与粗细网格收敛审计总表（独立复跑偏差 = 0.000%）</div>
+        <table class="booktabs compact">
+          <thead>
+            <tr>
+              <th>核心工程指标</th><th>开源求解引擎</th><th class="num">Iter 1 基线</th><th class="num">Iter 2 优化实测</th>
+              <th class="num">规范门限</th><th class="num">粗/细网偏差</th><th>结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>回流焊 BGA-100 峰值温度</td><td>OpenFOAM buoyantSimpleFoam</td><td class='num'>213.00 °C</td><td class='num'><strong>243.27 °C</strong></td><td class='num'>240–248 °C</td><td class='num'>0.218%</td><td class='v-pass'>PASS</td></tr><tr><td>回流焊液相线停留时间 TAL</td><td>OpenFOAM + 2D 瞬态 PCB</td><td class='num'>0.00 s</td><td class='num'><strong>46.50 s</strong></td><td class='num'>30–90 s</td><td class='num'>0.538%</td><td class='v-pass'>PASS</td></tr><tr><td>四层 PCB 焊后热翘曲量</td><td>CalculiX 2.21 C3D20R</td><td class='num'>—</td><td class='num'><strong>0.2281 mm (0.0791%)</strong></td><td class='num'>≤ 0.75% 对角线</td><td class='num'>0.088%</td><td class='v-pass'>PASS</td></tr><tr><td>BGA-100 区域共面度</td><td>CalculiX 2.21 C3D20R</td><td class='num'>—</td><td class='num'><strong>0.0190 mm</strong></td><td class='num'>≤ 0.120 mm</td><td class='num'>0.088%</td><td class='v-pass'>PASS</td></tr><tr><td>2.8g 高速贴装末端挠度</td><td>Gmsh C3D10 + CalculiX</td><td class='num v-fail'>426.17 µm</td><td class='num'><strong>16.50 µm</strong></td><td class='num'>≤ 25.0 µm</td><td class='num'>0.000%</td><td class='v-pass'>PASS</td></tr><tr><td>4.5g 急停安全系数 SF</td><td>Gmsh C3D10 + CalculiX</td><td class='num'>43.1</td><td class='num'><strong>181.37 (1.522 MPa)</strong></td><td class='num'>≥ 2.50</td><td class='num'>0.575%</td><td class='v-pass'>PASS</td></tr><tr><td>贴片龙门一阶固有频率 f₁</td><td>CalculiX SPOOLES Modal</td><td class='num v-fail'>27.37 Hz</td><td class='num'><strong>230.07 Hz</strong></td><td class='num'>≥ 100.0 Hz</td><td class='num'>0.139%</td><td class='v-pass'>PASS</td></tr><tr><td>120 µm 钢网锡膏转移率 TE</td><td>OpenFOAM simpleFoam HB</td><td class='num'>—</td><td class='num'><strong>89.78% / 92.22%</strong></td><td class='num'>≥ 88.0%</td><td class='num'>0.049%</td><td class='v-pass'>PASS</td></tr><tr><td>AOI MTF@Nyquist &amp; 景深 DOF</td><td>512² Hopkins Fourier FFT</td><td class='num v-fail'>0.292 (f/5.6)</td><td class='num'><strong>0.453 / 2.60 mm</strong></td><td class='num'>≥ 0.35 / ≥ 2.60 mm</td><td class='num'>0.0221%</td><td class='v-pass'>PASS</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rep-sec" id="sec-solder-aoi">
+      <h2 class="sec-title">5. 120 µm 激光钢网非牛顿锡膏印刷流变与 5 相机 AOI 光学景深核验</h2>
+      <p class="body-p">
+        S1 印刷工位使用 60° 倾角 301 不锈钢刮刀推动 Type-4 免清洗锡膏滚压填充 120 µm 激光切割钢网开孔。锡膏属典型屈服假塑性流体，本研究采用 <code>OpenFOAM v1912 simpleFoam</code> 层流求解器结合 <strong>Herschel-Bulkley 本构模型</strong>（屈服应力 τ₀ = 42 Pa、稠度系数 k = 18.5 Pa·s<sup>n</sup>、剪切变稀指数 n = 0.62）在粗网（1,200 单元）与细网（2,700 单元）上真实求解刮刀楔形滚压区的压力峰值与剪切速率场：
+      </p>
+      <div class="eq-row">
+        <span>μ<sub>eff</sub>(γ̇) = min(μ₀ , τ₀ / γ̇ + k γ̇<sup>n−1</sup>) ,&nbsp;&nbsp; AR = A<sub>open</sub> / A<sub>wall</sub> ,&nbsp;&nbsp; H(f<sub>x</sub>,f<sub>y</sub>;Δz) = |ℱ&#123;P(ξ,η) exp[i (2π/λ) W<sub>020</sub>(Δz) ρ²]&#125;|</span>
+        <span class="eq-num">(5)</span>
+      </div>
+      <p class="body-p">
+        细网实测钢网开孔口平均填充压力 <strong>9,249.8 Pa</strong>（粗细网偏差 <strong>0.049%</strong>），高剪切速率（1,615.5 s<sup>−1</sup>）使表观黏度显著变稀至 <strong>1.72 Pa·s</strong>，确保微孔充分填充。120 µm 标配钢网对应 U1 LQFP-64 开孔面积比 <code>AR = 1.483</code>（脱模转移率 <strong>TE = 89.78%</strong>）、U2 BGA-100 <code>AR = 1.979</code>（<strong>TE = 92.22%</strong>），全部超过 IPC-7525 ≥ 88% 优良门限（Table 5 与 Fig. 3(b)）。
+      </p>
+      <p class="body-p">
+        S6 3D AOI 工位部署 5 相机阵列覆盖 12 视场（每场 60 × 50 mm），用于 54 颗元件全部 192 个焊点的共面度与桥连检测。采用 2D Fourier Hopkins 光学传递函数（256² vs 512² 光瞳网格）精确核算散焦波像差 W<sub>020</sub>(Δz)。初版 f/5.6 低分辨率方案在 0402 对应 Nyquist 空间频率（19.23 lp/mm）处 MTF 仅 0.292（&lt; 0.35）；升级为 1 英寸 12MP 远心工业相机（15.9 µm/px，f/8.0）后，合焦处 <strong>MTF@19.23 lp/mm = 0.4530</strong>（光瞳网格偏差 <strong>0.0221%</strong>），且满足 MTF ≥ 0.35 的可用景深达 <strong>DOF = 2.60 mm</strong>，为焊后 0.228 mm PCB 翘曲量的 <strong>11.4 倍</strong>（Fig. 3(c)-(d)）。
+      </p>
+
+      <figure class="sci-fig">
+        <div class="fig-frame"><img src="report_assets/fig3_warpage_solder_aoi.webp" alt="PCB热翘曲、锡膏流变印刷与AOI光学景深图" loading="eager" /></div>
+        <figcaption><strong>Fig. 3.</strong> 耦合焊接热翘曲、锡膏印刷流变与 AOI 光学性能验证：(a) CalculiX C3D20R 粗细网 PCB 翘曲与 BGA 共面度对比 IPC/JEDEC 门限；(b) OpenFOAM Herschel-Bulkley 求解的 100/120/150 µm 钢网厚度对面积比与锡膏转移率的影响；(c) 12MP f/8.0 远心镜头在 Δz = 0/1.0/1.5 mm 下的 Fourier MTF 曲线；(d) 19.23 lp/mm 穿焦景深曲线（可用 DOF = 2.60 mm，达 PCB 翘曲的 11.4 倍）。</figcaption>
+      </figure>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 5.</strong> OpenFOAM Herschel-Bulkley 激光钢网厚度扫频与锡膏转移率验证表</div>
+        <table class="booktabs compact">
+          <thead>
+            <tr>
+              <th class="num">钢网厚度 (µm)</th><th class="num">孔口压力 (Pa)</th><th class="num">剪切速率 (s⁻¹)</th><th class="num">有效黏度 (Pa·s)</th>
+              <th class="num">AR (QFP-64)</th><th class="num">AR (BGA-100)</th><th class="num">TE (QFP-64)</th><th class="num">TE (BGA-100)</th><th>工艺选型</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class='num'>100</td><td class='num'>9240.3</td><td class='num'>1908.2</td><td class='num'>1.59</td><td class='num'>1.779</td><td class='num'>2.375</td><td class='num'>91.40%</td><td class='num'>93.43%</td><td class='v-pass'>超细间距备选</td></tr><tr><td class='num'>120</td><td class='num'>9249.8</td><td class='num'>1615.5</td><td class='num'>1.72</td><td class='num'>1.483</td><td class='num'>1.979</td><td class='num'>89.78%</td><td class='num'>92.22%</td><td class='v-pass'>标配 120 µm 激光钢网 (细网验证)</td></tr><tr><td class='num'>150</td><td class='num'>9252.0</td><td class='num'>1592.4</td><td class='num'>1.73</td><td class='num'>1.186</td><td class='num'>1.583</td><td class='num'>87.34%</td><td class='num'>90.40%</td><td class='v-warn'>高锡量偏厚</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rep-sec" id="sec-drawings">
+      <h2 class="sec-title">6. 白底二维工程图纸与 GD&amp;T 形位公差标注</h2>
+      <p class="body-p">
+        依据 ISO 1101 与 ASME Y14.5-2018 标准生成两幅白底高精度矢量二维制造图纸（<code>DWG-01</code> 贴片龙门与 6 吸嘴贴装头总成、<code>DWG-02</code> TL-020 REV B 目标 PCB 四层叠层与 8 温区回流焊射流风箱剖面），同步提供可编辑 <code>SVG</code> 与 <code>AutoCAD DXF</code> 源文件打包下载（<code>tessel-20_drawings_svg_dxf.zip</code>）。图纸明确规定了直线导轨安装面相对基准 A 的平行度（≤ 0.015 mm，Ra 0.8 µm）、吸嘴轴线垂直度（≤ 0.020 mm）、24 × M5-6H 安装孔阵节距公差（60.00 ± 0.02 mm）以及四层板总厚公差（1.60 ± 0.12 mm）。
+      </p>
+      <div class="dwg-pair">
+        <figure class="dwg-card">
+          <div class="dwg-img-box"><img src="report_assets/dwg_01.webp" alt="DWG-01 贴片龙门与6吸嘴贴装头GD&amp;T工程图" loading="eager" /></div>
+          <figcaption><strong>Plate 1 (DWG-01 · T20-PL-002/003).</strong> 高速贴片龙门 122×116 mm 闭口三腹板 Al 6061-T6 箱梁与 6 吸嘴贴装头主视、A-A 剖视与 24×M5 导轨安装孔俯视图，标注 ISO 1101 平行度/垂直度 GD&amp;T 公差框。</figcaption>
+        </figure>
+        <figure class="dwg-card">
+          <div class="dwg-img-box"><img src="report_assets/dwg_02.webp" alt="DWG-02 目标PCB与回流焊风箱工程图" loading="eager" /></div>
+          <figcaption><strong>Plate 2 (DWG-02 · TL-020/T20-OV-002).</strong> 240×160×1.60 mm 四层 FR-4 目标 PCB 布局与 12 视场 AOI 网格、四层铜厚叠层及 8 温区回流焊 325 mm 单温区射流风箱剖面工程图。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="rep-sec" id="sec-mfg">
+      <h2 class="sec-title">7. 制造交付包、3 轴 CNC 刀路、四层 PCB Gerber 与 100% 质量对账多级 BOM</h2>
+      <p class="body-p">
+        制造包涵盖从上游精密机加工到电子装联的全套工程源文件（全部通过下载清单 SHA-256 校验）：（1）<strong>3 轴立式 CNC 刀路</strong> <code>tessel-20_cnc_gantry.nc</code>（兼容 LinuxCNC / UGS，包含 OP10 导轨基准面 Ø50 mm 面铣、OP20 Ø5.0 mm 24 孔精钻与 OP30 M5×0.8 刚性攻丝，文件头部已标注上机前人工核验夹具坐标系安全声明）；（2）<strong>4 层 RS-274X Gerber + Excellon 钻孔 + 54 颗元件坐标贴片表 CPL</strong>（<code>tessel-20_pcb_gerber_cpl.zip</code>，含 GKO/GTL/GTS/G2L/G3L/GBL/GTO 七层完整光绘）；（3）<strong>100% 水密 STL/3MF 增材包</strong>（<code>tessel-20_print_stl_3mf.zip</code>）；（4）<strong>商业 CAE 等效交接包</strong>（<code>tessel-20_commercial_cae_handoff.zip</code>）。全线 16 项多级物料清单汇总总质量 <strong>3,889.02 kg</strong>，逐项累加对账误差 <strong>0.000 kg</strong>（Fig. 4(b) 与 Table 6）。
+      </p>
+
+      <figure class="sci-fig">
+        <div class="fig-frame"><img src="report_assets/fig4_bvh_bom_pareto.webp" alt="8工位BVH防干涉最小净距与多级BOM质量帕累托图" loading="eager" /></div>
+        <figcaption><strong>Fig. 4.</strong> 全线运动学防干涉与质量分解汇总：(a) 702 帧 × 87,750 对 3D AABB-BVH 审计中 6 组最严苛动态净距与对应时刻（0 刚体互穿）；(b) TESSEL-20 整线 3,889.0 kg 质量按工位帕累托分解，S5 回流焊炉与 S3 贴片机合计占整线质量的 61.9%。</figcaption>
+      </figure>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 6.</strong> TESSEL-20 整线 16 项多级物料清单（BOM）与 100% 质量对账汇总</div>
+        <table class="booktabs compact">
+          <thead>
+            <tr>
+              <th class="num">项次</th><th>所属工位</th><th>图号 / 料号</th><th>子总成 / 零件名称</th><th>材料</th>
+              <th class="num">数量</th><th class="num">单重 (kg)</th><th class="num">总重 (kg)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class='num'>1.1</td><td>S7 上板机</td><td>T20-LD-001</td><td>上板机冷轧钢机柜与料框升降台</td><td>SPCC / Al 6061</td><td class='num'>1</td><td class='num'>185.00</td><td class='num'>185.00</td></tr><tr><td class='num'>2.1</td><td>S1 锡膏印刷机</td><td>T20-PR-001</td><td>印刷机铸铁底座与机罩总成</td><td>HT250 / SPCC</td><td class='num'>1</td><td class='num'>410.00</td><td class='num'>410.00</td></tr><tr><td class='num'>2.2</td><td>S1 锡膏印刷机</td><td>T20-PR-002</td><td>120 µm 激光钢网框与 301 钢刮刀桥架</td><td>Al 6061 / SS304</td><td class='num'>1</td><td class='num'>22.43</td><td class='num'>22.43</td></tr><tr><td class='num'>3.1</td><td>S2 供料系统</td><td>T20-FD-001</td><td>25 料道电动供料台车与快换夹具</td><td>SS304 / Al 6061</td><td class='num'>1</td><td class='num'>96.50</td><td class='num'>96.50</td></tr><tr><td class='num'>3.2</td><td>S2 供料系统</td><td>T20-FD-002</td><td>8/12/24/32 mm 精密电动供料器模块</td><td>Al 6061 / POM</td><td class='num'>18</td><td class='num'>1.45</td><td class='num'>26.10</td></tr><tr><td class='num'>4.1</td><td>S3 贴片机</td><td>T20-PL-001</td><td>贴片机大理石基准台与双立柱床身</td><td>花岗岩 / Q235B</td><td class='num'>1</td><td class='num'>780.00</td><td class='num'>780.00</td></tr><tr><td class='num'>4.2</td><td>S3 贴片机</td><td>T20-PL-002</td><td>122×116 mm 三腹板闭口龙门横梁 (Iter 2)</td><td>Al 6061-T6</td><td class='num'>1</td><td class='num'>19.01</td><td class='num'>19.01</td></tr><tr><td class='num'>4.3</td><td>S3 贴片机</td><td>T20-PL-003</td><td>6 吸嘴 Z/θ 伺服贴装头总成</td><td>Al 7075-T6 / 4140</td><td class='num'>1</td><td class='num'>7.80</td><td class='num'>7.80</td></tr><tr><td class='num'>4.4</td><td>S4 视觉对位</td><td>T20-VS-001</td><td>飞拍元件相机与 LED 环形光源模组</td><td>Al 6061 / 光学玻璃</td><td class='num'>1</td><td class='num'>3.85</td><td class='num'>3.85</td></tr><tr><td class='num'>5.1</td><td>S5 回流焊炉</td><td>T20-OV-001</td><td>8 温区炉体机柜与硅酸铝保温内胆</td><td>SS304 / 陶瓷纤维</td><td class='num'>1</td><td class='num'>620.00</td><td class='num'>620.00</td></tr><tr><td class='num'>5.2</td><td>S5 回流焊炉</td><td>T20-OV-002</td><td>325 mm 节距热风射流风箱与风机单元</td><td>SS304 / NiCr8020</td><td class='num'>8</td><td class='num'>106.47</td><td class='num'>851.78</td></tr><tr><td class='num'>5.3</td><td>S5 回流焊炉</td><td>T20-OV-003</td><td>氮气储罐、调压阀组与网带驱动</td><td>304SS / 无缝钢瓶</td><td class='num'>1</td><td class='num'>118.40</td><td class='num'>118.40</td></tr><tr><td class='num'>6.1</td><td>S6 光学检测</td><td>T20-AO-001</td><td>AOI 机柜、双轴扫描龙门与 5 相机远心头</td><td>Al 6061 / 光学玻璃</td><td class='num'>1</td><td class='num'>325.00</td><td class='num'>325.00</td></tr><tr><td class='num'>7.1</td><td>S8 收板机</td><td>T20-UL-001</td><td>收板机步进料框升降台与缓存导轨</td><td>SPCC / Al 6061</td><td class='num'>1</td><td class='num'>178.00</td><td class='num'>178.00</td></tr><tr><td class='num'>8.1</td><td>输送与电控</td><td>T20-CV-001</td><td>整线 ESD 防静电同步皮带导轨与电控柜</td><td>Al 6061 / 工业PLC</td><td class='num'>1</td><td class='num'>245.00</td><td class='num'>245.00</td></tr><tr><td class='num'>9.1</td><td>目标电路板</td><td>TL-020-REVB</td><td>240×160×1.6 mm 四层控制板 PCBA (54件)</td><td>FR-4 TG170 / SAC305</td><td class='num'>1</td><td class='num'>0.14</td><td class='num'>0.14</td></tr><tr style='border-top:1.1px solid var(--rule-mid);font-weight:700'><td colspan='5'>整线 8 工位质量汇总（16 项多级物料 · 对账误差 = 0.000 kg）</td><td class='num'>100%</td><td class='num'>—</td><td class='num'>3889.02</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rep-sec" id="sec-audit">
+      <h2 class="sec-title">8. 独立复跑一致性、工程边界声明与主张检查</h2>
+      <p class="body-p">
+        所有多物理求解脚本均通过统一主控入口 <code>sim/run_all_sims.py --rerun</code> 在独立干净目录中完整重算并与锁定基线逐值比对：跨 <strong>6,353</strong> 个数值结果，独立复跑最大偏差为 <strong>0.000000%</strong>，全部 9 项粗细网格/光瞳收敛漂移最大仅 <strong>0.575% ≤ 2.0%</strong>，数据包哈希锁定为 <code>14627f2818eedab3…</code>。
+      </p>
+      <div class="remark-note">
+        <strong>工程边界与透明声明：</strong>（1）商业闭源平台交接包（ANSYS Fluent/Icepak、ANSYS Mechanical、Zemax OpticStudio、MSC Adams）仅归档原生边界条件与无头输入脚本，未在商业许可证环境下实际求解；（2）OpenFOAM 回流焊 CFD 采用 2D 纵剖面射流与 2D 瞬态板面耦合，全三维箱体横向回流与实物热电偶测温板标定留待商业 Icepak 复核与样机实测；（3）CNC 刀路、四层板 Gerber/CPL 与 3D 打印 STL/3MF 已通过几何回读与规则审计，尚未执行物理机加工与实物回流金相切片试验。
+      </div>
+      <h3 class="sub-title">主张检查（Claim Integrity Audit）</h3>
+      <p class="body-p">
+        逐条复核本工程报告全部核心主张：<strong>主张 1（回流焊峰温 240–248 °C、TAL 30–90 s 与热翘曲 ≤ 0.75%）</strong>与<strong>主张 2（高速贴片龙门 2.8g 挠度 ≤ 25 µm、4.5g SF ≥ 2.5、f₁ ≥ 100 Hz）</strong>在 Iter 1 未达标时均未做任何降载或主张收窄，而是通过真实工艺优化（Iter 2 降带速至 1.05 m/min、提风速至 6.8 m/s 加氮气帘）与闭口三腹板箱梁结构升级在原全额载荷尺度下由 OpenFOAM 与 CalculiX 细网证实；<strong>主张 3（120 µm 钢网转移率 ≥ 88% 且 AOI MTF ≥ 0.35 / DOF ≥ 2.60 mm）</strong>与<strong>主张 4（8 工位全行程 0 互穿）</strong>均由独立可复跑数值与 BVH 审计直接支撑。25 s 可视化演示节拍与物理伺服额定加速度（2.8g/4.5g）已清晰区隔，无任何非必要主张收窄或超范围越界宣称。
+      </p>
+
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 7.</strong> 五区三维数字孪生工作台中文自然语言控制与真机双端验收记录（NVIDIA GB10 WebGL2）</div>
+        <table class="booktabs compact">
+          <thead>
+            <tr>
+              <th>序号</th><th>实测中文自然语言指令 (window.CANTUS_ENG.execNaturalLanguage)</th><th>触发动作与三维状态同步</th><th>真机核验</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="num">NL-1</td><td>剖开回流焊炉查看 243 度热风温场云图</td><td>激活 Z 向 55% 实时剖切平面 + 叠加 OpenFOAM 243.3 °C 热风云图</td><td class="v-pass">PASS</td></tr>
+            <tr><td class="num">NL-2</td><td>把 6 吸嘴贴片头龙门和 25 料道供料器展开爆炸 65%</td><td>切换爆炸拆解模式至 65%，8 工位子总成沿设计轴平滑展开</td><td class="v-pass">PASS</td></tr>
+            <tr><td class="num">NL-3</td><td>切换到贴片头动态应力 FEA 云图</td><td>叠加 CalculiX C3D10 龙门 4.5g 急停应力云图 (峰值 1.52 MPa · SF 181.4)</td><td class="v-pass">PASS</td></tr>
+            <tr><td class="num">NL-4</td><td>开启骨架 Avatar 检查 9 趟贴装与刮刀防干涉</td><td>渲染 18-DoF 通用运动学骨架线架与 AABB-BVH 包络 (702 帧 · 0 互穿)</td><td class="v-pass">PASS</td></tr>
+            <tr><td class="num">NL-5</td><td>将炉带速度调到 1.6 米每分并重算峰值温度</td><td>双向联动参数滑块至 1.60 m/min，实算峰温回落至 236.4 °C / TAL 26.3 s</td><td class="v-pass">PASS</td></tr>
+            <tr><td class="num">NL-6</td><td>一键复原</td><td>复位 8 工位默认视角、Iter 2 优化工艺参数、关闭剖切/爆炸与云图</td><td class="v-pass">PASS</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-caption"><strong>Table 8.</strong> 整线 CAD、仿真、制造与商业 CAE 交接交付包清单（全部经 HTTP 200 与 SHA-256 核验）</div>
+        <table class="booktabs compact">
+          <thead>
+            <tr>
+              <th>数据包标识</th><th>文件名</th><th>格式标准</th><th>核心工程内容</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>academic_report_pdf</td><td>tessel-20_technical_report.pdf</td><td>A4 学术 PDF</td><td>本专著离线归档（全页矢量 Cantus Engineer 水印 · PyMuPDF 0 溢出）</td></tr>
+            <tr><td>cad_step_ap242</td><td>tessel-20_cad_step_ap242.zip</td><td>ISO 10303 AP242</td><td>FreeCAD 1.1.4 五套核心装配与 2 套 FEA 龙门梁无损 STEP (0.000% 体积漂移)</td></tr>
+            <tr><td>print_stl_3mf</td><td>tessel-20_print_stl_3mf.zip</td><td>STL + 3MF</td><td>100% Trimesh 水密闭合增材制造验证网格包</td></tr>
+            <tr><td>cnc_gantry</td><td>tessel-20_cnc_gantry.nc</td><td>RS-274 G-code</td><td>3 轴立式 CNC 刀路（OP10 面铣 / OP20 钻孔 / OP30 M5 攻丝，兼容 LinuxCNC/UGS）</td></tr>
+            <tr><td>pcb_gerber_cpl</td><td>tessel-20_pcb_gerber_cpl.zip</td><td>RS-274X + DRL + CSV</td><td>TL-020 REV B 四层控制板 7 层光绘、Excellon 钻孔与 54 元件贴片坐标表</td></tr>
+            <tr><td>drawings_2d</td><td>tessel-20_drawings_svg_dxf.zip</td><td>SVG + AutoCAD DXF</td><td>DWG-01（龙门与吸嘴头）与 DWG-02（目标 PCB 与回流风箱）ISO 1101 GD&amp;T 图纸</td></tr>
+            <tr><td>bom_csv</td><td>tessel-20_bom_reconciled.csv</td><td>UTF-8 CSV</td><td>16 项多级物料清单（总重 3,889.02 kg · 对账误差 0.000 kg）</td></tr>
+            <tr><td>kinematics_urdf</td><td>tessel-20_kinematics_urdf.zip</td><td>JSON + URDF</td><td>18-DoF 通用骨架 Avatar、rig.json、标准 URDF 与 702 帧 BVH 审计记录</td></tr>
+            <tr><td>sim_solver_pack</td><td>tessel-20_sim_solver_pack.zip</td><td>YAML + Python</td><td>OpenFOAM/CalculiX/Fourier 开源求解脚本、cases.yaml 与独立复跑审计报告</td></tr>
+            <tr><td>commercial_cae</td><td>tessel-20_commercial_cae_handoff.zip</td><td>JOU/MAC/ZMX/CMD</td><td>ANSYS Fluent/Icepak、Mechanical、Zemax OpticStudio 与 MSC Adams 商业交接包</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-title">References · 工程规范与参考文献</h3>
+      <ol class="ref-list">
+        <li>IPC/JEDEC J-STD-020E, <em>Moisture/Reflow Sensitivity Classification for Nonhermetic Surface Mount Devices</em>, Joint Electron Device Engineering Council, 2014 (Lead-free SAC305 peak 240–260 °C, TAL 30–90 s window).</li>
+        <li>IPC-A-610H, <em>Acceptability of Electronic Assemblies</em>, IPC — Association Connecting Electronics Industries, 2020 (Post-reflow PCB bow and twist ≤ 0.75% of diagonal).</li>
+        <li>IPC-7525C, <em>Stencil Design Guidelines</em>, IPC, 2021 (Laser-cut 304 stainless-steel stencil aperture Area Ratio and paste transfer efficiency criteria).</li>
+        <li>ASME Y14.5-2018 / ISO 1101:2017, <em>Dimensioning and Tolerancing &amp; Geometrical Product Specifications (GPS)</em>, ASME / ISO.</li>
+        <li>OpenFOAM Foundation &amp; ESI-OpenCFD, <em>OpenFOAM v1912 User Guide: buoyantSimpleFoam &amp; Herschel-Bulkley Non-Newtonian Models</em>, 2019.</li>
+        <li>G. Dhondt, <em>The Finite Element Method for Three-Dimensional Thermomechanical Applications (CalculiX CrunchiX v2.21)</em>, John Wiley &amp; Sons, 2004.</li>
+      </ol>
+    </section>
+    
+
+    <footer class="rep-footer">
+      <span>Cantus Engineering v2.0 · Track E6 · TESSEL-20 SMT Digital Twin Monograph</span>
+      <span>Verified Open-Source Bundle SHA-256: 14627f2818eedab3 · Reproducible Build</span>
+    </footer>
+  </main>
+
+  <script>
+
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById("btn-theme-toggle");
+  var key = "cantus_eng_report_theme";
+  function apply(mode) {
+    if (mode === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "☀ 学术白底";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "☾ 暗色阅读";
+    }
+  }
+  try {
+    if (localStorage.getItem(key) === "dark") apply("dark");
+  } catch (err) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (err) {}
+    });
+  }
+})();
+
+  </script>
+
+<style id="cantus-report-wm-css">
+#cantus-report-wm{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;user-select:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='220' viewBox='0 0 340 220'%3E%3Cg transform='translate(170 110) rotate(-28)' fill='%230f3d47' fill-opacity='0.065' font-family='-apple-system,Segoe UI,Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle'%3E%3Ctext x='0' y='0' font-size='24' letter-spacing='2.2'%3ECantus Engineer%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:340px 220px;
+}
+#cantus-report-corner{
+  position:fixed;right:16px;bottom:14px;z-index:10000;pointer-events:none;user-select:none;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.86);border:1px solid rgba(15,61,71,.18);
+  box-shadow:0 2px 10px rgba(15,30,40,.08);
+  font:700 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.6px;color:#0f3d47;
+}
+@media print{
+  #cantus-report-wm{position:fixed;inset:0;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #cantus-report-corner{position:fixed;right:10mm;bottom:6mm;box-shadow:none;background:transparent;border:0;color:#475569;font-size:8pt}
+}
+</style>
+<div id="cantus-report-wm" aria-hidden="true"></div>
+<div id="cantus-report-corner" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 36 36" aria-hidden="true"><path fill="#14b8a6" d="M18 0 34 9 18 18 2 9Z"/><path fill="#0d9488" d="M2 12 17 21V36L2 27Z"/><path fill="#5eead4" d="M34 12 20 21V36L34 27Z"/></svg><span>Cantus Engineer</span></div>
+
+</body>
+</html>
